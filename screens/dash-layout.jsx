@@ -7,27 +7,27 @@
 //
 // start.jsx builds each widget's content and hands it to <DashGrid>; this file owns layout.
 
-// Registry. Array order = the default order. `sizes` are the widths a widget may take on the
-// 3-column grid (1 = narrow, 2 = wide, 3 = full); KPI strips and tables stay wide enough to read.
-// The default rows add up to 3 columns each: alarms 2 + facility 1, deactivated 2 + on-call 1,
-// notes 3.
+// Registry. Array order = the default order. Every block is Half or Full width on a 2-column
+// grid, so any two half blocks can sit side by side (e.g. Notes next to On-call). Default rows:
+// alarms | facility, deactivated | on-call, then notes and the full-width blocks.
 // `locked`: may be moved and resized but not hidden. Both halves of the start-of-shift check are
 // locked: a layout without them would read as "nothing new, nothing turned off" to the next
 // operator, which is exactly the wrong conclusion to hand over.
 const DASH_WIDGETS = [
-  { id: "vitals-kpi", name: "Water chemistry",      icon: "droplet",     sizes: [3],       size: 3 },
-  { id: "ops-kpi",    name: "Operations",           icon: "gauge",       sizes: [3],       size: 3 },
-  { id: "alarms",     name: "Active alarms",        icon: "bell-ring",   sizes: [1, 2, 3], size: 2, locked: true },
-  { id: "facility",   name: "Facility status",      icon: "map",         sizes: [1, 2, 3], size: 1 },
-  { id: "deact",      name: "Recently deactivated", icon: "bell-off",    sizes: [1, 2, 3], size: 2, locked: true },
-  { id: "oncall",     name: "On-call",              icon: "phone-call",  sizes: [1, 2, 3], size: 1 },
-  { id: "notes",      name: "Notes",                icon: "sticky-note", sizes: [1, 2, 3], size: 3 },
-  { id: "tank-vitals",name: "Tank vitals",          icon: "waves",       sizes: [2, 3],    size: 3 },
-  { id: "consumption",name: "Consumption",          icon: "zap",         sizes: [2, 3],    size: 3 },
-  { id: "maneuver",   name: "Recent maneuvers",     icon: "history",     sizes: [2, 3],    size: 3 },
+  { id: "vitals-kpi", name: "Water chemistry",      icon: "droplet",     size: "full" },
+  { id: "ops-kpi",    name: "Operations",           icon: "gauge",       size: "full" },
+  { id: "alarms",     name: "Active alarms",        icon: "bell-ring",   size: "half", locked: true },
+  { id: "facility",   name: "Facility status",      icon: "map",         size: "half" },
+  { id: "deact",      name: "Recently deactivated", icon: "bell-off",    size: "half", locked: true },
+  { id: "oncall",     name: "On-call",              icon: "phone-call",  size: "half" },
+  { id: "notes",      name: "Notes",                icon: "sticky-note", size: "full" },
+  { id: "tank-vitals",name: "Tank vitals",          icon: "waves",       size: "full" },
+  { id: "consumption",name: "Consumption",          icon: "zap",         size: "full" },
+  { id: "maneuver",   name: "Recent maneuvers",     icon: "history",     size: "full" },
 ];
+const DASH_SIZES = ["half", "full"];
 const DASH_BY_ID = Object.fromEntries(DASH_WIDGETS.map((w) => [w.id, w]));
-const DASH_SIZE_LBL = { 1: "Narrow", 2: "Wide", 3: "Full" };
+const DASH_SIZE_LBL = { half: "Half", full: "Full" };
 const DASH_LOCK_WHY = "Always shown: part of the start-of-shift check";
 
 // ---- layout store, per user (njUserKey) ----
@@ -42,7 +42,11 @@ function dashNormalize(l) {
   d.order.forEach((id, i) => { if (!order.includes(id)) order.splice(Math.min(i, order.length), 0, id); });
   const hidden = (l.hidden || []).filter((id) => DASH_BY_ID[id] && !DASH_BY_ID[id].locked);
   const size = {};
-  Object.keys(l.size || {}).forEach((id) => { const w = DASH_BY_ID[id]; if (w && w.sizes.includes(l.size[id])) size[id] = l.size[id]; });
+  // older layouts stored 1 / 2 / 3 thirds: full stays full, anything narrower becomes half
+  Object.keys(l.size || {}).forEach((id) => {
+    let v = l.size[id]; if (typeof v === "number") v = v >= 3 ? "full" : "half";
+    if (DASH_BY_ID[id] && DASH_SIZES.includes(v)) size[id] = v;
+  });
   return { order, hidden, size };
 }
 function dashLoad() {
@@ -299,7 +303,7 @@ function DashGrid({ edit, content }) {
     if (!drag || drag === id) return;
     e.preventDefault(); e.dataTransfer.dropEffect = "move";
     const r = e.currentTarget.getBoundingClientRect();
-    const horiz = L.sizeOf(id) < 3 && !single();
+    const horiz = L.sizeOf(id) === "half" && !single();
     const after = horiz ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
     if (!over || over.id !== id || over.after !== after) setOver({ id, after, horiz });
   };
@@ -321,14 +325,10 @@ function DashGrid({ edit, content }) {
                 <Icon name="grip-vertical" size={16} color="var(--slate-400)" />
                 <Icon name={w.icon} size={14} color="var(--slate-500)" />
                 <span className="dw-name">{w.name}</span>
-                {/* one button that cycles the allowed widths: a three-way segmented control did
-                    not fit a Narrow block's bar and pushed the arrows onto a second line */}
-                {w.sizes.length > 1 && (
-                  <button className="dw-ic dw-size" title="Change width" aria-label={w.name + " width: " + DASH_SIZE_LBL[size] + ". Change width"}
-                    onClick={() => L.resize(id, w.sizes[(w.sizes.indexOf(size) + 1) % w.sizes.length])}>
-                    <Icon name="move-horizontal" size={14} /> {DASH_SIZE_LBL[size]}
-                  </button>
-                )}
+                <button className="dw-ic dw-size" title={size === "half" ? "Make full width" : "Make half width"} aria-label={w.name + " width: " + DASH_SIZE_LBL[size] + ". Change width"}
+                  onClick={() => L.resize(id, size === "half" ? "full" : "half")}>
+                  <Icon name="move-horizontal" size={14} /> {DASH_SIZE_LBL[size]}
+                </button>
                 <button className="dw-ic" disabled={i === 0} onClick={() => L.step(id, -1)} title="Move earlier" aria-label={"Move " + w.name + " earlier"}><Icon name="arrow-up" size={15} /></button>
                 <button className="dw-ic" disabled={i === ids.length - 1} onClick={() => L.step(id, 1)} title="Move later" aria-label={"Move " + w.name + " later"}><Icon name="arrow-down" size={15} /></button>
                 {w.locked

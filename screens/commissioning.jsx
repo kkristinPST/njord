@@ -263,8 +263,7 @@ function cmWithSensors(deptId, r) {
   }));
   return vals ? { ...r, vals } : r;
 }
-// the batch in the department, from the batch register; stored on a round when it is saved
-function cmBatchOf(deptId) { const b = (window.FACILITY_BATCHES || []).find((x) => x.deptId === deptId); return b ? b.id : "—"; }
+// No batch on a round: batches are not tracked automatically, so there is nothing to attach.
 const cmStore = {
   edits: null, subs: new Set(), cache: {}, rev: 0,
   load() {
@@ -292,14 +291,14 @@ const cmStore = {
   },
   // single-cell write from the spreadsheet grid; creates the day if it doesn't exist yet
   setValue(deptId, date, pid, loc, value) {
-    const base = cmStore.row(deptId, date) || { date, day: cmDayOf(date), time: "—", by: CM_USER, note: "", vals: {}, batch: cmBatchOf(deptId) };
+    const base = cmStore.row(deptId, date) || { date, day: cmDayOf(date), time: "—", by: CM_USER, note: "", vals: {} };
     const vals = { ...base.vals, [pid]: { ...(base.vals[pid] || {}) } };
     if (value == null) delete vals[pid][loc]; else vals[pid][loc] = value;
     if (!Object.keys(vals[pid]).length) delete vals[pid];
     cmStore.save(deptId, { ...base, vals });
   },
   setField(deptId, date, field, value) {
-    const base = cmStore.row(deptId, date) || { date, day: cmDayOf(date), time: "—", by: CM_USER, note: "", vals: {}, batch: cmBatchOf(deptId) };
+    const base = cmStore.row(deptId, date) || { date, day: cmDayOf(date), time: "—", by: CM_USER, note: "", vals: {} };
     cmStore.save(deptId, { ...base, [field]: value });
   },
 };
@@ -452,7 +451,6 @@ function CmLogDialog({ depts, deptId: dept0, entry }) {
   const manual = allParams.reduce((n, p) => n + p.locs.filter((l) => cmVia(p, l) !== "sensor").length, 0);
   const staged = stage.locs.length + stage.params.length + Object.values(stage.pts).reduce((n, a) => n + a.length, 0);
   const valid = date && (count > 0 || note.trim() || staged > 0);
-  const batch = (entry && entry.batch) || cmBatchOf(deptId);
   const save = () => {
     if (staged) cmDefs.add(stage);
     const clean = {};
@@ -460,7 +458,7 @@ function CmLogDialog({ depts, deptId: dept0, entry }) {
       const o = {}; Object.keys(vals[k]).forEach((l) => { if (!isManual(k, l)) return; const n = parseFloat(String(vals[k][l]).replace(",", ".")); if (!isNaN(n)) o[l] = n; });
       if (Object.keys(o).length) clean[k] = o;
     });
-    cmStore.save(deptId, { date, day: cmDayOf(date), time, by: CM_USER, note: note.trim(), vals: clean, batch });
+    cmStore.save(deptId, { date, day: cmDayOf(date), time, by: CM_USER, note: note.trim(), vals: clean });
     njToast(`${editing ? "Round updated" : "Round logged"} · ${cmFmt(date)} ${time} · ${dl.label}${staged ? " · " + staged + " added to the sheet" : ""}`, "clipboard-check");
     closeDialog();
   };
@@ -477,7 +475,6 @@ function CmLogDialog({ depts, deptId: dept0, entry }) {
           <label className="de-field"><span className="de-field-l">Date</span><input className="de-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={editing} /></label>
           <label className="de-field"><span className="de-field-l">Time of manual sample</span><input className="de-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
           <div className="de-field"><span className="de-field-l">Trial day</span><div className="cm-form-day data">{cmDayOf(date) > 0 ? "Day " + cmDayOf(date) : "—"}</div></div>
-          <div className="de-field"><span className="de-field-l">Batch</span><div className="cm-form-day data">{batch}</div></div>
         </div>
         <div className="cm-form-sect">
           <span className="eyebrow">Water quality input</span>
@@ -550,7 +547,6 @@ function CmDayDialog({ deptId, deptLabel, date }) {
           <span><span className="eyebrow">Department</span> {deptLabel}</span>
           <span><span className="eyebrow">Sampled</span> <span className="data">{row.time}</span></span>
           <span><span className="eyebrow">Logged by</span> {row.by}</span>
-          <span><span className="eyebrow">Batch</span> <span className="data">{row.batch || cmBatchOf(deptId)}</span></span>
         </div>
         <div className="cm-day-scroll">
         <table className="tbl cm-tbl cm-daytbl">
@@ -1003,14 +999,13 @@ function CmDeptPick({ opts, sel, onChange }) {
 
 /* one sheet row. Memoised: a click edits ONE cell, and re-rendering every row of a five-department
    sheet blocked the page for ~1 s. Callbacks come through a stable api object. */
-const cmRowSig = (r) => r.date + "|" + r.dept + "|" + r.time + "|" + r.note + "|" + r.batch + "|" + !!r.ghost + "|" + JSON.stringify(r.vals);
+const cmRowSig = (r) => r.date + "|" + r.dept + "|" + r.time + "|" + r.note + "|" + !!r.ghost + "|" + JSON.stringify(r.vals);
 const CmRow = React.memo(function CmRow({ r, k, editCol, flash, valCols, multi, dLab, autoCols, calcOn, fillW, api }) {
   const seed = cmHash(r.dept);
   return (
     <tr className={"cm-row" + (r.ghost ? " cm-ghost" : "") + (r.date === CM_TODAY_KEY ? " cm-today" : "") + (flash ? " row-just-edited" : "")}>
       <td className="cm-td-d data"><span className="cm-td-din">{cmFmt(r.date)}{r.date === CM_TODAY_KEY && <span className="cm-todaytag">Today</span>}</span></td>
       {multi && <td className="cm-td-dept" title={dLab}>{dLab}</td>}
-      <td className="cm-td-b data">{r.batch || cmBatchOf(r.dept)}</td>
       <td className="cm-td-n data">{r.day}</td>
       <td className="cm-td-n data">{r.time}</td>
       {valCols.map(({ q, l, col, sensor }) => {
@@ -1103,9 +1098,9 @@ function CommissioningScreen({ tab, onTab }) {
   const rk = (r) => r.dept + "|" + r.date;
   // sensor columns are read-only, so keyboard navigation skips them
   const navCols = valCols.filter((c) => !c.sensor).map((c) => c.col).concat("note");
-  // fixed columns: date 150 · department 170 (several) · batch 140 · day 72 · sampled 88 · open 44
+  // fixed columns: date 150 · department 170 (several) · day 72 · sampled 88 · open 44
   const extraCols = autoCols.length + calcOn.length;
-  const CM_FIXED = 494 + (multi ? 170 : 0), CM_VMIN = 104, CM_VMAX = 220, CM_NOTEMIN = 260, CM_NOTEMAX = 560;
+  const CM_FIXED = 354 + (multi ? 170 : 0), CM_VMIN = 104, CM_VMAX = 220, CM_NOTEMIN = 260, CM_NOTEMAX = 560;
   const avail = Math.max(0, wrapW - CM_FIXED);
   const valW = wrapW ? Math.min(CM_VMAX, Math.max(CM_VMIN, Math.round((avail - CM_NOTEMAX) / Math.max(nVal, 1)))) : CM_VMIN;
   const noteW = wrapW ? Math.min(CM_NOTEMAX, Math.max(CM_NOTEMIN, avail - valW * nVal)) : CM_NOTEMIN;
@@ -1232,7 +1227,7 @@ function CommissioningScreen({ tab, onTab }) {
         <div className="cm-tblwrap" ref={wrapRef} style={view === "table" ? undefined : { display: "none" }}>
           <table className="tbl cm-tbl cm-log">
             <colgroup>
-              <col style={{ width: 150 }} />{multi && <col style={{ width: 170 }} />}<col style={{ width: 140 }} /><col style={{ width: 72 }} /><col style={{ width: 88 }} />
+              <col style={{ width: 150 }} />{multi && <col style={{ width: 170 }} />}<col style={{ width: 72 }} /><col style={{ width: 88 }} />
               {valCols.map((c) => <col key={c.col} style={{ width: valW }} />)}
               <col style={{ width: noteW }} />{fillW > 0 && <col style={{ width: fillW }} />}
               {autoCols.map((a) => <col key={a.id} style={{ width: 132 }} />)}
@@ -1243,7 +1238,6 @@ function CommissioningScreen({ tab, onTab }) {
               <tr>
                 <th rowSpan={2} className="cm-th-d">Date</th>
                 {multi && <th rowSpan={2} className="cm-th-dept">Department</th>}
-                <th rowSpan={2} className="cm-th-b">Batch</th>
                 <th rowSpan={2} className="cm-th-n">Day</th>
                 <th rowSpan={2} className="cm-th-n">Sampled</th>
                 {shownParams.map((q) => (

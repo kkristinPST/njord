@@ -2,17 +2,18 @@
    New work can go here or into the main stylesheets; the repo is the source of truth now. */
 
 /* ---------- customisable Dashboard (screens/dash-layout.jsx) ---------- */
-.dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
+.dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
 .dw { min-width: 0; display: flex; flex-direction: column; position: relative; border-radius: var(--r-lg); }
-.dw-s1 { grid-column: span 1; }
-.dw-s2 { grid-column: span 2; }
-.dw-s3 { grid-column: 1 / -1; }
+.dw-shalf { grid-column: span 1; }
+.dw-sfull { grid-column: 1 / -1; }
+/* a KPI strip at half width: two cards per row */
+.dw-shalf .kpi-row, .dw-shalf .kpi-row:has(> :nth-child(4)):not(:has(> :nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dw-body { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
 .dw-body > .card { flex: 1 1 auto; }
 .dw-body > .kpi-row { margin: 0; }
 @media (max-width: 1180px) {
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
-  .dw-s1, .dw-s2, .dw-s3 { grid-column: 1 / -1; }
+  .dw-shalf, .dw-sfull { grid-column: 1 / -1; }
   .dw-size { display: none; }   /* one column: width has no effect, so the control is hidden */
 }
 
@@ -32,8 +33,6 @@
 .dw-bar > svg { flex: none; }
 /* one line always, so side-by-side blocks keep their content tops aligned; the name gives way */
 .dw-name { font-size: 13px; font-weight: 700; color: var(--fg); margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dw-s1 .dw-bar { gap: 4px; padding-left: 6px; }
-.dw-s1 .dw-bar > svg + svg { display: none; }   /* narrow: drop the widget icon, keep the grip */
 .dw-ic.dw-size { width: auto; gap: 6px; padding: 0 10px; font-size: 12px; font-weight: 600; border-color: var(--slate-200); background: var(--surface); }
 .dw-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--r-md);
   border: 1px solid transparent; background: none; color: var(--slate-600); cursor: pointer; }
@@ -53,7 +52,7 @@
 .dash-dd-meta { font-size: 12px; line-height: 16px; color: var(--slate-600); margin-top: 2px; }
 .dash-deact .dash-al { align-items: flex-start; }
 /* notes: side by side when the block is wide */
-.dw-s2 .dnote-list, .dw-s3 .dnote-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.dw-sfull .dnote-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 /* on-call widget */
 .doc-list { display: flex; flex-direction: column; flex: 1 1 auto; }
 .doc-row { padding: 10px 16px; border-bottom: 1px solid var(--slate-100); display: flex; flex-direction: column; gap: 3px; }
