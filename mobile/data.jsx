@@ -144,7 +144,7 @@ const M_NOTIFS = [
 const M_MANEUVERS = [
   { t: "13:52", area: "DPT1 · Fish Tank 2", sig: "O₂ saturation setpoint", from: "92.0 %", to: "94.0 %", op: "E. Sørensen", cm: "Raised ahead of grading, tank was tracking low all morning." },
   { t: "13:48", area: "DPT1 · Fish Tank 2", sig: "Control valve mode", from: "Auto", to: "Manual", op: "E. Sørensen", cm: "Manual while the O₂ probe is cross-checked." },
-  { t: "13:42", area: "DPT2 · MBBR", sig: "Biofilter recirc pump", from: "Stopped", to: "Running", op: "System", cm: "" },
+  { t: "13:42", area: "DPT2 · MBBR", sig: "Biofilter recirc pump", from: "Stopped", to: "Running", op: "A. Birkeland", cm: "" },
   { t: "13:30", area: "DPT1 · Drum filter", sig: "Backwash interval", from: "18 min", to: "12 min", op: "M. Haugen", cm: "Screen loading up faster since the feed increase." },
   { t: "13:23", area: "DPT2 · CO₂-stripper", sig: "Stripper fan 2 override", from: "Auto 60 %", to: "Manual 85 %", op: "M. Haugen", cm: "" },
 ];

@@ -184,7 +184,7 @@ function WfDistributionCard({ reg }) {
 }
 
 // ───────────────────────── new registration setup ─────────────────────────
-const WF_BATCHES = FACILITY_BATCHES.map((b) => b.id); // shared list, lib/facility.jsx
+// Batch is typed, not picked: batches are not tracked automatically yet (same as mortality).
 // tanks follow the chosen department, from the shared register (lib/facility.jsx)
 const wfTanks = (deptId) => njDeptTanks(deptId).map((t) => "Tank " + t.n);
 
@@ -201,7 +201,7 @@ function WfSetup({ onStart, onCancel }) {
   const deptName = (id) => { const x = njTankDepts().find((y) => y.d.id === id); return x ? x.d.name : ""; };
   const toggle = (store, setStore) => (v) => setStore(() => { const n = new Set(store); n.has(v) ? n.delete(v) : n.add(v); return n; });
   const tInd = toggle(sel, setSel), tMeas = toggle(meas, setMeas);
-  const ok = f.batch && f.dept && f.tank && sel.size > 0 && Number(f.fish) > 0;
+  const ok = f.batch.trim() && f.dept && f.tank && sel.size > 0 && Number(f.fish) > 0;
   return (
     <div className="card">
       <div className="card-head">
@@ -212,10 +212,8 @@ function WfSetup({ onStart, onCancel }) {
       <div className="wf-setup">
         <div className="form-row">
           <label htmlFor="wf-batch">Batch</label>
-          <select id="wf-batch" className={"form-input dfx-mono" + (f.batch ? "" : " dfx-ph")} value={f.batch} onChange={set("batch")}>
-            <option value="">Select batch…</option>
-            {WF_BATCHES.map((b) => <option key={b}>{b}</option>)}
-          </select>
+          <input id="wf-batch" className="form-input dfx-mono" type="text" autoComplete="off" spellCheck={false}
+            value={f.batch} placeholder="e.g. 21-2-11-0-26-26" onChange={set("batch")} />
         </div>
         <div className="form-row">
           <label htmlFor="wf-dept">Department</label>

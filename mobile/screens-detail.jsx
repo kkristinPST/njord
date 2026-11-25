@@ -98,7 +98,7 @@ function eqSetpoints(e) {
 }
 function eqLog(e) {
   return [
-    { t: "13:48", from: e.running ? "Stopped" : "Running", to: e.running ? "Running" : "Stopped", by: "System" },
+    { t: "13:48", from: e.running ? "Stopped" : "Running", to: e.running ? "Running" : "Stopped", by: "M. Haugen" },
     { t: "11:30", from: "Manual", to: "Auto", by: "E. Sørensen" },
     { t: "Yesterday", from: "Auto", to: "Manual", by: "M. Haugen" },
   ];
@@ -440,8 +440,8 @@ function ActivityScreen() {
             <input value={mvQ} onChange={(e) => setMvQ(e.target.value)} placeholder="Filter tag, area, signal, operator…" aria-label="Filter maneuvers" />
           </div>
           <div className="mratn-count">{mvRows.length} maneuver{mvRows.length === 1 ? "" : "s"}</div>
-          <div className="m-list">{mvRows.slice(0, 40).map((m, i) => { const auto = m.op === "System"; return (
-            <div key={i} className="m-lrow" style={{ cursor: "default", alignItems: "flex-start" }}><span className="m-lrow-ic"><MIcon name={auto ? "cpu" : "sliders-horizontal"} size={16} /></span><div className="m-lrow-main"><div className="m-lrow-t" style={{ fontSize: 14 }}>{m.sig}</div><div className="m-lrow-s">{m.area} · {auto ? "System" : m.op}</div><div className="m-inline" style={{ gap: 6, marginTop: 4 }}><span className="tag" style={{ fontSize: 12 }}>{m.from}</span><MIcon name="arrow-right" size={12} color="var(--slate-400)" /><span className="data" style={{ fontSize: 12, fontWeight: 700 }}>{m.to}</span></div>{m.cm ? <div className="m-lrow-s" style={{ marginTop: 4, fontStyle: "italic", whiteSpace: "normal" }}>“{m.cm}”</div> : null}</div><span className="m-arow-time data">{String(m.t).split("·").pop().trim().slice(0, 5)}</span></div>
+          <div className="m-list">{mvRows.slice(0, 40).map((m, i) => { return (
+            <div key={i} className="m-lrow" style={{ cursor: "default", alignItems: "flex-start" }}><span className="m-lrow-ic"><MIcon name="sliders-horizontal" size={16} /></span><div className="m-lrow-main"><div className="m-lrow-t" style={{ fontSize: 14 }}>{m.sig}</div><div className="m-lrow-s">{m.area} · {m.op}</div><div className="m-inline" style={{ gap: 6, marginTop: 4 }}><span className="tag" style={{ fontSize: 12 }}>{m.from}</span><MIcon name="arrow-right" size={12} color="var(--slate-400)" /><span className="data" style={{ fontSize: 12, fontWeight: 700 }}>{m.to}</span></div>{m.cm ? <div className="m-lrow-s" style={{ marginTop: 4, fontStyle: "italic", whiteSpace: "normal" }}>“{m.cm}”</div> : null}</div><span className="m-arow-time data">{String(m.t).split("·").pop().trim().slice(0, 5)}</span></div>
           ); })}
           {!mvRows.length && <MInline icon="filter-x">No maneuvers match the search.</MInline>}</div>
         </React.Fragment>}
@@ -780,13 +780,13 @@ function MortalitySheet() {
 // batches + tanks come from lib/facility.jsx: the pickable set is the facility's ACTIVE stock,
 // never a function of past records (that made DPT4 unregisterable), and the tank list follows
 // the chosen department instead of the DPT1-only M_TANKS fixture.
-const M_WF_BATCHES = FACILITY_BATCHES.map((b) => b.id);
+// Batch is typed, not picked: batches are not tracked automatically yet (same as desktop).
 const M_WF_COUNTS = [10, 20, 30];
 const M_REG_DEPTS = njTankDepts();
 function WelfareSheet() {
   const [step, setStep] = React.useState("setup");
-  const [batch, setBatch] = React.useState(M_WF_BATCHES[0]);
-  const [dept, setDept] = React.useState((FACILITY_BATCHES[0] || {}).deptId || M_REG_DEPTS[0].d.id);
+  const [batch, setBatch] = React.useState("");
+  const [dept, setDept] = React.useState(M_REG_DEPTS[0].d.id);
   const deptTanks = njDeptTanks(dept);
   const [tank, setTank] = React.useState(deptTanks[0] ? deptTanks[0].tag : "");
   const [of, setOf] = React.useState(20);
@@ -796,12 +796,6 @@ function WelfareSheet() {
   const [fish, setFish] = React.useState(1);
   const worst = Object.values(scores).length ? Math.max.apply(null, Object.values(scores)) : 0;
   const t = deptTanks.find((x) => x.tag === tank) || deptTanks[0] || { dept: "", name: "" };
-  // a batch lives in one department — picking it moves the scope there, as on the desktop
-  const pickBatch = (id) => {
-    setBatch(id);
-    const b = FACILITY_BATCHES.find((x) => x.id === id);
-    if (b && b.deptId !== dept) pickDept(b.deptId);
-  };
   const pickDept = (id) => { setDept(id); const list = njDeptTanks(id); setTank(list[0] ? list[0].tag : ""); };
   const toggleInd = (i) => setInds((o) => { const n = new Set(o); if (n.has(i)) n.delete(i); else n.add(i); return n; });
   const start = () => { setScores(Object.fromEntries(IND.map((i) => [i, 0]))); setStep("score"); };
@@ -814,7 +808,7 @@ function WelfareSheet() {
           <React.Fragment>
             <div className="m-confirm-t" style={{ marginBottom: 12 }}>New welfare registration</div>
             <div className="m-note-field-l">Batch</div>
-            <select className="m-note-select" value={batch} onChange={(e2) => pickBatch(e2.target.value)} aria-label="Batch">{FACILITY_BATCHES.map((b) => <option key={b.id} value={b.id}>{b.id} · {b.dept} · {b.stage}</option>)}</select>
+            <input className="m-input data" value={batch} onChange={(e2) => setBatch(e2.target.value)} aria-label="Batch" placeholder="e.g. 21-2-11-0-26-26" autoComplete="off" spellCheck={false} />
             <div className="m-note-field-l" style={{ marginTop: 14 }}>Department</div>
             <select className="m-note-select" value={dept} onChange={(e2) => pickDept(e2.target.value)} aria-label="Department">{M_REG_DEPTS.map((x) => <option key={x.d.id} value={x.d.id}>{x.b.name} · {x.d.name} · {x.d.sub}</option>)}</select>
             <div className="m-note-field-l" style={{ marginTop: 14 }}>Tank</div>
@@ -825,7 +819,7 @@ function WelfareSheet() {
             <div className="m-chips" style={{ flexWrap: "wrap" }}>{M_WF_IND.map((i) => <button key={i} className={"m-chip" + (inds.has(i) ? " on" : "")} onClick={() => toggleInd(i)}>{i}</button>)}</div>
             <div className="m-actions" style={{ marginTop: 16 }}>
               <button className="m-btn m-btn-secondary" onClick={mCloseSheet}>Cancel</button>
-              <button className="m-btn m-btn-primary" disabled={!inds.size || !batch || !dept || !tank} onClick={start}><MIcon name="arrow-right" size={16} /> Start scoring</button>
+              <button className="m-btn m-btn-primary" disabled={!inds.size || !batch.trim() || !dept || !tank} onClick={start}><MIcon name="arrow-right" size={16} /> Start scoring</button>
             </div>
           </React.Fragment>
         ) : (
@@ -857,25 +851,17 @@ function WelfareSheet() {
 }
 
 function BiologyScreen() {
-  useNav(); const [tab, setTab] = React.useState("Overview");
+  useNav(); const [tab, setTab] = React.useState("Mortality");
   return (
     <React.Fragment>
       <MHeader back title="Fish Biology" sub="Welfare &amp; mortality"
         right={<button className="m-icbtn" aria-label="New registration" onClick={() => mSheet(tab === "Welfare" ? <WelfareSheet /> : <MortalitySheet />)}><MIcon name="plus" size={20} /></button>} />
-      <div style={{ padding: "0 16px 10px" }}><div className="m-seg">{["Overview", "Mortality", "Welfare"].map((t) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}</button>)}</div></div>
+      <div style={{ padding: "0 16px 10px" }}><div className="m-seg">{["Mortality", "Welfare"].map((t) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}</button>)}</div></div>
       <PullScroll><div className="m-pad">
         <div className="m-vitals">
           <div className="m-vital"><div className="m-vital-lbl"><MIcon name="clipboard-list" size={12} /> Open registrations</div><div className="m-vital-val">{M_WF_REGS.filter((r) => r.state === "ongoing").length}</div><div className="m-vital-sub">{M_WF_REGS.length} this period</div></div>
           <div className="m-vital"><div className="m-vital-lbl"><MIcon name="fish" size={12} /> Mortality 30d</div><div className="m-vital-val">22.6<span className="u">k</span></div><div className="m-vital-sub">1.77 % of stock</div></div>
         </div>
-        {tab === "Overview" && <React.Fragment>
-          <div className="m-eyebrow">Active batches</div>
-          <div className="m-list">
-            {FACILITY_BATCHES.map((b) => (
-              <div key={b.id} className="m-lrow" style={{ cursor: "default" }}><span className="m-lrow-ic"><MIcon name="layers" size={16} /></span><div className="m-lrow-main"><div className="m-lrow-t data" style={{ fontSize: 13 }}>{b.id}</div><div className="m-lrow-s">{b.dept} · {b.stage} · {b.pop}</div></div><MDot level={mFacSev(b.status)} size={8} /></div>
-            ))}
-          </div>
-        </React.Fragment>}
         {tab === "Mortality" && <React.Fragment>
           <div className="m-actions mbio-new">
             <button className="m-btn m-btn-secondary" onClick={() => mPush("report", { report: "Mortality Summary", period: "7d" })}><MIcon name="bar-chart-2" size={16} /> Mortality report</button>

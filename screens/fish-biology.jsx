@@ -240,7 +240,8 @@ function DfCausePicker({ row, line, onPick }) {
     </div>
   );
 }
-const DF_BATCHES = FACILITY_BATCHES.map((x) => x.id); // shared list, lib/facility.jsx
+// Batch is typed, not picked: batches are not tracked automatically yet, so there is no list to
+// offer. The operator writes the batch id as it is on the tank card (e.g. 21-2-11-0-26-26).
 
 // shared row state for a deadfish registration form (used by both the full page and the
 // Fish Tank dock's quick-register modal)
@@ -255,7 +256,7 @@ function useDeadfishRows(initialLoc) {
   // A line is incomplete if it carries a count but is missing an identifying field — it will NOT
   // be registered, so it must never be inside the headline total (that total is a claim about
   // what was written to the mortality register).
-  const rowReady = (r) => !!(r.loc && r.batch && r.cause && rowN(r) > 0);
+  const rowReady = (r) => !!(r.loc && r.batch.trim() && r.cause && rowN(r) > 0);
   const rowIncomplete = (r) => rowN(r) > 0 && !rowReady(r);
   const valid = rows.filter(rowReady);
   const total = valid.reduce((a, r) => a + rowN(r), 0);
@@ -269,7 +270,7 @@ function useDeadfishRows(initialLoc) {
 // its first letter and scrolled sideways. The grid reflows to one column instead.
 function DeadfishTable({ rows, upd, addRow, removeRow, rowN, rowReady, rowIncomplete, locOptions, lockedLoc }) {
   const last = rows.length === 1;
-  const missing = (r) => [!r.loc && !lockedLoc && "location", !r.batch && "batch", !r.cause && "cause of death"].filter(Boolean).join(", ");
+  const missing = (r) => [!r.loc && !lockedLoc && "location", !r.batch.trim() && "batch", !r.cause && "cause of death"].filter(Boolean).join(", ");
   return (
     <div className="dfl">
       {rows.map((r, i) => (
@@ -292,10 +293,8 @@ function DeadfishTable({ rows, upd, addRow, removeRow, rowN, rowReady, rowIncomp
             )}
             <div className="form-row">
               <label htmlFor={`dfl-batch-${r.key}`}>Batch</label>
-              <select id={`dfl-batch-${r.key}`} className={"form-input dfx-mono" + (r.batch ? "" : " dfx-ph")} value={r.batch} onChange={(ev) => upd(r.key, { batch: ev.target.value })}>
-                <option value="">Select batch…</option>
-                {DF_BATCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-              </select>
+              <input id={`dfl-batch-${r.key}`} className="form-input dfx-mono" type="text" autoComplete="off" spellCheck={false}
+                value={r.batch} placeholder="e.g. 21-2-11-0-26-26" onChange={(ev) => upd(r.key, { batch: ev.target.value })} />
             </div>
             <div className="form-row dfl-cause">
               <label id={`dfl-cause-${r.key}`}>Cause of death</label>
@@ -411,7 +410,7 @@ function MortalitySection() {
       <div className="bio-actionbar">
         <div className="bio-actionbar-l">
           <span className="ttl">Mortality</span>
-          <span className="sub">22.6k dead · 30 days · 4 active batches</span>
+          <span className="sub">22.6k dead · 30 days</span>
         </div>
         <div className="bio-actions">
           <button className="btn btn-secondary" onClick={() => setView("report")}><Icon name="bar-chart-2" size={16} /> Mortality report</button>
@@ -436,7 +435,6 @@ function OverviewTab({ onGoto }) {
     <React.Fragment>
       <div className="kpi-row" style={{ marginBottom: 16 }}>
         <KpiCard label="Mortality · 30d" value="22.6" unit="k" delta="11.77 % of stock" deltaDir="down" icon="fish" />
-        <KpiCard label="Active Batches" value="4" delta="across 3 buildings" deltaDir="flat" icon="layers" />
         <KpiCard label="Open Registrations" value={String(openReg.length)} delta={openReg.length ? openReg[0].loc + " · " + openReg[0].done + "/" + openReg[0].fish : "none in progress"} deltaDir="flat" icon="clipboard-list" onClick={() => onGoto("Welfare")} />
         <KpiCard label="Fish Scored · 30d" value={scored.toLocaleString("nb-NO")} delta={regs.length + " registrations logged"} deltaDir="flat" icon="clipboard-check" onClick={() => onGoto("Welfare")} />
       </div>
