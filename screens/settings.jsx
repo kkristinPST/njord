@@ -1104,6 +1104,7 @@ function AlarmTargetsCard() {
     </div>
   );
 }
+window.njOpenSettings = njOpenSettings;
 function njOpenAlarmTargets() { window.__njSettingsFocus = "targets"; if (window.__njNavigate) window.__njNavigate("settings"); }
 Object.assign(window, { njOpenAlarmTargets });
 
@@ -1211,8 +1212,10 @@ function GeneralTab() {
   );
 }
 
+// open Settings on a given tab (the dashboard On-call widget links straight to On-call)
+function njOpenSettings(tab) { window.__njSettingsTab = tab; if (window.__njNavigate) window.__njNavigate("settings"); }
 function SettingsScreen() {
-  const [tab, setTab] = React.useState("General");
+  const [tab, setTab] = React.useState(() => { const t = window.__njSettingsTab; window.__njSettingsTab = null; return t || "General"; });
   const crumb = { General: "General", Users: "User administration", Roles: "Roles & permissions", "On-call": "On-call duty" }[tab] || tab;
   return (
     <AppShell active="settings" title="Settings" crumbs={[crumb]} statusLevel="ok" scope="facility">

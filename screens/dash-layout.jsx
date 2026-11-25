@@ -1,31 +1,36 @@
-// dash-layout.jsx — LOCAL WORK (not in Claude Design; see the commit that added it).
-// The customisable Dashboard: a widget registry, a persisted per-browser layout (order, which
-// widgets show, width), an edit mode with drag-and-drop plus keyboard/touch move buttons, and the
-// "Recently deactivated" widget that the start-of-shift check needs (Nov 2026 operator feedback:
-// at handover operators look for NEW active alarms and for alarms RECENTLY turned off).
+// dash-layout.jsx — the customisable Dashboard: a widget registry, a per-USER layout (order,
+// which widgets show, width), an edit mode with drag-and-drop plus keyboard/touch move buttons,
+// and the widgets that exist only on the dashboard: Recently deactivated and On-call.
 //
-// start.jsx builds each widget's content and hands it to <DashGrid>; this file owns layout only.
+// Start of shift (operator feedback, Nov 2026): operators look for alarms that are NEW and for
+// alarms that were RECENTLY turned off. "New" follows the Notes rule: since your last login.
+//
+// start.jsx builds each widget's content and hands it to <DashGrid>; this file owns layout.
 
 // Registry. Array order = the default order. `sizes` are the widths a widget may take on the
 // 3-column grid (1 = narrow, 2 = wide, 3 = full); KPI strips and tables stay wide enough to read.
-// `locked`: may be moved and resized but not hidden. Active alarms is locked on purpose: the
-// start-of-shift check is the dashboard's first job, and a layout that hides it would read as
-// "no alarms" to the next operator at that console.
+// The default rows add up to 3 columns each: alarms 2 + facility 1, deactivated 2 + on-call 1,
+// notes 3.
+// `locked`: may be moved and resized but not hidden. Both halves of the start-of-shift check are
+// locked: a layout without them would read as "nothing new, nothing turned off" to the next
+// operator, which is exactly the wrong conclusion to hand over.
 const DASH_WIDGETS = [
   { id: "vitals-kpi", name: "Water chemistry",      icon: "droplet",     sizes: [3],       size: 3 },
   { id: "ops-kpi",    name: "Operations",           icon: "gauge",       sizes: [3],       size: 3 },
   { id: "alarms",     name: "Active alarms",        icon: "bell-ring",   sizes: [1, 2, 3], size: 2, locked: true },
   { id: "facility",   name: "Facility status",      icon: "map",         sizes: [1, 2, 3], size: 1 },
-  { id: "deact",      name: "Recently deactivated", icon: "bell-off",    sizes: [1, 2, 3], size: 2 },
-  { id: "notes",      name: "Notes",                icon: "sticky-note", sizes: [1, 2, 3], size: 1 },
+  { id: "deact",      name: "Recently deactivated", icon: "bell-off",    sizes: [1, 2, 3], size: 2, locked: true },
+  { id: "oncall",     name: "On-call",              icon: "phone-call",  sizes: [1, 2, 3], size: 1 },
+  { id: "notes",      name: "Notes",                icon: "sticky-note", sizes: [1, 2, 3], size: 3 },
   { id: "tank-vitals",name: "Tank vitals",          icon: "waves",       sizes: [2, 3],    size: 3 },
   { id: "consumption",name: "Consumption",          icon: "zap",         sizes: [2, 3],    size: 3 },
   { id: "maneuver",   name: "Recent maneuvers",     icon: "history",     sizes: [2, 3],    size: 3 },
 ];
 const DASH_BY_ID = Object.fromEntries(DASH_WIDGETS.map((w) => [w.id, w]));
 const DASH_SIZE_LBL = { 1: "Narrow", 2: "Wide", 3: "Full" };
+const DASH_LOCK_WHY = "Always shown: part of the start-of-shift check";
 
-// ---- layout store (per browser; there is no per-user server profile yet) ----
+// ---- layout store, per user (njUserKey) ----
 const DASH_LS = "nj_dash_layout_v1";
 function dashDefault() { return { order: DASH_WIDGETS.map((w) => w.id), hidden: [], size: {} }; }
 // Drop unknown ids, keep the user's order, and slot widgets added in a later release in at
@@ -40,10 +45,17 @@ function dashNormalize(l) {
   Object.keys(l.size || {}).forEach((id) => { const w = DASH_BY_ID[id]; if (w && w.sizes.includes(l.size[id])) size[id] = l.size[id]; });
   return { order, hidden, size };
 }
+function dashLoad() {
+  try {
+    const own = localStorage.getItem(njUserKey(DASH_LS));
+    // first load for this user: adopt a layout saved before layouts were per user
+    return dashNormalize(JSON.parse(own != null ? own : localStorage.getItem(DASH_LS)));
+  } catch (e) { return dashDefault(); }
+}
 const dashStore = {
-  v: (() => { try { return dashNormalize(JSON.parse(localStorage.getItem(DASH_LS))); } catch (e) { return dashDefault(); } })(),
+  v: dashLoad(),
   subs: new Set(),
-  set(next) { this.v = dashNormalize(next); try { localStorage.setItem(DASH_LS, JSON.stringify(this.v)); } catch (e) {} this.subs.forEach((f) => f()); },
+  set(next) { this.v = dashNormalize(next); try { localStorage.setItem(njUserKey(DASH_LS), JSON.stringify(this.v)); } catch (e) {} this.subs.forEach((f) => f()); },
   reset() { this.set(dashDefault()); },
   isDefault() { return JSON.stringify(this.v) === JSON.stringify(dashDefault()); },
   sizeOf(id) { return this.v.size[id] || DASH_BY_ID[id].size; },
@@ -67,17 +79,43 @@ const dashStore = {
 };
 function useDashLayout() { const [, f] = React.useReducer((x) => x + 1, 0); React.useEffect(() => dashStore.sub(f), []); return dashStore; }
 
-// ---- the "recent" window shared by Active alarms (new) and Recently deactivated ----
-// A shift is 8 or 12 hours on most sites; 24 h covers a day off. Persisted per browser.
-const DASH_WIN_LS = "nj_dash_window_v1";
-const DASH_WINDOWS = [8, 12, 24];
-const dashWin = {
-  h: (() => { try { const v = Number(localStorage.getItem(DASH_WIN_LS)); return DASH_WINDOWS.includes(v) ? v : 12; } catch (e) { return 12; } })(),
+// ---- "new since last login" (the Notes rule) ----
+// At load this session's login time is stored per user, and the PREVIOUS one is kept as the
+// cut-off for "new". The prototype's facility clock restarts at 04 Mar 13:02 on every load, so a
+// stored login can sit at or after "now"; then the seeded previous login stands in (the start of
+// the day shift), the same way Notes surfaces its two newest on a first run.
+const DASH_LOGIN_LS = "nj_last_login_v1";
+const DASH_LOGIN_SEED = new Date(2026, 2, 4, 6, 45).getTime();
+const dashLogin = (() => {
+  const now = window.njClockNow ? njClockNow() : Date.now();
+  let prev = null;
+  try { prev = Number(localStorage.getItem(njUserKey(DASH_LOGIN_LS))) || null; } catch (e) {}
+  if (!prev || prev >= now) prev = Math.min(DASH_LOGIN_SEED, now - 3600e3);
+  try { localStorage.setItem(njUserKey(DASH_LOGIN_LS), String(now)); } catch (e) {}
+  return { prev };
+})();
+
+// the cut-off the two start-of-shift widgets share: since last login (default), or 12 / 24 h
+const DASH_SINCE_LS = "nj_dash_since_v1";
+const DASH_SINCE = ["login", 12, 24];
+const dashSince = {
+  v: (() => { try { const s = localStorage.getItem(njUserKey(DASH_SINCE_LS)); const v = s === "login" ? s : Number(s); return DASH_SINCE.includes(v) ? v : "login"; } catch (e) { return "login"; } })(),
   subs: new Set(),
-  set(h) { this.h = h; try { localStorage.setItem(DASH_WIN_LS, String(h)); } catch (e) {} this.subs.forEach((f) => f()); },
+  set(v) { this.v = v; try { localStorage.setItem(njUserKey(DASH_SINCE_LS), String(v)); } catch (e) {} this.subs.forEach((f) => f()); },
   sub(f) { this.subs.add(f); return () => this.subs.delete(f); },
 };
-function useDashWindow() { const [, f] = React.useReducer((x) => x + 1, 0); React.useEffect(() => dashWin.sub(f), []); return dashWin.h; }
+function dashHHMM(ms) { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+// { cut: ms, chip: "since 06:45" | "12 h", text: "since your last login (06:45)" | "in the last 12 h" }
+function dashCutoff(v) {
+  const now = window.njClockNow ? njClockNow() : Date.now();
+  if (v === "login") {
+    const same = new Date(dashLogin.prev).toDateString() === new Date(now).toDateString();
+    const at = same ? dashHHMM(dashLogin.prev) : (window.njFmtTs ? njFmtTs(dashLogin.prev) : dashHHMM(dashLogin.prev));
+    return { cut: dashLogin.prev, chip: "since " + at, text: "since your last login (" + at + ")" };
+  }
+  return { cut: now - v * 3600e3, chip: v + " h", text: "in the last " + v + " h" };
+}
+function useDashSince() { const [, f] = React.useReducer((x) => x + 1, 0); React.useEffect(() => dashSince.sub(f), []); return dashCutoff(dashSince.v); }
 
 // "04/03/2026 12:48" (register format) → ms, or null for "—" / missing
 function njParseDmy(s) {
@@ -91,20 +129,27 @@ function njDeactivatedAt(a) {
   if (a.supp === "blocked" && !a.auto) return njParseDmy(a.blockedAt);
   return null;
 }
-function njRecentDeactivations(rows, hours) {
+function njRecentDeactivations(rows, cut) {
   const now = window.njClockNow ? njClockNow() : Date.now();
   return rows.filter(isDeactivated)
     .map((a) => ({ a, at: njDeactivatedAt(a) }))
-    .filter((x) => x.at != null && now - x.at >= 0 && now - x.at <= hours * 3600e3)
+    .filter((x) => x.at != null && x.at >= cut && x.at <= now)
     .sort((x, y) => y.at - x.at)
     .map((x) => ({ ...x, ago: (now - x.at) / 3600e3 }));
 }
+// active alarms raised after the cut-off (`since` is hours standing)
+function njNewActive(rows, cut) {
+  const now = window.njClockNow ? njClockNow() : Date.now();
+  return rows.filter((a) => isActiveAlarm(a) && a.since != null && now - a.since * 3600e3 >= cut);
+}
 
-function DashWindowSeg() {
-  const h = useDashWindow();
+function DashSinceSeg() {
+  const s = useDashSince();
+  const lbl = { login: "Since login", 12: "12 h", 24: "24 h" };
   return (
-    <div className="segmented dash-win" role="group" aria-label="Recent window">
-      {DASH_WINDOWS.map((n) => <button key={n} className={"seg" + (n === h ? " active" : "")} aria-pressed={n === h} onClick={() => dashWin.set(n)}>{n} h</button>)}
+    <div className="segmented dash-win" role="group" aria-label="What counts as new">
+      {DASH_SINCE.map((v) => <button key={v} className={"seg" + (v === dashSince.v ? " active" : "")} aria-pressed={v === dashSince.v}
+        title={v === "login" ? "Since your last login · " + dashCutoff("login").chip.replace("since ", "") : "In the last " + v + " hours"} onClick={() => dashSince.set(v)}>{lbl[v]}</button>)}
     </div>
   );
 }
@@ -112,11 +157,11 @@ function DashWindowSeg() {
 // ---- Recently deactivated widget ----
 function DashRecentDeact() {
   const hub = useAlarmHub();
-  const h = useDashWindow();
+  const s = useDashSince();
   const ac = alarmCounts();
   const [, tick] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => { const id = setInterval(tick, 30000); return () => clearInterval(id); }, []);
-  const recent = njRecentDeactivations(hub.rows, h);
+  const recent = njRecentDeactivations(hub.rows, s.cut);
   const goDeact = () => window.__njGoAlarms && window.__njGoAlarms("Deactivated", null);
   const who = (a) => (a.supp === "oos" ? a.oosBy : a.blockedBy);
   const why = (a) => (a.supp === "oos" ? a.oosReason : a.blockReason);
@@ -134,7 +179,7 @@ function DashRecentDeact() {
           <span className="card-title">Recently deactivated</span>
           <span className="dash-al-count">{recent.length}</span>
         </div>
-        <DashWindowSeg />
+        <DashSinceSeg />
       </div>
       <div className="dash-al-list">
         {recent.length ? recent.map(({ a, ago }) => (
@@ -151,11 +196,60 @@ function DashRecentDeact() {
             </div>
             <Badge level={a.level} />
           </div>
-        )) : <NjEmpty size="row" reason="resolved" tone="neutral" icon="bell" title={"No alarms deactivated in the last " + h + " h."} />}
+        )) : <NjEmpty size="row" reason="resolved" tone="neutral" icon="bell" title={"No alarms deactivated " + s.text + "."} />}
       </div>
       <div className="tbl-foot" style={{ justifyContent: "space-between" }}>
         <span className="caption">{ac.deactivated} deactivated in total · {ac.blocked} blocked · {ac.oos} out of service</span>
         <button className="linkbtn" onClick={goDeact}>View all deactivated <Icon name="arrow-up-right" size={14} /></button>
+      </div>
+    </div>
+  );
+}
+
+// ---- On-call widget: who an alarm reaches right now ----
+// Reads the same groups, paging windows and level-1 recipients as Settings · On-call. A group
+// that is paging now is listed first; outside its window it says when it starts. Read-only:
+// editing stays in the duty list.
+function DashOnCall() {
+  if (window.useOncall) window.useOncall();
+  const [, tick] = React.useReducer((x) => x + 1, 0);
+  React.useEffect(() => { const id = setInterval(tick, 30000); return () => clearInterval(id); }, []);
+  const store = window.oncallStore;
+  const now = window.oclDutyNow ? oclDutyNow() : Date.now();
+  const groups = (store ? store.groups : []).map((g) => ({ g, st: window.ocWinState ? ocWinState(g, now) : { kind: g.enabled ? "live" : "off" } }));
+  const rank = { live: 0, idle: 1, none: 2, off: 3 };
+  groups.sort((x, y) => rank[x.st.kind] - rank[y.st.kind]);
+  const live = groups.filter((x) => x.st.kind === "live").length;
+  const names = (g) => ((g.tiers && g.tiers.p1) || []).map((id) => (window.ocMember ? ocMember(id).name : id));
+  const openSettings = () => window.njOpenSettings && njOpenSettings("On-call");
+  return (
+    <div className="card dash-oncall">
+      <div className="card-head">
+        <div className="card-head-l"><Icon name="phone-call" size={16} color="var(--slate-600)" /><span className="card-title">On-call</span>
+          <span className="dash-al-count" title="Groups paging now">{live} paging</span></div>
+        <button className="linkbtn" onClick={openSettings}>On-call <Icon name="arrow-up-right" size={14} /></button>
+      </div>
+      <div className="doc-list">
+        {groups.length ? groups.map(({ g, st }) => {
+          const who = names(g);
+          return (
+            <div key={g.id} className={"doc-row" + (st.kind === "live" ? " live" : "")}>
+              <div className="doc-top">
+                <span className="doc-name">{g.name}</span>
+                {window.OcWinBadge ? <OcWinBadge st={st} /> : null}
+              </div>
+              <div className="doc-who">
+                <Icon name="user" size={12} color="var(--slate-400)" />
+                {who.length ? who.join(", ") : <span className="doc-none">No first-level recipient</span>}
+              </div>
+              <div className="doc-meta">{window.ocPrio ? ocPrio(g.minPriority).covers : ""}</div>
+            </div>
+          );
+        }) : <NjEmpty size="row" reason="empty" tone="neutral" icon="phone-off" title="No on-call groups set up." />}
+      </div>
+      <div className="tbl-foot" style={{ justifyContent: "space-between" }}>
+        <span className="caption">First-level recipients · alarms escalate as set in On-call</span>
+        {window.openDutyList && <button className="linkbtn" onClick={() => openDutyList()}>Duty list <Icon name="arrow-up-right" size={14} /></button>}
       </div>
     </div>
   );
@@ -170,7 +264,7 @@ function DashEditBar({ onDone }) {
         <Icon name="layout-dashboard" size={18} color="var(--primary)" />
         <div className="dash-edit-t">
           <span className="card-title">Customize dashboard</span>
-          <span className="caption">Drag a block by its bar to reorder it, or use the arrows. Pick the blocks you want below. Saved in this browser.</span>
+          <span className="caption">Drag a block by its bar to reorder it, or use the arrows. Pick the blocks you want below. Saved for {njSessionUser()}.</span>
         </div>
         <div className="dash-edit-r">
           <button className="btn btn-secondary" disabled={L.isDefault()} onClick={() => { const prev = JSON.parse(JSON.stringify(L.v)); L.reset(); njToast("Dashboard reset to default", "Undo", () => L.set(prev)); }}><Icon name="rotate-ccw" size={16} /> Reset to default</button>
@@ -182,7 +276,7 @@ function DashEditBar({ onDone }) {
           const on = L.shown(w.id);
           return (
             <button key={w.id} type="button" className={"oc-area" + (on ? " sel" : "")} aria-pressed={on} disabled={w.locked}
-              title={w.locked ? w.name + " is always shown: it is the start-of-shift alarm check" : (on ? "Hide " : "Show ") + w.name}
+              title={w.locked ? w.name + " · " + DASH_LOCK_WHY : (on ? "Hide " : "Show ") + w.name}
               onClick={() => L.toggle(w.id)}>
               <Icon name={on ? "check" : w.icon} size={14} /> {w.name}{w.locked && <Icon name="lock" size={12} />}
             </button>
@@ -238,7 +332,7 @@ function DashGrid({ edit, content }) {
                 <button className="dw-ic" disabled={i === 0} onClick={() => L.step(id, -1)} title="Move earlier" aria-label={"Move " + w.name + " earlier"}><Icon name="arrow-up" size={15} /></button>
                 <button className="dw-ic" disabled={i === ids.length - 1} onClick={() => L.step(id, 1)} title="Move later" aria-label={"Move " + w.name + " later"}><Icon name="arrow-down" size={15} /></button>
                 {w.locked
-                  ? <span className="dw-ic dw-lock" title="Always shown: the start-of-shift alarm check"><Icon name="lock" size={14} /></span>
+                  ? <span className="dw-ic dw-lock" title={DASH_LOCK_WHY}><Icon name="lock" size={14} /></span>
                   : <button className="dw-ic" onClick={() => L.toggle(id)} title={"Hide " + w.name} aria-label={"Hide " + w.name}><Icon name="eye-off" size={15} /></button>}
               </div>
             )}
@@ -250,4 +344,4 @@ function DashGrid({ edit, content }) {
   );
 }
 
-Object.assign(window, { DASH_WIDGETS, dashStore, useDashLayout, dashWin, useDashWindow, njParseDmy, njDeactivatedAt, njRecentDeactivations, DashRecentDeact, DashEditBar, DashGrid, DashWindowSeg });
+Object.assign(window, { DASH_WIDGETS, dashStore, useDashLayout, dashSince, useDashSince, dashCutoff, dashLogin, njParseDmy, njDeactivatedAt, njRecentDeactivations, njNewActive, DashRecentDeact, DashOnCall, DashEditBar, DashGrid, DashSinceSeg });

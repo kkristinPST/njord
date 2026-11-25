@@ -68,6 +68,7 @@ const JS_FILES = [
   "screens/fish-welfare.jsx",
   "screens/fish-biology.jsx",
   "screens/feeding-dialogs.jsx",
+  "screens/feed-tables.jsx", // Feed Table Management, before feeding.jsx
   "screens/feeding.jsx",
   "screens/tank.jsx",
   "screens/tank-vitals.jsx",

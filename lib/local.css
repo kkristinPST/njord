@@ -1,5 +1,5 @@
-/* local.css — LOCAL WORK only (not in Claude Design). Loaded last by build.mjs, so design syncs
-   of the other stylesheets never have to merge these rules. */
+/* local.css — rules added after the Claude Design hand-off (Nov 2026). Loaded last by build.mjs.
+   New work can go here or into the main stylesheets; the repo is the source of truth now. */
 
 /* ---------- customisable Dashboard (screens/dash-layout.jsx) ---------- */
 .dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
@@ -52,6 +52,18 @@
 .dash-win .seg { padding: 4px 10px; font-size: 12px; }
 .dash-dd-meta { font-size: 12px; line-height: 16px; color: var(--slate-600); margin-top: 2px; }
 .dash-deact .dash-al { align-items: flex-start; }
+/* notes: side by side when the block is wide */
+.dw-s2 .dnote-list, .dw-s3 .dnote-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+/* on-call widget */
+.doc-list { display: flex; flex-direction: column; flex: 1 1 auto; }
+.doc-row { padding: 10px 16px; border-bottom: 1px solid var(--slate-100); display: flex; flex-direction: column; gap: 3px; }
+.doc-row.live { box-shadow: inset 3px 0 0 var(--success); }
+.doc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.doc-top .dl-state { margin-top: 0; }
+.doc-name { font-weight: 700; font-size: 14px; color: var(--fg); }
+.doc-who { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg); }
+.doc-none { color: var(--warning-text); }
+.doc-meta { font-size: 12px; color: var(--slate-600); }
 
 /* ---------- Reports: starred-report overflow in the tab strip ---------- */
 .rep-more { display: inline-flex; }
@@ -59,3 +71,59 @@
 .rep-more .exp-pop { min-width: 280px; max-height: 360px; overflow: hidden auto; }
 .rep-more .exp-item.on { background: var(--slate-100); }
 .rep-more-foot { padding: 8px 8px 4px; border-top: 1px solid var(--slate-200); margin-top: 4px; }
+/* one row: tabs take what is left after the actions, and never wrap */
+.rep-headrow { flex-wrap: nowrap; align-items: center; }
+.rep-strip { position: relative; flex: 1 1 auto; min-width: 0; }
+.rep-strip .rep-seg { flex-wrap: nowrap; max-width: 100%; }
+.rep-strip .rep-seg > .seg { white-space: nowrap; }
+.rep-measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; width: max-content; }
+.rep-headrow .rep-tabs { flex: none; flex-wrap: nowrap; }
+.rep-card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 14px 20px 0; }
+.rep-card-sub { font-size: 13px; color: var(--slate-600); }
+.rep-card-head + .rep-toolbar { padding-top: 12px; }
+@media (max-width: 640px) { .rep-headrow { flex-wrap: wrap; } .rep-headrow .rep-tabs { width: 100%; } }
+
+/* ---------- Feed Table Management (screens/feed-tables.jsx) ---------- */
+.ftbl-head { align-items: flex-end; flex-wrap: wrap; }
+.ftbl-dim { margin-right: auto; padding-bottom: 10px; }
+.ftbl-head-r { display: flex; gap: 8px; flex-wrap: wrap; }
+.ftbl-savebar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--warning-bg); color: var(--warning-text); border-bottom: 1px solid var(--warning); }
+.ftbl-savebar-t { margin-right: auto; color: var(--fg); }
+.ftbl-bad-n { color: var(--critical-text); font-weight: 600; }
+.ftbl-scroll { max-height: min(62vh, 760px); overflow: auto; }
+.ftbl-edit thead th { position: sticky; top: 0; z-index: 2; }
+.ftbl-edit .ftbl-wcell { position: sticky; left: 0; z-index: 1; }
+.ftbl-edit thead .ftbl-wcol { position: sticky; left: 0; z-index: 3; }
+.ftbl-in { width: 100%; min-width: 52px; height: 34px; border: 1px solid transparent; background: none; text-align: center;
+  font-size: 13px; color: var(--fg); padding: 0 4px; border-radius: 0; }
+.ftbl-in:hover { background: var(--slate-50, #F8FAFC); }
+.ftbl-in:focus { outline: none; background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-bg); }
+.ftbl-cell.zero .ftbl-in { color: var(--slate-400); }
+.ftbl-cell.changed { background: var(--warning-bg); }
+.ftbl-cell.changed .ftbl-in { font-weight: 700; color: var(--warning-text); }
+.ftbl-cell.bad { background: var(--critical-bg); }
+.ftbl-cell.bad .ftbl-in { color: var(--critical-text); border-color: var(--critical); }
+.ftbl-cell.hl { box-shadow: inset 0 0 0 2px var(--primary); }
+.ftbl-hint { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-top: 1px solid var(--border); }
+.ftc-card { margin-top: var(--gap); }
+.ftc-hl { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--slate-600); cursor: pointer; }
+.ftc-body { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 24px; padding: 16px 20px 20px; }
+.ftc-in { display: flex; flex-direction: column; gap: 12px; }
+.ftc-unit { display: flex; align-items: center; gap: 8px; }
+.ftc-unit .de-input { flex: 1; }
+.ftc-out { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ftc-res { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--slate-50, #F8FAFC); }
+.ftc-lbl { font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--slate-500); }
+.ftc-val { font-size: 28px; font-weight: 700; color: var(--fg); }
+.ftc-val small { font-size: 14px; font-weight: 500; color: var(--slate-500); }
+.ftc-how { font-size: 13px; color: var(--slate-600); }
+.ftc-cmp { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ftc-cmp .ftc-lbl { min-width: 190px; }
+.ftc-other { max-width: 280px; }
+.ftc-delta { font-family: var(--font-mono); font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: var(--r-sm); background: var(--slate-100); color: var(--fg); }
+.ftc-note { margin: 0; }
+.ft-dlg-lead { margin: 0 0 12px; color: var(--slate-600); font-size: 14px; }
+.ft-errlist { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--critical-text); }
+@media (max-width: 900px) { .ftc-body { grid-template-columns: minmax(0, 1fr); } }
+.ftbl-edit .ftbl-wcell { font-family: var(--font-mono); font-size: 13px; font-weight: 700; }

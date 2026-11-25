@@ -133,18 +133,22 @@ const REP_LEVELS = { tank: { lbl: "Tank", icon: "container" }, dept: { lbl: "Dep
 const REPORTS = {};
 REP_CATALOG.forEach((r) => { REPORTS[r.name] = r; });
 
-// ---- pinned reports + recents (per operator, per device) ----
+// ---- pinned reports + recents (per user) ----
 function repLS(k, dflt) { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : dflt; } catch (e) { return dflt; } }
+// per-user key; the first time a user loads, their old per-device list is adopted
+function repUserLS(k, dflt) { const u = njUserKey(k); try { if (localStorage.getItem(u) != null) return repLS(u, dflt); } catch (e) {} return repLS(k, dflt); }
 const REP_PIN_DEFAULT = ["Fish Calculation", "Feed Report", "Fish Summary", "Key Numbers"];
 const repPins = {
-  pins: repLS("nj_rep_pins_v1", REP_PIN_DEFAULT).filter((n) => REPORTS[n]),
-  recent: repLS("nj_rep_recent_v1", []).filter((n) => REPORTS[n]),
+  pins: repUserLS("nj_rep_pins_v1", REP_PIN_DEFAULT).filter((n) => REPORTS[n]),
+  recent: repUserLS("nj_rep_recent_v1", []).filter((n) => REPORTS[n]),
   subs: new Set(),
   sub(f) { this.subs.add(f); return () => this.subs.delete(f); },
   emit() { this.subs.forEach((f) => f()); },
-  save() { try { localStorage.setItem("nj_rep_pins_v1", JSON.stringify(this.pins)); localStorage.setItem("nj_rep_recent_v1", JSON.stringify(this.recent)); } catch (e) {} this.emit(); },
+  save() { try { localStorage.setItem(njUserKey("nj_rep_pins_v1"), JSON.stringify(this.pins)); localStorage.setItem(njUserKey("nj_rep_recent_v1"), JSON.stringify(this.recent)); } catch (e) {} this.emit(); },
   has(n) { return this.pins.includes(n); },
   toggle(n) { this.pins = this.has(n) ? this.pins.filter((x) => x !== n) : [...this.pins, n]; this.save(); },
+  // re-star at a given position (undoing an unstar puts the tab back where it was)
+  pinAt(n, i) { if (this.has(n)) return; const p = this.pins.slice(); p.splice(Math.max(0, Math.min(i, p.length)), 0, n); this.pins = p; this.save(); },
   touch(n) { this.recent = [n, ...this.recent.filter((x) => x !== n)].slice(0, 8); this.save(); },
 };
 function useRepPins() { const [, f] = React.useReducer((x) => x + 1, 0); React.useEffect(() => repPins.sub(f), []); return repPins; }
@@ -400,8 +404,7 @@ function ReportWindow() {
 }
 Object.assign(window, { ReportWindow, openReportViewer, reportWin });
 
-// ---- report tab strip overflow: starred reports past the first REP_TAB_MAX ----
-const REP_TAB_MAX = 7;
+// ---- report tab strip overflow: starred reports that do not fit the strip's width ----
 function RepTabMore({ items, current, onPick }) {
   const [open, setOpen] = React.useState(false);
   const on = items.includes(current);
@@ -422,7 +425,7 @@ function RepTabMore({ items, current, onPick }) {
                 <span className="exp-item-t">{n}{REPORTS[n] && REPORTS[n].sub ? <span className="exp-item-s">{REPORTS[n].sub}</span> : null}</span>
               </button>
             ))}
-            <div className="rep-more-foot caption">The first {REP_TAB_MAX} starred reports show as tabs. Unstar one to bring these forward.</div>
+            <div className="rep-more-foot caption">Starred reports that do not fit the tab row. Unstar one, or widen the window, to bring these forward.</div>
           </div>
         </React.Fragment>
       )}
@@ -490,7 +493,12 @@ function ReportBrowser({ current, onOpen, onBuild }) {
             <button key={v} className={"seg" + (lvl === v ? " active" : "")} onClick={() => setLvl(v)}>{l}</button>
           ))}
         </div>
-        {rc && <button className={"btn btn-secondary btn-sm rb-mine" + (mineOnly ? " on" : "")} aria-pressed={mineOnly} onClick={() => setMineOnly((x) => !x)}><Icon name="user" size={14} /> My reports</button>}
+        {rc && (
+          <div className="segmented rb-mine" role="group" aria-label="Whose reports">
+            <button className={"seg" + (!mineOnly ? " active" : "")} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>All reports</button>
+            <button className={"seg" + (mineOnly ? " active" : "")} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}><Icon name="user" size={13} /> Mine</button>
+          </div>
+        )}
       </div>
       <div className="rb-list">
         {!term && lvl === "all" && !mineOnly && recents.length > 0 && (
@@ -516,7 +524,7 @@ function ReportBrowser({ current, onOpen, onBuild }) {
       <div className="dlg-foot tsp-foot">
         <span className="small">{term || lvl !== "all" || mineOnly ? nMatch + " of " + REP_CATALOG.length + " reports" : REP_CATALOG.length + " reports · " + pins.pins.length + " pinned"}</span>
         <div className="tsp-foot-r">
-          <span className="small rb-hint"><Icon name="star" size={13} /> Starred reports are your tabs{pins.pins.length > REP_TAB_MAX ? " · first " + REP_TAB_MAX + " shown, the rest under More" : ""}</span>
+          <span className="small rb-hint"><Icon name="star" size={13} /> Starred reports are your tabs · what does not fit goes under More</span>
           <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
         </div>
       </div>
@@ -534,6 +542,26 @@ function ReportsScreen() {
   const [report, setReportRaw] = React.useState(() => repPins.pins[0] || "Fish Calculation");
   const setReport = setReportRaw;
   const [showCalc, setShowCalc] = React.useState(true);
+  const [ghost, setGhost] = React.useState(null);           // { name, i }: just unstarred while open
+  React.useEffect(() => { if (ghost && ghost.name !== report) setGhost(null); }, [report]);
+  const stripRef = React.useRef(null);
+  const [fitTabs, setFitTabs] = React.useState(null);
+  React.useLayoutEffect(() => {
+    const el = stripRef.current; if (!el) return;
+    const calc = () => {
+      const m = el.querySelector(".rep-measure"); if (!m) return;
+      const items = [...m.children], moreW = items.pop().offsetWidth;
+      const avail = el.clientWidth - 8, ws = items.map((x) => x.offsetWidth);
+      const total = ws.reduce((a, b) => a + b, 0);
+      let n = ws.length;
+      if (total > avail) { let acc = 0; n = 0; while (n < ws.length && acc + ws[n] + moreW <= avail) { acc += ws[n]; n++; } }
+      setFitTabs((v) => (v === n ? v : n));
+    };
+    calc();
+    const ro = window.ResizeObserver ? new ResizeObserver(calc) : null;
+    if (ro) ro.observe(el);
+    return () => ro && ro.disconnect();
+  });
   const ctx = useCtx();
   const opts = repDepts();
   const first = opts.find((o) => o.d.id === ctx.dept.id) || opts[0] || { b: NJ_NO_BUILDING, d: NJ_NO_DEPT };
@@ -583,28 +611,43 @@ function ReportsScreen() {
     const o = opts.find((x) => x.d.id === id);
     if (o) { const L = njDeptTanks(o.d.id); setScope({ b: o.b.id, d: o.d.id, tank: (L[0] || { n: 0 }).n }); }
   };
-  // The tab strip is the operator's pinned set, not the catalog. An unpinned report opens as a
-  // leading temporary tab so it is visible without being kept. Starring is never capped: past
-  // REP_TAB_MAX the rest of the starred set sits in a More menu at the end of the strip. (It used
-  // to drop silently, with only a "+N" on Browse to say so, and an open overflow report had no
-  // active tab at all.)
-  const tabs = pins.pins.slice(0, REP_TAB_MAX);
-  const temp = !pins.has(report);
-  const more = pins.pins.slice(REP_TAB_MAX);
+  // The tab strip is the operator's starred set, not the catalog, on ONE line. As many tabs show
+  // as fit the strip's width; the rest sit in a More menu at its end (starring is never capped).
+  // A report that is open but not starred shows as an italic temporary tab: at the front when it
+  // came from Browse, or IN PLACE when you just unstarred it — the strip does not reshuffle under
+  // your pointer, and starring it again puts it back in the same position.
+  const strip = (() => {
+    const list = pins.pins.slice();
+    if (!pins.has(report)) list.splice(ghost && ghost.name === report ? Math.min(ghost.i, list.length) : 0, 0, report);
+    return list;
+  })();
+  const fitN = fitTabs == null ? strip.length : fitTabs;
+  let shown = strip.slice(0, fitN), more = strip.slice(fitN);
+  // the open report is always visible: if it would land under More, More shows its name
+  const temp = (t) => t === report && !pins.has(report);
+  const onStar = () => {
+    if (pins.has(report)) { setGhost({ name: report, i: pins.pins.indexOf(report) }); pins.toggle(report); }
+    else if (ghost && ghost.name === report) pins.pinAt(report, ghost.i);
+    else pins.toggle(report);
+  };
   return (
     <AppShell active="reports" title="Reports" crumbs={[report]} statusLevel="ok" scope="facility">
       <div className="pagehead">
-        <div className="pagehead-row">
-          <div>
-            <p className="pagehead-sub">{[def.sub, repScopeLabel(eff)].filter(Boolean).join(" · ")}{def.custom ? " · Custom report by " + (mine ? "you" : def.owner) : ""}</p>
-          </div>
-          <div className="pagehead-right rep-tabs">
-            <div className="segmented">
-              {temp && <button className="seg active rep-seg-temp" title="Not pinned · star it to keep it here">{report}</button>}
-              {tabs.map((t) => <button key={t} className={"seg" + (t === report ? " active" : "")} onClick={() => setReport(t)}>{t}</button>)}
+        <div className="pagehead-row rep-headrow">
+          <div className="rep-strip" ref={stripRef}>
+            <div className="segmented rep-seg">
+              {shown.map((t) => <button key={t} className={"seg" + (t === report ? " active" : "") + (temp(t) ? " rep-seg-temp" : "")}
+                title={temp(t) ? "Not starred · star it to keep it here" : undefined} onClick={() => setReport(t)}>{t}</button>)}
               {more.length > 0 && <RepTabMore items={more} current={report} onPick={setReport} />}
             </div>
-            <button className={"btn btn-secondary btn-sm rep-pinbtn" + (pins.has(report) ? " on" : "")} onClick={() => pins.toggle(report)}
+            {/* invisible copy of every tab, measured to decide how many fit */}
+            <div className="segmented rep-seg rep-measure" aria-hidden="true">
+              {strip.map((t) => <span key={t} className={"seg" + (temp(t) ? " rep-seg-temp" : "")}>{t}</span>)}
+              <span className="seg rep-measure-more">More 99 <Icon name="chevron-down" size={14} /></span>
+            </div>
+          </div>
+          <div className="pagehead-right rep-tabs">
+            <button className={"btn btn-secondary btn-sm rep-pinbtn" + (pins.has(report) ? " on" : "")} onClick={onStar}
               aria-pressed={pins.has(report)} title={pins.has(report) ? "Unpin " + report + " from the tabs" : "Pin " + report + " to the tabs"}>
               <Icon name="star" size={15} />
             </button>
@@ -618,6 +661,10 @@ function ReportsScreen() {
       </div>
 
       <div className="card">
+        <div className="rep-card-head">
+          <span className="card-title">{report}</span>
+          <span className="rep-card-sub">{[def.sub, repScopeLabel(eff)].filter(Boolean).join(" · ")}{def.custom ? " · Custom report by " + (mine ? "you" : def.owner) : ""}</span>
+        </div>
         <div className="rep-toolbar">
           <div className="rep-field">
             <span className="rep-lbl">Department</span>

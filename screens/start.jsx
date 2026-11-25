@@ -1,9 +1,9 @@
 // start.jsx — Facility Dashboard. Operations-first landing page: KPIs, a live active-alarm
 // feed (each area links straight to its process screen), a compact per-building health rollup,
 // and recent maneuvers. The full clickable facility navigator lives on the Navigation page.
-// LOCAL WORK: the page is customisable (screens/dash-layout.jsx owns order, visibility, width
-// and edit mode) and carries the Recently deactivated widget. This file builds each widget's
-// content; a design sync of start.jsx has to carry that split.
+// The page is customisable: screens/dash-layout.jsx owns order, visibility, width and edit mode
+// (per user), plus the dashboard-only widgets (Recently deactivated, On-call). This file builds
+// each widget's content.
 
 const SEV_ORDER = { critical: 0, high: 1, medium: 2, low: 3, diagnostic: 4 };
 
@@ -75,7 +75,7 @@ function DashBuilding({ b }) {
 const MANEUVERS = [
   { t: "04 Mar 2026 · 13:52", area: "DPT1 Fish Tank 2", sig: "O₂ saturation setpoint", from: "92.0 %", to: "94.0 %", type: "setpoint", op: "E. Sørensen" },
   { t: "04 Mar 2026 · 13:48", area: "DPT1 Fish Tank 2", sig: "Control valve mode", from: "Auto", to: "Manual", type: "mode", op: "E. Sørensen" },
-  { t: "04 Mar 2026 · 13:42", area: "DPT2 MBBR", sig: "Biofilter recirculation pump", from: "Stopped", to: "Running", type: "state", op: "System" },
+  { t: "04 Mar 2026 · 13:42", area: "DPT2 MBBR", sig: "Biofilter recirculation pump", from: "Stopped", to: "Running", type: "state", op: "A. Birkeland" },
   { t: "04 Mar 2026 · 13:30", area: "DPT1 Drum filter", sig: "Backwash interval", from: "18 min", to: "12 min", type: "setpoint", op: "M. Haugen" },
   { t: "04 Mar 2026 · 13:23", area: "DPT2 CO₂-stripper", sig: "Stripper fan 2 override", from: "Auto 60 %", to: "Manual 85 %", type: "override", op: "M. Haugen" },
   { t: "04 Mar 2026 · 13:05", area: "DPT1 Fish Tank 3", sig: "Water level setpoint", from: "204 cm", to: "210 cm", type: "setpoint", op: "E. Sørensen" },
@@ -116,11 +116,12 @@ function StartScreen() {
   const newNoteSet = new Set(newNoteIds);
   const recentNotes = notesStore ? notesStore.rows.filter((n) => !n.archived).slice(0, 2) : [];
 
-  // ── start-of-shift check: what is NEW within the recent window (shared with Recently deactivated) ──
+  // ── start-of-shift check: what is NEW since the cut-off (last login by default; shared with
+  //    Recently deactivated) ──
   const [edit, setEdit] = React.useState(false);
-  const winH = useDashWindow();
-  const newActive = active.filter((a) => a.since != null && a.since <= winH).length;
-  const recentDeact = njRecentDeactivations(hub.rows, winH).length;
+  const since = useDashSince();
+  const newActive = njNewActive(hub.rows, since.cut).length;
+  const recentDeact = njRecentDeactivations(hub.rows, since.cut).length;
 
   return (
     <AppShell active="start" title="Dashboard" crumbs={["Facility overview"]} statusLevel={ac.critical ? "critical" : ac.high ? "warning" : "ok"} scope="facility">
@@ -168,13 +169,13 @@ function StartScreen() {
             {/* Secondary: operational / administrative counts */}
             <div className="kpi-eyebrow">Operations</div>
             <div className="kpi-row">
-              <KpiCard label="Active Alarms" value={String(ac.total)} delta={`${ac.critical} critical · ${ac.high} high · ${newActive} new in ${winH} h`} deltaDir="down" icon="bell-ring" onClick={() => window.__njGoAlarms ? window.__njGoAlarms("Active", null) : window.__njNavigate && window.__njNavigate("alarms")} />
+              <KpiCard label="Active Alarms" value={String(ac.total)} delta={`${ac.critical} critical · ${ac.high} high · ${newActive} new ${since.chip}`} deltaDir="down" icon="bell-ring" onClick={() => window.__njGoAlarms ? window.__njGoAlarms("Active", null) : window.__njNavigate && window.__njNavigate("alarms")} />
               <KpiCard label="Over Capacity" value={String(overCap.length)}
                 delta={overCap.length ? `Tank ${worstCap.n} · ${Math.round(worstCap.biomass / worstCap.maxBiomass * 100)} % of max` : "all within limits"}
                 deltaDir={overCap.length ? "down" : "up"} icon="gauge" onClick={goFishTank} />
               <KpiCard label="Mortality 7d" value="5.0" unit="k" delta="1.9 % of stock · ↓ vs prev week" deltaDir="up" icon="fish" onClick={() => window.__njNavigate && window.__njNavigate("biology")} />
               <KpiCard label="Deactivated" value={String(ac.deactivated)}
-                delta={`${recentDeact} in last ${winH} h · ${ac.blocked} blocked · ${ac.oos} out of service`}
+                delta={`${recentDeact} new ${since.chip} · ${ac.blocked} blocked · ${ac.oos} out of service`}
                 deltaDir={ac.deactivated ? "down" : "flat"} icon="bell-off" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Deactivated", null)} />
             </div>
           </React.Fragment>
@@ -190,7 +191,7 @@ function StartScreen() {
               <div className="dash-al-legend">
                 <span className="dal-k"><Dot level="critical" size={7} /> <span className="data">{ac.critical}</span> critical</span>
                 <span className="dal-k"><Dot level="high" size={7} /> <span className="data">{ac.high}</span> high</span>
-                <span className="dal-k dal-new" title={"Raised in the last " + winH + " h"}><Icon name="sparkles" size={12} /> <span className="data">{newActive}</span> new · {winH} h</span>
+                <span className="dal-k dal-new" title={"Raised " + since.text}><Icon name="sparkles" size={12} /> <span className="data">{newActive}</span> new · {since.chip}</span>
                 {ac.stale > 0 && <span className="dal-k dal-stale"><Icon name="clock" size={12} /> <span className="data">{ac.stale}</span> stale</span>}
               </div>
             </div>
@@ -216,6 +217,7 @@ function StartScreen() {
           </div>
         ),
         "deact": <DashRecentDeact />,
+        "oncall": <DashOnCall />,
         "notes": (
           <div className="card dash-notes">
             <div className="card-head">
@@ -250,7 +252,7 @@ function StartScreen() {
             </div>
             <table className="tbl dash-mvr-tbl">
               <thead>
-                <tr><th>Date / Time</th><th>Area</th><th>Maneuver</th><th>Change</th><th>Operator</th></tr>
+                <tr><th>Date / Time</th><th>Area</th><th>Maneuver</th><th>Change</th><th>User</th></tr>
               </thead>
               <tbody>
                 {MANEUVERS.map((m, i) => (

@@ -18,6 +18,8 @@
      bundle/app.js is deferred, so a plain head script gets there first.
      empty-site.js patches Storage and defines njBlank, so it must precede every seed. -->
 <script src="lib/empty-site.js"></script>
+<!-- njSessionUser / njUserKey: per-user preference keys (desktop + phone) -->
+<script src="lib/session.js"></script>
 <!-- One-shot rewrite of copy already persisted in localStorage (the " — " to ", " sweep). -->
 <script src="lib/copy-migrate.js"></script>
 <!-- Lifts a clipped popover to position:fixed at its trigger; watches the DOM, so load order
