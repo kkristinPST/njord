@@ -70,10 +70,10 @@
 .rep-more > .seg { display: inline-flex; align-items: center; gap: 6px; }
 .rep-more .exp-pop { min-width: 280px; max-height: 360px; overflow: hidden auto; }
 .rep-more .exp-item.on { background: var(--slate-100); }
-.rep-more-foot { padding: 8px 8px 4px; border-top: 1px solid var(--slate-200); margin-top: 4px; }
 /* one row: tabs take what is left after the actions, and never wrap */
 .rep-headrow { flex-wrap: nowrap; align-items: center; }
-.rep-strip { position: relative; flex: 1 1 auto; min-width: 0; }
+/* tabs sit on the right, next to the actions, as on every other page with tabs */
+.rep-strip { position: relative; flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; }
 .rep-strip .rep-seg { flex-wrap: nowrap; max-width: 100%; }
 .rep-strip .rep-seg > .seg { white-space: nowrap; }
 .rep-measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; width: max-content; }

@@ -425,7 +425,6 @@ function RepTabMore({ items, current, onPick }) {
                 <span className="exp-item-t">{n}{REPORTS[n] && REPORTS[n].sub ? <span className="exp-item-s">{REPORTS[n].sub}</span> : null}</span>
               </button>
             ))}
-            <div className="rep-more-foot caption">Starred reports that do not fit the tab row. Unstar one, or widen the window, to bring these forward.</div>
           </div>
         </React.Fragment>
       )}
