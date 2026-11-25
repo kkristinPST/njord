@@ -1,0 +1,61 @@
+/* local.css — LOCAL WORK only (not in Claude Design). Loaded last by build.mjs, so design syncs
+   of the other stylesheets never have to merge these rules. */
+
+/* ---------- customisable Dashboard (screens/dash-layout.jsx) ---------- */
+.dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
+.dw { min-width: 0; display: flex; flex-direction: column; position: relative; border-radius: var(--r-lg); }
+.dw-s1 { grid-column: span 1; }
+.dw-s2 { grid-column: span 2; }
+.dw-s3 { grid-column: 1 / -1; }
+.dw-body { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.dw-body > .card { flex: 1 1 auto; }
+.dw-body > .kpi-row { margin: 0; }
+@media (max-width: 1180px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
+  .dw-s1, .dw-s2, .dw-s3 { grid-column: 1 / -1; }
+  .dw-size { display: none; }   /* one column: width has no effect, so the control is hidden */
+}
+
+/* edit mode */
+.dash-edit { margin-bottom: var(--gap); padding: 14px 16px; border-color: var(--primary); }
+.dash-edit-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dash-edit-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 280px; }
+.dash-edit-r { display: flex; gap: 8px; margin-left: auto; }
+.dash-edit-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.dash-edit-chips .oc-area[disabled] { cursor: default; opacity: 1; }
+.dw-edit { outline: 1px dashed var(--slate-300); outline-offset: 3px; cursor: grab; }
+.dw-edit:hover { outline-color: var(--primary); }
+.dw-edit .dw-body { pointer-events: none; user-select: none; opacity: .72; }
+.dw-dragging { opacity: .4; }
+.dw-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 10px; margin-bottom: 8px;
+  background: var(--slate-100); border: 1px solid var(--slate-200); border-radius: var(--r-md); min-height: 40px; flex-wrap: nowrap; }
+.dw-bar > svg { flex: none; }
+/* one line always, so side-by-side blocks keep their content tops aligned; the name gives way */
+.dw-name { font-size: 13px; font-weight: 700; color: var(--fg); margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-s1 .dw-bar { gap: 4px; padding-left: 6px; }
+.dw-s1 .dw-bar > svg + svg { display: none; }   /* narrow: drop the widget icon, keep the grip */
+.dw-ic.dw-size { width: auto; gap: 6px; padding: 0 10px; font-size: 12px; font-weight: 600; border-color: var(--slate-200); background: var(--surface); }
+.dw-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--r-md);
+  border: 1px solid transparent; background: none; color: var(--slate-600); cursor: pointer; }
+.dw-ic:hover:not([disabled]) { background: var(--surface); border-color: var(--slate-200); color: var(--fg); }
+.dw-ic[disabled] { opacity: .35; cursor: default; }
+.dw-lock { cursor: default; color: var(--slate-400); }
+/* drop indicator: a primary bar on the side the dragged block will land */
+.dw[class*="dw-drop"]::after { content: ""; position: absolute; background: var(--primary); border-radius: 2px; pointer-events: none; }
+.dw-drop-h-b::after { top: 0; bottom: 0; left: calc(var(--gap) / -2 - 2px); width: 4px; }
+.dw-drop-h-a::after { top: 0; bottom: 0; right: calc(var(--gap) / -2 - 2px); width: 4px; }
+.dw-drop-v-b::after { left: 0; right: 0; top: calc(var(--gap) / -2 - 2px); height: 4px; }
+.dw-drop-v-a::after { left: 0; right: 0; bottom: calc(var(--gap) / -2 - 2px); height: 4px; }
+
+/* start-of-shift additions */
+.dal-new { color: var(--primary-text); }
+.dash-win .seg { padding: 4px 10px; font-size: 12px; }
+.dash-dd-meta { font-size: 12px; line-height: 16px; color: var(--slate-600); margin-top: 2px; }
+.dash-deact .dash-al { align-items: flex-start; }
+
+/* ---------- Reports: starred-report overflow in the tab strip ---------- */
+.rep-more { display: inline-flex; }
+.rep-more > .seg { display: inline-flex; align-items: center; gap: 6px; }
+.rep-more .exp-pop { min-width: 280px; max-height: 360px; overflow: hidden auto; }
+.rep-more .exp-item.on { background: var(--slate-100); }
+.rep-more-foot { padding: 8px 8px 4px; border-top: 1px solid var(--slate-200); margin-top: 4px; }

@@ -1,6 +1,9 @@
 // start.jsx — Facility Dashboard. Operations-first landing page: KPIs, a live active-alarm
 // feed (each area links straight to its process screen), a compact per-building health rollup,
 // and recent maneuvers. The full clickable facility navigator lives on the Navigation page.
+// LOCAL WORK: the page is customisable (screens/dash-layout.jsx owns order, visibility, width
+// and edit mode) and carries the Recently deactivated widget. This file builds each widget's
+// content; a design sync of start.jsx has to carry that split.
 
 const SEV_ORDER = { critical: 0, high: 1, medium: 2, low: 3, diagnostic: 4 };
 
@@ -113,6 +116,12 @@ function StartScreen() {
   const newNoteSet = new Set(newNoteIds);
   const recentNotes = notesStore ? notesStore.rows.filter((n) => !n.archived).slice(0, 2) : [];
 
+  // ── start-of-shift check: what is NEW within the recent window (shared with Recently deactivated) ──
+  const [edit, setEdit] = React.useState(false);
+  const winH = useDashWindow();
+  const newActive = active.filter((a) => a.since != null && a.since <= winH).length;
+  const recentDeact = njRecentDeactivations(hub.rows, winH).length;
+
   return (
     <AppShell active="start" title="Dashboard" crumbs={["Facility overview"]} statusLevel={ac.critical ? "critical" : ac.high ? "warning" : "ok"} scope="facility">
       <div className="pagehead">
@@ -123,132 +132,141 @@ function StartScreen() {
           <div className="pagehead-right">
             <button className="btn btn-secondary" onClick={() => window.__njNavigate && window.__njNavigate("maneuver")}><Icon name="history" size={16} /> Maneuver History</button>
             <button className="btn btn-secondary" onClick={() => window.__njGoPlan ? window.__njGoPlan() : window.__njNavigate && window.__njNavigate("navigation")}><Icon name="map" size={16} /> Site Plan</button>
+            {!edit && <button className="btn btn-secondary" onClick={() => setEdit(true)} title="Choose, reorder and resize the dashboard blocks"><Icon name="layout-dashboard" size={16} /> Customize</button>}
           </div>
         </div>
       </div>
 
-      {/* Primary glance layer: live facility water-chemistry vitals (worst-case per tank/loop) */}
-      <div className="kpi-eyebrow">Water chemistry · live</div>
-      <div className="kpi-row kpi-vitals" style={{ marginBottom: 14 }}>
-        <KpiCard label="Min O₂ Sat" value={o2MinTank ? o2MinTank.o2.toFixed(1) : "—"} unit="%"
-          delta={o2MinTank ? `Tank ${o2MinTank.n} · emergency O₂ limit ${o2MinTank.emgLimit} %` : "no active tanks"}
-          deltaDir={o2St === "ok" ? "up" : "down"} icon="droplet" onClick={goFishTank} />
-        {/* Facility-scoped page: the TOTAL comes from the tank REGISTER (26 tanks across five
-            departments), never from TANK_PANELS — that is the DPT1 instrumented fixture, and
-            reading it here reported "3 of 4" on a page headed Facility overview. Deactivation is
-            only known for instrumented tanks, so it is subtracted from the register total. */}
-        <KpiCard label="Tanks in Operation" value={String(regTanks - deactTanks)} unit={"of " + regTanks}
-          delta={deactTanks ? deactTanks + " deactivated" : "all tanks active"}
-          deltaDir="flat" icon="waves" onClick={goFishTank} />
-        <KpiCard label="Max TAN" value={tan ? tan.base.toFixed(2) : "0.62"} unit="mg/L"
-          delta={`Biofilter · alarm limit ${tan ? tan.thr.value.toFixed(2) : "1.50"} mg/L`}
-          deltaDir="up" icon="flask-conical" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("RAS") : window.__njNavigate && window.__njNavigate("navigation"); }} />
-        <KpiCard label="Max Turbidity" value={turb ? turb.base.toFixed(2) : "0.45"} unit="NTU"
-          delta={`Drum filter out · alarm limit ${turb ? turb.thr.value.toFixed(1) : "1.0"} NTU`}
-          deltaDir="up" icon="waves" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("Water Treatment") : window.__njNavigate && window.__njNavigate("navigation"); }} />
-      </div>
-
-      {/* Secondary: operational / administrative counts */}
-      <div className="kpi-eyebrow">Operations</div>
-      <div className="kpi-row" style={{ marginBottom: 20 }}>
-        <KpiCard label="Active Alarms" value={String(ac.total)} delta={`${ac.critical} critical · ${ac.high} high`} deltaDir="down" icon="bell-ring" onClick={() => window.__njGoAlarms ? window.__njGoAlarms("Active", null) : window.__njNavigate && window.__njNavigate("alarms")} />
-        <KpiCard label="Over Capacity" value={String(overCap.length)}
-          delta={overCap.length ? `Tank ${worstCap.n} · ${Math.round(worstCap.biomass / worstCap.maxBiomass * 100)} % of max` : "all within limits"}
-          deltaDir={overCap.length ? "down" : "up"} icon="gauge" onClick={goFishTank} />
-        <KpiCard label="Mortality 7d" value="5.0" unit="k" delta="1.9 % of stock · ↓ vs prev week" deltaDir="up" icon="fish" onClick={() => window.__njNavigate && window.__njNavigate("biology")} />
-        <KpiCard label="Deactivated" value={String(ac.deactivated)}
-          delta={`${ac.blocked} blocked · ${ac.oos} out of service`}
-          deltaDir={ac.deactivated ? "down" : "flat"} icon="bell-off" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Deactivated", null)} />
-      </div>
-
-      <div className="start-grid">
-        {/* primary: live active-alarm feed (spans the left, stretches to fill) */}
-        <div className="card dash-alarms">
-          <div className="card-head">
-            <div className="card-head-l">
-              <Icon name="bell-ring" size={16} color="var(--slate-600)" />
-              <span className="card-title">Active Alarms</span>
-              <span className="dash-al-count">{ac.total}</span>
+      {edit && <DashEditBar onDone={() => setEdit(false)} />}
+      <DashGrid edit={edit} content={{
+        "vitals-kpi": (
+          <React.Fragment>
+            {/* Primary glance layer: live facility water-chemistry vitals (worst-case per tank/loop) */}
+            <div className="kpi-eyebrow">Water chemistry · live</div>
+            <div className="kpi-row kpi-vitals">
+              <KpiCard label="Min O₂ Sat" value={o2MinTank ? o2MinTank.o2.toFixed(1) : "—"} unit="%"
+                delta={o2MinTank ? `Tank ${o2MinTank.n} · emergency O₂ limit ${o2MinTank.emgLimit} %` : "no active tanks"}
+                deltaDir={o2St === "ok" ? "up" : "down"} icon="droplet" onClick={goFishTank} />
+              {/* Facility-scoped page: the TOTAL comes from the tank REGISTER (26 tanks across five
+                  departments), never from TANK_PANELS — that is the DPT1 instrumented fixture, and
+                  reading it here reported "3 of 4" on a page headed Facility overview. Deactivation is
+                  only known for instrumented tanks, so it is subtracted from the register total. */}
+              <KpiCard label="Tanks in Operation" value={String(regTanks - deactTanks)} unit={"of " + regTanks}
+                delta={deactTanks ? deactTanks + " deactivated" : "all tanks active"}
+                deltaDir="flat" icon="waves" onClick={goFishTank} />
+              <KpiCard label="Max TAN" value={tan ? tan.base.toFixed(2) : "0.62"} unit="mg/L"
+                delta={`Biofilter · alarm limit ${tan ? tan.thr.value.toFixed(2) : "1.50"} mg/L`}
+                deltaDir="up" icon="flask-conical" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("RAS") : window.__njNavigate && window.__njNavigate("navigation"); }} />
+              <KpiCard label="Max Turbidity" value={turb ? turb.base.toFixed(2) : "0.45"} unit="NTU"
+                delta={`Drum filter out · alarm limit ${turb ? turb.thr.value.toFixed(1) : "1.0"} NTU`}
+                deltaDir="up" icon="waves" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("Water Treatment") : window.__njNavigate && window.__njNavigate("navigation"); }} />
             </div>
-            <div className="dash-al-legend">
-              <span className="dal-k"><Dot level="critical" size={7} /> <span className="data">{ac.critical}</span> critical</span>
-              <span className="dal-k"><Dot level="high" size={7} /> <span className="data">{ac.high}</span> high</span>
-              {ac.stale > 0 && <span className="dal-k dal-stale"><Icon name="clock" size={12} /> <span className="data">{ac.stale}</span> stale</span>}
+          </React.Fragment>
+        ),
+        "ops-kpi": (
+          <React.Fragment>
+            {/* Secondary: operational / administrative counts */}
+            <div className="kpi-eyebrow">Operations</div>
+            <div className="kpi-row">
+              <KpiCard label="Active Alarms" value={String(ac.total)} delta={`${ac.critical} critical · ${ac.high} high · ${newActive} new in ${winH} h`} deltaDir="down" icon="bell-ring" onClick={() => window.__njGoAlarms ? window.__njGoAlarms("Active", null) : window.__njNavigate && window.__njNavigate("alarms")} />
+              <KpiCard label="Over Capacity" value={String(overCap.length)}
+                delta={overCap.length ? `Tank ${worstCap.n} · ${Math.round(worstCap.biomass / worstCap.maxBiomass * 100)} % of max` : "all within limits"}
+                deltaDir={overCap.length ? "down" : "up"} icon="gauge" onClick={goFishTank} />
+              <KpiCard label="Mortality 7d" value="5.0" unit="k" delta="1.9 % of stock · ↓ vs prev week" deltaDir="up" icon="fish" onClick={() => window.__njNavigate && window.__njNavigate("biology")} />
+              <KpiCard label="Deactivated" value={String(ac.deactivated)}
+                delta={`${recentDeact} in last ${winH} h · ${ac.blocked} blocked · ${ac.oos} out of service`}
+                deltaDir={ac.deactivated ? "down" : "flat"} icon="bell-off" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Deactivated", null)} />
+            </div>
+          </React.Fragment>
+        ),
+        "alarms": (
+          <div className="card dash-alarms">
+            <div className="card-head">
+              <div className="card-head-l">
+                <Icon name="bell-ring" size={16} color="var(--slate-600)" />
+                <span className="card-title">Active Alarms</span>
+                <span className="dash-al-count">{ac.total}</span>
+              </div>
+              <div className="dash-al-legend">
+                <span className="dal-k"><Dot level="critical" size={7} /> <span className="data">{ac.critical}</span> critical</span>
+                <span className="dal-k"><Dot level="high" size={7} /> <span className="data">{ac.high}</span> high</span>
+                <span className="dal-k dal-new" title={"Raised in the last " + winH + " h"}><Icon name="sparkles" size={12} /> <span className="data">{newActive}</span> new · {winH} h</span>
+                {ac.stale > 0 && <span className="dal-k dal-stale"><Icon name="clock" size={12} /> <span className="data">{ac.stale}</span> stale</span>}
+              </div>
+            </div>
+            <div className="dash-al-list">
+              {feed.length ? feed.map((a) => <DashAlarmRow key={a.id} a={a} />)
+                : <NjEmpty size="row" reason="resolved" title="No active alarms, all systems nominal." />}
+            </div>
+            <div className="tbl-foot" style={{ justifyContent: "space-between" }}>
+              <span className="caption">Tip: click an area to jump to its process screen</span>
+              <button className="linkbtn" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Active", null)}>View all active <Icon name="arrow-up-right" size={14} /></button>
             </div>
           </div>
-          <div className="dash-al-list">
-            {feed.length ? feed.map((a) => <DashAlarmRow key={a.id} a={a} />)
-              : <NjEmpty size="row" reason="resolved" title="No active alarms, all systems nominal." />}
+        ),
+        "facility": (
+          <div className="card dash-facility">
+            <div className="card-head">
+              <div className="card-head-l"><Icon name="map" size={16} color="var(--slate-600)" /><span className="card-title">Facility Status</span></div>
+              <button className="linkbtn" onClick={() => window.__njGoPlan && window.__njGoPlan()}>Site Plan <Icon name="arrow-up-right" size={14} /></button>
+            </div>
+            <div className="dash-bld-list">
+              {FACILITY.map((b) => <DashBuilding key={b.id} b={b} />)}
+            </div>
           </div>
-          <div className="tbl-foot" style={{ justifyContent: "space-between" }}>
-            <span className="caption">Tip: click an area to jump to its process screen</span>
-            <button className="linkbtn" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Active", null)}>View all active <Icon name="arrow-up-right" size={14} /></button>
+        ),
+        "deact": <DashRecentDeact />,
+        "notes": (
+          <div className="card dash-notes">
+            <div className="card-head">
+              <div className="card-head-l"><Icon name="sticky-note" size={16} color="var(--slate-600)" /><span className="card-title">Notes</span>
+                {newNoteIds.length > 0 && <span className="dash-al-count">{newNoteIds.length} new</span>}</div>
+              <button className="linkbtn" onClick={() => window.openNotes && window.openNotes()}>All notes <Icon name="arrow-up-right" size={14} /></button>
+            </div>
+            <div className="dnote-list">
+              {recentNotes.length ? recentNotes.map((n) => (
+                <button key={n.id} className="dnote" onClick={() => window.openNotes && window.openNotes()} title="Open in Notes">
+                  {newNoteSet.has(n.id) && <div className="dnote-top"><span className="dnote-new">NEW</span></div>}
+                  {n.header && <div className="dnote-hd">{n.header}</div>}
+                  <div className="dnote-txt">{n.text}</div>
+                  <div className="dnote-meta">{n.tag ? <span className="tag">{n.tag}</span> : <span className="dnote-scope">{n.area}</span>}<span className="dnote-by">{n.by} · {n.ts}</span></div>
+                </button>
+              )) : <NjEmpty size="row" reason="resolved" tone="neutral" icon="notebook-pen" title="No active notes." />}
+            </div>
           </div>
-        </div>
-
-        {/* right top: facility rollup */}
-        <div className="card dash-facility">
-          <div className="card-head">
-            <div className="card-head-l"><Icon name="map" size={16} color="var(--slate-600)" /><span className="card-title">Facility Status</span></div>
-            <button className="linkbtn" onClick={() => window.__njGoPlan && window.__njGoPlan()}>Site Plan <Icon name="arrow-up-right" size={14} /></button>
+        ),
+        // comparative tank vitals for every department, and the process sheet drawer that a
+        // department's name opens (screens/dept-overview.jsx draws the sheet)
+        "tank-vitals": window.DashTankVitals ? <DashTankVitals /> : null,
+        // input consumption glance → Consumption Overview
+        "consumption": window.DashConsumption ? <DashConsumption /> : null,
+        // recent maneuvers (table, consistent with Maneuver History). No source marker: the
+        // platform cannot tell operator from automatic changes, so Operator is shown as logged.
+        "maneuver": (
+          <div className="card maneuver-panel dash-maneuver">
+            <div className="card-head">
+              <div className="card-head-l"><Icon name="history" size={16} color="var(--slate-600)" /><span className="card-title">Maneuver History</span></div>
+              <button className="linkbtn" onClick={() => window.__njNavigate && window.__njNavigate("maneuver")}>View all <Icon name="arrow-up-right" size={14} /></button>
+            </div>
+            <table className="tbl dash-mvr-tbl">
+              <thead>
+                <tr><th>Date / Time</th><th>Area</th><th>Maneuver</th><th>Change</th><th>Operator</th></tr>
+              </thead>
+              <tbody>
+                {MANEUVERS.map((m, i) => (
+                  <tr key={i}>
+                    <td><span className="data td-strong">{m.t}</span></td>
+                    <td>{m.area}</td>
+                    <td className="td-strong">{m.sig}</td>
+                    <td><span className="mvr-arrow"><span className="mvr-chip">{m.from}</span><Icon name="arrow-right" size={12} color="var(--slate-400)" /><span className="mvr-chip strong">{m.to}</span></span></td>
+                    <td><span className="small td-strong">{m.op}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <div className="dash-bld-list">
-            {FACILITY.map((b) => <DashBuilding key={b.id} b={b} />)}
-          </div>
-        </div>
-
-        {/* right bottom: notes */}
-        <div className="card dash-notes">
-          <div className="card-head">
-            <div className="card-head-l"><Icon name="sticky-note" size={16} color="var(--slate-600)" /><span className="card-title">Notes</span>
-              {newNoteIds.length > 0 && <span className="dash-al-count">{newNoteIds.length} new</span>}</div>
-            <button className="linkbtn" onClick={() => window.openNotes && window.openNotes()}>All notes <Icon name="arrow-up-right" size={14} /></button>
-          </div>
-          <div className="dnote-list">
-            {recentNotes.length ? recentNotes.map((n) => (
-              <button key={n.id} className="dnote" onClick={() => window.openNotes && window.openNotes()} title="Open in Notes">
-                {newNoteSet.has(n.id) && <div className="dnote-top"><span className="dnote-new">NEW</span></div>}
-                {n.header && <div className="dnote-hd">{n.header}</div>}
-                <div className="dnote-txt">{n.text}</div>
-                <div className="dnote-meta">{n.tag ? <span className="tag">{n.tag}</span> : <span className="dnote-scope">{n.area}</span>}<span className="dnote-by">{n.by} · {n.ts}</span></div>
-              </button>
-            )) : <NjEmpty size="row" reason="resolved" tone="neutral" icon="notebook-pen" title="No active notes." />}
-          </div>
-        </div>
-
-        {/* full-width: comparative tank vitals for every department, and the process sheet
-            drawer that a department's name opens (screens/dept-overview.jsx draws the sheet) */}
-        {window.DashTankVitals ? <DashTankVitals /> : null}
-
-        {/* full-width: input consumption glance → Consumption Overview */}
-        {window.DashConsumption ? <DashConsumption /> : null}
-
-        {/* full-width bottom: recent maneuvers (table, consistent with Maneuver History) */}
-        <div className="card maneuver-panel dash-maneuver">
-          <div className="card-head">
-            <div className="card-head-l"><Icon name="history" size={16} color="var(--slate-600)" /><span className="card-title">Maneuver History</span></div>
-            <button className="linkbtn" onClick={() => window.__njNavigate && window.__njNavigate("maneuver")}>View all <Icon name="arrow-up-right" size={14} /></button>
-          </div>
-          <table className="tbl dash-mvr-tbl">
-            <thead>
-              <tr><th>Date / Time</th><th>Area</th><th>Maneuver</th><th>Change</th><th>Operator</th></tr>
-            </thead>
-            <tbody>
-              {MANEUVERS.map((m, i) => (
-                <tr key={i} className={m.type === "override" ? "row-warn" : ""}>
-                  <td><span className="data td-strong">{m.t}</span></td>
-                  <td>{m.area}</td>
-                  <td className="td-strong">{m.sig}</td>
-                  <td><span className="mvr-arrow"><span className="mvr-chip">{m.from}</span><Icon name="arrow-right" size={12} color="var(--slate-400)" /><span className="mvr-chip strong">{m.to}</span></span></td>
-                  <td>{m.op === "System"
-                    ? <span className="evt returned"><Icon name="cpu" size={12} color="var(--slate-400)" /> System</span>
-                    : <span className="small td-strong">{m.op}</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        ),
+      }} />
     </AppShell>
   );
 }

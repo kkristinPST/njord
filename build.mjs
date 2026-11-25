@@ -48,6 +48,7 @@ const JS_FILES = [
   "screens/equipment.jsx",
   "screens/equipment-tabs.jsx",
   "screens/sensor.jsx", // after equipment-tabs (matches Redesign.html)
+  "screens/dash-layout.jsx", // LOCAL: customisable Dashboard layout, before start.jsx
   "screens/start.jsx",
   "screens/navshow.jsx",
   "screens/alarms.jsx",
@@ -110,6 +111,7 @@ const CSS_FILES = [
   "lib/dialogs.css",
   "lib/states.css",
   "lib/responsive.css",
+  "lib/local.css", // LOCAL: rules the design does not carry; last, so syncs never merge it
 ];
 
 const DEV = process.argv.includes("--dev");
