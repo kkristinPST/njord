@@ -161,7 +161,9 @@ function StatusBar() {
 function AlarmRibbon() {
   const nav = useNav();
   const unacked = M_ALARMS.filter((a) => a.state === "unack" && a.supp === "none").sort((x, y) => MSEV[x.level].rank - MSEV[y.level].rank || x.min - y.min);
-  if (!unacked.length) return <div className="m-ribbon m-ribbon-clear"><MIcon name="check-circle-2" size={16} /> All active alarms acknowledged</div>;
+  // same two clear states as the desktop ribbon: "acknowledged" is only true when something IS
+  // standing and acknowledged; with nothing standing the honest line is "No active alarms"
+  if (!unacked.length) return <div className="m-ribbon m-ribbon-clear"><MIcon name="check-circle-2" size={16} /> {M_ALARMS.some((a) => a.supp === "none" && a.state === "ack") ? "All active alarms acknowledged" : "No active alarms"}</div>;
   const top = unacked[0]; const s = MSEV[top.level]; const rest = unacked.length - 1;
   return (
     <button className="m-ribbon" data-lvl={top.level} style={{ borderLeftColor: s.dot }}

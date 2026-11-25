@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("nj_theme_v1")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
+<script src="lib/empty-site.js"></script>
 <script src="lib/copy-migrate.js"></script>
 <link rel="stylesheet" href="lib/tokens.css">
 <link rel="stylesheet" href="mobile/mobile.css">
@@ -42,6 +43,8 @@
 <script type="text/babel" src="lib/oncall-config.jsx"></script>
 <script type="text/babel" src="screens/settings.jsx"></script>
 <script type="text/babel" src="screens/oncall-roster.jsx"></script>
+<!-- custom reports: registers the control room's custom reports into REP_CATALOG so the phone can read them (building them stays desktop) -->
+<script type="text/babel" src="screens/report-builder.jsx"></script>
 <script type="text/babel" src="mobile/data.jsx"></script>
 <script type="text/babel" src="mobile/shell.jsx"></script>
 <script type="text/babel" src="mobile/states-mobile.jsx"></script>

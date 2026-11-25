@@ -8,6 +8,8 @@
 
 // Per-system definition. `flow` is the process order the desktop mimic draws left-to-right,
 // so a reading list here matches what an operator sees on the wall.
+// system label → the TREND_CATALOG groups that belong to it (RAS draws stripper + oxygenation)
+const M_SYS_TREND_GROUPS = { "RAS": ["RAS", "CO₂ Stripper", "Oxygenation"], "MBBR": ["RAS"], "Energy Plant": ["Energy"] };
 const M_SYSTEMS = {
   // Every system in the shared FACILITY tree needs an entry — the phone must reach anything the
   // wall reaches. Add one here when a system is added to lib/facility.jsx.
@@ -184,6 +186,10 @@ function SystemScreen({ label, path, deptId }) {
       <div className="m-pad"><MEmpty reason="empty" icon="smartphone" title={"No mobile view for " + label + " yet"} body="Open this system on the control-room screen." /></div>
     </React.Fragment>
   );
+  // the system's catalogued signals (same TREND_CATALOG as the control room). The button used to
+  // toast "parameters added to trends" and add nothing; with no catalogued signal it is not shown.
+  const groups = M_SYS_TREND_GROUPS[label] || [label];
+  const sysTags = (window.TREND_CATALOG || []).filter((c) => groups.includes(c.group)).map((c) => c.tag);
   const run = (m) => mConfirm({
     title: m[0] + "?", body: m[1] + " The maneuver is logged against your name.",
     confirmLabel: m[0], onConfirm: () => mToast(m[0] + " · logged to maneuver history", "check"),
@@ -191,7 +197,7 @@ function SystemScreen({ label, path, deptId }) {
   return (
     <React.Fragment>
       <MHeader back title={label} sub={path}
-        right={<button className="m-icbtn" aria-label="Send system to trends" onClick={() => mToast(label + " parameters added to trends", "line-chart")}><MIcon name="line-chart" size={20} /></button>} />
+        right={sysTags.length ? <button className="m-icbtn" aria-label={"Send " + label + " signals to Trends"} onClick={() => mSendToTrends(sysTags, label + " · " + sysTags.length + (sysTags.length === 1 ? " signal" : " signals"))}><MIcon name="line-chart" size={20} /></button> : null} />
       <PullScroll><div className="m-pad" style={{ paddingBottom: 96 }}>
         <div className="mc msys-hero" style={{ borderLeft: "4px solid " + MSEV[status].dot }}>
           <span className="m-lrow-ic"><MIcon name={def.icon} size={20} /></span>

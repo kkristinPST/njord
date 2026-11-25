@@ -17,6 +17,21 @@ function useMTrendGroups() {
   return trendGroupStore;
 }
 
+// ---------- ONE send-to-trends contract (desktop `njSendToTrend` + `njTrendToast`) ----------
+// ADD to the plotted set (never replace it), stay on the screen, and confirm with a toast that
+// names what was sent and offers Open Trends. Used from screens OUTSIDE Analytics.
+function mOpenTrends() { if (navStore.tab !== "more") mTab("more"); navStore.reset(); mPush("analytics", {}); }
+function mSendToTrends(tags, label) {
+  const list = (tags || []).filter(Boolean);
+  if (!list.length) return;
+  const had = new Set(trendStore.pens.map((p) => p.id));
+  const pens = list.map((t) => resolveTrendPen(t));
+  pens.forEach((p) => trendStore.add(p));
+  const fresh = pens.filter((p) => !had.has(p.id)).length;
+  const what = label || (pens.length === 1 ? pens[0].name : pens.length + " signals");
+  mToast(fresh ? what + " sent to Trends" : what + (pens.length === 1 ? " is" : " are") + " already in Trends", "line-chart", { label: "Open Trends", fn: mOpenTrends });
+}
+
 // ---------- multi-pen compare chart ----------
 // Pens carry different units (%, pH, mbar), so each series is normalised to its own min/max
 // over the window and the legend carries the real values. Same decision as the desktop chart's
@@ -26,30 +41,76 @@ function useMTrendGroups() {
 const MT_POINTS = { "1h": 40, "6h": 60, "24h": 72, "7d": 84 };
 function mPenSeries(pen, range) { return mSeries(pen.tag + range, MT_POINTS[range] || 60, pen.base, pen.amp, null); }
 
+// ---------- what the chart may honestly draw for one pen ----------
+// Desktop rules (lib/trends.jsx), applied to the phone's chart:
+//  · a DATA GAP (`njPenGaps`, historian holds no samples) is drawn as a gap — the line breaks
+//    and the hole is shaded — never bridged by interpolation;
+//  · a MANUAL data-entry pen plots its REAL readings (`njManualReadings`) as dots on a dotted
+//    connector — never a synthesised curve. No reading in the window is a stated state.
+// x is 0…1 across the window (−range … now). Returns { pts:[{x,v}], gaps:[[x0,x1]], manual }.
+const MT_SPAN_MS = { "1h": 3600e3, "6h": 6 * 3600e3, "24h": 24 * 3600e3, "7d": 7 * 24 * 3600e3 };
+function mPenView(pen, range) {
+  const span = MT_SPAN_MS[range] || MT_SPAN_MS["6h"];
+  const now = window.njNow ? njNow() : Date.now(), t0 = now - span;
+  const toX = (t) => (t - t0) / span;
+  const man = window.njManualReadings ? njManualReadings(pen) : null;
+  if (man) return { manual: true, gaps: [], pts: man.filter((p) => p.t >= t0 && p.t <= now).map((p) => ({ x: toX(p.t), v: p.v })) };
+  const d = mPenSeries(pen, range);
+  const gaps = (window.njPenGaps ? njPenGaps(pen) : []).filter((g) => g[1] > t0 && g[0] < now)
+    .map((g) => [Math.max(0, toX(g[0])), Math.min(1, toX(g[1]))]);
+  const inGap = (x) => gaps.some((g) => x > g[0] && x < g[1]);
+  const pts = [];
+  d.forEach((v, i) => { const x = i / (d.length - 1); if (!inGap(x)) pts.push({ x, v }); });
+  return { manual: false, gaps, pts };
+}
+
 function MCompareChart({ pens, range, h = 156 }) {
   const W = 320;
-  const series = pens.map((p) => ({ pen: p, data: mPenSeries(p, range) }));
+  const series = pens.map((p) => ({ pen: p, view: mPenView(p, range) }));
   // a pen with Dynamic scale off is drawn against ITS OWN fixed range, so a boolean-ish signal
   // pinned to 0–2 stops reading as noise — same rule as the desktop chart's norm(pts, pen)
-  const path = (d, pen) => {
+  const scaler = (pts, pen) => {
+    const vals = pts.map((p) => p.v);
     const fixed = pen.dyn === false && pen.rMin != null && pen.rMax != null && pen.rMax !== pen.rMin;
-    const min = fixed ? Math.min(pen.rMin, pen.rMax) : Math.min.apply(null, d);
-    const max = fixed ? Math.max(pen.rMin, pen.rMax) : Math.max.apply(null, d);
+    const min = fixed ? Math.min(pen.rMin, pen.rMax) : Math.min.apply(null, vals);
+    const max = fixed ? Math.max(pen.rMin, pen.rMax) : Math.max.apply(null, vals);
     const rng = (max - min) || 1;
-    const step = W / (d.length - 1);
     const clamp = (f) => Math.max(0, Math.min(1, f));
-    return d.map((v, i) => (i ? "L" : "M") + (i * step).toFixed(1) + "," + (h - clamp((v - min) / rng) * (h - 14) - 7).toFixed(1)).join(" ");
+    return (v) => h - clamp((v - min) / rng) * (h - 14) - 7;
   };
+  // the path BREAKS wherever a gap sits between two consecutive samples
+  const path = ({ pts, gaps }, y) => pts.map((p, i) => {
+    const brk = i === 0 || gaps.some((g) => g[0] < p.x && g[1] > pts[i - 1].x);
+    return (brk ? "M" : "L") + (p.x * W).toFixed(1) + "," + y(p.v).toFixed(1);
+  }).join(" ");
+  const shownGaps = series.filter((s) => !s.pen.hidden).flatMap((s) => s.view.gaps);
+  const anyManual = series.some((s) => s.view.manual && !s.pen.hidden);
+  const emptyManual = series.filter((s) => s.view.manual && !s.pen.hidden && !s.view.pts.length);
   return (
     <div className="mt-chart">
       <svg viewBox={"0 0 " + W + " " + h} preserveAspectRatio="none" style={{ width: "100%", height: h }}>
         {[0.25, 0.5, 0.75].map((f) => <line key={f} x1="0" y1={h * f} x2={W} y2={h * f} stroke="var(--slate-100)" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
-        {series.map(({ pen, data }) => (
-          <path key={pen.id} d={path(data, pen)} fill="none" stroke={pen.color} strokeWidth="2" strokeLinejoin="round"
-            strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity={pen.hidden ? 0 : 1} />
-        ))}
+        {shownGaps.map((g, i) => <rect key={"g" + i} className="mt-gap" x={g[0] * W} y="0" width={Math.max(1, (g[1] - g[0]) * W)} height={h} />)}
+        {series.map(({ pen, view }) => {
+          if (!view.pts.length) return null;
+          const y = scaler(view.pts, pen);
+          return (
+            <g key={pen.id} opacity={pen.hidden ? 0 : 1}>
+              <path d={path(view, y)} fill="none" stroke={pen.color} strokeWidth={view.manual ? 1.4 : 2} strokeDasharray={view.manual ? "2 4" : undefined}
+                strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              {view.manual && view.pts.map((p, i) => <ellipse key={i} cx={p.x * W} cy={y(p.v)} rx="3.2" ry={3.2 * (h / 156)} fill={pen.color} />)}
+            </g>
+          );
+        })}
       </svg>
       <div className="mt-chart-x"><span>−{range}</span><span>{pens.some((p) => p.dyn === false) ? "mixed · fixed + auto scale" : "normalised per pen"}</span><span>now</span></div>
+      {(shownGaps.length > 0 || anyManual) && (
+        <div className="mt-chart-key">
+          {shownGaps.length > 0 && <span><i className="mt-key-gap" /> No data</span>}
+          {anyManual && <span><i className="mt-key-man" /> Manual reading</span>}
+        </div>
+      )}
+      {emptyManual.map((s) => <div key={s.pen.id} className="mt-chart-note">{s.pen.name}: no readings in this time range</div>)}
     </div>
   );
 }
@@ -131,7 +192,7 @@ function MSignalTreeScreen() {
     const tags = [...sel];
     tags.forEach((t) => trendStore.add(resolveTrendPen(t)));
     mBack();
-    mToast(tags.length === 1 ? "1 signal added to trends" : tags.length + " signals added to trends", "line-chart");
+    mToast(tags.length === 1 ? "1 signal sent to Trends" : tags.length + " signals sent to Trends", "line-chart");
   };
   return (
     <React.Fragment>
@@ -213,7 +274,7 @@ function MPenPickerSheet() {
               <div className="m-eyebrow" style={{ margin: "12px 2px 6px" }}>{g}</div>
               <div className="m-list">
                 {rows.filter((r) => r.group === g).map((c) => (
-                  <button key={c.tag} className="m-lrow" onClick={() => { trendStore.add(c.tag); mCloseSheet(); mToast(c.name + " added to trends", "line-chart"); }}>
+                  <button key={c.tag} className="m-lrow" onClick={() => { trendStore.add(resolveTrendPen(c.tag)); mCloseSheet(); mToast(c.name + " sent to Trends", "line-chart"); }}>
                     <span className="m-lrow-ic"><MIcon name="plus" size={16} /></span>
                     <div className="m-lrow-main"><div className="m-lrow-t" style={{ fontSize: 14 }}>{c.name}</div><div className="m-lrow-s"><span className="tag">{c.tag}</span> · {c.unit}</div></div>
                   </button>
@@ -413,9 +474,12 @@ function AnalyticsScreen() {
         <div className="m-eyebrow">Signals <button type="button" className="lnk" onClick={() => mSheet(<MTgEditorSheet seedPens={pens} />)}>Save as group <MIcon name="bookmark" size={14} /></button></div>
         <div className="m-list">
           {pens.map((p) => {
-            const d = mPenSeries(p, range); const cur = d[d.length - 1];
-            const st = mPenStats(d);
-            const dec = Math.abs(p.base) < 5 ? 2 : Math.abs(p.base) < 50 ? 1 : 0;
+            // stats + current value from the SAME samples the chart draws (gaps excluded); a manual
+            // pen with no reading in range shows its last reading ever, else "—", never a made-up 0
+            const pv = mPenView(p, range); const vals = pv.pts.map((x) => x.v);
+            const cur = window.njPenCurrent ? njPenCurrent(p, pv.pts) : (vals.length ? vals[vals.length - 1] : null);
+            const st = mPenStats(vals);
+            const dec = Math.abs(p.base || (cur || 0)) < 5 ? 2 : Math.abs(p.base || (cur || 0)) < 50 ? 1 : 0;
             const fmt = (v) => (v == null || isNaN(v) ? "—" : v.toFixed(dec));
             const fixed = p.dyn === false && p.rMin != null && p.rMax != null;
             return (
@@ -426,7 +490,7 @@ function AnalyticsScreen() {
                   <div className="m-lrow-t" style={{ fontSize: 14 }}>{p.name}</div>
                   <div className="m-lrow-s"><span className="tag">{p.tag}</span> · {p.group}</div>
                 </div>
-                <span className="data" style={{ fontSize: 12, fontWeight: 700, minWidth: 54, textAlign: "right" }}>{cur.toFixed(dec)} <span style={{ color: "var(--slate-400)", fontSize: 10 }}>{p.unit}</span></span>
+                <span className="data" style={{ fontSize: 12, fontWeight: 700, minWidth: 54, textAlign: "right" }}>{fmt(cur)} <span style={{ color: "var(--slate-400)", fontSize: 10 }}>{p.unit}</span></span>
                 <button className="m-icbtn" aria-label={(p.hidden ? "Show " : "Hide ") + p.name} onClick={() => trendStore.toggle(p.id)}><MIcon name={p.hidden ? "eye-off" : "eye"} size={16} /></button>
                 <button className="m-icbtn" aria-label={"Remove " + p.name} onClick={() => { trendStore.remove(p.id); mToast(p.name + " removed", "x"); }}><MIcon name="minus-circle" size={16} /></button>
               </div>
@@ -454,4 +518,4 @@ function AnalyticsScreen() {
   );
 }
 
-Object.assign(window, { AnalyticsScreen, TrendGroupsScreen, MSignalTreeScreen, MCompareChart, MPenPickerSheet, MPenScaleSheet, mPenStats, MTgEditorSheet, MEventTimeline, mEventSeq, useMTrends, useMTrendGroups });
+Object.assign(window, { mSendToTrends, mOpenTrends, AnalyticsScreen, TrendGroupsScreen, MSignalTreeScreen, MCompareChart, MPenPickerSheet, MPenScaleSheet, mPenStats, MTgEditorSheet, MEventTimeline, mEventSeq, useMTrends, useMTrendGroups });

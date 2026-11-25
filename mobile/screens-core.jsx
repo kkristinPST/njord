@@ -164,6 +164,14 @@ function facilityVitals() {
   const emg = act.filter((t) => t.emgO2);
   return { o2, co2, tan, emg, act };
 }
+// Facility tank figure: the TOTAL comes from the facility tank REGISTER (njAllTanks), never from
+// M_TANKS — that is the DPT1 instrumented fixture, and counting it on a facility dashboard read
+// "3 tanks" for a 26-tank site (same bug the desktop Dashboard had). Deactivation is only known
+// for instrumented tanks, so it is subtracted from the register total — the desktop rule.
+function mTanksInOperation() {
+  const reg = (window.njAllTanks ? njAllTanks().length : 0) || M_TANKS.length;
+  return reg - M_TANKS.filter((t) => !t.active).length;
+}
 function DashHealthStrip() {
   const c = mCounts();
   return (
@@ -171,7 +179,7 @@ function DashHealthStrip() {
       <div className="m-health-cell" onClick={() => { mTab("alarms"); }} {...mActivate(() => mTab("alarms"), c.critical + " critical alarms, open alarm list")}><div className="m-health-n" style={{ color: "var(--critical-text)" }}>{c.critical}</div><div className="m-health-l">Critical</div></div>
       <div className="m-health-cell" onClick={() => { mTab("alarms"); }} {...mActivate(() => mTab("alarms"), c.high + " high alarms, open alarm list")}><div className="m-health-n" style={{ color: "var(--warning-text)" }}>{c.high}</div><div className="m-health-l">High</div></div>
       <div className="m-health-cell" onClick={() => { mTab("alarms"); }} {...mActivate(() => mTab("alarms"), c.unack + " unacknowledged alarms, open alarm list")}><div className="m-health-n">{c.unack}</div><div className="m-health-l">Unack</div></div>
-      <div className="m-health-cell" onClick={() => mPush("tankList", {})} {...mActivate(() => mPush("tankList", {}), "Open tank list")}><div className="m-health-n" style={{ color: "var(--primary-text)" }}>{facilityVitals().act.length}</div><div className="m-health-l">Tanks</div></div>
+      <div className="m-health-cell" onClick={() => mPush("tankList", {})} {...mActivate(() => mPush("tankList", {}), mTanksInOperation() + " tanks in operation, open tank list")}><div className="m-health-n" style={{ color: "var(--primary-text)" }}>{mTanksInOperation()}</div><div className="m-health-l">Tanks</div></div>
     </div>
   );
 }
@@ -223,7 +231,7 @@ function HCPill() { const hc = useHC(); return <MIcon name={hc ? "sun" : "sun-di
 
 // Concept A — vitals-first (water chemistry leads, then health, then tanks, then alarms)
 function DashA({ fv }) {
-  const feed = M_ALARMS.filter((a) => mIsActive(a)).sort((x, y) => MSEV[x.level].rank - MSEV[y.level].rank || x.min - y.min).slice(0, 3);
+  const feed = M_ALARMS.filter((a) => mIsActive(a)).sort(mAlmCmp).slice(0, 3);
   return (
     <React.Fragment>
       <div className="m-eyebrow">Water chemistry · live</div>
@@ -262,10 +270,21 @@ function AlarmsScreen() {
     </React.Fragment>
   );
 }
+// Active list order = desktop `almDefaultCmp`: STATE GROUP → priority → newest. Unacknowledged
+// first, then acknowledged, then returned-to-normal. Priority-first was rejected on the desktop:
+// with many acknowledged criticals, a fresh unacknowledged High fell below the fold.
+const M_ALM_GRP = { unack: 0, ack: 1, returned: 2 };
+const M_ALM_GRP_LBL = { unack: "Unacknowledged", ack: "Acknowledged", returned: "Returned to normal" };
+function mAlmCmp(x, y) {
+  return ((M_ALM_GRP[x.state] ?? 9) - (M_ALM_GRP[y.state] ?? 9)) || (MSEV[x.level].rank - MSEV[y.level].rank) || (x.min - y.min);
+}
 // filterable severity list + swipe-ack
 function AlarmsA() {
   const [prio, setPrio] = React.useState("all");
-  const rows = M_ALARMS.filter((a) => mIsActive(a) && (prio === "all" || a.level === prio)).sort((x, y) => MSEV[x.level].rank - MSEV[y.level].rank || x.min - y.min);
+  const rows = M_ALARMS.filter((a) => mIsActive(a) && (prio === "all" || a.level === prio)).sort(mAlmCmp);
+  // quiet group headers, only when more than one state group is on screen
+  const grpN = {}; rows.forEach((r) => { grpN[r.state] = (grpN[r.state] || 0) + 1; });
+  const grouped = Object.keys(grpN).length > 1;
   const cnt = (p) => M_ALARMS.filter((a) => mIsActive(a) && (p === "all" || a.level === p)).length;
   return (
     <PullScroll>
@@ -273,7 +292,14 @@ function AlarmsA() {
         <div className="m-chips">{PRIOS.map((p) => <button key={p} className={"m-chip" + (prio === p ? " on" : "")} onClick={() => setPrio(p)}>{p === "all" ? "All" : MSEV[p].label} <span className="m-chip-n">{cnt(p)}</span></button>)}</div>
       </div>
       <div className="m-pad m-alist">
-        {rows.length ? rows.map((a) => <MAlarmRow key={a.id} a={a} />) : <MEmpty reason="filtered" size="card" title="No alarms in this filter" body="Clear the priority chips or switch tab to see the rest of the register." />}
+        {rows.length ? rows.map((a, i) => (
+          <React.Fragment key={a.id}>
+            {grouped && (i === 0 || rows[i - 1].state !== a.state) && (
+              <div className="m-alist-grp" role="heading" aria-level="3">{M_ALM_GRP_LBL[a.state] || a.state} <span className="m-chip-n">{grpN[a.state]}</span></div>
+            )}
+            <MAlarmRow a={a} />
+          </React.Fragment>
+        )) : <MEmpty reason="filtered" size="card" title="No alarms in this filter" body="Clear the priority chips or switch tab to see the rest of the register." />}
         <button className="m-lrow" style={{ marginTop: 8, border: "1px solid var(--border)", borderRadius: 14 }} onClick={() => mPush("rationalization", {})}><span className="m-lrow-ic"><MIcon name="clipboard-list" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t">Rationalization register</div><div className="m-lrow-s">Priority, consequence &amp; response per alarm</div></div><MIcon name="chevron-right" size={20} color="var(--slate-400)" /></button>
       </div>
     </PullScroll>

@@ -4,7 +4,7 @@
 // mobile (a per-day card list instead of a 20×7 table, with the same Sum/Avg/Min/Max footer).
 
 const MRP_ICON = { "Fish Calculation": "calculator", "Feed Report": "utensils", "Fish Summary": "fish", "Key Numbers": "hash" };
-const MRP_CAT_ICON = { Production: "fish", Feed: "utensils", "Water quality": "droplet", "Utilities & energy": "zap", Equipment: "settings", Regulatory: "shield" };
+const MRP_CAT_ICON = { Production: "fish", Feed: "utensils", "Water quality": "droplet", "Utilities & energy": "zap", Equipment: "settings", Regulatory: "shield", "Custom reports": "file-pen-line" };
 const MRP_PERIODS = [["7d", 7], ["14d", 14], ["20d", 20]];
 // Pinned set + catalog come from the DESKTOP store (repPins / REP_CATALOG) — one catalog and one
 // pin list for both surfaces; never a mobile-only copy.
@@ -19,7 +19,7 @@ function MRepRow({ r, period, pins }) {
         <div className="m-lrow-main">
           <div className="m-lrow-t">{r.name}</div>
           <div className="m-lrow-s" style={{ whiteSpace: "normal" }}>{r.sub}</div>
-          <div className={"mrp-lvl lvl-" + r.level}>{mRepLevel(r)}</div>
+          <div className={"mrp-lvl lvl-" + r.level}>{mRepLevel(r)}{r.custom ? " · " + (r.shared ? "Shared" : "Private") + " · " + (r.owner || "") : ""}</div>
         </div>
         <MIcon name="chevron-right" size={20} color="var(--slate-400)" />
       </button>
@@ -83,7 +83,7 @@ function ReportsScreen() {
             {isOpen(g.cat) && <div className="m-list">{g.items.map((r) => <MRepRow key={r.name} r={r} period={period} pins={pins} />)}</div>}
           </div>
         ))}
-        <div className="m-de-help" style={{ marginTop: 12 }}>Reports read the same register as the control room. Star one to keep it pinned on both surfaces.</div>
+        <div className="m-de-help" style={{ marginTop: 12 }}>Reports read the same register as the control room. Star one to keep it pinned on both surfaces. Custom reports are built and edited on the control-room screen.</div>
       </div></PullScroll>
     </React.Fragment>
   );
@@ -93,12 +93,20 @@ function ReportViewerScreen({ report, period }) {
   useNav();
   const def = REPORTS[report]; if (!def) return null;
   const n = (MRP_PERIODS.find((p) => p[0] === period) || MRP_PERIODS[0])[1];
-  const rows = REP_SERIES.slice(-n).slice().reverse();
+  // custom reports (screens/report-builder.jsx) carry their own rows — trend tags, manual readings
+  // and calculated columns — on the same day axis; built-ins read the shared key-figure series
+  const all = def.rowsFor ? def.rowsFor(null) : REP_SERIES;
+  const rows = all.slice(-n).slice().reverse();
+  const sumKinds = def.custom && def.summary ? ["Average", "Minimum", "Maximum", "Sum"].filter((s) => def.summary.includes(s)) : ["Average", "Minimum", "Maximum", "Sum"];
   const stats = React.useMemo(() => {
     const out = {};
     def.cols.forEach((c) => {
-      const vals = rows.map((r) => r[c.k]); const sum = vals.reduce((s, v) => s + v, 0);
-      out[c.k] = { Sum: c.f(sum), Average: c.f(sum / vals.length), Minimum: c.f(Math.min.apply(null, vals)), Maximum: c.f(Math.max.apply(null, vals)) };
+      // a day with no value (manual reading not taken) is skipped, never counted as 0
+      const vals = rows.map((r) => r[c.k]).filter((v) => v != null && isFinite(v));
+      const sum = vals.reduce((s, v) => s + v, 0);
+      out[c.k] = vals.length
+        ? { Sum: c.f(sum), Average: c.f(sum / vals.length), Minimum: c.f(Math.min.apply(null, vals)), Maximum: c.f(Math.max.apply(null, vals)) }
+        : { Sum: "—", Average: "—", Minimum: "—", Maximum: "—" };
     });
     return out;
   }, [report, n]);
@@ -120,7 +128,7 @@ function ReportViewerScreen({ report, period }) {
             <div key={c.k} className="mrp-stat">
               <div className="mrp-stat-h">{c.h}</div>
               <div className="mrp-stat-g">
-                {["Average", "Minimum", "Maximum", "Sum"].map((s) => (
+                {sumKinds.map((s) => (
                   <div key={s} className="mrp-stat-c"><span className="mrp-stat-l">{s}</span><span className="data mrp-stat-v">{stats[c.k][s]}</span></div>
                 ))}
               </div>

@@ -692,3 +692,16 @@ textarea.m-input{height:auto;min-height:80px;padding:12px 14px;line-height:1.45;
 
 /* three theme labels in one 168px segment — smaller type, no wrap */
 .m-seg-theme button{font-size:12px;line-height:16px;padding:8px 4px}
+
+/* ---- 2026-11-20 parity pass ---- */
+/* Active list state-group headers (desktop: quiet group header row in the default order).
+   slate-600, not the eyebrow's slate-400: 12px text must clear 4.5:1 on the page background. */
+.m-alist-grp{display:flex;align-items:center;gap:6px;margin:8px 4px 0;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--slate-600)}
+.m-alist-grp:first-child{margin-top:0}
+/* trend chart: data gaps are SHADED holes, manual readings are dots — the desktop key */
+.mt-gap{fill:var(--slate-100);stroke:var(--slate-300);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.mt-chart-key{display:flex;gap:14px;margin-top:6px;font-size:12px;line-height:16px;color:var(--slate-600)}
+.mt-chart-key span{display:inline-flex;align-items:center;gap:6px}
+.mt-key-gap{display:inline-block;width:14px;height:10px;border:1px dashed var(--slate-300);background:var(--slate-100);border-radius:2px}
+.mt-key-man{display:inline-block;width:18px;height:8px;background:radial-gradient(circle at 50% 50%,var(--slate-600) 0 3px,transparent 3.5px),linear-gradient(90deg,var(--slate-400) 50%,transparent 0) 0 50%/4px 1.5px repeat-x}
+.mt-chart-note{margin-top:6px;font-size:12px;line-height:16px;color:var(--slate-600)}
