@@ -110,7 +110,9 @@ function AlarmDrawer() {
 }
 
 function AlarmTabs({ active }) {
-  const tabs = ["Active", "All Alarms", "Historical", "Statistics", "Deactivated", "Rationalization"];
+  // Deactivated sits second: the start-of-shift check is "what is new, and what was recently
+  // turned off" (operator feedback, Nov 2026), so it moved up from fifth.
+  const tabs = ["Active", "Deactivated", "All Alarms", "Historical", "Statistics", "Rationalization"];
   return (
     <div className="segmented">
       {tabs.map((t) => <button key={t} className={"seg" + (t === active ? " active" : "")} onClick={() => window.__njAlarmTab && window.__njAlarmTab(t)}>{t}</button>)}

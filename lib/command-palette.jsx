@@ -19,7 +19,7 @@ function buildCommandIndex() {
     kind: "Screen", label: n.label,
     hint: "Go to screen", run: () => { if (n.id === "navigation" && window.__njGoPlan) window.__njGoPlan(); else if (window.__njNavigate) window.__njNavigate(n.id); },
   }));
-  ["Active", "All Alarms", "Historical", "Statistics", "Deactivated", "Rationalization"].forEach((t) => items.push({
+  ["Active", "Deactivated", "All Alarms", "Historical", "Statistics", "Rationalization"].forEach((t) => items.push({
     kind: "Alarms", label: "Alarms · " + t, hint: "Open alarm list",
     run: () => { if (window.__njGoAlarms) window.__njGoAlarms(t); },
   }));

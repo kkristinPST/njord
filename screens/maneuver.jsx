@@ -1,22 +1,9 @@
 // maneuver.jsx — Maneuver History: operator-action & setpoint audit trail
 
-// Source filter — the only classification the system can derive reliably (who made the change).
-// It lives in the table's filterbar with per-option counts, like the Deactivation filter on the
-// alarm tables: it filters one list, it does not switch between views.
-// NOTE: maneuver "type" (setpoint / state / override) is deliberately NOT shown: the platform
-// cannot classify parameters reliably, so any type label would be misleading.
-const MVR_SOURCES = ["All", "Operator", "Automatic"];
-
-function MvrSourceSeg({ active, onPick, counts }) {
-  return (
-    <span className="fbar-group">
-      <span className="lbl"><Icon name="sliders-horizontal" size={16} color="var(--slate-500)" /> Source</span>
-      <div className="segmented">
-        {MVR_SOURCES.map((t) => <button key={t} className={"seg" + (t === active ? " active" : "")} onClick={() => onPick(t)}>{t} <span className="seg-n">{counts[t]}</span></button>)}
-      </div>
-    </span>
-  );
-}
+// NOTE: maneuvers carry no SOURCE or TYPE classification. The platform cannot tell an operator
+// change from an automatic one reliably, nor classify parameters (setpoint / state / override),
+// so neither is offered as a filter or a count: any such label would be misleading. The
+// Operator column shows who the log records, nothing more.
 
 function MvrComment({ text }) {
   if (!text) return <span className="mvr-cm none" title="No comment recorded">—</span>;
@@ -59,18 +46,10 @@ njBlank(MVR_LOG); // empty-site demo (lib/empty-site.js)
 
 function ManeuverHistoryScreen() {
   if (njNoSite()) return <NjNoSitePage active="maneuver" title="Maneuver History" icon="history" what="No maneuvers recorded" body="Setpoint, mode and equipment changes are logged here once the site is in operation." />;
-  const [src, setSrc] = React.useState("All");
   const [q, setQ] = React.useState("");
   const ql = q.trim().toLowerCase();
   const matches = (r) => !ql || [r.t, r.area, r.tag, r.sig, r.from, r.to, r.op, r.cm || ""].join(" ").toLowerCase().includes(ql);
-  const base = MVR_LOG.filter(matches);
-  const counts = {
-    All: base.length,
-    Operator: base.filter((r) => r.op !== "System").length,
-    Automatic: base.filter((r) => r.op === "System").length,
-  };
-  const rows = base.filter((r) => src === "All" || (src === "Operator") === (r.op !== "System"));
-  const manual = MVR_LOG.filter((r) => r.op !== "System").length;
+  const rows = MVR_LOG.filter(matches);
   const mvrWrap = React.useRef(null);
   const fitN = window.useFitRows(mvrWrap, true, [rows.length > 0]);
   const pg = window.usePaged(rows, "fit", { key: "nj_mvr_rows_v1", fit: fitN });
@@ -85,7 +64,7 @@ function ManeuverHistoryScreen() {
       </div>
 
       <div className="kpi-row" style={{ marginBottom: 20 }}>
-        <KpiCard label="Maneuvers · 24h"   value="128" delta="96 operator · 32 automatic" deltaDir="flat" icon="history" />
+        <KpiCard label="Maneuvers · 24h"   value="128" delta="last 24 hours" deltaDir="flat" icon="history" />
         <KpiCard label="Systems Touched"   value="11"  delta="of 24 in operation"         deltaDir="flat" icon="building-2" />
         <KpiCard label="With Comment"      value="74 %" delta="95 of 128 maneuvers"       deltaDir="flat" icon="message-square" />
         <KpiCard label="Operators · Today" value="4"   delta="E. Sørensen on shift"       deltaDir="flat" icon="users" />
@@ -97,8 +76,6 @@ function ManeuverHistoryScreen() {
             <Icon name="search" size={16} color="var(--slate-400)" />
             <input placeholder="Filter tag, area, signal, comment, operator…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <span className="fbar-div" />
-          <MvrSourceSeg active={src} onPick={setSrc} counts={counts} />
           <span className="fbar-div" />
           <span className="fbar-group">
             <span className="lbl"><Icon name="calendar" size={16} color="var(--slate-500)" /> Time Period</span>
@@ -138,15 +115,15 @@ function ManeuverHistoryScreen() {
               </tr>
             ))}
             {rows.length === 0 && (
-              <NjEmptyRow colSpan={7} reason={ql ? "search" : "filtered"}
-                title={ql ? "No maneuvers match \u201c" + q + "\u201d" : "No maneuvers match the current filters"}
-                action={<button className="btn btn-secondary btn-sm" onClick={() => { setQ(""); setSrc("All"); }}>Clear filters</button>} />
+              <NjEmptyRow colSpan={7} reason={ql ? "search" : "resolved"}
+                title={ql ? "No maneuvers match \u201c" + q + "\u201d" : "No maneuvers in this period"}
+                action={<button className="btn btn-secondary btn-sm" onClick={() => setQ("")}>Clear search</button>} />
             )}
           </tbody>
         </table>
         </div>
 
-        <window.PageFoot pg={pg} options={window.NJ_FIT_ROWS} noun="maneuvers" extra={manual + " by operators · 01 Jun 2026"} />
+        <window.PageFoot pg={pg} options={window.NJ_FIT_ROWS} noun="maneuvers" extra="01 Jun 2026" />
       </div>
     </AppShell>
   );

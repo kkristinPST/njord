@@ -180,7 +180,7 @@ const SCADA_MANUAL = {
       { t: "p", x: "Every maneuver is logged at signal level so changes can be reviewed later." },
       { t: "ul", x: [
         "Quick access: the history icon in the top bar opens the last week of maneuvers from any page.",
-        "Overview screen: the full site-wide log, filtered by source (operator or automatic), area, tag and operator, plus free-text search.",
+        "Overview screen: the full site-wide log, searchable by area, tag, signal, comment and operator.",
         "Each row carries the time, area, tag, signal, the from → to value, the operator and the comment typed on confirmation.",
         "Object and parameter history: each equipment popup and each writable field carries its own change log with timestamp, from → to value and operator.",
       ]},
@@ -194,7 +194,7 @@ const SCADA_MANUAL = {
       { t: "sub", x: "Alarm rationalization" },
       { t: "p", x: "Alarms start out not-configured and must be rationalized before they annunciate, setting alarm text, priority, limits, delays, consequence and operator response. The Rationalization tab holds the master register: filter by status and priority, edit inline, bulk-edit selections and import/export, and re-evaluate or de-rationalize any alarm at any time (authorized users)." },
       { t: "sub", x: "Alarm list" },
-      { t: "p", x: "Tabs switch between Active, All Alarms, Historical, Statistics, Deactivated and Rationalization. By default the Active list is grouped by state (Unacknowledged, Acknowledged, Returned to normal), then by priority, newest first, so a fresh unacknowledged alarm is never pushed below older acknowledged ones. Clicking a column header sorts by it (ascending, descending, back to default). Select one or more rows (or the whole page) to Acknowledge, Block or set Out of service, and open an object popup for a pre-filtered, area-level view. Deactivated splits into Blocked (by operator, optionally with an auto-reactivate timer, or logic-controlled) and Out of service." },
+      { t: "p", x: "Tabs switch between Active, Deactivated, All Alarms, Historical, Statistics and Rationalization. By default the Active list is grouped by state (Unacknowledged, Acknowledged, Returned to normal), then by priority, newest first, so a fresh unacknowledged alarm is never pushed below older acknowledged ones. Clicking a column header sorts by it (ascending, descending, back to default). Select one or more rows (or the whole page) to Acknowledge, Block or set Out of service, and open an object popup for a pre-filtered, area-level view. Deactivated splits into Blocked (by operator, optionally with an auto-reactivate timer, or logic-controlled) and Out of service." },
       { t: "sub", x: "Deactivating an alarm" },
       { t: "p", x: "Blocking (shelving in ISA-18.2) is governed by the master record: a Critical alarm can never be blocked, and neither can an alarm whose record forbids blocking. Where the rule refuses, the product says so and offers Take out of service instead, which is the maintenance route and is logged as such. The Deactivated tab has its own search and a Blocked / Out of service filter; bulk Return to active only ever picks up rows that can actually be restored, a logic-controlled block is read-only." },
       { t: "sub", x: "Master record, change history and review" },

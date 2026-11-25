@@ -138,9 +138,9 @@ const M_NOTIFS = [
 ];
 
 // ---- recent maneuvers (from start.jsx MANEUVERS) ----
-// No maneuver TYPE: the platform can't classify a change as setpoint/state/override, so the
-// only split we keep is the one it can derive — operator vs automatic (op === "System") —
-// plus the operator's own comment, captured at edit time. Mirrors desktop maneuver.jsx.
+// No maneuver TYPE or SOURCE: the platform can't classify a change as setpoint/state/override,
+// nor tell operator from automatic reliably. Rows carry who the log records and the operator's
+// own comment, captured at edit time. Mirrors desktop maneuver.jsx.
 const M_MANEUVERS = [
   { t: "13:52", area: "DPT1 · Fish Tank 2", sig: "O₂ saturation setpoint", from: "92.0 %", to: "94.0 %", op: "E. Sørensen", cm: "Raised ahead of grading, tank was tracking low all morning." },
   { t: "13:48", area: "DPT1 · Fish Tank 2", sig: "Control valve mode", from: "Auto", to: "Manual", op: "E. Sørensen", cm: "Manual while the O₂ probe is cross-checked." },

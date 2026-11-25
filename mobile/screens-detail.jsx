@@ -419,13 +419,10 @@ function ActivityScreen() {
   useMNotes();
   const setTab = (t) => activityStore.set(t);
   const [notesSub, setNotesSub] = React.useState("Active");
-  const [mvSrc, setMvSrc] = React.useState("All");
   const [mvQ, setMvQ] = React.useState("");
-  // one shared maneuver log with desktop (MVR_LOG from screens/maneuver.jsx)
+  // one shared maneuver log with desktop (MVR_LOG from screens/maneuver.jsx). No source filter:
+  // the platform cannot classify operator vs automatic changes (same rule as desktop).
   const mvRows = (window.MVR_LOG || []).filter((r) => {
-    const auto = r.op === "System";
-    if (mvSrc === "Operator" && auto) return false;
-    if (mvSrc === "Automatic" && !auto) return false;
     const ql = mvQ.trim().toLowerCase();
     return !ql || [r.t, r.area, r.tag, r.sig, r.from, r.to, r.op, r.cm || ""].join(" ").toLowerCase().includes(ql);
   });
@@ -442,12 +439,11 @@ function ActivityScreen() {
             <MIcon name="search" size={20} color="var(--slate-400)" />
             <input value={mvQ} onChange={(e) => setMvQ(e.target.value)} placeholder="Filter tag, area, signal, operator…" aria-label="Filter maneuvers" />
           </div>
-          <div className="m-seg" style={{ marginBottom: 10 }}>{["All", "Operator", "Automatic"].map((s) => <button key={s} className={mvSrc === s ? "on" : ""} onClick={() => setMvSrc(s)}>{s}</button>)}</div>
           <div className="mratn-count">{mvRows.length} maneuver{mvRows.length === 1 ? "" : "s"}</div>
           <div className="m-list">{mvRows.slice(0, 40).map((m, i) => { const auto = m.op === "System"; return (
             <div key={i} className="m-lrow" style={{ cursor: "default", alignItems: "flex-start" }}><span className="m-lrow-ic"><MIcon name={auto ? "cpu" : "sliders-horizontal"} size={16} /></span><div className="m-lrow-main"><div className="m-lrow-t" style={{ fontSize: 14 }}>{m.sig}</div><div className="m-lrow-s">{m.area} · {auto ? "System" : m.op}</div><div className="m-inline" style={{ gap: 6, marginTop: 4 }}><span className="tag" style={{ fontSize: 12 }}>{m.from}</span><MIcon name="arrow-right" size={12} color="var(--slate-400)" /><span className="data" style={{ fontSize: 12, fontWeight: 700 }}>{m.to}</span></div>{m.cm ? <div className="m-lrow-s" style={{ marginTop: 4, fontStyle: "italic", whiteSpace: "normal" }}>“{m.cm}”</div> : null}</div><span className="m-arow-time data">{String(m.t).split("·").pop().trim().slice(0, 5)}</span></div>
           ); })}
-          {!mvRows.length && <MInline icon="filter-x">No maneuvers match the filter.</MInline>}</div>
+          {!mvRows.length && <MInline icon="filter-x">No maneuvers match the search.</MInline>}</div>
         </React.Fragment>}
         {tab === "Notes" && <React.Fragment>
           <div className="m-inline" style={{ gap: 8, marginBottom: 12 }}>
