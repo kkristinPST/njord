@@ -388,7 +388,7 @@ function OcSiteDialog() {
       <div className="dlg-body">{f.body}</div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className="btn btn-primary" disabled={f.bad} onClick={f.save}><Icon name="check" size={16} /> Save changes</button>
+        <button className="btn btn-primary" disabled={f.bad} onClick={f.save}><Icon name="check" size={16} /> Save</button>
       </div>
     </Dialog>
   );

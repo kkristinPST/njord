@@ -93,8 +93,8 @@ function EnergyPlantMimic() {
 
       {/* ───── raw-water intake ───── */}
       <Flag x={95} y={133} label="Raw water" dir="r" />
-      <Eq title="Raw water pump · WIN0-PBS0-PU1" onClick={pumpEq("WIN0-PBS0-PU1", "Raw water pump", "31")}><SymPump cx={345} cy={150} running={true} /></Eq>
-      <ModeChip x={298} y={142} mode="A" />
+      <Eq tag="WIN0-PBS0-PU1" title="Raw water pump · WIN0-PBS0-PU1" onClick={pumpEq("WIN0-PBS0-PU1", "Raw water pump", "31")}><SymPump cx={345} cy={150} running={true} /></Eq>
+      <ModeChip tag="WIN0-PBS0-PU1" x={298} y={142} mode="A" />
       <SymTrend cx={378} cy={150} tag="WIN0-PBS0-PU1" name="Raw water pump" group="Energy Plant" running={true} />
       <RD x={307} y={100} value="31" unit="Hz" tag="WIN0-PBS0-PU1" name="Raw water pump speed" group="Energy Plant" />
       <Tag2 x={345} y={64} tag="WIN0-PBS0-PU1" desc={["Raw water pump"]} />
@@ -130,19 +130,19 @@ function EnergyPlantMimic() {
       <Flag x={110} y={928} label="Top exchanger return" dir="r" />
 
       {/* ───── top-exchanger shunt valves ───── */}
-      <Eq title="Shunt valve top exchanger · DPT1-ENS1-RV1" onClick={valveEq("DPT1-ENS1-RV1", "Shunt valve top exchanger", "100.4")}><SymValve cx={645} cy={400} running={true} /></Eq>
-      <ModeChip x={664} y={392} mode="A" />
+      <Eq tag="DPT1-ENS1-RV1" title="Shunt valve top exchanger · DPT1-ENS1-RV1" onClick={valveEq("DPT1-ENS1-RV1", "Shunt valve top exchanger", "100.4")}><SymValve cx={645} cy={400} running={true} /></Eq>
+      <ModeChip tag="DPT1-ENS1-RV1" x={664} y={392} mode="A" />
       <RD x={612} y={353} w={66} value="100.4" unit="%" tag="DPT1-ENS1-RV1" name="Shunt valve top exchanger" group="Energy Plant" />
       <Tag2 x={560} y={432} tag="DPT1-ENS1-RV1" desc={["Shunt valve top exchanger"]} anchor="start" />
 
-      <Eq title="Shunt valve top exchanger · DPT1-ENS2-RV1" onClick={valveEq("DPT1-ENS2-RV1", "Shunt valve top exchanger", "0.2")}><SymValve cx={645} cy={817} running={true} /></Eq>
-      <ModeChip x={664} y={809} mode="A" />
+      <Eq tag="DPT1-ENS2-RV1" title="Shunt valve top exchanger · DPT1-ENS2-RV1" onClick={valveEq("DPT1-ENS2-RV1", "Shunt valve top exchanger", "0.2")}><SymValve cx={645} cy={817} running={true} /></Eq>
+      <ModeChip tag="DPT1-ENS2-RV1" x={664} y={809} mode="A" />
       <RD x={612} y={770} w={66} value="0.2" unit="%" tag="DPT1-ENS2-RV1" name="Shunt valve top exchanger" group="Energy Plant" />
       <Tag2 x={560} y={847} tag="DPT1-ENS2-RV1" desc={["Shunt valve top exchanger"]} anchor="start" />
 
       {/* ───── glycol circulation ───── */}
-      <Eq title="Circulation pump glycol · DPT1-ENS0-PU1" onClick={pumpEq("DPT1-ENS0-PU1", "Circulation pump glycol heat pump", "50")}><SymPump cx={945} cy={400} running={true} /></Eq>
-      <ModeChip x={898} y={392} mode="A" />
+      <Eq tag="DPT1-ENS0-PU1" title="Circulation pump glycol · DPT1-ENS0-PU1" onClick={pumpEq("DPT1-ENS0-PU1", "Circulation pump glycol heat pump", "50")}><SymPump cx={945} cy={400} running={true} /></Eq>
+      <ModeChip tag="DPT1-ENS0-PU1" x={898} y={392} mode="A" />
       <SymTrend cx={978} cy={400} tag="DPT1-ENS0-PU1" name="Circulation pump glycol heat pump" group="Energy Plant" running={true} />
       <RD x={912} y={353} value="50" unit="Hz" tag="DPT1-ENS0-PU1" name="Circulation pump speed" group="Energy Plant" />
       <Tag2 x={945} y={300} tag="DPT1-ENS0-PU1" desc={["Circulation pump", "glycol heat pump"]} />
@@ -155,11 +155,11 @@ function EnergyPlantMimic() {
       <Tag2 x={1335} y={447} tag="DPT1-ENS0-TT3" desc={["Temperature sensor", "glycol top exchanger supply"]} />
 
       {/* ───── Refra heat pump ───── */}
-      <Eq title="Refra heat pump · DPT1-ENS0" onClick={open("DPT1-ENS0")}>
+      <Eq tag="DPT1-ENS0" title="Refra heat pump · DPT1-ENS0" onClick={open("DPT1-ENS0")}>
         <rect className="rasm-box" x={1455} y={120} width={235} height={195} rx="6" />
       </Eq>
       <SymPump cx={1590} cy={172} running={true} />
-      <ModeChip x={1614} y={164} mode="A" />
+      <ModeChip tag="DPT1-ENS0" x={1614} y={164} mode="A" />
       <text className="rasm-flag" x={1572} y={250} textAnchor="middle" style={{ fontWeight: 700, fontSize: "18px" }}>Refra Varmpeumpe</text>
       <circle cx={1632} cy={288} r={8} fill="var(--slate-400)" stroke="var(--sc-edge)" strokeWidth="1.2" />
 
@@ -168,8 +168,8 @@ function EnergyPlantMimic() {
       <Tag2 x={1738} y={300} tag="DPT1-ENS0-PT1" desc={["Glycol pressure sensor", "brine loop"]} anchor="start" />
 
       <RD x={1615} y={393} value="30" unit="Hz" tag="DPT1-ENS0-PU2" name="Brine circulation pump speed" group="Energy Plant" />
-      <Eq title="Circulation pump glycol brine loop · DPT1-ENS0-PU2" onClick={pumpEq("DPT1-ENS0-PU2", "Circulation pump glycol brine loop", "30")}><SymPump cx={1645} cy={445} running={true} /></Eq>
-      <ModeChip x={1598} y={437} mode="A" />
+      <Eq tag="DPT1-ENS0-PU2" title="Circulation pump glycol brine loop · DPT1-ENS0-PU2" onClick={pumpEq("DPT1-ENS0-PU2", "Circulation pump glycol brine loop", "30")}><SymPump cx={1645} cy={445} running={true} /></Eq>
+      <ModeChip tag="DPT1-ENS0-PU2" x={1598} y={437} mode="A" />
       <SymTrend cx={1678} cy={445} tag="DPT1-ENS0-PU2" name="Circulation pump glycol brine loop" group="Energy Plant" running={true} />
       <Tag2 x={1704} y={435} tag="DPT1-ENS0-PU2" desc={["Circulation pump", "glycol brine loop"]} anchor="start" />
 
@@ -178,8 +178,8 @@ function EnergyPlantMimic() {
       <RD x={1470} y={500} w={90} value="14.0" unit="°C" tag="DPT1-ENS0-TT1" name="Temp glycol brine loop supply" group="Energy Plant" />
       <Tag2 x={1515} y={455} tag="DPT1-ENS0-TT1" desc={["Temperature sensor", "glycol brine loop supply"]} />
 
-      <Eq title="Shunt valve brine loop · DPT1-ENS0-RV1" onClick={valveEq("DPT1-ENS0-RV1", "Shunt valve brine loop", "5.2")}><SymValve cx={1685} cy={620} running={true} /></Eq>
-      <ModeChip x={1704} y={612} mode="A" />
+      <Eq tag="DPT1-ENS0-RV1" title="Shunt valve brine loop · DPT1-ENS0-RV1" onClick={valveEq("DPT1-ENS0-RV1", "Shunt valve brine loop", "5.2")}><SymValve cx={1685} cy={620} running={true} /></Eq>
+      <ModeChip tag="DPT1-ENS0-RV1" x={1704} y={612} mode="A" />
       <RD x={1620} y={580} w={60} value="5.2" unit="%" tag="DPT1-ENS0-RV1" name="Shunt valve brine loop" group="Energy Plant" />
       <Tag2 x={1748} y={617} tag="DPT1-ENS0-RV1" desc={["Brine loop shunt valve"]} anchor="start" />
 

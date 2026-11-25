@@ -577,24 +577,21 @@ function resolveAlarmMeas(alarm) {
 }
 
 // ── FROM AN ALARM → the trend, centered on the event (the core investigation entry) ──
-// The pen is ADDED to whatever is already plotted — context usually helps, and an operator who
-// came from an alarm has not asked us to throw their working set away. When that set is already
-// busy, the toast offers the other reading of the click: show only this signal (undoable).
+// Same contract as every other Send to Trends: the pen is ADDED to the working set (never
+// clears), the page does not change, and the standard trend toast offers Open Trends.
+// When a trend surface is already on screen (floating window open, or on Analytics) no toast.
 function njInvestigateAlarm(alarm) {
   const a = resolveAlarmMeas(alarm);
-  let penId = null, others = 0;
+  let pen = null, fresh = true;
   if (window.alarmIsAnalog(a)) {
-    penId = a.meas.tag;
-    others = trendStore.pens.filter((p) => p.id !== penId && !p.hidden).length;
-    if (!trendStore.pens.some((p) => p.id === penId)) trendStore.add(alarmMeasPen(a));
+    fresh = !trendStore.pens.some((p) => p.id === a.meas.tag);
+    if (fresh) trendStore.add(alarmMeasPen(a));
+    pen = trendStore.pens.find((p) => p.id === a.meas.tag);
   }
   trendStore.centerOn(a);
-  // the floating window, when open, IS the trend surface — don't also swap the page under it
-  if (window.trendWin && window.trendWin.open) { window.trendWin.show(); }
-  else if (window.__njNavigate) window.__njNavigate("analytics");
-  if (penId && others > 0) {
-    njToast("Added to " + others + " signal" + (others === 1 ? "" : "s") + " already plotted", "Show only this", () => trendStore.solo(penId));
-  }
+  if (window.trendWin && window.trendWin.open) { window.trendWin.show(); return; }
+  if (window.__njRoute === "analytics") return;
+  njTrendToast(pen || { name: a.alarm || a.tag || "Alarm", color: "var(--slate-400)" }, fresh);
 }
 
 // ── FROM A TREND MARKER (or a status banner) → the alarm's row in the list (highlighted) ──
@@ -750,7 +747,7 @@ function TrendBtn({ id, name, unit, value, group, tag, title, className, manual 
       aria-pressed={on}
       title={on ? (name || "Value") + " is in Trends · click to remove" : (title || ("Send " + (name || "value") + " to Trends"))}
       onClick={(e) => { e.stopPropagation(); e.preventDefault();
-        if (on) { trendStore.remove(penId); njToast((name || "Parameter") + " removed from Trends", "line-chart"); }
+        if (on) { trendStore.remove(penId); njToast((name || "Parameter") + " removed from Trends"); }
         else njSendToTrend(id, { name, unit, value, group, tag, manual }); }}>
       <Icon name="line-chart" size={14} />
     </button>

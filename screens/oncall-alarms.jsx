@@ -85,7 +85,7 @@ function OcAlarmsDialog({ g, onApply }) {
     <Dialog width={760}>
       <DlgHeader icon="list-checks" name={"Alarms in group · " + (g.name.trim() || "New group")} onClose={closeDialog} />
       <div className="dlg-body oca-body">
-        <p className="oc-mininfo">Covers sets the starting list. Tick or untick a department, system, equipment or single alarm to add or remove it.</p>
+        <p className="oc-mininfo">Covers and Area coverage set the starting list. Tick or untick a department, system, equipment or single alarm to add or remove it.</p>
         <div className="field oca-search">
           <Icon name="search" size={16} color="var(--slate-400)" />
           <input placeholder="Filter by alarm, tag or equipment…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -99,7 +99,7 @@ function OcAlarmsDialog({ g, onApply }) {
       </div>
       <div className="dlg-foot dlg-foot-split">
         <span className="dlg-foot-meta"><b className="data">{nIn}</b>&nbsp;of {all.length} alarms in group{nHand ? " · " + add.size + " added, " + del.size + " removed by hand" : ""}
-          {nHand > 0 && <button className="linkbtn" onClick={() => { setAdd(new Set()); setDel(new Set()); }}>Reset to Covers and area</button>}</span>
+          {nHand > 0 && <button className="linkbtn" onClick={() => { setAdd(new Set()); setDel(new Set()); }}>Reset to Covers and Area coverage</button>}</span>
         <div className="dlg-foot-btns">
           <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
           <button className="btn btn-primary" onClick={() => { onApply({ alarmAdd: [...add], alarmDel: [...del] }); closeDialog(); }}><Icon name="check" size={16} /> Apply</button>
@@ -118,7 +118,7 @@ function OcAlarmsSection({ g, setG }) {
     <div className="oc-ed-sec">
       <span className="oc-field-l">Alarms in group</span>
       <div className="oca-sum">
-        <span><b className="data">{n}</b> of <span className="data">{total}</span> alarms{a || d ? " · " + a + " added, " + d + " removed by hand" : " · from Covers"}</span>
+        <span><b className="data">{n}</b> of <span className="data">{total}</span> alarms{a || d ? " · " + a + " added, " + d + " removed by hand" : ((g.areas || []).length ? " · from Covers and Area coverage" : " · from Covers")}</span>
         <button className="btn btn-secondary btn-sm" onClick={() => openOcAlarms(g, setG)}><Icon name="list-checks" size={14} /> Edit alarms</button>
       </div>
     </div>

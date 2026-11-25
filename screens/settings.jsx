@@ -202,12 +202,14 @@ const ROLES = [
   { name: "StatusViewer", users: 1, desc: "Read-only dashboards and trends" },
 ];
 const PERM_MODULES = {
-  "NJORD": ["Change Parameters", "Control Equipment", "Create & Edit Notes", "Change Alarm Limits", "Acknowledge Alarms", "Block Alarms", "Deactivate Alarms", "Manage Alarm Properties", "Manage Alarm Groups", "Manage Test Alarms", "Manage Alarm Sender"],
-  "Fish Feeding": ["Adjust Feed Rate", "Edit Feed Curves", "Pause / Resume Feeding", "Manage Feeders", "Edit Feed Settings"],
+  "NJORD": ["Change Parameters", "Control Equipment", "Create & Edit Notes", "Change Alarm Limits", "Acknowledge Alarms", "Block Alarms", "Deactivate Alarms", "Manage Alarm Properties", "Manage Alarm Groups", "Manage Test Alarms", "Manage Alarm Sender", "Change Project Settings", "Configure Sensors"],
+  "Fish Feeding": ["Adjust Feed Rate", "Edit Feed Curves", "Pause / Resume Feeding", "Manage Feeders", "Manual Feeder Control", "Edit Feed Settings"],
   "Fish Biology": ["Register Welfare Scoring", "Register Mortality", "Manage Batches", "Generate Welfare Reports"],
   "Analytics": ["View Trends", "Create & Save Trend Views", "Export Trend Data", "Configure Dashboards"],
   // the two permissions the on-call screens actually enforce. Default: Supervisor only.
   "On-call": ["Pause & Resume Groups"],
+  // custom reports (Reports · New report). Default: Supervisor only.
+  "Reports": ["Create & Edit Custom Reports"],
 };
 // Role permissions, persisted. Everything defaults to Allow except the On-call module, which is
 // Supervisor-only until a role is set otherwise.
@@ -221,7 +223,7 @@ const njPerms = {
   subs: new Set(),
   sub(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
   emit() { try { localStorage.setItem(PERM_LS, JSON.stringify(this.data)); if (this.session) localStorage.setItem(SESS_LS, this.session); else localStorage.removeItem(SESS_LS); } catch (e) {} this.subs.forEach((f) => f()); if (window.oncallStore) window.oncallStore.subs.forEach((f) => f()); },
-  get(role, m, p) { const k = role + "|" + m + "|" + p; if (k in this.data) return this.data[k]; return m === "On-call" && role !== "Supervisor" ? "deny" : "allow"; },
+  get(role, m, p) { const k = role + "|" + m + "|" + p; if (k in this.data) return this.data[k]; if (p === "Manual Feeder Control") return "deny"; return (m === "On-call" || m === "Reports" || p === "Change Project Settings" || p === "Configure Sensors") && role !== "Supervisor" ? "deny" : "allow"; },
   set(role, m, p, v) { this.data = Object.assign({}, this.data, { [role + "|" + m + "|" + p]: v }); this.emit(); },
   copy(from, to) { const n = Object.assign({}, this.data); Object.keys(PERM_MODULES).forEach((m) => PERM_MODULES[m].forEach((p) => { n[to + "|" + m + "|" + p] = this.get(from, m, p); })); this.data = n; this.emit(); },
   setSession(role) { this.session = role || null; if (window.njOcLog) window.njOcLog.add(role ? "Session role set to " + role : "Session role reset", "Demo: permissions follow " + (role || "the account's own roles")); this.emit(); },
@@ -493,8 +495,9 @@ function ocAreaSummary(g) {
 function ocNormalize(g) {
   const c = Object.assign({ p1: ["sms", "uhf"], p2: ["sms"], p3: ["voice"], b247: ["sms", "voice"] }, g.chan || {});
   const t = Object.assign({ p1: [], p2: [], p3: [], b247: [] }, g.tiers || {});
-  // Area coverage removed (user): every group covers the whole facility; Alarms in group trims
-  return Object.assign({}, g, { chan: c, tiers: t, areas: [], alarmAdd: g.alarmAdd || [], alarmDel: g.alarmDel || [], required: Object.assign({ p1: true }, g.required || {}) });
+  // Departments restored (user): empty = whole facility; Alarms in group trims further by hand
+  const areas = (g.areas || []).filter((id) => ocArea(id));
+  return Object.assign({}, g, { chan: c, tiers: t, areas: areas, alarmAdd: g.alarmAdd || [], alarmDel: g.alarmDel || [], required: Object.assign({ p1: true }, g.required || {}) });
 }
 
 // ── the rules the customer's duty list carries ──
@@ -684,7 +687,7 @@ window.addEventListener("storage", (e) => { if (e.key === OC_LS) setTimeout(ocPu
 function ocTierLabel(t) { return t === "b247" ? "24/7" : "Priority " + t.slice(1); }
 function njOcFmtAt(ms) { const d = new Date(ms); return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
 // delivery verification (screens/oncall-delivery.jsx) reads the same groups/channels — never fork them
-Object.assign(window, { ocPhoneVias, ocPhoneContacts, ocMinRec, OC_PRIOS, OC_CONTACTS, ocContactMeta, ocContactOfId, ocUserContact, ocSite, ocRosterAll, njPerms, usePerms, njCan, ocCanPause, oncallStore, useOncall, OC_CHANNELS, ocRoster, ocMember, njOcShiftsOn, ocRequired, ocCanEdit, ocLockReason, ocEscIds, ocTierLabel, njOcFmtAt, ocSchedLines, ocAreaSummary, ocPrio, ocPrioColor });
+Object.assign(window, { ocAreaSummary, ocPhoneVias, ocPhoneContacts, ocMinRec, OC_PRIOS, OC_CONTACTS, ocContactMeta, ocContactOfId, ocUserContact, ocSite, ocRosterAll, njPerms, usePerms, njCan, ocCanPause, oncallStore, useOncall, OC_CHANNELS, ocRoster, ocMember, njOcShiftsOn, ocRequired, ocCanEdit, ocLockReason, ocEscIds, ocTierLabel, njOcFmtAt, ocSchedLines, ocAreaSummary, ocPrio, ocPrioColor });
 
 // severity dot color
 function ocPrioColor(id) { const s = (window.SEV && window.SEV[id]) || {}; return s.dot || s.color || "var(--slate-400)"; }
@@ -778,6 +781,17 @@ function OcGroupFields({ g, setG }) {
         </div>
         <label className="oc-field"><span className="oc-field-l">Description <span className="note-opt">(optional)</span></span>
           <input className="oos-input" value={g.desc} onChange={(e) => set({ desc: e.target.value })} placeholder="What this coverage is for" /></label>
+
+        <div className="oc-ed-sec">
+          <span className="oc-field-l">Area coverage</span>
+          <p className="oc-mininfo">Where an alarm has to come from to reach this group. Whole facility, or pick one or more departments to give a building its own duty phone.</p>
+          <div className="oc-area-grid">
+            <button type="button" className={"oc-area" + (!(g.areas || []).length ? " sel" : "")} aria-pressed={!(g.areas || []).length} onClick={() => set({ areas: [] })}><Icon name="globe" size={14} /> Whole facility</button>
+            {OC_AREAS.map((a) => (
+              <button key={a.id} type="button" className={"oc-area" + ((g.areas || []).includes(a.id) ? " sel" : "")} aria-pressed={(g.areas || []).includes(a.id)} onClick={() => toggleArea(a.id)}><span className="oc-area-b">{a.b}</span> {a.d}</button>
+            ))}
+          </div>
+        </div>
 
         {window.OcAlarmsSection && <window.OcAlarmsSection g={g} setG={setG} />}
 

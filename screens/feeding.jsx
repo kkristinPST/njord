@@ -54,9 +54,9 @@ const FF_FIELDS = [
   { key: "csgr", label: "Calculated SGR", kind: "ro", unit: "%", def: false, get: (t) => t.csgr.toFixed(2) },
   { key: "feedpct", label: "Feed percentage", kind: "ro", unit: "%", def: false, get: (t) => (t.target > 0 ? (t.target / t.bio * 100) : 0).toFixed(2) },
   { key: "feedcycle", label: "Feed current cycle", kind: "ro", unit: "kg", def: false, get: (t) => (t.target * 0.33).toFixed(1) },
-  { key: "handfeedcycle", label: "Hand feed current cycle", kind: "ro", unit: "kg", def: false, get: (t) => (t.target * 0.02).toFixed(1) },
-  { key: "feedday", label: "Feed current day", kind: "ro", unit: "kg", def: false, get: (t) => t.fed.toFixed(1) },
-  { key: "handfeedday", label: "Hand feed current day", kind: "ro", unit: "kg", def: false, get: (t) => (t.target * 0.02).toFixed(1) },
+  { key: "handfeedcycle", label: "Hand feed current cycle", kind: "ro", unit: "kg", def: false, get: (t) => (t.target * 0.02 + window.ffHand(t.n)).toFixed(1) },
+  { key: "feedday", label: "Feed current day", kind: "ro", unit: "kg", def: false, get: (t) => window.ffAutoFed(t).toFixed(1) },
+  { key: "handfeedday", label: "Hand feed current day", kind: "ro", unit: "kg", def: false, get: (t) => window.ffHand(t.n).toFixed(1) },
   { key: "feedyest", label: "Feed yesterday", kind: "ro", unit: "kg", def: false, get: (t) => (t.target * 0.89).toFixed(1) },
   { key: "handfeedyest", label: "Hand feed yesterday", kind: "ro", unit: "kg", def: false, get: () => "0.0" },
   { key: "handfeed", label: "Hand feed", kind: "action", def: false, actionLabel: "Register" },
@@ -112,9 +112,10 @@ function FfCustomizeView({ vis, toggle }) {
 // target) are SHARED; progress, feed type and calibration are per screw — they are separate
 // machines with their own hopper batch and their own calibration. Screw 1 keeps the
 // unsuffixed store keys (see ffKey), so single-screw tanks are unchanged.
-function FfScrews({ n, screws, target, fed, hyflow }) {
+function FfScrews({ t, n, screws, target, fed, hand, planPct, hyflow }) {
   const [open, setOpen] = React.useState(false);
-  const stopped = screws.filter((s) => s.running === false).length;
+  const stopped = screws.filter((s, i) => !window.ffRunning(t, i + 1)).length;
+  const manual = window.ffManCount(t);
   return (
     <div className={"ff-screws" + (open ? " open" : "")}>
       <button className="ff-screws-h" aria-expanded={open} onClick={() => setOpen((o) => !o)}
@@ -122,27 +123,32 @@ function FfScrews({ n, screws, target, fed, hyflow }) {
         <Icon name={open ? "chevron-down" : "chevron-right"} size={14} />
         <span>{screws.length} feedscrews</span>
         {stopped > 0 && <span className="ff-screws-run">{stopped} stopped</span>}
+        {manual > 0 && <span className="ff-screws-run" title="Not following the feed calculation">{manual} manual</span>}
         <span className="ff-split">{screws.map((s) => s.share).join(" / ")} % of the daily dose</span>
       </button>
       {open && (
         <React.Fragment>
           {screws.map((s, i) => (
-            <FfScrewStrip key={i} n={n} s={i + 1} screw={s} share={s.share} target={target} fed={fed} hyflow={hyflow} />
+            <FfScrewStrip key={i} t={t} n={n} s={i + 1} screw={s} share={s.share} target={target} planPct={planPct} hyflow={hyflow} />
           ))}
-          <div className="ff-screw-sum"><span>Total fed today</span><span className="data">{fed.toFixed(1)} <span className="u">/ {target.toFixed(1)} kg</span></span></div>
+          <div className="ff-screw-sum"><span>Total fed today{hand > 0 ? " · incl. " + hand.toFixed(1) + " kg hand feed" : ""}</span><span className="data">{fed.toFixed(1)} <span className="u">/ {target.toFixed(1)} kg</span></span></div>
         </React.Fragment>
       )}
     </div>
   );
 }
 
-function FfScrewStrip({ n, s, screw, share, target, fed, hyflow }) {
+function FfScrewStrip({ t, n, s, screw, share, target, planPct = 0, hyflow }) {
   const g = window.feedGet, K = window.ffKey;
   const feedType = g(n, K("feedType", s), screw.feedType);
   const calib = g(n, K("calib", s), screw.calib);
-  const st = target * share / 100, sf = fed * share / 100;
+  const st = target * share / 100, sf = window.ffScrewFed(t, s);
+  const sPlan = st * planPct / 100, sDiff = sf - sPlan;
+  const sTip = "FDR" + s + " · planned by now " + sPlan.toFixed(1) + " kg · " + (Math.abs(sDiff) < 0.05 ? "on plan" : Math.abs(sDiff).toFixed(1) + " kg " + (sDiff < 0 ? "behind" : "ahead"));
   const pct = st > 0 ? Math.min(100, Math.round((sf / st) * 100)) : 0;
-  const stopped = screw.running === false;
+  const stopped = !window.ffRunning(t, s);
+  const man = window.ffMode(n, s);
+  const manChip = man && <span className="ff-screws-run ff-man" title={"Manual · " + man.reason + " · returns to Auto at " + window.ffClock(man.until)}>Manual</span>;
   // Single-screw tank: one summary line, same height as the collapsed multi-screw header, so
   // tank-level values line up across the card grid.
   if (share >= 100) return (
@@ -150,6 +156,7 @@ function FfScrewStrip({ n, s, screw, share, target, fed, hyflow }) {
       <span className="ff-screw-id">
         <Dot level={stopped ? "diagnostic" : "ok"} size={8} />
         <span className="ff-screw-tag">FDR{s}</span>
+        {manChip}
       </span>
       <span className="ff-solo-sum">
         <span className="ff-solo-type">{feedType}</span>
@@ -165,9 +172,13 @@ function FfScrewStrip({ n, s, screw, share, target, fed, hyflow }) {
         <Dot level={stopped ? "diagnostic" : "ok"} size={8} />
         <span className="ff-screw-tag">FDR{s}</span>
         {share < 100 && <span className="ff-screw-split">{share} %</span>}
+        {manChip}
       </span>
       <span className="ff-screw-prog" hidden={share >= 100}>
-        <span className="ff-screw-bar"><span className="ff-screw-fill" style={{ width: pct + "%" }} /></span>
+        <span className="ff-bar-wrap" title={sTip}>
+          <span className="ff-screw-bar"><span className="ff-screw-fill" style={{ width: pct + "%" }} /></span>
+          {st > 0 && <span className="ff-plan-tick" style={{ left: planPct + "%" }} />}
+        </span>
         <span className="ff-screw-fed data">{sf.toFixed(1)} <span className="u">/ {st.toFixed(1)} kg</span></span>
       </span>
       <span className="ff-fs-cell ff-sc-type">
@@ -181,6 +192,17 @@ function FfScrewStrip({ n, s, screw, share, target, fed, hyflow }) {
       <Icon name="settings-2" size={14} color="var(--slate-400)" />
     </button>
   );
+}
+// Share of today's target the feed curve should have delivered by now (demo clock).
+function ffPlanPct(dist) {
+  const d = new Date(typeof njNow === "function" ? njNow() : Date.now());
+  const h = d.getHours(), frac = (d.getMinutes() + d.getSeconds() / 60) / 60;
+  const tot = dist.reduce((a, b) => a + b, 0);
+  if (!tot) return 0;
+  let done = 0;
+  for (let i = 0; i < h; i++) done += dist[i];
+  done += dist[h] * frac;
+  return Math.min(100, (done / tot) * 100);
 }
 function ffScrews(t) {
   return t.screws && t.screws.length ? t.screws : [{ feedType: t.feedType, calib: t.calib, share: 100 }];
@@ -200,12 +222,20 @@ function FfFeedBlock({ t, vis, hyflow, showScrews = true }) {
   const custom = window.feedCustom(n);
   const screws = ffScrews(t);
   const target = t.target;
-  const fed = paused ? 0 : t.fed;
+  const hand = window.ffHand(n);
+  const fed = window.ffAutoFed(t) + hand;
   const pct = target > 0 ? Math.min(100, Math.round((fed / target) * 100)) : 0;
+  const planPct = ffPlanPct(dist);
+  const planKg = target * planPct / 100;
+  const diff = fed - planKg;
+  const planTip = "Planned by now " + planKg.toFixed(1) + " kg · " + (Math.abs(diff) < 0.05 ? "on plan" : (diff < 0 ? Math.abs(diff).toFixed(1) + " kg behind" : diff.toFixed(1) + " kg ahead"));
   return (
     <React.Fragment>
       <div className="ff-progress">
-        <div className="ff-bar"><div className="ff-fill" style={{ width: pct + "%" }} /></div>
+        <div className="ff-bar-wrap" title={planTip}>
+          <div className="ff-bar"><div className="ff-fill" style={{ width: pct + "%" }} /></div>
+          {target > 0 && <span className="ff-plan-tick" style={{ left: planPct + "%" }} aria-label={planTip} />}
+        </div>
         <div className="ff-progress-lbl">
           <span className="data ff-fed">{fed.toFixed(1)} <span className="u">kg fed</span></span>
           <span className="data ff-target">today {target.toFixed(1)} <span className="u">kg/d</span></span>
@@ -214,8 +244,8 @@ function FfFeedBlock({ t, vis, hyflow, showScrews = true }) {
 
       {showScrews && (
         screws.length === 1
-          ? <FfScrewStrip n={n} s={1} screw={screws[0]} share={100} target={target} fed={fed} hyflow={hyflow} />
-          : <FfScrews n={n} screws={screws} target={target} fed={fed} hyflow={hyflow} />
+          ? <FfScrewStrip t={t} n={n} s={1} screw={screws[0]} share={100} target={target} planPct={planPct} hyflow={hyflow} />
+          : <FfScrews t={t} n={n} screws={screws} target={target} fed={fed} hand={hand} planPct={planPct} hyflow={hyflow} />
       )}
 
       <div className="ff-grid">
@@ -229,10 +259,10 @@ function FfFeedBlock({ t, vis, hyflow, showScrews = true }) {
           <div className="ff-row" key={f.key}><span>{f.label}</span><span className="data td-strong">{f.get(t)} {f.unit ? <span className="caption">{f.unit}</span> : null}</span></div>
         ))}
         {vis.has("handfeed") && (
-          <div className="ff-row"><span>Hand feed</span><button className="btn btn-secondary btn-sm" onClick={() => njEditParam({ tag: "DPT1-FTA" + n, label: "Hand feed · Tank " + n, value: 0, unit: "kg", min: 0, max: 50, step: 0.1, group: "Feeding", onApply: (v) => njToast("Hand feed registered on Tank " + n + " · " + v + " kg.") })}>Register</button></div>
+          <div className="ff-row"><span>Hand feed</span><button className="btn btn-secondary btn-sm" onClick={() => window.ffRegisterHand(n)}>Register</button></div>
         )}
         {vis.has("boost") && (
-          <div className="ff-row"><span>Boost feed</span><button className="btn btn-secondary btn-sm" onClick={() => njToast("Feed boost started on Tank " + n + " · 1 min.", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))}>Start</button></div>
+          <div className="ff-row"><span>Boost feed</span><button className="btn btn-secondary btn-sm" onClick={() => njToast("Feed boost started on Tank " + n + " · 1 min.", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"))}>Start</button></div>
         )}
       </div>
 
@@ -401,7 +431,7 @@ function FeedingScreen() {
   const feedLabel = (dept.systems.find((s) => /Feeding/.test(s.label)) || {}).label || "Feeding";
   const status = njSystemStatus(building.id, dept.id, feedLabel);
   const active = TANKS.filter((t) => !window.feedGet(t.n, "paused", t.paused));
-  const totalFed = active.reduce((s, t) => s + t.fed, 0);
+  const totalFed = TANKS.reduce((s, t) => s + window.ffFedTotal(t), 0);
   const totalTarget = TANKS.reduce((s, t) => s + t.target, 0);
   if (!hasFeed) return (
     <AppShell active="feeding" title="Fish Feeding" statusLevel="ok">

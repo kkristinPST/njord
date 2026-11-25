@@ -63,12 +63,12 @@ function SludgeMimic() {
       <SlFlag x={1300} y={464} w={120} label="Drain water" />
 
       {/* ───── sludge drain sump + intake pump ───── */}
-      <Eq title="Sludge drain sump" onClick={open(njBuildEquip("WWT0-INN0-LT1", "Sludge drain sump", "vessel", { primary: { l: "Level", v: "42", u: "cm" }, readouts: [{ l: "Level in sludge drain sump", v: "42", u: "cm", tag: "WWT0-INN0-LT1" }] }))}>
+      <Eq tag="WWT0-INN0-LT1" title="Sludge drain sump" onClick={open(njBuildEquip("WWT0-INN0-LT1", "Sludge drain sump", "vessel", { primary: { l: "Level", v: "42", u: "cm" }, readouts: [{ l: "Level in sludge drain sump", v: "42", u: "cm", tag: "WWT0-INN0-LT1" }] }))}>
         <SlTank x={235} y={100} w={160} h={148} />
       </Eq>
       <RD x={298} y={150} w={58} value="50" unit="Hz" tag="WWT0-INN0-PU1" name="Sludge intake pump speed" group="Sludge Treatment" />
-      <Eq title="Sludge intake pump" onClick={open("WWT0-INN0-PU1")}><SymPump cx={330} cy={196} running={true} /></Eq>
-      <ModeChip x={290} y={188} mode="A" />
+      <Eq tag="WWT0-INN0-PU1" title="Sludge intake pump" onClick={open("WWT0-INN0-PU1")}><SymPump cx={330} cy={196} running={true} /></Eq>
+      <ModeChip tag="WWT0-INN0-PU1" x={290} y={188} mode="A" />
       <SymTrend cx={360} cy={196} tag="WWT0-INN0-PU1" name="Sludge intake pump" group="Sludge Treatment" running={true} />
       <Tag2 x={330} y={268} tag="WWT0-INN0-PU1" desc={["Sludge intake pump"]} />
 
@@ -76,10 +76,10 @@ function SludgeMimic() {
       <RD x={135} y={190} w={66} value="42" unit="cm" tag="WWT0-INN0-LT1" name="Level in sludge drain sump" group="Sludge Treatment" />
 
       {/* ───── fish barrier ───── */}
-      <Eq title="Fish barrier sump RAS 2" onClick={open(njBuildEquip("DPT2-EFL0-LT1", "Fish barrier sump RAS 2", "vessel", { primary: { l: "Level", v: "12", u: "cm" }, readouts: [{ l: "Fish barrier sump level RAS 2", v: "12", u: "cm", tag: "DPT2-EFL0-LT1" }] }))}>
+      <Eq tag="DPT2-EFL0-LT1" title="Fish barrier sump RAS 2" onClick={open(njBuildEquip("DPT2-EFL0-LT1", "Fish barrier sump RAS 2", "vessel", { primary: { l: "Level", v: "12", u: "cm" }, readouts: [{ l: "Fish barrier sump level RAS 2", v: "12", u: "cm", tag: "DPT2-EFL0-LT1" }] }))}>
         <SlTank x={558} y={345} w={64} h={92} />
       </Eq>
-      <Eq title="Fish barrier sump RAS 1" onClick={open(njBuildEquip("DPT1-EFL0-LT1", "Fish barrier sump RAS 1", "vessel", { primary: { l: "Level", v: "12", u: "cm" }, readouts: [{ l: "Fish barrier sump level RAS 1", v: "12", u: "cm", tag: "DPT1-EFL0-LT1" }] }))}>
+      <Eq tag="DPT1-EFL0-LT1" title="Fish barrier sump RAS 1" onClick={open(njBuildEquip("DPT1-EFL0-LT1", "Fish barrier sump RAS 1", "vessel", { primary: { l: "Level", v: "12", u: "cm" }, readouts: [{ l: "Fish barrier sump level RAS 1", v: "12", u: "cm", tag: "DPT1-EFL0-LT1" }] }))}>
         <SlTank x={632} y={345} w={64} h={92} />
       </Eq>
       {/* weir between the two sumps */}

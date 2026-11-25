@@ -33,16 +33,29 @@ function EquipmentDialog({ equip: equip0 }) {
   const [tab, setTab] = React.useState("Overview");
   const [mode, setMode] = React.useState(equip.mode || "Auto");
   const [running, setRunning] = React.useState(equip.running !== false);
-  const [sp, setSp] = React.useState(() => {
-    const o = {}; (equip.setpoints || []).forEach((s) => { o[s.key] = s.v; }); return o;
-  });
-  const [lim, setLim] = React.useState(() => {
-    const o = {}; (equip.limits || []).forEach((l, i) => { o["hi" + i] = l.hi; o["lo" + i] = l.lo; }); return o;
-  });
+  const spInit = () => { const o = {}; (equip.setpoints || []).forEach((s) => { o[s.key] = s.v; }); return o; };
+  const [spSaved, setSpSaved] = React.useState(spInit);
+  const [sp, setSp] = React.useState(spInit);
+  const limInit = () => { const o = {}; (equip.limits || []).forEach((l, i) => { o["hi" + i] = l.hi; o["lo" + i] = l.lo; }); return o; };
+  const [limSaved, setLimSaved] = React.useState(limInit);
+  const [lim, setLim] = React.useState(limInit);
+  // setpoints and alarm limits are edited IN the dialog (no second popup) and committed together
+  // with Save in the footer; Discard puts both back
+  const spBad = (s) => sp[s.key] == null || (s.min != null && sp[s.key] < s.min) || (s.max != null && sp[s.key] > s.max);
+  const nSp = Object.keys(sp).filter((k) => sp[k] !== spSaved[k]).length;
+  const nLim = Object.keys(lim).filter((k) => lim[k] !== limSaved[k]).length;
+  const dirty = nSp + nLim > 0;
+  const spErr = (equip.setpoints || []).filter(spBad).map((s) => s.l + ": allowed " + s.min + "–" + s.max + " " + s.u + ".")[0] || null;
+  const limErr = (equip.limits || []).map((l, i) => (lim["lo" + i] != null && lim["hi" + i] != null && !(lim["lo" + i] < lim["hi" + i]) ? l.l.split(" · ")[0] + ": LO must be below HI." : null)).find(Boolean) || null;
+  const err = dirty ? spErr || limErr : null;
+  const saveAll = () => { if (err) return; setSpSaved(sp); setLimSaved(lim); const n = nSp + nLim; njToast(n + (n === 1 ? " change" : " changes") + " saved on " + equip.tag + "."); };
+  const editable = (equip.setpoints || []).length + (equip.limits || []).length > 0;
   const kind = EQ_KIND[equip.kind] || EQ_KIND.sensor;
   const tabDefs = [{ id: "Overview", icon: "monitor" }];
   if (equip.trend) tabDefs.push({ id: "Trend", icon: "activity" });
-  tabDefs.push({ id: "Alarms", icon: "bell" }, { id: "Log", icon: "history" }, { id: "Notes", icon: "sticky-note" }, { id: "Admin", icon: "shield" });
+  tabDefs.push({ id: "Alarms", icon: "bell" }, { id: "Log", icon: "history" }, { id: "Notes", icon: "sticky-note" });
+  if (["pump", "blower", "drumfilter"].includes(equip.kind)) tabDefs.push({ id: "Maintenance", icon: "wrench" });
+  tabDefs.push({ id: "Admin", icon: "shield" });
 
   const requestMode = (m) => {
     if (m === mode) return;
@@ -67,20 +80,6 @@ function EquipmentDialog({ equip: equip0 }) {
       tone={stopping ? "danger" : "primary"}
       onConfirm={() => setRunning((r) => !r)} />);
   };
-  const adjust = (s) => {
-    openDialog(<SetpointDialog
-      title="Adjust setpoint" tag={equip.tag} label={s.l}
-      value={sp[s.key]} current={s.v} unit={s.u} step={s.step || 1} min={s.min} max={s.max}
-      onApply={(v) => setSp((prev) => ({ ...prev, [s.key]: v }))} />);
-  };
-  const editLimit = (l, i, which) => {
-    const key = which + i;
-    openDialog(<SetpointDialog
-      title={which === "hi" ? "High alarm limit" : "Low alarm limit"} tag={equip.tag} label={l.l}
-      value={lim[key]} current={which === "hi" ? l.hi : l.lo} unit={l.u} step={l.step || 1}
-      onApply={(v) => setLim((prev) => ({ ...prev, [key]: v }))} />);
-  };
-
   const dec = (x) => (Math.abs(x) >= 100 || x % 1 === 0 ? x.toFixed(0) : x.toFixed(1));
   return (
     <Dialog width={628}>
@@ -129,18 +128,15 @@ function EquipmentDialog({ equip: equip0 }) {
             {equip.setpoints && equip.setpoints.length > 0 && (
               <div className="eq-section">
                 <div className="eq-section-h">Setpoints</div>
-                {equip.setpoints.map((s, i) => {
-                  const changed = sp[s.key] !== s.v;
-                  return (
-                    <div className="eq-sp-row" key={i}>
-                      <span className="eq-sp-l">{s.l}</span>
-                      <span className="eq-sp-r">
-                        <span className={"data eq-sp-v" + (changed ? " changed" : "")}>{dec(sp[s.key])}<span className="u"> {s.u}</span></span>
-                        <button className="btn btn-ghost btn-sm" onClick={() => adjust(s)}><Icon name="pencil" size={14} /> Adjust</button>
-                      </span>
-                    </div>
-                  );
-                })}
+                {equip.setpoints.map((s, i) => (
+                  <div className="eq-sp-row" key={i}>
+                    <span className="eq-sp-l">{s.l}{s.min != null && <span className="eq-sp-rng data">{s.min}–{s.max} {s.u}</span>}</span>
+                    <span className="eq-sp-r">
+                      {sp[s.key] !== spSaved[s.key] && <span className="eq-sp-was data">was {dec(spSaved[s.key])}</span>}
+                      <NjNumIn value={sp[s.key]} unit={s.u} bad={spBad(s)} label={s.l} onChange={(v) => setSp((p) => ({ ...p, [s.key]: v }))} />
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
             <EqOverviewExtras equip={equip} />
@@ -178,12 +174,12 @@ function EquipmentDialog({ equip: equip0 }) {
                         <span className="data eq-lim-meas">{l.v}<span className="u"> {l.u}</span></span>
                       </div>
                       <div className="eq-lim-chips">
-                        <button className="lim-chip hi" onClick={() => editLimit(l, i, "hi")}>
-                          <span className="lim-chip-k">HI</span><span className="data">{dec(lim["hi" + i])}</span><Icon name="pencil" size={12} />
-                        </button>
-                        <button className="lim-chip lo" onClick={() => editLimit(l, i, "lo")}>
-                          <span className="lim-chip-k">LO</span><span className="data">{dec(lim["lo" + i])}</span><Icon name="pencil" size={12} />
-                        </button>
+                        {["hi", "lo"].map((w) => (
+                          <label key={w} className="eq-lim-f">
+                            <span className={"sn-lim-k " + (w === "hi" ? "warn" : "crit")}>{w === "hi" ? "H" : "L"}</span>
+                            <NjNumIn value={lim[w + i]} w={84} unit={l.u} allowEmpty label={l.l + " " + (w === "hi" ? "high" : "low") + " limit"} onChange={(v) => setLim((p) => ({ ...p, [w + i]: v }))} />
+                          </label>
+                        ))}
                       </div>
                     </div>
                   ))}
@@ -194,12 +190,22 @@ function EquipmentDialog({ equip: equip0 }) {
         )}
         {tab === "Log" && <EqLogTab equip={equip} />}
         {tab === "Notes" && <EqNotesTab equip={equip} />}
+        {tab === "Maintenance" && <EqMaintTab equip={equip} />}
         {tab === "Admin" && <EqAdminTab equip={equip} />}
       </div>
 
       <div className="dlg-foot dlg-foot-split">
-        <span className="dlg-foot-meta"><Icon name="user" size={14} /> Last change · E. Sørensen · 13:48</span>
-        <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
+        <span className={"dlg-foot-meta" + (err ? " sn-err" : "")}>{dirty
+          ? <React.Fragment><Icon name={err ? "alert-triangle" : "pencil"} size={14} /> {err || (nSp + nLim) + " unsaved " + (nSp + nLim === 1 ? "change" : "changes")}</React.Fragment>
+          : <React.Fragment><Icon name="user" size={14} /> Last change · E. Sørensen · 13:48</React.Fragment>}</span>
+        {/* the footer is fixed per dialog, never per state: a unit with something to edit always
+            shows Cancel + Save (Save disabled until a change); one with nothing to edit shows Close */}
+        {editable ? (
+          <div className="sn-foot-r">
+            <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
+            <button className="btn btn-primary" disabled={!dirty || !!err} title={!dirty ? "No changes to save" : undefined} onClick={saveAll}>Save</button>
+          </div>
+        ) : <button className="btn btn-secondary" onClick={closeDialog}>Close</button>}
       </div>
     </Dialog>
   );

@@ -744,6 +744,7 @@ function LocationRow({ node, name, depth, count, active, hasKids, isCol, paths, 
 }
 
 function DataEntryScreen({ tab, onTab }) {
+  if (njNoSite()) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Data Entry"]} head={<window.AnalyticsTabs active={tab} onChange={onTab} />} icon="clipboard-list" what="No measurement locations" body="Manual measurement points are set up per building, department or tank. They appear once the site is commissioned." />;
   const tags = useManualTags();
   const folders = useManualFolders();
   const [q, setQ] = React.useState("");
@@ -836,7 +837,7 @@ function DataEntryScreen({ tab, onTab }) {
                     onClick={() => setView(v.k)}><Icon name={v.icon} size={14} /> {v.label}</button>
                 ))}
               </div>
-              <button className="btn btn-secondary" onClick={() => openDialog(<TagDialog existingPaths={paths} seedPath={active || ""} />)}><Icon name="plus" size={16} /> New tag</button>
+              <button className={"btn " + (view === "table" ? "btn-secondary" : "btn-primary")} onClick={() => openDialog(<TagDialog existingPaths={paths} seedPath={active || ""} />)}><Icon name="plus" size={16} /> New tag</button>
             </div>
           </div>
 

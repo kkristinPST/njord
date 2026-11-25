@@ -43,9 +43,6 @@ function EqOverviewExtras({ equip }) {
       <EqStatGrid title="Motor data" rows={[{ l: "Frequency", v: s.motor.freq, u: "Hz" }, { l: "Current", v: s.motor.current, u: "A" }, { l: "Power", v: s.motor.power, u: "kW" }]} />
       <EqStatGrid title="Runtime" rows={[{ l: "Today", v: s.runtime.today, u: "min" }, { l: "Yesterday", v: s.runtime.yest, u: "min" }, { l: "Total", v: s.runtime.total, u: "hours" }]} />
       <EqStatGrid title="Start time" rows={[{ l: "Today", v: s.starts.today, u: "times" }, { l: "Yesterday", v: s.starts.yest, u: "times" }, { l: "Total", v: s.starts.total, u: "times" }]} />
-      <button className="btn btn-secondary eqx-maint" onClick={() => openDialog(<MaintenanceLogDialog equip={equip} />)}>
-        <Icon name="wrench" size={16} /> Maintenance
-      </button>
     </React.Fragment>
   );
 }
@@ -76,7 +73,9 @@ function genMaintLog(equip) {
   }
   return { rows, nextDue: eqPad(nextDue.getDate()) + "/" + eqPad(nextDue.getMonth() + 1) + "/" + nextDue.getFullYear() };
 }
-function MaintenanceLogDialog({ equip }) {
+// Maintenance is a TAB of the equipment dialog (no dialog over the dialog); the stand-alone
+// dialog below only wraps the same body for callers outside it.
+function EqMaintTab({ equip }) {
   const seed = React.useMemo(() => genMaintLog(equip), [equip.tag]);
   const [rows, setRows] = React.useState(seed.rows);
   const [adding, setAdding] = React.useState(false);
@@ -91,9 +90,7 @@ function MaintenanceLogDialog({ equip }) {
     njToast("Maintenance logged for " + equip.tag + ".", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
   };
   return (
-    <Dialog width={620}>
-      <DlgHeader icon="wrench" name="Maintenance log" tag={equip.tag} onClose={closeDialog} />
-      <div className="dlg-body eqx-tab">
+      <div className="eqx-tab">
         <div className="mnt-summary">
           <div className="mnt-sum-cell"><span className="mnt-sum-l">Last service</span><span className="mnt-sum-v">{rows[0] ? rows[0].date : "—"}</span></div>
           <div className="mnt-sum-cell"><span className="mnt-sum-l">Next due</span><span className="mnt-sum-v">{seed.nextDue}</span></div>
@@ -115,7 +112,7 @@ function MaintenanceLogDialog({ equip }) {
               </label>
             </div>
             <label className="de-field"><span className="de-field-l">Work performed</span>
-              <textarea className="de-input de-ta" rows={2} placeholder="Describe the work carried out…" value={f.note} onChange={(e) => setk("note", e.target.value)} />
+              <textarea className="de-input de-ta mnt-ta" rows={3} placeholder="Describe the work carried out…" value={f.note} onChange={(e) => setk("note", e.target.value)} />
             </label>
             <div className="mnt-form-foot">
               <button className="btn btn-secondary btn-sm" onClick={() => setAdding(false)}>Cancel</button>
@@ -140,9 +137,14 @@ function MaintenanceLogDialog({ equip }) {
           </tbody>
         </table>
       </div>
-      <div className="dlg-foot">
-        <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
-      </div>
+  );
+}
+function MaintenanceLogDialog({ equip }) {
+  return (
+    <Dialog width={620}>
+      <DlgHeader icon="wrench" name="Maintenance log" tag={equip.tag} onClose={closeDialog} />
+      <div className="dlg-body"><EqMaintTab equip={equip} /></div>
+      <div className="dlg-foot"><button className="btn btn-secondary" onClick={closeDialog}>Close</button></div>
     </Dialog>
   );
 }
@@ -189,7 +191,7 @@ const EQ_ACTIVE_ALARMS = [
 njBlank(EQ_ACTIVE_ALARMS); // empty-site demo (lib/empty-site.js)
 function genEqAlarmHist(equip) {
   const h = eqHash(equip.tag || equip.name);
-  const names = ["Missing operation feedback", "Communication error with drive", "General fault from drive"];
+  const names = equip.histNames || ["Missing operation feedback", "Communication error with drive", "General fault from drive"];
   const rows = []; let t = (window.NJ_NOW || Date.now()) - (2 + (h % 20)) * 3600000;   // history is in the PAST of the demo clock
   for (let i = 0; i < 6; i++) {
     const d = new Date(t);
@@ -209,7 +211,7 @@ function EqAlarmsTab({ equip }) {
     <div className="eqx-tab">
       <div className="eqx-h"><Icon name="bell" size={14} /> Active alarms</div>
       {rowsA.length === 0 ? (
-        <NjInline align="left" icon="check-circle-2">No active alarms on this unit.</NjInline>
+        <NjInline align="left" icon="check-circle-2">No active alarms on this {equip.histNames ? "sensor" : "unit"}.</NjInline>
       ) : (
         <table className="eqx-tbl eqx-alm">
           <thead><tr><th>Alarm</th><th>Priority</th><th>State</th><th style={{ textAlign: "right" }}>Trend</th></tr></thead>
@@ -224,7 +226,7 @@ function EqAlarmsTab({ equip }) {
                   <td>{r.src && window.StateTag ? <StateTag state={st} /> : <span className="evt returned"><Dot level="ok" size={7} /> {r.s}</span>}</td>
                   <td style={{ textAlign: "right" }}>
                     <button className="icnact act-inv" title="Investigate: open the trend / event timeline"
-                      onClick={() => { closeDialog(); njInvestigateAlarm(r.src || { id: "EQ-" + equip.tag + "-" + i, tag: equip.tag, area: equip.name || equip.tag, alarm: r.a, level: r.p, t: fmtFullTs(window.NJ_NOW), meas: null }); }}>
+                      onClick={() => { njInvestigateAlarm(r.src || { id: "EQ-" + equip.tag + "-" + i, tag: equip.tag, area: equip.name || equip.tag, alarm: r.a, level: r.p, t: fmtFullTs(window.NJ_NOW), meas: null }); }}>
                       <Icon name="line-chart" size={14} /> Trend
                     </button>
                   </td>
@@ -306,4 +308,4 @@ function EqAdminTab({ equip }) {
   );
 }
 
-Object.assign(window, { eqStats, EqOverviewExtras, EqLogTab, EqAlarmsTab, EqNotesTab, EqAdminTab });
+Object.assign(window, { EqMaintTab, MaintenanceLogDialog, eqStats, EqOverviewExtras, EqLogTab, EqAlarmsTab, EqNotesTab, EqAdminTab });

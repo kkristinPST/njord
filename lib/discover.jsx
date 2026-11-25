@@ -48,7 +48,7 @@ const NJ_MODULES = [
   {
     id: "analytics", icon: "line-chart", name: "Analytics",
     tagline: "Manual readings, trial period sheets and biofilter maturation.",
-    caps: ["Data Entry", "Trial Period", "Biofilter Maturation (MBBR)"],
+    caps: ["Data Entry", "Biofilter Maturation (MBBR)", "Trial Period"],
     lead: "The structured record for everything the instruments do not measure themselves: manual rounds, the trial period, and the nitrogen chemistry of biofilter start-up.",
     blocks: [
       { t: "note", x: "Trends is part of the SCADA Basic package, so you already have it. Analytics adds the registration and start-up tooling described below." },

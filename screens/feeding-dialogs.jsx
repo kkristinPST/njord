@@ -47,6 +47,108 @@ function EditBox({ tank, field, label, value, unit, min, max, step, options, gro
 // s = feedscrew index (1-based). Screw 1 keeps the unsuffixed store keys; screw 2+ suffix with #n,
 // so a tank's screws hold their OWN feed type, calibration and timing (they are separate machines).
 function ffKey(field, s) { return s > 1 ? field + "#" + s : field; }
+// Delivered today. Each screw doses its share of the tank's curve; a stopped screw stops
+// delivering while the others carry on, so it falls behind on its own (demo: stopped at 55 %
+// of its share). Tank automatic feed = sum of the screws. Hand feed is tank-level, kept apart.
+const FF_STOP_FRAC = 0.55;
+function ffScrewList(t) { return t.screws && t.screws.length ? t.screws : [{ share: 100, running: t.running }]; }
+function ffScrewFed(t, s) {
+  if (feedGet(t.n, "paused", t.paused)) return 0;
+  const sc = ffScrewList(t)[s - 1] || { share: 100 };
+  return (t.fed || 0) * (sc.share != null ? sc.share : 100) / 100 * (ffRunning(t, s) ? 1 : FF_STOP_FRAC);
+}
+// Manual feeder control. Off in the template (customers left screws in Manual and reported
+// feeding as broken), so it is a permission no role has by default — sites that want it grant
+// "Fish Feeding · Manual Feeder Control". Manual ALWAYS carries a reason and a return-to-Auto
+// time; there is no open-ended Manual. Without the permission the dialog only shows state.
+const FF_MAN_REASONS = ["Empty feed silo", "Refill feeder", "Calibration", "Other"];
+const FF_MAN_FOR = [{ id: "1", l: "1 hour", h: 1 }, { id: "4", l: "4 hours", h: 4 }, { id: "8", l: "8 hours", h: 8 }, { id: "eod", l: "End of day", h: null }];
+function ffNowMs() { return window.njNow ? njNow() : Date.now(); }
+function ffMode(n, s) { const m = feedGet(n, ffKey("mode", s), null); return m && m.until > ffNowMs() ? m : null; }
+function ffRunning(t, s) { const m = ffMode(t.n, s); if (m) return m.run; const sc = ffScrewList(t)[s - 1]; return !(sc && sc.running === false); }
+function ffCanManual() { return window.njCan ? njCan("Fish Feeding", "Manual Feeder Control") : false; }
+function ffClock(ms) { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+function ffManCount(t) { return ffScrewList(t).filter((_, i) => ffMode(t.n, i + 1)).length; }
+const ffLog = (msg) => njToast(msg, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
+
+function FfManualDialog({ n, s, running }) {
+  const [reason, setReason] = React.useState(FF_MAN_REASONS[0]);
+  const [other, setOther] = React.useState("");
+  const [dur, setDur] = React.useState("4");
+  const now = ffNowMs();
+  const d = FF_MAN_FOR.find((x) => x.id === dur);
+  const eod = new Date(now); eod.setHours(23, 59, 0, 0);
+  const until = d.h ? now + d.h * 3600000 : eod.getTime();
+  const why = reason === "Other" ? other.trim() : reason;
+  const go = () => {
+    if (!why) return;
+    feedSet(n, ffKey("mode", s), { run: running, reason: why, until, at: now });
+    closeDialog();
+    ffLog("Tank " + n + " FDR" + s + " set to Manual · " + why + " · back to Auto at " + ffClock(until) + ".");
+  };
+  return (
+    <Dialog width={440}>
+      <DlgHeader icon="hand" name={"Switch FDR" + s + " to Manual?"} tag={"Tank " + n} onClose={closeDialog} />
+      <div className="dlg-body ffm-body">
+        <p className="ffm-lead">The feed calculation stops controlling this screw. It runs or stands still until you change it, and feed it delivers is not planned for.</p>
+        <label className="ffm-field"><span className="ffm-l">Reason</span>
+          <select className="nj-select" value={reason} onChange={(e) => setReason(e.target.value)}>{FF_MAN_REASONS.map((r) => <option key={r}>{r}</option>)}</select></label>
+        {reason === "Other" && <label className="ffm-field"><span className="ffm-l">Describe</span>
+          <input className="de-input" value={other} onChange={(e) => setOther(e.target.value)} autoFocus placeholder="Why this screw needs manual control" /></label>}
+        <label className="ffm-field"><span className="ffm-l">Return to Auto after</span>
+          <select className="nj-select" value={dur} onChange={(e) => setDur(e.target.value)}>{FF_MAN_FOR.map((x) => <option key={x.id} value={x.id}>{x.l}</option>)}</select></label>
+        <p className="caption">Returns to Auto at <span className="data">{ffClock(until)}</span> even if nobody switches it back.</p>
+      </div>
+      <div className="dlg-foot">
+        <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
+        <button className="btn btn-primary" disabled={!why} title={!why ? "Describe the reason" : undefined} onClick={go}>Switch to Manual</button>
+      </div>
+    </Dialog>
+  );
+}
+
+function FfControl({ n, s, ft }) {
+  const can = ffCanManual();
+  const m = ffMode(n, s);
+  const running = ffRunning(ft, s);
+  if (!can && !m) return null;
+  const toggleRun = () => openDialog(<ConfirmDialog
+    title={(m.run ? "Stop" : "Start") + " FDR" + s + "?"}
+    message={m.run ? "The screw stops until you start it or it returns to Auto." : "The screw runs continuously until you stop it or it returns to Auto. Feed delivered is not planned for."}
+    detail={"Tank " + n + " · Manual · " + m.reason} confirmLabel={m.run ? "Stop" : "Start"}
+    onConfirm={() => { feedSet(n, ffKey("mode", s), Object.assign({}, m, { run: !m.run })); ffLog("Tank " + n + " FDR" + s + (m.run ? " stopped" : " started") + " manually."); }} />);
+  const toAuto = () => openDialog(<ConfirmDialog
+    title={"Return FDR" + s + " to Auto?"} message="The feed calculation takes over again and catches up on today's plan."
+    detail={"Tank " + n} confirmLabel="Return to Auto"
+    onConfirm={() => { feedSet(n, ffKey("mode", s), null); ffLog("Tank " + n + " FDR" + s + " returned to Auto."); }} />);
+  if (!m) return (
+    <div className="ffc ffc-auto">
+      <div className="ffc-txt"><span className="ffc-mode">Auto</span><span className="caption">The feed calculation starts and stops this screw.</span></div>
+      <button className="btn btn-secondary btn-sm" onClick={() => openDialog(<FfManualDialog n={n} s={s} running={running} />)}>Switch to Manual</button>
+    </div>
+  );
+  return (
+    <div className="ffc ffc-man">
+      <div className="ffc-txt">
+        <span className="ffc-mode"><Icon name="hand" size={14} /> Manual · {m.run ? "running" : "stopped"}</span>
+        <span className="caption">{m.reason} · returns to Auto at <span className="data">{ffClock(m.until)}</span>. Not following the feed calculation.</span>
+      </div>
+      {can && <div className="ffc-acts">
+        <button className="btn btn-secondary btn-sm" onClick={toggleRun}><Icon name={m.run ? "square" : "play"} size={14} /> {m.run ? "Stop" : "Start"}</button>
+        <button className="btn btn-secondary btn-sm" onClick={toAuto}>Return to Auto</button>
+      </div>}
+    </div>
+  );
+}
+function ffAutoFed(t) { return ffScrewList(t).reduce((a, _, i) => a + ffScrewFed(t, i + 1), 0); }
+function ffHand(n) { return feedGet(n, "hand", 0); }
+function ffHandAdd(n, kg) { feedSet(n, "hand", Math.max(0, Math.round((ffHand(n) + kg) * 10) / 10)); }
+function ffFedTotal(t) { return ffAutoFed(t) + ffHand(t.n); }
+function ffRegisterHand(n, tag) {
+  njEditParam({ tag: tag || ("DPT1-FTA" + n), label: "Hand feed · Tank " + n, value: 0, unit: "kg", min: 0, max: 50, step: 0.1, group: "Feeding",
+    onApply: (v) => { const kg = Number(v) || 0; if (kg <= 0) return; ffHandAdd(n, kg);
+      njToast("Hand feed registered on Tank " + n + " · " + kg.toFixed(1) + " kg.", "Undo", () => ffHandAdd(n, -kg)); } });
+}
 function FeederDialog({ n, s = 1, hyflow }) {
   useFeed();
   // THE REGISTER FIRST. Every value below falls back to this machine's own fixture row, never
@@ -64,7 +166,8 @@ function FeederDialog({ n, s = 1, hyflow }) {
   // store is empty, so the fixture's `paused: true` was never seen and Tank 4's dialog read
   // "In operation" beside its own card reading "Paused"
   const paused = feedGet(n, "paused", !!(fdTank && fdTank.paused));
-  const fdState = paused ? "paused" : (fdScrew && fdScrew.running === false) ? "stopped" : "run";
+  const fdMan = ffMode(n, s);
+  const fdState = paused ? "paused" : !ffRunning(fdTank || { n }, s) ? "stopped" : "run";
   const fdShare = fdScrew && fdScrew.share != null ? fdScrew.share : 100;
   const ft = fdTank || {};
   // a machine this dialog labels Stopped cannot also be running at 1.3 % of its hourly target
@@ -72,15 +175,24 @@ function FeederDialog({ n, s = 1, hyflow }) {
   const curTarget = fdRunning ? feedGet(n, ffKey("curTarget", s), ft.target ? +(ft.target * fdShare / 100 / 24).toFixed(2) : 0.19) : 0;
   const pct = fdRunning ? feedGet(n, ffKey("curPct", s), 1.3) : 0;
   const [more, setMore] = React.useState(false);
+  // edited IN this dialog (no param popup over it); Save in the footer writes all of them
+  const FD_F = { feedType: { l: "Feed type" }, calib: { l: "Feeder calibration", u: "g/rot", min: 50, max: 400 }, minOp: { l: "Minimum operation time", u: "s", min: 0, max: 60 }, interval: { l: "Feeder interval", u: "s", min: 10, max: 600 } };
+  const saved = { feedType, calib, minOp, interval };
+  const [dr, setDr] = React.useState(saved);
+  const chg = Object.keys(saved).filter((k) => dr[k] !== saved[k]);
+  const fdErr = Object.keys(FD_F).filter((k) => FD_F[k].min != null && (dr[k] == null || dr[k] < FD_F[k].min || dr[k] > FD_F[k].max)).map((k) => FD_F[k].l + ": allowed " + FD_F[k].min + "–" + FD_F[k].max + " " + FD_F[k].u + ".")[0] || null;
+  const fdBad = (k) => FD_F[k].min != null && (dr[k] == null || dr[k] < FD_F[k].min || dr[k] > FD_F[k].max);
+  const fdSave = () => { if (fdErr) return; chg.forEach((k) => feedSet(n, ffKey(k, s), dr[k])); njToast(chg.length + (chg.length === 1 ? " change" : " changes") + " saved · Tank " + n + " feeder " + s + "."); };
+  const fdNumF = (k) => <NjNumIn value={dr[k]} unit={FD_F[k].u} bad={fdBad(k)} label={FD_F[k].l} onChange={(v) => setDr((p) => ({ ...p, [k]: v }))} />;
 
   const fdNum = (v, u, d = 1) => (v == null ? "—" : v.toFixed(d) + " " + u);
   const extra = [
     ["Recalculation time", "13:00"], ["Temperature", fdNum(ft.temp, "°C")], ["Table SGR", fdNum(ft.tsgr, "%/d", 2)],
     ["Calculated SGR", fdNum(ft.csgr, "%/d", 2)], ["Feed percentage", fdNum(ft.bio ? (ft.target / ft.bio) * 100 : null, "%")],
-    ["Feed current day", fdNum(ft.fed != null ? ft.fed * fdShare / 100 : null, "kg")],
+    ["Feed current day", fdNum(ft.fed != null ? ffScrewFed(ft, s) : null, "kg")],
     ["Feed yesterday", fdNum(ft.yest != null ? ft.yest * fdShare / 100 : null, "kg")],
     ["Feed current cycle", fdNum(ft.cycle != null ? ft.cycle * fdShare / 100 : null, "kg", 0)],
-    ["Hand feed", "0.0 kg"],
+    ["Hand feed today · tank", fdNum(ft.n != null ? ffHand(ft.n) : 0, "kg")],
     // biomass × calculated SGR. The literal it replaces said +0.4 kg/d on a paused tank whose
     // own SGR row read 0.00 %/d, in the same list — and was ~30× low on every other tank.
     ["Boost feed", "0.0 kg"], ["Daily feed increase", fdNum(ft.dailyInc, "%")],
@@ -94,7 +206,7 @@ function FeederDialog({ n, s = 1, hyflow }) {
         {/* status + current target hero */}
         <div className="fd-hero">
           <span className={"fd-state " + (fdState === "run" ? "run" : "paused")}>
-            <Dot level={fdState === "run" ? "ok" : "diagnostic"} size={9} /> {fdState === "paused" ? "Tank paused" : fdState === "stopped" ? "Stopped" : "In operation"}
+            <Dot level={fdState === "run" ? "ok" : "diagnostic"} size={9} /> {fdState === "paused" ? "Tank paused" : (fdMan ? "Manual · " : "") + (fdState === "stopped" ? "Stopped" : "In operation")}
           </span>
           <div className="fd-hero-target">
             <span className="fd-hero-l">Current target</span>
@@ -109,16 +221,17 @@ function FeederDialog({ n, s = 1, hyflow }) {
           <div className="fd-progress-bar"><div className="fd-progress-fill" style={{ width: Math.min(100, pct) + "%" }} /></div>
           <span className="data fd-progress-pct">{pct.toFixed(1)} %</span>
         </div>
+        {!paused && fdTank && <FfControl n={n} s={s} ft={fdTank} />}
 
         {/* ESSENTIAL: feed type + calibration surfaced (never hidden) */}
         <div className="fd-essential">
           <div className="fd-ess-cell">
             <span className="fd-ess-l">Feed type</span>
-            <EditBox tank={n} fdr={s} field={ffKey("feedType", s)} label="Feed type" value={feedType} options={FEED_TYPES} wide />
+            <select className="nj-select fd-sel" value={dr.feedType} onChange={(e) => setDr((p) => ({ ...p, feedType: e.target.value }))} aria-label="Feed type">{FEED_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
           </div>
           <div className="fd-ess-cell">
             <span className="fd-ess-l">Feeder calibration</span>
-            <EditBox tank={n} fdr={s} field={ffKey("calib", s)} label="Feeder calibration" value={calib} unit="g/rot" min={50} max={400} step={0.5} dec={1} />
+            {fdNumF("calib")}
           </div>
         </div>
 
@@ -127,9 +240,9 @@ function FeederDialog({ n, s = 1, hyflow }) {
           <div className="fd-sec-eyebrow">Timing</div>
           <div className="fd-rows">
             <div className="fd-row"><span className="fd-row-l">Minimum operation time</span>
-              <EditBox tank={n} fdr={s} field={ffKey("minOp", s)} label="Minimum operation time" value={minOp} unit="s" min={0} max={60} step={1} dec={0} /></div>
+              {fdNumF("minOp")}</div>
             <div className="fd-row"><span className="fd-row-l">Feeder interval</span>
-              <EditBox tank={n} fdr={s} field={ffKey("interval", s)} label="Feeder interval" value={interval} unit="s" min={10} max={600} step={5} dec={0} /></div>
+              {fdNumF("interval")}</div>
             <div className="fd-row"><span className="fd-row-l">Current feeder interval</span>
               <span className="data fd-ro">{interval} <span className="u">s</span></span></div>
           </div>
@@ -140,6 +253,9 @@ function FeederDialog({ n, s = 1, hyflow }) {
           <Icon name={more ? "chevron-down" : "chevron-right"} size={16} /> More readings
           <span className="fd-more-count">{extra.length}</span>
         </button>
+        <button className="btn btn-ghost btn-sm fd-dist-link" onClick={() => { closeDialog(); openFeedDistribution(n); }}>
+          <Icon name="bar-chart-2" size={14} /> Feed distribution
+        </button>
         {more && (
           <div className="fd-extra">
             {extra.map(([l, v]) => (
@@ -149,10 +265,11 @@ function FeederDialog({ n, s = 1, hyflow }) {
         )}
       </div>
       <div className="dlg-foot dlg-foot-split">
-        <button className="btn btn-ghost btn-sm" onClick={() => { closeDialog(); openFeedDistribution(n); }}>
-          <Icon name="bar-chart-2" size={14} /> Feed distribution
-        </button>
-        <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
+        <span className={"dlg-foot-meta" + (fdErr ? " sn-err" : "")}>{chg.length > 0 && <React.Fragment><Icon name={fdErr ? "alert-triangle" : "pencil"} size={14} /> {fdErr || chg.length + " unsaved " + (chg.length === 1 ? "change" : "changes")}</React.Fragment>}</span>
+        <div className="sn-foot-r">
+          <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
+          <button className="btn btn-primary" disabled={!chg.length || !!fdErr} title={!chg.length ? "No changes to save" : undefined} onClick={fdSave}>Save</button>
+        </div>
       </div>
     </Dialog>
   );
@@ -314,7 +431,7 @@ function FeedDistributionDialog({ n, todayTarget }) {
     closeDialog();
     if (window.njToast) window.njToast(
       "Feed distribution " + (activate ? "committed & activated" : "committed") + " for Tank " + n + (custom ? "" : " (even 24 h)"),
-      "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
+      "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
   };
 
   const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0") + ":00");
@@ -417,6 +534,7 @@ function openFeedDistribution(n, todayTarget) { openDialog(<FeedDistributionDial
 
 Object.assign(window, {
   feedStore, useFeed, feedGet, feedSet, feedDist, feedCustom, feedSetDist, ffKey,
+  ffScrewFed, ffAutoFed, ffHand, ffHandAdd, ffFedTotal, ffRegisterHand, ffMode, ffRunning, ffManCount, ffClock,
   feedCurveStore, useFeedCurves, feedCurveAdd, feedCurveUpdate, feedCurveRemove, CurveSaveAsDialog, CurvePickerDialog,
   FEED_TYPES, EditBox, FeederDialog, openFeederDialog, FeedDistributionDialog, openFeedDistribution,
 });

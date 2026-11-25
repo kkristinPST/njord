@@ -427,7 +427,7 @@ function TrendRangeBar() {
 }
 
 function AnalyticsTabs({ active, onChange }) {
-  const tabs = ["Trends", "Data Entry", "Trial Period", "Biofilter Maturation"];
+  const tabs = ["Trends", "Data Entry", "Biofilter Maturation", "Trial Period"];
   return (
     <div className="segmented">
       {tabs.map((t) => <button key={t} className={"seg" + (t === active ? " active" : "")} onClick={() => onChange(t)}>{t}</button>)}
@@ -638,6 +638,8 @@ function AnalyticsScreen() {
   if (tab === "Data Entry" && window.DataEntryScreen) return <window.DataEntryScreen tab={tab} onTab={setTab} />;
   if (tab === "Trial Period" && window.CommissioningScreen) return <window.CommissioningScreen tab={tab} onTab={setTab} />;
   if (tab === "Biofilter Maturation" && window.MbbrStartupScreen) return <window.MbbrStartupScreen tab={tab} onTab={setTab} />;
+  // Nothing to trend without catalogued signals: one page state, no actions (they would open empty pickers).
+  if (!(window.TREND_CATALOG && TREND_CATALOG.length)) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Trends"]} head={<AnalyticsTabs active={tab} onChange={setTab} />} icon="line-chart" what="No signals to trend" body="Process signals appear here once the site's tags are connected. Trend Groups are built from those signals." />;
   return <TrendsWorkspace tab={tab} onTab={setTab} />;
 }
 

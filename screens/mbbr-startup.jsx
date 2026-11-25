@@ -14,7 +14,11 @@
 
 const MB_KEY = "nj_mbbr_startup_v1";
 const MB_TODAY = new Date(2026, 2, 4);
-const MB_ELAPSED = 178;                                  // maturation day of MB_TODAY
+// Real order: the biofilter is matured FIRST, then fish are stocked and the trial period starts.
+// So maturation here is a finished record: MB_LEN days, ending MB_GAP days before trial day 1.
+const MB_LEN = 70;                                       // maturation length, days (week 10)
+const MB_GAP = 4;                                        // days between "matured" and stocking
+const MB_ELAPSED = MB_LEN;                               // last maturation day (range filter)
 const MB_VOL = 200;                                      // m³ in circulation, drives the dose model
 
 const MB_N = [
@@ -70,10 +74,13 @@ const MB_PH_STRAT = [{ id: "nahco3", label: "Bicarbonate (NaHCO₃)" }, { id: "l
 const mbChems = (strat) => (strat === "lye" ? [...MB_CHEM, ...MB_EXTRA_CHEM, MB_NAOH] : [...MB_CHEM, ...MB_EXTRA_CHEM]);
 
 const mbOut = (m, v) => (v == null || m.band.max == null ? null : (v > m.band.max ? "high" : null));
-function mbDateOf(day) { const d = new Date(MB_TODAY); d.setDate(d.getDate() - (MB_ELAPSED - day)); return d; }
+const MB_STOCKED = cmDateOf(1);                          // fish in = trial period day 1
+const MB_END = (() => { const d = new Date(MB_STOCKED); d.setDate(d.getDate() - MB_GAP); return d; })();
+function mbDateOf(day) { const d = new Date(MB_END); d.setDate(d.getDate() - (MB_LEN - day)); return d; }
 const mbWeek = (day) => Math.ceil(day / 7);
 const MB_TODAY_KEY = cmKeyOf(MB_TODAY);
-const mbDayOf = (key) => { const [y, m, d] = key.split("-").map(Number); return MB_ELAPSED - Math.round((MB_TODAY - new Date(y, m - 1, d)) / 864e5); };
+const MB_LAST_KEY = cmKeyOf(MB_END);
+const mbDayOf = (key) => { const [y, m, d] = key.split("-").map(Number); return MB_LEN - Math.round((MB_END - new Date(y, m - 1, d)) / 864e5); };
 
 // ── the maturation curve: ammonia oxidisers first, nitrite oxidisers behind them ──
 function mbCurve(day, h) {
@@ -143,10 +150,11 @@ function mbGenerate(deptId) {
   const rnd = cmRng(cmHash("mbbr" + deptId));
   const h = cmHash(deptId);
   const rows = [];
-  for (let day = 1; day <= MB_ELAPSED; day++) {
-    if (day < MB_ELAPSED - 1 && rnd() < .06) continue;
-    const meas = mbCurve(day, h);
-    if (rnd() < .08) meas.no2 = null;                              // not every species every day
+  for (let day = 1; day <= MB_LEN; day++) {
+    if (day < MB_LEN - 1 && rnd() < .06) continue;
+    const meas = mbCurve(Math.round(day * 120 / MB_LEN), h);       // curve authored on a 120-day axis
+    if (day > MB_LEN - 4) { meas.nh4 = Math.min(meas.nh4, .8); meas.no2 = Math.min(meas.no2, .08); } // last rounds inside the targets
+    else if (rnd() < .08) meas.no2 = null;                         // not every species every day
     const est = mbEstimate(meas, "nahco3", day);
     const dosed = {};
     // what was actually dosed tracks the estimate, with the odd skipped or rounded-off dose
@@ -173,8 +181,11 @@ const mbStore = {
     mbStore.load();
     if (!mbStore.cache[deptId]) mbStore.cache[deptId] = mbGenerate(deptId);
     const patch = mbStore.edits[deptId] || {};
-    const merged = mbStore.cache[deptId].map((r) => (patch[r.date] ? { ...r, ...patch[r.date] } : r));
-    Object.keys(patch).forEach((k) => { if (!merged.some((r) => r.date === k)) merged.push(patch[k]); });
+    // edits saved under an older timeline can fall outside the maturation window: ignore them (never deleted)
+    const inWin = (k) => { const n = mbDayOf(k); return n >= 1 && n <= MB_LEN; };
+    const fix = (r) => { const n = mbDayOf(r.date); return { ...r, day: n, week: mbWeek(n) }; };
+    const merged = mbStore.cache[deptId].map((r) => (patch[r.date] ? fix({ ...r, ...patch[r.date] }) : r));
+    Object.keys(patch).forEach((k) => { if (inWin(k) && !merged.some((r) => r.date === k)) merged.push(fix(patch[k])); });
     return merged.sort((a, b) => (a.date < b.date ? 1 : -1));
   },
   row(deptId, date) { return mbStore.rows(deptId).find((r) => r.date === date); },
@@ -238,7 +249,7 @@ function MbProcedureDialog({ circ }) {
 /* ── log a round: measured species + what was actually dosed ── */
 function MbLogDialog({ deptId, deptLabel, entry, strat = "nahco3" }) {
   const editing = !!entry;
-  const [date, setDate] = React.useState(entry ? entry.date : MB_TODAY_KEY);
+  const [date, setDate] = React.useState(entry ? entry.date : MB_LAST_KEY);
   const [time, setTime] = React.useState(entry && entry.time !== "—" ? entry.time : "08:00");
   const [note, setNote] = React.useState(entry ? entry.note : "");
   const [meas, setMeas] = React.useState(() => ({ ...(entry ? entry.meas : {}) }));
@@ -308,7 +319,7 @@ function mbHas(meas, k, volDefault) {
   return v != null && v !== "" && !isNaN(parseFloat(v));
 }
 function MbDoseSheet({ deptId, deptLabel, strat, circ, circVol }) {
-  const [date, setDate] = React.useState(MB_TODAY_KEY);
+  const [date, setDate] = React.useState(MB_LAST_KEY);
   const existing = mbStore.row(deptId, date);
   // the sheet is seeded from whatever is already logged for the day, so re-opening it continues
   // the day rather than starting a second version of it
@@ -355,7 +366,7 @@ function MbDoseSheet({ deptId, deptLabel, strat, circ, circVol }) {
         </div>
         <div className="card-head-r mbd-head-r">
           <label className="mbd-datef"><span className="mbd-datel">Day</span>
-            <input className="de-input mbd-date" type="date" value={date} max={MB_TODAY_KEY} onChange={(e) => setDate(e.target.value)} aria-label="Day being logged" /></label>
+            <input className="de-input mbd-date" type="date" value={date} max={MB_LAST_KEY} onChange={(e) => setDate(e.target.value)} aria-label="Day being logged" /></label>
           <span className="mbd-day data">{dayNo > 0 ? `Day ${dayNo} · week ${mbWeek(dayNo)}` : "—"}</span>
         </div>
       </div>
@@ -558,7 +569,7 @@ function MbbrStartupScreen({ tab, onTab }) {
   const deptLabel = scope ? `${scope.b.name} · ${scope.d.name}` : "—";
   const all = scope ? mbStore.rows(scope.d.id) : [];
   const inRange = range === 0 ? all : all.filter((r) => r.day > MB_ELAPSED - range);
-  const allRows = inRange.some((r) => r.date === MB_TODAY_KEY) ? inRange : [{ ...mbStore.blank(MB_TODAY_KEY), ghost: true }, ...inRange];
+  const allRows = inRange;                                 // finished record: no blank "today" row
   const fitN = useFitRows(wrapRef, true, [allRows.length > 0]);
   const pg = usePaged(allRows, "fit", { key: "nj_mb_rows_v1", fit: fitN });
   React.useEffect(() => { pg.setPage(1); }, [deptId, range]);
@@ -623,9 +634,9 @@ function MbbrStartupScreen({ tab, onTab }) {
 
       <div className="card cm-status mb-status">
         <div className="cm-stat">
-          <span className="eyebrow">Maturation day</span>
-          <div className="cm-stat-v data">{MB_ELAPSED}<span className="cm-stat-u">week {mbWeek(MB_ELAPSED)}</span></div>
-          <div className="cm-stat-sub">Started {cmFmt(cmKeyOf(mbDateOf(1)))}</div>
+          <span className="eyebrow">Matured in</span>
+          <div className="cm-stat-v data">{MB_LEN}<span className="cm-stat-u">days · week {mbWeek(MB_LEN)}</span></div>
+          <div className="cm-stat-sub">{cmFmt(cmKeyOf(mbDateOf(1)))} – {cmFmt(MB_LAST_KEY)} · stocked {cmFmt(cmKeyOf(MB_STOCKED))}</div>
         </div>
         <div className="cm-stat mb-stagecell">
           <span className="eyebrow">Stage</span>
@@ -788,9 +799,9 @@ function MbbrStartupScreen({ tab, onTab }) {
                     </td>
                     {fW > 0 && <td className="cm-td-fill" />}
                     <td className="cm-td-open">
-                      <button className="cm-openbtn" title="Edit full round" aria-label={`Edit full round for ${cmFmt(r.date)}`}
+                      <button className="cm-openbtn" title="Edit round" aria-label={`Edit the round for ${cmFmt(r.date)}`}
                         onClick={() => openDialog(<MbLogDialog deptId={deptId} deptLabel={deptLabel} strat={strat} entry={mbStore.row(deptId, r.date) || mbStore.blank(r.date)} />)}>
-                        <Icon name="maximize-2" size={16} />
+                        <Icon name="pencil" size={16} />
                       </button>
                     </td>
                   </tr>
@@ -808,4 +819,4 @@ function MbbrStartupScreen({ tab, onTab }) {
 // exported so the mobile Biofilter Maturation screen logs rounds against the SAME store and the
 // SAME stoichiometric estimate — never a mobile dose model.
 Object.assign(window, { MbbrStartupScreen, mbStore, useMbbr, mbDepts, mbChems, mbEstimate, mbDayOf, mbWeek, mbOut,
-  MB_N, MB_WQ, MB_MEAS, MB_TODAY_KEY, MB_PH_STRAT, MB_VOL, MB_DEPS });
+  MB_N, MB_WQ, MB_MEAS, MB_TODAY_KEY, MB_LAST_KEY, MB_PH_STRAT, MB_VOL, MB_DEPS });

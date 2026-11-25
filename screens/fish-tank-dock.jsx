@@ -43,7 +43,7 @@ function FtdControl({ tank }) {
     <React.Fragment>
       <div className="param-group-h"><Icon name="power" size={14} /> Tank status</div>
       <DockToggleRow label="Fish tank" on={active} onLabel="Active" offLabel="Deactivated" tank={tank}
-        onConfirm={(v) => { setActive(v); njToast("Tank " + tank.n + (v ? " activated." : " deactivated."), "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />
+        onConfirm={(v) => { setActive(v); njToast("Tank " + tank.n + (v ? " activated." : " deactivated."), "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />
       <ParamList rows={oxRows} tag={tank.tag} key={"ox" + tank.n} />
     </React.Fragment>
   );
@@ -67,7 +67,7 @@ function FtdFish({ tank }) {
     title={"Reset Tank " + tank.n + "?"}
     message="Clears the fish register for this tank (population, biomass and movement counters set to zero). Use when re-stocking."
     detail={tank.tag} confirmLabel="Reset tank" tone="danger"
-    onConfirm={() => njToast("Tank " + tank.n + " register reset.", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))} />);
+    onConfirm={() => njToast("Tank " + tank.n + " register reset.", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"))} />);
   return (
     <React.Fragment>
       <ParamList rows={dataRows} tag={tank.tag} key={"fd" + tank.n} />
@@ -98,14 +98,14 @@ function FtdFeeding({ tank }) {
     { l: "Feed yesterday", v: f(tank.feedTarget * 0.89), unit: "kg" },
     { l: "Hand feed yesterday", v: "0.0", unit: "kg" },
   ];
-  const maneuver = (msg) => njToast(msg, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
+  const maneuver = (msg) => njToast(msg, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
   const startBoost = () => openDialog(<ConfirmDialog
     title={"Boost feed on Tank " + tank.n + "?"}
     message={"Runs the feed screw at boosted rate for " + boost + " minute" + (boost === 1 ? "" : "s") + ", then returns to the automatic schedule."}
     detail={tank.tag + " · activity factor " + tank.activity + " %"}
     confirmLabel="Start boost"
     onConfirm={() => maneuver("Feed boost started on Tank " + tank.n + " · " + boost + " min.")} />);
-  const handFeed = () => njEditParam({
+  const handFeed = () => window.ffRegisterHand ? window.ffRegisterHand(tank.n, tank.tag) : njEditParam({
     tag: tank.tag, label: "Hand feed · Tank " + tank.n, value: 0, unit: "kg", min: 0, max: 50, step: 0.1,
     group: "Feeding",
     onApply: (v) => maneuver("Hand feed registered on Tank " + tank.n + " · " + v + " kg."),

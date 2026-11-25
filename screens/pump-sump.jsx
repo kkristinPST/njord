@@ -25,8 +25,8 @@ function PsOxyPump({ cx, n, kw, hz, running }) {
     <g>
       <RD x={cx - 30} y={282} w={60} value={kw} unit="kW" tag={"DPT3-DOX0-PU" + n + "-PWR"} name={"Oxygenation pump " + n + " power"} group="Oxygenation" accent={running ? "var(--success-text)" : undefined} />
       <RD x={cx - 30} y={309} w={60} value={hz} unit="Hz" tag={"DPT3-DOX0-PU" + n} name={"Oxygenation pump " + n + " speed"} group="Oxygenation" />
-      <Eq title={"Oxygenation pump " + n} onClick={open}><SymPump cx={cx} cy={358} running={running} /></Eq>
-      <ModeChip x={cx - 40} y={350} mode="A" />
+      <Eq tag={"DPT3-DOX0-PU" + n} title={"Oxygenation pump " + n} onClick={open}><SymPump cx={cx} cy={358} running={running} /></Eq>
+      <ModeChip tag={"DPT3-DOX0-PU" + n} x={cx - 40} y={350} mode="A" />
       <SymTrend cx={cx + 30} cy={358} tag={"DPT3-DOX0-PU" + n} name={"Oxygenation pump " + n} group="Oxygenation" running={running} />
       <Tag2 x={cx} y={398} tag={"DPT3-DOX0-PU" + n} desc={["Oxygenation", "pump " + n]} />
     </g>
@@ -38,7 +38,7 @@ function PsCone({ cx, cy, n }) {
     <g>
       <SymValve cx={cx - 13} cy={cy - 54} s={0.78} running={true} />
       <SymValve cx={cx + 13} cy={cy - 54} s={0.78} running={true} />
-      <Eq title={"O₂ cone " + n} onClick={() => openEquipment(njBuildEquip("DPT3-DOX0-CN" + n, "O₂ cone " + n, "vessel", { canStartStop: false, primary: { l: "Pressure", v: "2.0", u: "bar" }, readouts: [{ l: "Cone pressure", v: "2.0", u: "bar", tag: "DPT3-DOX0-PT1" }] }))}>
+      <Eq tag={"DPT3-DOX0-CN" + n} title={"O₂ cone " + n} onClick={() => openEquipment(njBuildEquip("DPT3-DOX0-CN" + n, "O₂ cone " + n, "vessel", { canStartStop: false, primary: { l: "Pressure", v: "2.0", u: "bar" }, readouts: [{ l: "Cone pressure", v: "2.0", u: "bar", tag: "DPT3-DOX0-PT1" }] }))}>
         <SymCone cx={cx} cy={cy} s={0.92} />
       </Eq>
       <text className="slm-cap" x={cx} y={cy + 38} textAnchor="middle">{"Cone " + n}</text>
@@ -52,8 +52,8 @@ function PsLiftPump({ cy, n, hz, running }) {
       <Tag2 x={904} y={cy - 6} anchor="end" tag={"DPT3-SMP0-PU" + n} desc={["Lift pump " + n]} />
       <RD x={920} y={cy - 12} w={58} value={hz} unit="Hz" tag={"DPT3-SMP0-PU" + n} name={"Lift pump " + n + " speed"} group="Pump Sump" accent={running ? "var(--success-text)" : undefined} />
       <SymValve cx={1058} cy={cy} s={0.74} running={running} />
-      <Eq title={"Lift pump " + n} onClick={() => openEquipment("DPT3-SMP0-PU" + n)}><SymPump cx={1095} cy={cy} running={running} /></Eq>
-      <ModeChip x={1010} y={cy - 8} mode="A" />
+      <Eq tag={"DPT3-SMP0-PU" + n} title={"Lift pump " + n} onClick={() => openEquipment("DPT3-SMP0-PU" + n)}><SymPump cx={1095} cy={cy} running={running} /></Eq>
+      <ModeChip tag={"DPT3-SMP0-PU" + n} x={1010} y={cy - 8} mode="A" />
       <SymTrend cx={1132} cy={cy} tag={"DPT3-SMP0-PU" + n} name={"Lift pump " + n} group="Pump Sump" running={running} />
     </g>
   );
@@ -155,13 +155,13 @@ function PumpSumpMimic2() {
 
       {/* header / degasser box + analysis pump */}
       <rect className="wtm-skid" x={590} y={455} width={46} height={70} rx="6" />
-      <Eq title="Analysis pump" onClick={open("DPT3-SMP0-PU6")}><SymPump cx={790} cy={440} running={true} /></Eq>
-      <ModeChip x={750} y={432} mode="A" />
+      <Eq tag="DPT3-SMP0-PU6" title="Analysis pump" onClick={open("DPT3-SMP0-PU6")}><SymPump cx={790} cy={440} running={true} /></Eq>
+      <ModeChip tag="DPT3-SMP0-PU6" x={750} y={432} mode="A" />
       <SymTrend cx={820} cy={440} tag="DPT3-SMP0-PU6" name="Analysis pump" group="Pump Sump" running={true} />
       <Tag2 x={790} y={480} tag="DPT3-SMP0-PU6" desc={["Analysis pump"]} />
 
       {/* ───── pump sump (tank) ───── */}
-      <Eq title="Pump sump" onClick={open(njBuildEquip("DPT3-SMP0-LT1", "Pump sump", "vessel", { canStartStop: false, primary: { l: "Level", v: "259", u: "cm" }, readouts: [{ l: "Level in pump sump", v: "259", u: "cm", tag: "DPT3-SMP0-LT1" }] }))}>
+      <Eq tag="DPT3-SMP0-LT1" title="Pump sump" onClick={open(njBuildEquip("DPT3-SMP0-LT1", "Pump sump", "vessel", { canStartStop: false, primary: { l: "Level", v: "259", u: "cm" }, readouts: [{ l: "Level in pump sump", v: "259", u: "cm", tag: "DPT3-SMP0-LT1" }] }))}>
         <SlTank x={330} y={485} w={330} h={305} />
       </Eq>
       {/* level gauge inside */}
@@ -173,14 +173,14 @@ function PumpSumpMimic2() {
 
       {/* sump internal pumps */}
       <RD x={348} y={702} w={58} value="42" unit="Hz" tag="DPT3-ENS0-PU1" name="Top exchanger pump speed" group="Pump Sump" accent="var(--success-text)" />
-      <Eq title="Top exchanger pump" onClick={open("DPT3-ENS0-PU1")}><SymPump cx={378} cy={755} running={true} /></Eq>
-      <ModeChip x={338} y={747} mode="A" />
+      <Eq tag="DPT3-ENS0-PU1" title="Top exchanger pump" onClick={open("DPT3-ENS0-PU1")}><SymPump cx={378} cy={755} running={true} /></Eq>
+      <ModeChip tag="DPT3-ENS0-PU1" x={338} y={747} mode="A" />
       <SymTrend cx={408} cy={755} tag="DPT3-ENS0-PU1" name="Top exchanger pump" group="Pump Sump" running={true} />
       <Tag2 x={372} y={797} tag="DPT3-ENS0-PU1" desc={["Top exchanger pump"]} />
 
       <RD x={434} y={702} w={58} value="0" unit="Hz" tag="DPT3-ENS0-PU3" name="Drain pump speed" group="Pump Sump" />
-      <Eq title="Drain pump" onClick={open("DPT3-ENS0-PU3")}><SymPump cx={464} cy={755} running={false} /></Eq>
-      <ModeChip x={424} y={747} mode="M" />
+      <Eq tag="DPT3-ENS0-PU3" title="Drain pump" onClick={open("DPT3-ENS0-PU3")}><SymPump cx={464} cy={755} running={false} /></Eq>
+      <ModeChip tag="DPT3-ENS0-PU3" x={424} y={747} mode="M" />
       <SymTrend cx={494} cy={755} tag="DPT3-ENS0-PU3" name="Drain pump" group="Pump Sump" running={false} />
       <Tag2 x={476} y={797} tag="DPT3-ENS0-PU3" desc={["Drain pump"]} />
 
@@ -201,10 +201,10 @@ function PumpSumpMimic2() {
       {/* ───── sorting water pump ───── */}
       <RD x={920} y={823} w={58} value="35" unit="Hz" tag="DPT3-FHA0-PU1" name="Sorting water pump speed" group="Sorting" accent="var(--success-text)" />
       <SymValve cx={1058} cy={835} s={0.74} running={true} />
-      <Eq title="Sorting water pump" onClick={open(njBuildEquip("DPT3-FHA0-PU1", "Sorting water pump", "pump", { primary: { l: "Speed", v: "35", u: "Hz" }, running: true, readouts: [{ l: "Speed", v: "35", u: "Hz", tag: "DPT3-FHA0-PU1" }, { l: "Sorting water pressure", v: "1.3", u: "bar", tag: "DPT3-FHA0-PT1" }] }))}>
+      <Eq tag="DPT3-FHA0-PU1" title="Sorting water pump" onClick={open(njBuildEquip("DPT3-FHA0-PU1", "Sorting water pump", "pump", { primary: { l: "Speed", v: "35", u: "Hz" }, running: true, readouts: [{ l: "Speed", v: "35", u: "Hz", tag: "DPT3-FHA0-PU1" }, { l: "Sorting water pressure", v: "1.3", u: "bar", tag: "DPT3-FHA0-PT1" }] }))}>
         <SymPump cx={1095} cy={835} running={true} />
       </Eq>
-      <ModeChip x={1010} y={827} mode="M" />
+      <ModeChip tag="DPT3-FHA0-PU1" x={1010} y={827} mode="M" />
       <SymTrend cx={1132} cy={835} tag="DPT3-FHA0-PU1" name="Sorting water pump" group="Pump Sump" running={true} />
       <Tag2 x={1095} y={875} tag="DPT3-FHA0-PU1" desc={["Sorting water pump"]} />
       <Tag2 x={1238} y={778} anchor="start" tag="DPT3-FHA0-PT1" desc={["Sorting water pressure"]} />

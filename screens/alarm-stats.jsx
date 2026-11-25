@@ -719,9 +719,9 @@ function AlarmStatisticsScreen() {
             </span>
           </span>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
-            <button className="btn btn-secondary" disabled={!dirty} onClick={() => setF(applied)}>Reset</button>
-            <button className="btn btn-primary" disabled={!dirty || rangeBad} onClick={() => setApplied({ ...f })}><Icon name="search" size={16} /> Search</button>
             <ExportMenu describe={(fmt) => "Download started: alarm statistics will download as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
+              <button className="btn btn-secondary" disabled={!dirty} onClick={() => setF(applied)}>Reset</button>
+            <button className="btn btn-primary" disabled={!dirty || rangeBad} onClick={() => setApplied({ ...f })}><Icon name="search" size={16} /> Search</button>
           </div>
         </div>
         <div className="filterbar as-fbar2">

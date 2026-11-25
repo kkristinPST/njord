@@ -22,8 +22,8 @@ function SortingMimic() {
           <SlFlag x={20} y={r.cy - 17} w={150} label={r.inlet} />
           <SlFlag x={1000} y={r.cy - 17} w={120} label={r.outlet} />
           <RD x={468} y={r.cy - 58} w={58} value="0" unit="Hz" tag={r.tag} name={r.name + " speed"} group="Sorting" />
-          <Eq title={r.name} onClick={open(pumpEq(r.tag, r.name))}><SymPump cx={500} cy={r.cy} running={false} /></Eq>
-          <ModeChip x={448} y={r.cy - 9} mode={r.mode} />
+          <Eq tag={r.tag} title={r.name} onClick={open(pumpEq(r.tag, r.name))}><SymPump cx={500} cy={r.cy} running={false} /></Eq>
+          <ModeChip tag={r.tag} x={448} y={r.cy - 9} mode={r.mode} />
           <SymTrend cx={532} cy={r.cy} tag={r.tag} name={r.name} group="Sorting" running={false} />
           <Tag2 x={500} y={r.cy + 66} tag={r.tag} desc={[r.name]} />
         </React.Fragment>
@@ -92,7 +92,7 @@ function HxRota({ cx, cy }) {
 function HxUv({ x, y, tag, name, value, mode }) {
   return (
     <g>
-      <Eq title={name} onClick={() => openEquipment(njBuildEquip(tag, name, "sensor", { primary: { l: "Irradiance", v: value, u: "W/m²" }, readouts: [{ l: "UV irradiance", v: value, u: "W/m²", tag }] }))}>
+      <Eq tag={tag} title={name} onClick={() => openEquipment(njBuildEquip(tag, name, "sensor", { primary: { l: "Irradiance", v: value, u: "W/m²" }, readouts: [{ l: "UV irradiance", v: value, u: "W/m²", tag }] }))}>
         <rect className="rasm-box" x={x} y={y} width={128} height={54} rx="6" />
         <line x1={x + 10} y1={y + 12} x2={x + 118} y2={y + 12} stroke="var(--sc-line)" strokeWidth="2" />
         <line x1={x + 10} y1={y + 42} x2={x + 118} y2={y + 42} stroke="var(--sc-line)" strokeWidth="2" />
@@ -146,15 +146,15 @@ function HxLoop({ oy, c }) {
       <HxRota cx={315} cy={Y(212)} />
 
       {/* emergency water valve */}
-      <Eq title={`Emergency water valve · DPT1-ENS${c.n}-V1`} onClick={open(njBuildEquip(`DPT1-ENS${c.n}-V1`, "Emergency water valve", "valve", { primary: { l: "State", v: "Closed", u: "" } }))}>
+      <Eq tag={`DPT1-ENS${c.n}-V1`} title={`Emergency water valve · DPT1-ENS${c.n}-V1`} onClick={open(njBuildEquip(`DPT1-ENS${c.n}-V1`, "Emergency water valve", "valve", { primary: { l: "State", v: "Closed", u: "" } }))}>
         <SymValve cx={597} cy={Y(37)} running={false} />
       </Eq>
       <HxCheck cx={628} cy={Y(37)} />
-      <ModeChip x={640} y={Y(29)} mode="M" />
+      <ModeChip tag={`DPT1-ENS${c.n}-V1`} x={640} y={Y(29)} mode="M" />
       <Tag2 x={597} y={Y(2)} tag={`DPT1-ENS${c.n}-V1`} desc={["Emergency water valve"]} />
 
       {/* pump sump + agitator */}
-      <Eq title={`Pump sump · DPT1-SMP${c.n}`} onClick={open(`DPT1-SMP${c.n}`)}><SumpBasin x={360} y={Y(165)} w={190} h={95} /></Eq>
+      <Eq tag={`DPT1-SMP${c.n}`} title={`Pump sump · DPT1-SMP${c.n}`} onClick={open(`DPT1-SMP${c.n}`)}><SumpBasin x={360} y={Y(165)} w={190} h={95} /></Eq>
       <Eq title="Agitator" onClick={open(njBuildEquip(`DPT1-SMP${c.n}-AG1`, "Sump agitator", "motor"))}>
         <rect className="rasm-box" x={393} y={Y(150)} width={44} height={34} rx="4" />
         <SymMotor cx={415} cy={Y(167)} s={0.42} running={run} />
@@ -164,8 +164,8 @@ function HxLoop({ oy, c }) {
       <RD x={456} y={Y(372)} w={70} value={c.smpTt} unit="°C" tag={`DPT1-SMP${c.n}-TT1`} name="Pump sump temperature" group="Hatchery" />
 
       {/* circulation pump */}
-      <Eq title={`Circulation pump · DPT1-SMP${c.n}-PU1`} onClick={open(`DPT1-SMP${c.n}-PU1`)}><SymPump cx={690} cy={Y(210)} running={run} /></Eq>
-      <ModeChip x={650} y={Y(202)} mode={mode} />
+      <Eq tag={`DPT1-SMP${c.n}-PU1`} title={`Circulation pump · DPT1-SMP${c.n}-PU1`} onClick={open(`DPT1-SMP${c.n}-PU1`)}><SymPump cx={690} cy={Y(210)} running={run} /></Eq>
+      <ModeChip tag={`DPT1-SMP${c.n}-PU1`} x={650} y={Y(202)} mode={mode} />
       <SymTrend cx={722} cy={Y(210)} tag={`DPT1-SMP${c.n}-PU1`} name="Circulation pump" group="Hatchery" running={run} />
       <RD x={657} y={Y(158)} value={c.circHz} unit="Hz" tag={`DPT1-SMP${c.n}-PU1`} name="Circulation pump speed" group="Hatchery" />
       <Tag2 x={690} y={Y(122)} tag={`DPT1-SMP${c.n}-PU1`} desc={["Circulation pump"]} />
@@ -179,20 +179,20 @@ function HxLoop({ oy, c }) {
       <Tag2 x={1064} y={Y(50)} tag={`DPT1-DUV${c.n}-UV1`} desc={["UV-filter"]} />
 
       {/* vacuum degasser */}
-      <Eq title={`Vacuum degasser · DPT1-STR${c.n}`} onClick={open(`DPT1-STR${c.n}`)}><StripperColumn x={1167} y={Y(72)} w={94} h={112} /></Eq>
+      <Eq tag={`DPT1-STR${c.n}`} title={`Vacuum degasser · DPT1-STR${c.n}`} onClick={open(`DPT1-STR${c.n}`)}><StripperColumn x={1167} y={Y(72)} w={94} h={112} /></Eq>
       <RD x={1181} y={Y(196)} w={66} value={c.str} unit="cm" tag={`DPT1-STR${c.n}-LT1`} name="Level vacuum degasser" group="Hatchery" />
       <Tag2 x={1214} y={Y(242)} tag={`DPT1-STR${c.n}-LT1`} desc={["Level sensor", "vacuum lufter"]} />
 
       {/* heat-exchanger circulation pumps */}
-      <Eq title={`Top exchanger pump · DPT1-ENS${c.n}-PU1`} onClick={open(`DPT1-ENS${c.n}-PU1`)}><SymPump cx={690} cy={Y(268)} running={run} s={1} /></Eq>
-      <ModeChip x={650} y={Y(260)} mode={mode} />
+      <Eq tag={`DPT1-ENS${c.n}-PU1`} title={`Top exchanger pump · DPT1-ENS${c.n}-PU1`} onClick={open(`DPT1-ENS${c.n}-PU1`)}><SymPump cx={690} cy={Y(268)} running={run} s={1} /></Eq>
+      <ModeChip tag={`DPT1-ENS${c.n}-PU1`} x={650} y={Y(260)} mode={mode} />
       <SymTrend cx={722} cy={Y(268)} tag={`DPT1-ENS${c.n}-PU1`} name="Top exchanger pump" group="Hatchery" running={run} />
       <RD x={560} y={Y(256)} value={c.topHz} unit="Hz" tag={`DPT1-ENS${c.n}-PU1`} name="Top exchanger pump speed" group="Hatchery" />
       <Tag2 x={690} y={Y(297)} tag={`DPT1-ENS${c.n}-PU1`} desc={["Top exchanger pump"]} />
       <Flag x={800} y={Y(251)} label="Top exchanger" dir="r" />
 
-      <Eq title={`Drain exchanger pump · DPT1-ENS${c.n}-PU2`} onClick={open(`DPT1-ENS${c.n}-PU2`)}><SymPump cx={690} cy={Y(352)} running={run} s={1} /></Eq>
-      <ModeChip x={650} y={Y(344)} mode={mode} />
+      <Eq tag={`DPT1-ENS${c.n}-PU2`} title={`Drain exchanger pump · DPT1-ENS${c.n}-PU2`} onClick={open(`DPT1-ENS${c.n}-PU2`)}><SymPump cx={690} cy={Y(352)} running={run} s={1} /></Eq>
+      <ModeChip tag={`DPT1-ENS${c.n}-PU2`} x={650} y={Y(344)} mode={mode} />
       <SymTrend cx={722} cy={Y(352)} tag={`DPT1-ENS${c.n}-PU2`} name="Drain exchanger pump" group="Hatchery" running={run} />
       <RD x={657} y={Y(378)} value={c.avlHz} unit="Hz" tag={`DPT1-ENS${c.n}-PU2`} name="Drain exchanger pump speed" group="Hatchery" />
       <Tag2 x={690} y={Y(418)} tag={`DPT1-ENS${c.n}-PU2`} desc={["Drain exchanger pump"]} />

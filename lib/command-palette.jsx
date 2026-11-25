@@ -34,7 +34,7 @@ function buildCommandIndex() {
   const cat = window.TREND_CATALOG || {};
   Object.keys(cat).forEach((tag) => { const p = cat[tag]; items.push({
     kind: "Parameter", label: p.name, hint: tag + " · " + (p.group || "") + " → Trends", sub: tag,
-    run: () => { if (window.njSendToTrend) window.njSendToTrend(tag); if (window.__njNavigate) window.__njNavigate("analytics"); },
+    run: () => { if (window.njSendToTrend) window.njSendToTrend(tag); },
   }); });
   [
     { label: "Help", sub: "help manual documentation user guide", hint: "Open the user manual", run: () => window.openHelp && window.openHelp() },

@@ -47,6 +47,7 @@ const JS_FILES = [
   "lib/scada.jsx",
   "screens/equipment.jsx",
   "screens/equipment-tabs.jsx",
+  "screens/sensor.jsx", // after equipment-tabs (matches Redesign.html)
   "screens/start.jsx",
   "screens/navshow.jsx",
   "screens/alarms.jsx",
@@ -56,6 +57,7 @@ const JS_FILES = [
   "screens/alarm-rationalization.jsx",
   "screens/reports.jsx",
   "screens/settings.jsx",
+  "screens/report-builder.jsx", // after settings, before oncall-roster (matches Redesign.html)
   "screens/oncall-roster.jsx", // after settings, before oncall-delivery (matches Redesign.html)
   "screens/oncall-dutylist.jsx",
   "screens/oncall-draft.jsx",

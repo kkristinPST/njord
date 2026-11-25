@@ -111,8 +111,13 @@ const SCADA_MANUAL = {
       { t: "p", x: "Process screens carry context docks that change per page, parameters, alarm limits and preconfigured trends for the system currently open. Expand them from the icon rail on the right edge." },
     ]},
     { id: "prefs", title: "Preferences", blocks: [
-      { t: "p", x: "Preferences are per operator and per device: theme (Light, Dark or Legacy), table density, text size (Normal / Large / Extra large), default screen and units. They are reachable from the user menu at the bottom of the sidebar and in the Preferences dialog itself, both write the same preference." },
+      { t: "p", x: "Preferences are per operator and per device: theme (Light, Dark or Legacy), table density, text size (Normal / Large / Extra large), Quick trending, default screen and units. Quick trending (on by default) keeps a trend icon beside every value on the process screens; turned off, the icon is gone and Trend is a button in the sensor dialog. They are reachable from the user menu at the bottom of the sidebar and in the Preferences dialog itself, both write the same preference." },
       { t: "note", x: "Settings holds the facility's record, users, roles, on-call groups, project configuration and alarm performance targets, one shared truth for everyone. Preferences only change what you see." },
+    ]},
+    { id: "sensor", title: "Sensor dialog", blocks: [
+      { t: "p", x: "Click a value on any process screen to open its sensor: the measured value, its alarm limits, the last 1, 8 or 24 hours with Min, Max and Average, and Trend. Tabs: Alarms, Notes, Log (every configuration change, who and when) and Admin." },
+      { t: "p", x: "Admin holds the measuring range (what 4 mA and 20 mA read as), the four limits HH, H, L and LL, each with on and off delays, and what operators may do with each limit: Edit, View or Hidden. A hidden limit still alarms. An empty value turns the limit off." },
+      { t: "note", x: "Admin needs the Configure Sensors permission (Supervisor by default). Editing a limit from the Overview needs Change Alarm Limits. Both are set in Settings · Roles." },
     ]},
     { id: "dashboard", title: "Dashboard", blocks: [
       { t: "p", x: "The Dashboard is the facility overview: KPIs, the annunciator, and the Tank Vitals card with every department's tanks in one rail." },
@@ -152,7 +157,7 @@ const SCADA_MANUAL = {
       { t: "p", x: "Drag across the plot to zoom in; the zoomed span is fetched at full density, not magnified. Double-click steps back one level. While zoomed, a bar under the chart shows the span with Back and Full range, and an overview of the whole window to drag or click. Any change of range clears the zoom." },
       { t: "p", x: "Periods with no logged data are drawn as gaps, never joined across. The gap is shaded on the focused pen and listed on its row, and the crosshair reads No data inside it. Manual data-entry pens plot their actual readings as dots; a range with no reading says so." },
       { t: "sub", x: "Alarm linkage" },
-      { t: "p", x: "Alarms and trends are linked one to one. Investigating an alarm plots the process value that triggered it, centred on the alarm moment with a ±30 minute focus window that never runs past now, its threshold drawn as a dashed line. When the floating Trends window is open the alarm is added there; when other signals are already plotted, Show only this in the confirmation clears them (Undo restores). Alarm markers on a pen open a detail popover with a link back to the alarm row. Discrete alarms with no measured value open an event timeline instead of a chart." },
+      { t: "p", x: "Alarms and trends are linked one to one. Investigating an alarm plots the process value that triggered it, centred on the alarm moment with a ±30 minute focus window that never runs past now, its threshold drawn as a dashed line. Like every Send to Trends, the signal is added to what is already plotted and you stay on the page; the confirmation offers Open Trends. When the floating Trends window is open the alarm is shown there directly. Undo and Clear on the chart remove signals. Alarm markers on a pen open a detail popover with a link back to the alarm row. Discrete alarms with no measured value open an event timeline instead of a chart." },
     ]},
     { id: "reports", title: "Reports", blocks: [
       { t: "p", x: "Reporting combines logged data into tables for a chosen period and scope. A facility can hold hundreds of report definitions, so the tab strip is your own pinned set, not the whole catalog: the reports you work with sit as tabs, everything else stays one click away behind Browse." },

@@ -22,8 +22,8 @@ function OvVessel({ x, y, w, h, fill = 0.55 }) {
 function OvPump({ cx, cy, tag, name, group, value, unit = "Hz", running, mode = "A", fan, onClick }) {
   return (
     <g>
-      <Eq title={name} onClick={onClick}>{fan ? <SymFan cx={cx} cy={cy} running={running} /> : <SymPump cx={cx} cy={cy} running={running} />}</Eq>
-      <ModeChip x={cx - 40} y={cy - 8} mode={mode} />
+      <Eq tag={tag} title={name} onClick={onClick}>{fan ? <SymFan cx={cx} cy={cy} running={running} /> : <SymPump cx={cx} cy={cy} running={running} />}</Eq>
+      <ModeChip tag={tag} x={cx - 40} y={cy - 8} mode={mode} />
       <SymTrend cx={cx + 30} cy={cy} tag={tag} name={name} group={group} running={running} />
       <RD x={cx - 33} y={cy - 50} w={66} value={value} unit={unit} tag={tag} name={name + " speed"} group={group} />
       <Tag2 x={cx} y={cy + 37} tag={tag} desc={[name]} />
@@ -88,7 +88,7 @@ function OvMimic() {
       <Tag2 x={231} y={352} tag="DPT2-STR0-RV1" desc={["Degasser valve"]} />
 
       {/* CO₂ degasser + fan */}
-      <Eq title="CO₂ Degasser" onClick={ovEq("DPT2-STR0-LT1", "CO₂ Degasser", "vessel", { primary: { l: "Level", v: "89.8", u: "cm" }, canStartStop: false, noMode: true,
+      <Eq tag="DPT2-STR0-LT1" title="CO₂ Degasser" onClick={ovEq("DPT2-STR0-LT1", "CO₂ Degasser", "vessel", { primary: { l: "Level", v: "89.8", u: "cm" }, canStartStop: false, noMode: true,
         readouts: [{ l: "Degasser level", v: "89.8", u: "cm", tag: "DPT2-STR0-LT1" }, { l: "Degasser valve", v: "81.3", u: "%", tag: "DPT2-STR0-RV1" }],
         trend: { label: "Degasser level", base: 90, amp: 6, seed: 2.2, unit: "cm", hi: 120, lo: 0 },
         limits: [{ l: "CO₂ degasser level · STR0-LT1", v: "120.0", u: "cm", hi: 120, lo: 0, step: 1 }] })}>
@@ -113,7 +113,7 @@ function OvMimic() {
           trend: { label: "Pump speed", base: 33, amp: 4, seed: 3.1, unit: "Hz", hi: 60 } })} />
 
       {/* O₂ cone */}
-      <Eq title="O₂ Cone" onClick={ovEq("DPT2-DOX0-PT1", "Oxygen Cone", "vessel", { primary: { l: "Cone pressure", v: "2.67", u: "bar" }, canStartStop: false, noMode: true,
+      <Eq tag="DPT2-DOX0-PT1" title="O₂ Cone" onClick={ovEq("DPT2-DOX0-PT1", "Oxygen Cone", "vessel", { primary: { l: "Cone pressure", v: "2.67", u: "bar" }, canStartStop: false, noMode: true,
         trend: { label: "Cone pressure", base: 2.67, amp: 0.3, seed: 2.0, unit: "bar", hi: 6 },
         limits: [{ l: "O₂ cone pressure · DOX0-PT1", v: "5.00", u: "bar", hi: 5, lo: 0, step: 0.1 }] })}>
         <SymCone cx={705} cy={312} s={1.5} />
@@ -136,20 +136,20 @@ function OvMimic() {
 
       {/* drain / filter train */}
       <RD x={366} y={612} w={62} value="11.5" unit="°C" tag="DPT2-SMP1-TT1" name="Drain temperature" group="Overview" />
-      <Eq title="Sump · pre-filter" onClick={ovEq("DPT2-SMP1-LT1", "Sump · pre-filter", "vessel", { primary: { l: "Level", v: "52.8", u: "cm" }, canStartStop: false, noMode: true,
+      <Eq tag="DPT2-SMP1" title="Sump · pre-filter" onClick={ovEq("DPT2-SMP1-LT1", "Sump · pre-filter", "vessel", { primary: { l: "Level", v: "52.8", u: "cm" }, canStartStop: false, noMode: true,
         readouts: [{ l: "Level", v: "52.8", u: "cm", tag: "DPT2-SMP1-LT1" }], trend: { label: "Sump level", base: 53, amp: 8, seed: 1.1, unit: "cm", hi: 120, lo: 0 } })}>
         <SumpBasin x={440} y={566} w={140} h={120} />
       </Eq>
       <RD x={477} y={586} w={66} value="52.8" unit="cm" tag="DPT2-SMP1-LT1" name="Sump pre-filter level" group="Overview" />
       <Tag2 x={510} y={702} tag="DPT2-SMP1" desc={["Sump · pre-filter"]} />
 
-      <Eq title="Drum filter" onClick={ovEq("DPT2-FIL0", "Drum filter", "drumfilter", { primary: { l: "Differential", v: "10", u: "cm" },
+      <Eq tag="DPT2-FIL0" title="Drum filter" onClick={ovEq("DPT2-FIL0", "Drum filter", "drumfilter", { primary: { l: "Differential", v: "10", u: "cm" },
         readouts: [{ l: "Level before", v: "52.8", u: "cm" }, { l: "Level after", v: "42.4", u: "cm" }] })}>
         <OvVessel x={630} y={566} w={110} h={120} fill={0.5} />
       </Eq>
       <Tag2 x={685} y={702} tag="DPT2-FIL0" desc={["Drum filter"]} />
 
-      <Eq title="Sump · post-filter" onClick={ovEq("DPT2-SMP2-LT1", "Sump · post-filter", "vessel", { primary: { l: "Level", v: "42.4", u: "cm" }, canStartStop: false, noMode: true,
+      <Eq tag="DPT2-SMP2" title="Sump · post-filter" onClick={ovEq("DPT2-SMP2-LT1", "Sump · post-filter", "vessel", { primary: { l: "Level", v: "42.4", u: "cm" }, canStartStop: false, noMode: true,
         readouts: [{ l: "Level", v: "42.4", u: "cm", tag: "DPT2-SMP2-LT1" }], trend: { label: "Sump level", base: 42, amp: 6, seed: 2.7, unit: "cm", hi: 120, lo: 0 } })}>
         <SumpBasin x={790} y={566} w={110} h={120} />
       </Eq>

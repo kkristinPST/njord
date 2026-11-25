@@ -49,8 +49,8 @@ function ScPump({ cx, cy, tag, name, group, value, unit = "Hz", running, mode = 
   const modeX = green ? cx - 74 : cx - 40;
   return (
     <g>
-      <Eq title={name} onClick={onClick}><SymPump cx={cx} cy={cy} running={running} /></Eq>
-      <ModeChip x={modeX} y={cy - 8} mode={mode} />
+      <Eq tag={tag} title={name} onClick={onClick}><SymPump cx={cx} cy={cy} running={running} /></Eq>
+      <ModeChip tag={tag} x={modeX} y={cy - 8} mode={mode} />
       <SymTrend cx={cx + 30} cy={cy} tag={tag} name={name} group={group} running={running} />
       <RD x={cx - 32} y={cy - 50} w={64} value={value} unit={unit} tag={tag} name={name + " " + (unit === "l/h" ? "rate" : "speed")} group={group} />
       <Tag2 x={cx} y={cy + 37} tag={tag} desc={[name]} />
@@ -77,7 +77,7 @@ function LyeMimic() {
       <Flag x={40} y={383} label="Lye" dir="r" />
 
       {/* lye tank */}
-      <Eq title="Lye tank" onClick={scEq("CHM0-DNA0-LT1", "Lye Tank", "vessel", { primary: { l: "Level", v: "65.8", u: "%" }, canStartStop: false, noMode: true,
+      <Eq tag="CHM0-DNA0-LT1" title="Lye tank" onClick={scEq("CHM0-DNA0-LT1", "Lye Tank", "vessel", { primary: { l: "Level", v: "65.8", u: "%" }, canStartStop: false, noMode: true,
         readouts: [{ l: "Volume", v: "9.6", u: "m³" }, { l: "Level", v: "118", u: "cm", tag: "CHM0-DNA0-LT1" }, { l: "Level", v: "65.8", u: "%" }],
         trend: { label: "Lye tank level", base: 66, amp: 8, seed: 1.6, unit: "%", hi: 95, lo: 10 },
         limits: [{ l: "Lye tank level · DNA0-LT1", v: "95.0", u: "%", hi: 95, lo: 10, step: 1 }] })}>
@@ -89,7 +89,7 @@ function LyeMimic() {
       <ScSwitch x={444} y={500} label="High level · bund" />
 
       {/* lye-room temperature */}
-      <Tag2 x={620} y={120} tag="CHM0-DNA0-TT1" desc={["Lye room temperature"]} />
+      <Tag2 x={620} y={106} tag="CHM0-DNA0-TT1" desc={["Lye room temperature"]} />
       <RD x={587} y={132} w={66} value="13.9" unit="°C" tag="CHM0-DNA0-TT1" name="Lye room temperature" group="Lye Dosing" />
 
       {/* metering pumps → pump sumps */}
@@ -146,20 +146,20 @@ function SweMimic() {
           trend: { label: "Pump speed", base: 45, amp: 4, seed: 1.2, unit: "Hz", hi: 60 } })} />
 
       {/* seawater-side pressure sensors */}
-      <Tag2 x={400} y={196} tag="DPT0-ENS0-PT1" desc={["Pressure before exchanger"]} />
+      <Tag2 x={400} y={184} tag="DPT0-ENS0-PT1" desc={["Pressure before exchanger"]} />
       <RD x={367} y={210} w={66} value="0.9" unit="bar" tag="DPT0-ENS0-PT1" name="Seawater pressure before exchanger" group="Seawater Exchange" />
       <Tag2 x={400} y={512} tag="DPT0-ENS0-PT2" desc={["Pressure after exchanger"]} />
       <RD x={367} y={470} w={66} value="0.0" unit="bar" tag="DPT0-ENS0-PT2" name="Seawater pressure after exchanger" group="Seawater Exchange" />
 
       {/* heat exchanger */}
-      <Eq title="Seawater / glycol heat exchanger" onClick={scEq("DPT0-ENS0-HX1", "Seawater / Glycol Heat Exchanger", "vessel", { primary: { l: "Glycol out", v: "2.5", u: "bar" }, canStartStop: false, noMode: true,
+      <Eq tag="DPT0-ENS0-HX1" title="Seawater / glycol heat exchanger" onClick={scEq("DPT0-ENS0-HX1", "Seawater / Glycol Heat Exchanger", "vessel", { primary: { l: "Glycol out", v: "2.5", u: "bar" }, canStartStop: false, noMode: true,
         readouts: [{ l: "Seawater in", v: "0.9", u: "bar", tag: "DPT0-ENS0-PT1" }, { l: "Seawater out", v: "0.0", u: "bar", tag: "DPT0-ENS0-PT2" }, { l: "Glycol circuit", v: "2.5", u: "bar", tag: "DPT0-ENS0-PT3" }] })}>
         <ScHX x={460} y={280} w={140} h={180} />
       </Eq>
       <Tag2 x={530} y={478} tag="DPT0-ENS0" desc={["Heat exchanger"]} />
 
       {/* glycol circuit pressure */}
-      <Tag2 x={720} y={196} tag="DPT0-ENS0-PT3" desc={["Glycol circuit pressure"]} />
+      <Tag2 x={720} y={184} tag="DPT0-ENS0-PT3" desc={["Glycol circuit pressure"]} />
       <RD x={687} y={210} w={66} value="2.5" unit="bar" tag="DPT0-ENS0-PT3" name="Glycol circuit pressure" group="Seawater Exchange" />
 
       {/* glycol pump */}
@@ -202,14 +202,14 @@ function FbMimic() {
       <Flag x={40} y={463} label="Sorting water" dir="r" />
 
       {/* delivery-room weir tank */}
-      <Eq title="Delivery room weir" onClick={scEq("OTL0-LEV0-LT1", "Delivery Room weir", "vessel", { primary: { l: "Overflow", v: "active" }, canStartStop: false, noMode: true,
+      <Eq tag="OTL0-LEV0" title="Delivery room weir" onClick={scEq("OTL0-LEV0-LT1", "Delivery Room weir", "vessel", { primary: { l: "Overflow", v: "active" }, canStartStop: false, noMode: true,
         readouts: [{ l: "Weir level", v: "48", u: "cm", tag: "OTL0-LEV0-LT1" }] })}>
         <ScTank x={880} y={110} w={140} h={120} fill={0.5} />
       </Eq>
       <Tag2 x={950} y={258} tag="OTL0-LEV0" desc={["Delivery room weir"]} />
 
       {/* main fish-barrier sump */}
-      <Eq title="Fish barrier sump" onClick={scEq("OTL0-FHA0-LT1", "Fish Barrier Sump", "vessel", { primary: { l: "Level", v: "21", u: "cm" }, canStartStop: false, noMode: true,
+      <Eq tag="OTL0-FHA0-LT1" title="Fish Barrier Sump" onClick={scEq("OTL0-FHA0-LT1", "Fish Barrier Sump", "vessel", { primary: { l: "Level", v: "21", u: "cm" }, canStartStop: false, noMode: true,
         readouts: [{ l: "Level", v: "21", u: "cm", tag: "OTL0-FHA0-LT1" }],
         trend: { label: "Barrier sump level", base: 21, amp: 6, seed: 1.9, unit: "cm", hi: 90, lo: 0 },
         limits: [{ l: "Barrier sump level · FHA0-LT1", v: "90.0", u: "cm", hi: 90, lo: 0, step: 1 }] })}>
@@ -219,18 +219,18 @@ function FbMimic() {
       <Tag2 x={760} y={330} tag="OTL0-FHA0-LT1" desc={["Fish barrier sump"]} />
 
       {/* discharge valves → sea */}
-      <Eq title="Discharge valve 1 → sea" onClick={scEq("OTL0-FHA0-SV1", "Discharge Valve 1 → sea", "valve", { primary: { l: "Opening", v: "100", u: "%" }, readouts: [{ l: "Valve opening", v: "100", u: "%", tag: "OTL0-FHA0-SV1" }] })}>
+      <Eq tag="OTL0-FHA0-SV1" title="Discharge valve 1 → sea" onClick={scEq("OTL0-FHA0-SV1", "Discharge Valve 1 → sea", "valve", { primary: { l: "Opening", v: "100", u: "%" }, readouts: [{ l: "Valve opening", v: "100", u: "%", tag: "OTL0-FHA0-SV1" }] })}>
         <SymValve cx={700} cy={620} running />
       </Eq>
-      <ModeChip x={716} y={612} mode="A" />
-      <Eq title="Discharge valve 2 → sea" onClick={scEq("OTL0-FHA0-SV2", "Discharge Valve 2 → sea", "valve", { primary: { l: "Opening", v: "0", u: "%" }, status: "low", readouts: [{ l: "Valve opening", v: "0", u: "%", tag: "OTL0-FHA0-SV2" }] })}>
+      <ModeChip tag="OTL0-FHA0-SV1" x={716} y={612} mode="A" />
+      <Eq tag="OTL0-FHA0-SV2" title="Discharge valve 2 → sea" onClick={scEq("OTL0-FHA0-SV2", "Discharge Valve 2 → sea", "valve", { primary: { l: "Opening", v: "0", u: "%" }, status: "low", readouts: [{ l: "Valve opening", v: "0", u: "%", tag: "OTL0-FHA0-SV2" }] })}>
         <SymValve cx={820} cy={620} running={false} />
       </Eq>
-      <ModeChip x={836} y={612} mode="A" />
+      <ModeChip tag="OTL0-FHA0-SV2" x={836} y={612} mode="A" />
       <Tag2 x={760} y={668} tag="OTL0-FHA0" desc={["Discharge valves → sea"]} />
 
       {/* return-water sumps + lift pumps */}
-      <Eq title="Return-water sump DPT3" onClick={scEq("OTL2-FHA1-LT1", "Return-water sump DPT3", "vessel", { primary: { l: "Level", v: "140", u: "cm" }, canStartStop: false, noMode: true,
+      <Eq tag="OTL2-FHA1-LT1" title="Return-water sump DPT3" onClick={scEq("OTL2-FHA1-LT1", "Return-water sump DPT3", "vessel", { primary: { l: "Level", v: "140", u: "cm" }, canStartStop: false, noMode: true,
         readouts: [{ l: "Level", v: "140", u: "cm", tag: "OTL2-FHA1-LT1" }], trend: { label: "Return sump level", base: 140, amp: 12, seed: 1.4, unit: "cm", hi: 200, lo: 0 } })}>
         <SumpBasin x={230} y={500} w={140} h={120} />
       </Eq>
@@ -240,7 +240,7 @@ function FbMimic() {
           readouts: [{ l: "Speed", v: "8", u: "Hz", tag: "OTL2-FHA1-PU1" }], setpoints: [{ key: "s", l: "Speed setpoint", v: 8, u: "Hz", step: 0.5, min: 0, max: 60 }],
           trend: { label: "Pump speed", base: 8, amp: 2, seed: 2.2, unit: "Hz", hi: 60 } })} />
 
-      <Eq title="Return-water sump DPT4" onClick={scEq("OTL2-FHA2-LT1", "Return-water sump DPT4", "vessel", { primary: { l: "Level", v: "187", u: "cm" }, canStartStop: false, noMode: true, status: "high",
+      <Eq tag="OTL2-FHA2-LT1" title="Return-water sump DPT4" onClick={scEq("OTL2-FHA2-LT1", "Return-water sump DPT4", "vessel", { primary: { l: "Level", v: "187", u: "cm" }, canStartStop: false, noMode: true, status: "high",
         readouts: [{ l: "Level", v: "187", u: "cm", tag: "OTL2-FHA2-LT1" }], trend: { label: "Return sump level", base: 187, amp: 8, seed: 3.1, unit: "cm", hi: 200, lo: 0 } })}>
         <SumpBasin x={470} y={500} w={140} h={120} />
       </Eq>

@@ -135,7 +135,7 @@ function OcGroupDrawerBody({ group }) {
         <div className="ad-head-l">
           <div className="ad-badges">{st ? <OcWinBadge st={st} /> : <span className="dl-state idle"><Icon name="plus" size={12} /> New group</span>}</div>
           <div className="ad-alarm">{g.name.trim() || (editing ? saved.name : "New on-call group")}</div>
-          <div className="ad-sub">{ocPrio(g.minPriority).covers} · {ocSchedLines(g).join(" · ")}</div>
+          <div className="ad-sub">{ocPrio(g.minPriority).covers} · {(g.areas || []).length ? ocAreaSummary(g) + " · " : ""}{ocSchedLines(g).join(" · ")}</div>
         </div>
         <button className="ad-x" title="Close" aria-label="Close" onClick={close}><Icon name="x" size={20} /></button>
       </div>

@@ -33,7 +33,7 @@ function HfHopper({ cx, y, fill, kg, tag, n }) {
   const fh = Math.max(4, (h - 18) * fill);
   return (
     <g>
-      <Eq title={"Feed hopper · Tank " + n} onClick={() => openEquipment(njBuildEquip(tag + "-WT1", "Feed hopper · Tank " + n, "vessel",
+      <Eq tag={tag + "-WT1"} title={"Feed hopper · Tank " + n} onClick={() => openEquipment(njBuildEquip(tag + "-WT1", "Feed hopper · Tank " + n, "vessel",
         { canStartStop: false, noMode: true, primary: { l: "Weight", v: kg, u: "kg" },
           readouts: [{ l: "Hopper weight", v: kg, u: "kg", tag: tag + "-WT1" }, { l: "Level in feed hopper", v: "30", u: "cm", tag: tag + "-LT1" }] }))}>
         <path className="hf-hop" d={`M${x},${y} H${x + w} V${y + h - 26} L${cx + neck / 2},${y + h} H${cx - neck / 2} L${x},${y + h - 26} Z`} />
@@ -59,7 +59,7 @@ function HfLine({ L, y }) {
       <Tag2 x={676} y={y + 34} tag={L.tag + "-SV1"} desc={["Shutoff"]} />
       <HfHopper cx={806} y={y - 86} fill={L.fill} kg={L.kg} tag={L.tag} n={L.n} />
       <RD x={862} y={y - 44} w={62} value={L.cm} unit="cm" tag={L.tag + "-LT1"} name={"Level in feed hopper · Tank " + L.n} group="HyFlow" />
-      <Tag2 x={893} y={y - 52} tag={L.tag + "-LT1"} desc={["Hopper level"]} />
+      <Tag2 x={893} y={y - 66} tag={L.tag + "-LT1"} desc={["Hopper level"]} />
       <Eq title={"Regulating valve · Tank " + L.n} onClick={open(eq("RV1", "HyFlow regulating valve", "valve",
         { primary: { l: "Opening", v: L.rv, u: "%" }, running: L.run,
           readouts: [{ l: "Valve opening", v: L.rv, u: "%", tag: L.tag + "-RV1" }],
@@ -101,7 +101,7 @@ function HyFlowMimic() {
       {/* ───── supply side ───── */}
       <SlFlag x={22} y={103} w={128} label="Water to HyFlow" />
       <RD x={220} y={62} w={60} value={HF_STATION.hz} unit="Hz" tag="FED10-PU1" name="Wet-feeding pump speed" group="HyFlow" accent="var(--success-text)" />
-      <Eq title="Wet-feeding pump" onClick={() => openEquipment(njBuildEquip("FED10-PU1", "Wet-feeding pump", "pump",
+      <Eq tag="FED10-PU1" title="Wet-feeding pump" onClick={() => openEquipment(njBuildEquip("FED10-PU1", "Wet-feeding pump", "pump",
         { primary: { l: "Speed", v: HF_STATION.hz, u: "Hz" }, running: true,
           readouts: [{ l: "Speed", v: HF_STATION.hz, u: "Hz", tag: "FED10-PU1" }, { l: "Pump pressure", v: HF_STATION.bar, u: "bar", tag: "FED10-PT1" }, { l: "Transport flow", v: HF_STATION.flow, u: "m³/h", tag: "FED10-FT1" }],
           setpoints: [{ key: "p", l: "Feeding pressure setpoint", v: 11.5, u: "bar", step: 0.1, min: 0, max: 16 }] }))}>
@@ -111,9 +111,9 @@ function HyFlowMimic() {
       <SymTrend cx={292} cy={120} tag="FED10-PU1" name="Wet-feeding pump" group="HyFlow" running={true} />
       <Tag2 x={250} y={162} tag="FED10-PU1" desc={["Wet-feeding pump"]} />
       <RD x={360} y={78} w={72} value={HF_STATION.bar} unit="bar" tag="FED10-PT1" name="Pressure from HyFlow pump" group="HyFlow" />
-      <Tag2 x={396} y={70} tag="FED10-PT1" desc={["Pump pressure"]} />
+      <Tag2 x={396} y={56} tag="FED10-PT1" desc={["Pump pressure"]} />
       <RD x={452} y={78} w={84} value={HF_STATION.flow} unit="m³/h" tag="FED10-FT1" name="HyFlow transport flow" group="HyFlow" />
-      <Tag2 x={494} y={70} tag="FED10-FT1" desc={["Transport flow"]} />
+      <Tag2 x={494} y={56} tag="FED10-FT1" desc={["Transport flow"]} />
       <text className="hf-note" x={618} y={186}>Feed transport header · 2–12 mm pellets · fixed multi-depth outlets</text>
 
       {HF_LINES.map((L, i) => <HfLine key={L.n} L={L} y={HF_Y[i]} />)}
@@ -186,13 +186,13 @@ function HfTankCard({ L }) {
       : "Starts dosing to this tank. Feed valve opens once the transport line is pressurised."}
     detail={L.tag + " · " + L.screws.length + (L.screws.length > 1 ? " feedscrews" : " feedscrew")}
     confirmLabel={run ? "Stop feeding" : "Start feeding"} tone={run ? "danger" : "primary"}
-    onConfirm={() => { setRun(!run); njToast("Tank " + L.n + " HyFlow " + (run ? "stopped" : "started"), "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
+    onConfirm={() => { setRun(!run); njToast("Tank " + L.n + " HyFlow " + (run ? "stopped" : "started"), "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
   const manualFlush = () => openDialog(<ConfirmDialog
     title={"Flush the HyFlow line to Tank " + L.n + "?"}
     message="Runs the flushing setpoint through the line to clear remaining pellets. Dosing pauses for the flush duration."
     detail={"Flush duration 300 sec · time since last flush " + hfFlush(L.flush)}
     confirmLabel="Start flush"
-    onConfirm={() => { setFlushing(true); njToast("Manual flush started on Tank " + L.n, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
+    onConfirm={() => { setFlushing(true); njToast("Manual flush started on Tank " + L.n, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
   return (
     <div className="card hf-card">
       <div className="card-head">

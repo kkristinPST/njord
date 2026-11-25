@@ -114,8 +114,8 @@ function WaterTreatmentMimic() {
       {/* ───── intake ───── */}
       <Flag x={42} y={413} label="Intake water" dir="r" />
       <RD x={270} y={380} value="0" unit="Hz" tag="WIN0-PBS0-PU1" name="Intake pump speed" group="Water Treatment" />
-      <Eq title="Intake pump to plant" onClick={open("WIN0-PBS0-PU1")}><SymPump cx={300} cy={430} running={false} /></Eq>
-      <ModeChip x={260} y={422} mode="M" />
+      <Eq tag="WIN0-PBS0-PU1" title="Intake pump to plant" onClick={open("WIN0-PBS0-PU1")}><SymPump cx={300} cy={430} running={false} /></Eq>
+      <ModeChip tag="WIN0-PBS0-PU1" x={260} y={422} mode="M" />
       <SymTrend cx={330} cy={430} tag="WIN0-PBS0-PU1" name="Intake pump to plant" group="Water Treatment" running={false} />
       <Tag2 x={300} y={466} tag="WIN0-PBS0-PU1" desc={["Intake pump to plant"]} />
 
@@ -126,7 +126,7 @@ function WaterTreatmentMimic() {
       <Tag2 x={300} y={284} tag="DPT0-WIN0-PT1" desc={["Pressure before", "filter skid"]} />
       <RD x={270} y={320} value="1.8" unit="bar" tag="DPT0-WIN0-PT1" name="Pressure before filter skid" group="Filter Skid" />
 
-      <Eq title="Filter skid" onClick={open(njBuildEquip("WIN0-FIL0", "Filter skid", "drumfilter", { primary: { l: "ΔP", v: "0.03", u: "bar" }, readouts: [{ l: "Differential pressure", v: "0.03", u: "bar", tag: "DPT0-WIN0-PT3" }] }))}>
+      <Eq tag="WIN0-FIL0" title="Filter skid" onClick={open(njBuildEquip("WIN0-FIL0", "Filter skid", "drumfilter", { primary: { l: "ΔP", v: "0.03", u: "bar" }, readouts: [{ l: "Differential pressure", v: "0.03", u: "bar", tag: "DPT0-WIN0-PT3" }] }))}>
         <rect className="wtm-skid" x={388} y={175} width={96} height={216} rx="8" />
         <WtFilterVessel cx={414} top={192} h={182} />
         <WtFilterVessel cx={460} top={192} h={182} />
@@ -135,13 +135,13 @@ function WaterTreatmentMimic() {
 
       {/* ───── inlet UV ───── */}
       <Tag2 x={560} y={86} tag="WIN0-UV1" desc={["Inlet UV", "Stopped by warning"]} />
-      <Eq title="Inlet UV reactor" onClick={open(njBuildEquip("WIN0-UV1", "Inlet UV reactor", "drumfilter", { primary: { l: "Dose", v: "0.0", u: "mj/cm²" }, readouts: [{ l: "UV dose", v: "0.0", u: "mj/cm²", tag: "WIN0-UV1-QT1" }] }))}>
+      <Eq tag="WIN0-UV1" title="Inlet UV reactor" onClick={open(njBuildEquip("WIN0-UV1", "Inlet UV reactor", "drumfilter", { primary: { l: "Dose", v: "0.0", u: "mj/cm²" }, readouts: [{ l: "UV dose", v: "0.0", u: "mj/cm²", tag: "WIN0-UV1-QT1" }] }))}>
         <WtUvReactor x={500} y={130} />
       </Eq>
       <RD x={530} y={178} w={84} value="0.0" unit="mj/cm²" tag="WIN0-UV1-QT1" name="Inlet UV dose" group="Filter Skid" />
 
       {/* ───── heat exchanger ───── */}
-      <Eq title="Heat exchanger" onClick={open(njBuildEquip("WIN0-HEX0", "Heat exchanger", "drumfilter", { primary: { l: "Temp out", v: "7.2", u: "°C" }, readouts: [{ l: "Make-up water temp after exchanger", v: "7.2", u: "°C", tag: "DPT1-WIN0-TT2" }] }))}>
+      <Eq tag="WIN0-HEX0" title="Heat exchanger" onClick={open(njBuildEquip("WIN0-HEX0", "Heat exchanger", "drumfilter", { primary: { l: "Temp out", v: "7.2", u: "°C" }, readouts: [{ l: "Make-up water temp after exchanger", v: "7.2", u: "°C", tag: "DPT1-WIN0-TT2" }] }))}>
         <WtHeatExchanger x={699} y={271} />
       </Eq>
       <Tag2 x={728} y={348} tag="WIN0-HEX0" desc={["Heat exchanger"]} />
@@ -154,8 +154,8 @@ function WaterTreatmentMimic() {
 
       {/* ───── drain booster pump → fish barrier ───── */}
       <RD x={788} y={268} value="0" unit="Hz" tag="DPT0-ENS0-PU1" name="Drain water booster pump speed" group="Heat Control" />
-      <Eq title="Drain water booster pump" onClick={open("DPT0-ENS0-PU1")}><SymPump cx={890} cy={314} running={false} /></Eq>
-      <ModeChip x={850} y={306} mode="M" />
+      <Eq tag="DPT0-ENS0-PU1" title="Drain water booster pump" onClick={open("DPT0-ENS0-PU1")}><SymPump cx={890} cy={314} running={false} /></Eq>
+      <ModeChip tag="DPT0-ENS0-PU1" x={850} y={306} mode="M" />
       <SymTrend cx={920} cy={314} tag="DPT0-ENS0-PU1" name="Drain water booster pump" group="Heat Control" running={false} />
       <Tag2 x={890} y={350} tag="DPT0-ENS0-PU1" desc={["Drain water booster pump"]} />
       <Flag x={963} y={297} label="Fish Barrier" dir="r" />
@@ -165,10 +165,10 @@ function WaterTreatmentMimic() {
       <RD x={1044} y={166} w={66} value="4.6" unit="m³/h" tag="DPT1-ENS0-FT3" name="Make-up water flow: start feeding" group="Heat Control" />
       <Tag2 x={1245} y={120} tag="DPT1-ENS0-RV1" desc={["Make-up water valve", "start feeding"]} />
       <RD x={1213} y={166} w={58} value="23" unit="%" tag="DPT1-ENS0-RV1" name="Make-up water valve: start feeding" group="Heat Control" />
-      <Eq title="Make-up valve DPT1" onClick={open(njBuildEquip("DPT1-ENS0-RV1", "Make-up water valve: start feeding", "valve", { primary: { l: "Opening", v: "23", u: "%" }, readouts: [{ l: "Valve opening", v: "23", u: "%", tag: "DPT1-ENS0-RV1" }] }))}>
+      <Eq tag="DPT1-ENS0-RV1" title="Make-up valve DPT1" onClick={open(njBuildEquip("DPT1-ENS0-RV1", "Make-up water valve: start feeding", "valve", { primary: { l: "Opening", v: "23", u: "%" }, readouts: [{ l: "Valve opening", v: "23", u: "%", tag: "DPT1-ENS0-RV1" }] }))}>
         <SymValve cx={1205} cy={210} running={true} /><SymValve cx={1240} cy={210} running={true} />
       </Eq>
-      <ModeChip x={1257} y={202} mode="M" />
+      <ModeChip tag="DPT1-ENS0-RV1" x={1257} y={202} mode="M" />
       <Flag x={1300} y={193} label="Make-up DPT1" dir="r" />
 
       {/* ───── make-up water DPT2 ───── */}
@@ -176,10 +176,10 @@ function WaterTreatmentMimic() {
       <RD x={1104} y={301} w={66} value="9.4" unit="m³/h" tag="DPT2-ENS0-FT3" name="Make-up water flow: growth" group="Heat Control" />
       <Tag2 x={1245} y={255} tag="DPT2-ENS0-RV1" desc={["Make-up water valve", "growth"]} />
       <RD x={1213} y={301} w={58} value="32" unit="%" tag="DPT2-ENS0-RV1" name="Make-up water valve: growth" group="Heat Control" />
-      <Eq title="Make-up valve DPT2" onClick={open(njBuildEquip("DPT2-ENS0-RV1", "Make-up water valve: growth", "valve", { primary: { l: "Opening", v: "32", u: "%" }, readouts: [{ l: "Valve opening", v: "32", u: "%", tag: "DPT2-ENS0-RV1" }] }))}>
+      <Eq tag="DPT2-ENS0-RV1" title="Make-up valve DPT2" onClick={open(njBuildEquip("DPT2-ENS0-RV1", "Make-up water valve: growth", "valve", { primary: { l: "Opening", v: "32", u: "%" }, readouts: [{ l: "Valve opening", v: "32", u: "%", tag: "DPT2-ENS0-RV1" }] }))}>
         <SymValve cx={1205} cy={345} running={true} /><SymValve cx={1240} cy={345} running={true} />
       </Eq>
-      <ModeChip x={1257} y={337} mode="M" />
+      <ModeChip tag="DPT2-ENS0-RV1" x={1257} y={337} mode="M" />
       <Flag x={1300} y={328} label="Make-up DPT2" dir="r" />
 
       {/* ───── chiller / heat pump ───── */}
@@ -187,7 +187,7 @@ function WaterTreatmentMimic() {
       <Tag2 x={1278} y={452} tag="DPT2-ENS1-TT3" desc={["Glycol temperature", "chiller"]} />
       <RD x={1248} y={488} w={58} value="7.5" unit="°C" tag="DPT2-ENS1-TT3" name="Glycol temperature: chiller" group="Heat Control" />
 
-      <Eq title="Chiller shunt valve" onClick={open(njBuildEquip("DPT2-ENS1-MV1", "Chiller shunt valve", "valve", { primary: { l: "Opening", v: "0", u: "%" }, readouts: [{ l: "Valve opening", v: "0", u: "%", tag: "DPT2-ENS1-MV1" }] }))}>
+      <Eq tag="DPT2-ENS1-MV1" title="Chiller shunt valve" onClick={open(njBuildEquip("DPT2-ENS1-MV1", "Chiller shunt valve", "valve", { primary: { l: "Opening", v: "0", u: "%" }, readouts: [{ l: "Valve opening", v: "0", u: "%", tag: "DPT2-ENS1-MV1" }] }))}>
         <SymValve cx={1120} cy={525} running={true} />
       </Eq>
       <RD x={1042} y={513} w={50} value="0" unit="%" tag="DPT2-ENS1-MV1" name="Chiller shunt valve opening" group="Heat Control" />
@@ -209,8 +209,8 @@ function WaterTreatmentMimic() {
 
       {/* row A: drain pump (growth, stopped) */}
       <RD x={140} y={573} value="0" unit="Hz" tag="DPT2-ENS0-PU2" name="Drain pump speed: growth" group="Heat Control" />
-      <Eq title="Drain pump: growth" onClick={open("DPT2-ENS0-PU2")}><SymPump cx={250} cy={585} running={false} /></Eq>
-      <ModeChip x={210} y={577} mode="M" />
+      <Eq tag="DPT2-ENS0-PU2" title="Drain pump: growth" onClick={open("DPT2-ENS0-PU2")}><SymPump cx={250} cy={585} running={false} /></Eq>
+      <ModeChip tag="DPT2-ENS0-PU2" x={210} y={577} mode="M" />
       <SymTrend cx={280} cy={585} tag="DPT2-ENS0-PU2" name="Drain pump: growth" group="Heat Control" running={false} />
       <Tag2 x={250} y={621} tag="DPT2-ENS0-PU2" desc={["Drain pump: growth"]} />
       <Tag2 x={455} y={545} tag="DPT2-ENS0-FT2" desc={["Drain water flow to", "exchanger: growth"]} />
@@ -218,8 +218,8 @@ function WaterTreatmentMimic() {
 
       {/* row B: circulation pump (growth, running) */}
       <RD x={140} y={688} value="60" unit="Hz" tag="DPT2-ENS0-PU1" name="Energy circ pump speed: growth" group="Heat Control" accent="var(--success-text)" />
-      <Eq title="Energy system circulation pump: growth" onClick={open("DPT2-ENS0-PU1")}><SymPump cx={250} cy={700} running={true} /></Eq>
-      <ModeChip x={210} y={692} mode="M" />
+      <Eq tag="DPT2-ENS0-PU1" title="Energy system circulation pump: growth" onClick={open("DPT2-ENS0-PU1")}><SymPump cx={250} cy={700} running={true} /></Eq>
+      <ModeChip tag="DPT2-ENS0-PU1" x={210} y={692} mode="M" />
       <SymTrend cx={280} cy={700} tag="DPT2-ENS0-PU1" name="Energy system circ pump: growth" group="Heat Control" running={true} />
       <Tag2 x={250} y={736} tag="DPT2-ENS0-PU1" desc={["Energy system circ", "pump: growth"]} />
       <Tag2 x={455} y={660} tag="DPT2-ENS0-FT1" desc={["Circulated flow to", "heat pump: growth"]} />
@@ -232,8 +232,8 @@ function WaterTreatmentMimic() {
 
       {/* row C: circulation pump (start feeding, running) */}
       <RD x={140} y={793} value="50" unit="Hz" tag="DPT1-ENS0-PU1" name="Energy circ pump speed: start feeding" group="Heat Control" accent="var(--success-text)" />
-      <Eq title="Energy system circulation pump: start feeding" onClick={open("DPT1-ENS0-PU1")}><SymPump cx={250} cy={805} running={true} /></Eq>
-      <ModeChip x={210} y={797} mode="M" />
+      <Eq tag="DPT1-ENS0-PU1" title="Energy system circulation pump: start feeding" onClick={open("DPT1-ENS0-PU1")}><SymPump cx={250} cy={805} running={true} /></Eq>
+      <ModeChip tag="DPT1-ENS0-PU1" x={210} y={797} mode="M" />
       <SymTrend cx={280} cy={805} tag="DPT1-ENS0-PU1" name="Energy system circ pump: start feeding" group="Heat Control" running={true} />
       <Tag2 x={250} y={841} tag="DPT1-ENS0-PU1" desc={["Energy system circ", "pump: start feeding"]} />
       <Tag2 x={455} y={765} tag="DPT1-ENS0-FT1" desc={["Circulated flow to", "heat pump: start feeding"]} />

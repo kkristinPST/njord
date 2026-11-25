@@ -104,29 +104,44 @@ const lcPath = "M3 3 L3 13 L15 13"; // y-axis + x-axis for the mini line-chart g
 // value readout. The box itself is NOT clickable — hovering it reveals a small trend
 // icon, and clicking ONLY that icon sends the parameter to the Trends register.
 // active-state hook: is a pen for this tag currently on the Trends register?
+// the pen a tag lands as: catalog tags resolve to their catalog pen id, so the "on" check and
+// the remove must use THIS id — checking the raw tag never matched and every click re-sent
+function rdPenId(tag) { const c = tag && window.TREND_BY_TAG && TREND_BY_TAG[tag]; return (c && c.tag) || tag; }
+// one icon, two states (like TrendBtn): first click sends, next click takes it back out
+function rdToggleTrend(tag, meta, active) {
+  if (active) { trendStore.remove(rdPenId(tag)); njToast((meta.name || tag) + " removed from Trends"); }
+  else njSendToTrend(tag, meta);
+}
 function useTrendActive(tag) {
   const [, f] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => { const s = window.trendStore; return s && s.sub ? s.sub(f) : undefined; }, []);
   const s = window.trendStore;
-  return !!(tag && s && (s.pens || []).some((p) => p.id === tag));
+  const id = rdPenId(tag);
+  return !!(tag && s && (s.pens || []).some((p) => p.id === id));
 }
 function RD({ x, y, w = 60, h = 25, value, unit, tag, name, group, accent, mono = true }) {
   const trendable = !!tag;
   const active = useTrendActive(tag);
+  const quick = window.useQuickTrend ? window.useQuickTrend() : true;
   useMimicAlarms();
   // the readout carries the tag already, so every mimic in the facility gets alarm-aware
   // values from this one place — no per-screen wiring
   const alarm = tag ? njTagAlarm(tag) : null;
   const supp = tag && !alarm ? njTagSupp(tag) : null;
-  const send = (e) => { e.stopPropagation(); e.preventDefault(); njSendToTrend(tag, { name, unit, value: String(value), group }); };
+  const send = (e) => { e.stopPropagation(); e.preventDefault(); rdToggleTrend(tag, { name, unit, value: String(value), group }, active); };
+  // clicking the value opens the SENSOR dialog (screens/sensor.jsx); the trend icon stays a
+  // one-click shortcut while Quick trending is on (Preferences) and disappears when it is off
+  const open = (e) => { e.stopPropagation(); e.preventDefault(); if (window.openSensor) openSensor({ tag, name: name || tag, unit, value, group }); };
   return (
     <g className={"rasm-rd" + (trendable ? " t" : "") + (alarm ? " abn " + njAlarmTone(alarm) : "") + (supp ? " sup" : "")}>
       <title>{[name || tag || "", alarm ? njAlarmTitle(alarm) : supp ? njSuppTitle(supp) : null].filter(Boolean).join(" — ")}</title>
-      <rect className="rasm-rd-box" x={x} y={y} width={w} height={h} rx="4" />
-      <text className={"rasm-rd-v" + (mono ? "" : " s")} x={x + w / 2} y={y + h / 2 + 5} textAnchor="middle" fill={accent}>{value}<tspan className="rasm-rd-u"> {unit}</tspan></text>
-      {trendable && (
+      <g className="rasm-rd-hit" onClick={trendable ? open : undefined} role={trendable ? "button" : undefined} {...(trendable ? njActivate(open) : null)}>
+        <rect className="rasm-rd-box" x={x} y={y} width={w} height={h} rx="4" />
+        <text className={"rasm-rd-v" + (mono ? "" : " s")} x={x + w / 2} y={y + h / 2 + 5} textAnchor="middle" fill={accent}>{value}<tspan className="rasm-rd-u"> {unit}</tspan></text>
+      </g>
+      {trendable && quick && (
         <g className={"rasm-rd-tr" + (active ? " on" : "")} transform={`translate(${x + w + 13},${y + h / 2})`} onClick={send} role="button" {...njActivate(send)}>
-          <title>{(active ? "On Trends · " : "Trend value · ") + (name || tag)}</title>
+          <title>{(active ? "In Trends · click to remove · " : "Send to Trends · ") + (name || tag)}</title>
           <rect className="rasm-rd-trhit" x={-11} y={-11} width={22} height={22} />
           <rect className="rasm-rd-trbg" x={-9} y={-9} width={18} height={18} rx={4.5} />
           <g className="rasm-rd-trln" transform="translate(-6.3,-5.6) scale(0.7)"><path d={lcPath} /><path d="M6 10 L9 7 L11 9 L15 4" /></g>
@@ -143,8 +158,22 @@ function RD({ x, y, w = 60, h = 25, value, unit, tag, name, group, accent, mono 
 // `mark` sits in the MODE-CHIP COLUMN, directly under the chip — each alarm-capable symbol's
 // ModeChip moved up ~12u to make room. Not a flank and not inside the glyph: the RD box is
 // above, Tag2 below, the trend affordance right, and the body is only outlined now.
-function Eq({ onClick, title, children, tag, mark }) {
+// Without `mark`, the anchor is read from the first child's own geometry props (box: lower-right
+// inside corner; round symbol: just below-right of centre). Props, not the DOM, for the reason above.
+function eqAutoMark(children) {
+  let at = null;
+  React.Children.forEach(children, (c) => {
+    if (at || !c || !c.props) return;
+    const p = c.props, n = (v) => typeof v === "number";
+    const w = n(p.width) ? p.width : p.w, h = n(p.height) ? p.height : p.h;
+    if (n(p.x) && n(p.y) && n(w) && n(h)) at = [p.x + w - 9, p.y + h - 10];
+    else if (n(p.cx) && n(p.cy)) at = [p.cx + 12, p.cy + 15];
+  });
+  return at;
+}
+function Eq({ onClick, title, children, tag, mark: markIn }) {
   useMimicAlarms();
+  const mark = markIn || (tag ? eqAutoMark(children) : null);
   const alarm = tag ? njTagAlarm(tag) : null;
   const supp = tag && !alarm ? njTagSupp(tag) : null;
   const eqOos = njEqOos(tag);
@@ -167,10 +196,10 @@ function Eq({ onClick, title, children, tag, mark }) {
 // the symbol (same side as the value's trend icon) so it reads as "trend this symbol".
 function SymTrend({ cx, cy, tag, name, group, running }) {
   const active = useTrendActive(tag + "-RUN");
-  const send = (e) => { e.stopPropagation(); e.preventDefault(); njSendToTrend(tag + "-RUN", { name: name + " · run/stop", unit: "on/off", value: running ? "1" : "0", group }); };
+  const send = (e) => { e.stopPropagation(); e.preventDefault(); rdToggleTrend(tag + "-RUN", { name: name + " · run/stop", unit: "on/off", value: running ? "1" : "0", group }, active); };
   return (
     <g className={"rasm-symtrend" + (active ? " on" : "")} transform={`translate(${cx},${cy})`} onClick={send} role="button" {...njActivate(send)}>
-      <title>{(active ? "On Trends · " : "Trend run/stop · ") + name}</title>
+      <title>{(active ? "In Trends · click to remove · " : "Send run/stop to Trends · ") + name}</title>
       <rect x={-11} y={-11} width={22} height={22} fill="transparent" />
       <rect className="rasm-symtrend-bg" x={-9} y={-9} width={18} height={18} rx={4.5} />
       <g className="rasm-symtrend-ln" transform="translate(-6.5,-5) scale(0.72)"><path d="M1 12 H4 V3 H8 V12 H11 V3 H15" /></g>

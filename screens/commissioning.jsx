@@ -11,7 +11,7 @@
 const CM_KEY = "nj_commissioning_v1";
 const CM_TODAY = new Date(2026, 2, 4);            // app reference "now" (04/03/2026)
 const CM_ELAPSED = 91;                            // trial-period day number of CM_TODAY
-const CM_LENGTH = 120;                            // trial period length, days — set internally, not by the customer
+const CM_LENGTH = 425;                            // trial period length, days (~14 months; set by contract) — not customer facing
 const CM_USER = "E. Sørensen";
 
 const CM_LOCS = [

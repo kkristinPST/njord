@@ -149,7 +149,7 @@ function OcDutyList({ find = "", flash, page }) {
             return (
             <tr key={g.id} data-oc-id={g.id} className={cls}>
               <td><div className="dl-duty-row"><button className={"oc-switch dl-sw" + (g.enabled ? " on" : "")} role="switch" aria-checked={g.enabled} aria-label={"Paging " + g.name} disabled={!ocCanPause()} title={!ocCanPause() ? "Pausing a group needs the Pause & Resume Groups permission" : g.enabled ? "Paging · click to pause" : "Paused · click to resume"} onClick={() => window.ocTogglePause ? window.ocTogglePause(g.id) : store.toggle(g.id)}><span className="oc-switch-knob" /></button><button className="dl-duty dl-duty-btn" title={(g.desc ? g.desc + " · " : "") + "Open group settings"} onClick={() => open(g)}><span>{g.name}</span><Icon name="chevron-right" size={14} /></button></div>{window.OcWinBadge && <window.OcWinBadge st={st} />}</td>
-              <td><div className="dl-ag"><span className="oc-cover-dot" style={{ background: ocPrioColor(g.minPriority) }} /> {ocPrio(g.minPriority).covers}</div></td>
+              <td><div className="dl-ag"><span className="oc-cover-dot" style={{ background: ocPrioColor(g.minPriority) }} /> {ocPrio(g.minPriority).covers}</div>{(g.areas || []).length > 0 && <div className="dl-sub" title={(g.areas || []).map((id) => (window.OC_AREAS.find((a) => a.id === id) || {}).label).filter(Boolean).join("\n")}>{ocAreaSummary(g)}</div>}</td>
               <td>{ocSchedLines(g).map((l, i) => <div key={i} className="dl-win-l">{l}</div>)}</td>
               {OCL_TIERS.map((t) => <OclCell key={t} g={g} tier={t} />)}
             </tr>

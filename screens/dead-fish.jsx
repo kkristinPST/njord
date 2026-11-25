@@ -116,7 +116,7 @@ function DeadFishMimic() {
       <path d="M1118,219 l22,6 l-22,6 Z" fill="var(--sc-edge)" />
 
       {/* ───── cyclone ───── */}
-      <Eq title="Vacuum cyclone" onClick={() => openEquipment(njBuildEquip("DFS0-CYC0", "Vacuum cyclone", "vessel", {
+      <Eq tag="DFS0-CYC0" title="Vacuum cyclone" onClick={() => openEquipment(njBuildEquip("DFS0-CYC0", "Vacuum cyclone", "vessel", {
         canStartStop: false, noMode: true, primary: { l: "Vacuum in cyclone", v: "-482", u: "mbar" },
         readouts: [
           { l: "Vacuum in cyclone", v: "-482", u: "mbar", tag: "DFS0-FHA0-PT1" },
@@ -136,7 +136,7 @@ function DeadFishMimic() {
 
       {/* ───── cyclone emptying → grinder tank ───── */}
       <DfValve cx={680} cy={672} tag="DFS0-FHA0-PV5" desc={["Cyclone emptying valve"]} open={false} lx={620} ly={655} anchor="end" />
-      <Eq title="Grinder tank" onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-TK1", "Grinder tank", "vessel", {
+      <Eq tag="DFS0-FHA0-TK1" title="Grinder tank" onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-TK1", "Grinder tank", "vessel", {
         canStartStop: false, noMode: true, primary: { l: "Emptyings since grinding", v: "3", u: "" },
         readouts: [{ l: "Emptyings since grinding", v: "3", u: "of 6" }, { l: "Time since last grinding", v: "317", u: "min" }],
       }))}>
@@ -158,7 +158,7 @@ function DeadFishMimic() {
       <RD x={930} y={872} w={72} value="317" unit="min" tag="DFS0-FHA0-GR1-IDLE" name="Time since last grinding" group="Dead Fish" />
 
       {/* ───── acid dosing ───── */}
-      <Eq title="Acid pump" onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-PU2", "Acid pump", "pump", {
+      <Eq tag="DFS0-FHA0-PU2" title="Acid pump" onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-PU2", "Acid pump", "pump", {
         running: true, primary: { l: "Pump output", v: "100", u: "%" },
         readouts: [{ l: "Pump output", v: "100", u: "%", tag: "DFS0-FHA0-PU2" }, { l: "Desired batch volume", v: "1.0", u: "L" }, { l: "Remaining fill time", v: "2:23", u: "mm:ss" }],
       }))}>

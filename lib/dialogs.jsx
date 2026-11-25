@@ -48,7 +48,7 @@ function DialogHost() {
   return (
     <div ref={hostRef}>
       {s.stack.map((node, i) => (
-        <div key={i} className="modal-scrim" style={{ zIndex: 2000 + i * 10 }} onMouseDown={closeDialog}>
+        <div key={i} className="modal-scrim" style={{ zIndex: 2900 + i * 10 }} onMouseDown={closeDialog}>
           <div className="modal-host" tabIndex={-1} onMouseDown={(e) => e.stopPropagation()}>{node}</div>
         </div>
       ))}
@@ -147,6 +147,21 @@ function Stepper({ value, step, unit, onChange, min, max }) {
   );
 }
 
+/* ── inline number field: the system's standard input (de-input) + unit. Commits on blur / Enter;
+   an unparsable entry snaps back. Used wherever a value is edited IN the dialog it is shown in. ── */
+function NjNumIn({ value, onChange, disabled, allowEmpty, unit, w = 120, bad, label, step = "any", min, max }) {
+  const [txt, setTxt] = React.useState(value == null ? "" : String(value));
+  React.useEffect(() => { setTxt(value == null ? "" : String(value)); }, [value]);
+  const commit = (raw) => { const n = parseFloat(String(raw).replace(",", ".")); if (String(raw).trim() === "") { if (allowEmpty) onChange(null); else setTxt(value == null ? "" : String(value)); } else if (!isNaN(n)) { if (n !== value) onChange(n); } else setTxt(value == null ? "" : String(value)); };
+  return (
+    <span className="nj-num">
+      <input type="number" className={"de-input data nj-num-in" + (bad ? " de-bad" : "")} style={{ width: w }} value={txt} disabled={disabled} placeholder={allowEmpty ? "Off" : ""} aria-label={label} step={step} min={min} max={max}
+        onChange={(e) => { setTxt(e.target.value); if (e.nativeEvent && e.nativeEvent.inputType == null) commit(e.target.value); }} onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+      {unit ? <span className="nj-num-u">{unit}</span> : null}
+    </span>
+  );
+}
+
 /* ── setpoint adjust dialog ── */
 function SetpointDialog({ title, tag, label, value, unit, step = 1, min, max, current, onApply }) {
   const [v, setV] = React.useState(value);
@@ -166,7 +181,7 @@ function SetpointDialog({ title, tag, label, value, unit, step = 1, min, max, cu
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className="btn btn-primary" onClick={() => { onApply && onApply(v); closeDialog(); }}>Apply setpoint</button>
+        <button className="btn btn-primary" onClick={() => { onApply && onApply(v); closeDialog(); }}>Apply</button>
       </div>
     </Dialog>
   );
@@ -405,7 +420,7 @@ function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options
     const out = numeric ? +(+num).toFixed(dec) : raw;
     onApply && onApply(out);
     closeDialog();
-    if (window.njToast) window.njToast(label + " set to " + (numeric ? fmt(out) : out) + u, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
+    if (window.njToast) window.njToast(label + " set to " + (numeric ? fmt(out) : out) + u, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
   };
   return (
     <Dialog width={444}>
@@ -568,6 +583,7 @@ function PreferencesDialog() {
           <span className="pref-lbl">Equipment labels</span>
           <select className="de-input pref-select" value={lbl} onChange={(e) => setLblV(e.target.value)}><option value="both">Tag / description</option><option value="tag">Tag only</option><option value="desc">Description only</option></select>
         </div>
+        {window.quickTrendStore && <PrefSeg label="Quick trending" options={[["on", "On"], ["off", "Off"]]} value={window.useQuickTrend() ? "on" : "off"} onChange={(v) => window.quickTrendStore.set(v === "on")} />}
         <div className="pref-row">
           <span className="pref-lbl">Default screen</span>
           <select className="de-input pref-select" value={scr} onChange={(e) => setDefScreen(e.target.value)}>{PREF_SCREENS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -577,7 +593,7 @@ function PreferencesDialog() {
         <PrefSeg label="Weight" options={[["kg", "kg"], ["lb", "lb"]]} value={wt} onChange={setWtU} />
       </div>
       <div className="dlg-foot">
-        <button className="btn btn-primary" onClick={() => { closeDialog(); if (window.njToast) window.njToast("Preferences saved."); }}>Done</button>
+        <button className="btn btn-secondary" onClick={() => { closeDialog(); if (window.njToast) window.njToast("Preferences saved."); }}>Close</button>
       </div>
     </Dialog>
   );
@@ -589,5 +605,5 @@ Object.assign(window, {
   Dialog, DlgHeader, TrendChart, genTrend, Stepper, SetpointDialog, ConfirmDialog, HelpDialog, openHelp,
   CreateTicketDialog, openCreateTicket,
   ParamEditDialog, ParamChangeHistoryDialog, njEditParam,
-  ProfileDialog, openProfile, PreferencesDialog, openPreferences,
+  ProfileDialog, openProfile, PreferencesDialog, openPreferences, NjNumIn,
 });

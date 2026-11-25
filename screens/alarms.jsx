@@ -94,7 +94,7 @@ function AlarmDrawer() {
             </div>
 
             <div className="ad-foot">
-              <button className="btn btn-secondary" onClick={() => { njInvestigateAlarm(row); alarmDrawerStore.close(); }}><Icon name="line-chart" size={16} /> Investigate</button>
+              <button className="btn btn-secondary" onClick={() => njInvestigateAlarm(row)}><Icon name="line-chart" size={16} /> Investigate</button>
               {row.supp === "none" && row.state === "unack" && <button className="btn btn-primary" onClick={() => njAckUndo(row.id)}><Icon name="check" size={16} /> Acknowledge</button>}
               {row.supp === "none" && row.state !== "unack" && (() => { const sh = njShelveRule(row); return (
                 <button className="btn btn-secondary" disabled={!sh.ok} title={sh.ok ? "Block this alarm so it stops annunciating" : sh.why} onClick={() => openBlockDialog(row)}><Icon name={sh.ok ? "ban" : "lock"} size={16} /> Block</button>

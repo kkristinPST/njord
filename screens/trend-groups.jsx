@@ -167,7 +167,7 @@ function TrendGroupCard({ g, onLoad, onEdit, onDuplicate, onDelete }) {
         </div>
       ) : (
         <div className="tg-card-actions">
-          <button className="btn btn-primary btn-sm" onClick={() => onLoad(g)}><Icon name="line-chart" size={14} /> Load</button>
+          <button className="btn btn-secondary btn-sm" onClick={() => onLoad(g)}><Icon name="line-chart" size={14} /> Load</button>
           <span className="tg-card-actions-r">
             {owner && <button className="tg-icnbtn" title="Edit group" onClick={() => onEdit(g)}><Icon name="pencil" size={16} /></button>}
             <button className="tg-icnbtn" title="Duplicate as a starting point" onClick={() => onDuplicate(g)}><Icon name="copy" size={16} /></button>
@@ -201,7 +201,7 @@ function TrendGroupRow({ g, onLoad, onEdit, onDuplicate, onDelete }) {
         </span>
       ) : (
         <span className="tg-row-actions">
-          <button className="btn btn-primary btn-sm" onClick={() => onLoad(g)}><Icon name="line-chart" size={14} /> Load</button>
+          <button className="btn btn-secondary btn-sm" onClick={() => onLoad(g)}><Icon name="line-chart" size={14} /> Load</button>
           {owner && <button className="tg-icnbtn" title="Edit group" onClick={() => onEdit(g)}><Icon name="pencil" size={16} /></button>}
           <button className="tg-icnbtn" title="Duplicate as a starting point" onClick={() => onDuplicate(g)}><Icon name="copy" size={16} /></button>
           {owner && <button className="tg-icnbtn tg-icnbtn-del" title="Delete group" onClick={() => setConfirmDel(true)}><Icon name="trash-2" size={16} /></button>}
