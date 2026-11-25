@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("nj_theme_v1")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
+<script src="lib/copy-migrate.js"></script>
 <link rel="stylesheet" href="lib/tokens.css">
 <link rel="stylesheet" href="mobile/mobile.css">
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
@@ -20,15 +22,29 @@
 
 <div id="root"></div>
 
+<script type="text/babel" src="lib/facility.jsx"></script>
+<script type="text/babel" src="lib/mimic-registry.jsx"></script>
+<script type="text/babel" src="lib/mimic-alarms.jsx"></script>
+<script type="text/babel" src="lib/mortality-causes.jsx"></script>
+<script type="text/babel" src="lib/alarm-log.jsx"></script>
 <script type="text/babel" src="screens/alarm-rationalization-data.jsx"></script>
+<script type="text/babel" src="lib/alarm-governance.jsx"></script>
 <script type="text/babel" src="screens/alarm-stats.jsx"></script>
 <script type="text/babel" src="screens/reports.jsx"></script>
+<script type="text/babel" src="screens/data-entry.jsx"></script>
+<script type="text/babel" src="screens/commissioning.jsx"></script>
+<script type="text/babel" src="screens/mbbr-startup.jsx"></script>
+<script type="text/babel" src="screens/fish-welfare.jsx"></script>
 <script type="text/babel" src="screens/maneuver.jsx"></script>
 <script type="text/babel" src="screens/energy-consumption.jsx"></script>
 <script type="text/babel" src="screens/heat-pumps.jsx"></script>
 <script type="text/babel" src="lib/trends.jsx"></script>
+<script type="text/babel" src="lib/oncall-config.jsx"></script>
+<script type="text/babel" src="screens/settings.jsx"></script>
+<script type="text/babel" src="screens/oncall-roster.jsx"></script>
 <script type="text/babel" src="mobile/data.jsx"></script>
 <script type="text/babel" src="mobile/shell.jsx"></script>
+<script type="text/babel" src="mobile/states-mobile.jsx"></script>
 <script type="text/babel" src="mobile/screens-core.jsx"></script>
 <script type="text/babel" src="mobile/screens-detail.jsx"></script>
 <script type="text/babel" src="mobile/rationalization.jsx"></script>
@@ -37,14 +53,22 @@
 <script type="text/babel" src="mobile/reports-help.jsx"></script>
 <script type="text/babel" src="mobile/utilities.jsx"></script>
 <script type="text/babel" src="mobile/systems.jsx"></script>
+<script type="text/babel" src="mobile/mimic.jsx"></script>
+<script type="text/babel" src="mobile/field-log.jsx"></script>
+<script type="text/babel" src="mobile/analytics-extra.jsx"></script>
+<script type="text/babel" src="mobile/oncall-mobile.jsx"></script>
 
 <script type="text/babel">
 const STACK = {
+  maturation: (p) => <MMaturationScreen {...p} />, welfareReport: (p) => <MWelfareReportScreen {...p} />,
+  dataEntry: (p) => <MDataEntryScreen {...p} />, alarmLog: (p) => <MAlarmLogScreen {...p} />,
+  oncall: (p) => <MOnCallScreen {...p} />,
+  mimic: (p) => <MProcessScreen {...p} />,
   alarmDetail: (p) => <AlarmDetailScreen {...p} />, tank: (p) => <TankScreen {...p} />, tankList: (p) => <TankListScreen {...p} />,
   equipment: (p) => <EquipmentScreen {...p} />, chart: (p) => <ChartScreen {...p} />, feeding: (p) => <FeedingScreen {...p} />,
   profile: (p) => <ProfileScreen {...p} />, scan: (p) => <ScanScreen {...p} />, rationalization: (p) => <RationalizationScreen {...p} />,
   ratnDetail: (p) => <RatnDetailScreen {...p} />,
-  stats: (p) => <AlarmStatsScreen {...p} />, trendGroups: (p) => <TrendGroupsScreen {...p} />,
+  stats: (p) => <AlarmStatsScreen {...p} />, trendGroups: (p) => <TrendGroupsScreen {...p} />, signalTree: (p) => <MSignalTreeScreen {...p} />,
   report: (p) => <ReportViewerScreen {...p} />, help: (p) => <HelpScreen {...p} />,
   energy: (p) => <EnergyScreen {...p} />, heatpumps: (p) => <MHeatPumpsScreen {...p} />, system: (p) => <SystemScreen {...p} />,
   biology: (p) => <BiologyScreen {...p} />, analytics: (p) => <AnalyticsScreen {...p} />, reports: (p) => <ReportsScreen {...p} />, settings: (p) => <SettingsScreen {...p} />,

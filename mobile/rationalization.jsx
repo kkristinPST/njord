@@ -28,15 +28,89 @@ function mRatnResolve(base, ov) { return ov && ov[base.id] ? { ...base, ...ov[ba
 
 // Single-field edit. Mirrors desktop auto-progress: touching a not-configured alarm moves it
 // to Re-evaluate and stamps the modifier; every edit is undoable from the toast.
-function mRatnEdit(row, field, value, label) {
+// It also mirrors desktop GOVERNANCE, over the SAME history store (`njRatnHistory`): an edit is
+// an act of reasoning about the alarm, so it moves `reviewedAt` (ch. 13), and a change to a
+// CONTROLLED field is stopped once for a reason before it is written (ch. 6-7 + MOC).
+function mRatnWrite(row, field, value, label, reason) {
   const prev = mRatnStore.ov;
   const fields = { [field]: value };
   if (field !== "status") {
     if (row.status === "not-configured") fields.status = "re-evaluate";
-    fields.modifiedBy = MRATN_BY; fields.modifiedAt = MRATN_AT;
-  } else if (value !== "not-configured") { fields.modifiedBy = MRATN_BY; fields.modifiedAt = MRATN_AT; }
+    fields.modifiedBy = MRATN_BY; fields.modifiedAt = MRATN_AT; fields.reviewedAt = MRATN_AT;
+  } else if (value !== "not-configured") { fields.modifiedBy = MRATN_BY; fields.modifiedAt = MRATN_AT; fields.reviewedAt = MRATN_AT; }
   mRatnStore.patch(row.id, fields);
-  mToast((label || field) + " updated · " + row.tag, "check", { label: "Undo", fn: () => mRatnStore.undo(prev) });
+  njRatnHistory.append([{ id: row.id, field, from: row[field], to: value }], reason || "", MRATN_BY);
+  njRatnOverridesChanged();
+  mToast((label || field) + " updated · " + row.tag, "check", {
+    label: "Undo",
+    fn: () => { mRatnStore.undo(prev); njRatnHistory.revert(row.id, 0); njRatnOverridesChanged(); },
+  });
+}
+function mRatnEdit(row, field, value, label) {
+  if (!njIsControlled(field)) { mRatnWrite(row, field, value, label, ""); return; }
+  // the field sheet that called this closes itself immediately after — open on the next tick
+  setTimeout(() => mSheet(<MRatnReasonSheet row={row} field={field} label={label || field} value={value}
+    onSave={(why) => mRatnWrite(row, field, value, label, why)} />), 0);
+}
+
+// Reason capture for a controlled field — mobile counterpart of desktop RatnChangeNoteDialog.
+function MRatnReasonSheet({ row, field, label, value, onSave }) {
+  const [reason, setReason] = React.useState("");
+  const ok = reason.trim().length > 0;
+  return (
+    <div className="m-sheet-scrim" onClick={mCloseSheet}>
+      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 16 }}>
+        <div className="m-sheet-grip" />
+        <div className="m-confirm-t">Why is this changing?</div>
+        <div className="m-de-help" style={{ marginBottom: 12 }}>{label} is part of the controlled master record. The change is recorded against <span className="tag">{row.tag}</span> as {MRATN_BY} · {MRATN_AT}, and can be reverted from its change history.</div>
+        <div className="mratn-chg">
+          <span className="mratn-chg-v">{njFmtHistVal(row[field])}</span>
+          <MIcon name="arrow-right" size={14} color="var(--slate-400)" />
+          <span className="mratn-chg-v to">{njFmtHistVal(value)}</span>
+        </div>
+        <div className="m-note-field-l" style={{ marginTop: 14 }}>Reason</div>
+        <div className="mratn-sugg">{RATN_CHANGE_REASONS.slice(0, 3).map((s, i) => (
+          <button key={i} className="mratn-sugg-i" onClick={() => setReason(s)}>{s}</button>))}</div>
+        <textarea className="m-note-ta" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Or write your own…" aria-label="Reason for the change" />
+        <div className="m-actions">
+          <button className="m-btn m-btn-secondary" onClick={mCloseSheet}>Cancel</button>
+          <button className="m-btn m-btn-primary" disabled={!ok} onClick={() => { onSave(reason.trim()); mCloseSheet(); }}><MIcon name="check" size={16} /> Save change</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Per-alarm change history — read-only on the phone (reverting is a control-room action).
+function MRatnHistSheet({ row }) {
+  const hist = useRatnHistory();
+  const list = hist.for(row.id);
+  return (
+    <div className="m-sheet-scrim" onClick={mCloseSheet}>
+      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 16 }}>
+        <div className="m-sheet-grip" />
+        <div className="m-confirm-t">Change history</div>
+        <div className="m-de-help" style={{ marginBottom: 12 }}><span className="tag">{row.tag}</span> · last reviewed {row.reviewedAt || "never"}</div>
+        <div style={{ overflowY: "auto", flex: 1, minHeight: 0 }}>
+          {list.length === 0
+            ? <MInline icon="file-clock">No recorded changes. Edits made here and in the control room appear in this list.</MInline>
+            : list.map((e, i) => (
+              <div className="mratn-hist-e" key={i}>
+                <div className="mratn-hist-top">
+                  <span className="mratn-hist-f">{e.field}</span>
+                  <span className="mratn-chg-v">{njFmtHistVal(e.from)}</span>
+                  <MIcon name="arrow-right" size={12} color="var(--slate-400)" />
+                  <span className="mratn-chg-v to">{njFmtHistVal(e.to)}</span>
+                </div>
+                {e.reason && <p className="mratn-hist-r">{e.reason}</p>}
+                <div className="mratn-hist-by">{e.by} · {e.at}</div>
+              </div>
+            ))}
+        </div>
+        <div className="m-actions"><button className="m-btn m-btn-secondary" onClick={mCloseSheet}>Close</button></div>
+      </div>
+    </div>
+  );
 }
 
 function MRatnStatus({ status, small }) {
@@ -49,17 +123,17 @@ function MRatnStatus({ status, small }) {
 function MRatnOptionSheet({ title, sub, options, value, onPick }) {
   return (
     <div className="m-sheet-scrim" onClick={mCloseSheet}>
-      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 18 }}>
+      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 16 }}>
         <div className="m-sheet-grip" />
         <div className="m-confirm-t">{title}</div>
-        {sub && <div className="tag" style={{ fontSize: 11, marginBottom: 10 }}>{sub}</div>}
+        {sub && <div className="tag" style={{ fontSize: 12, marginBottom: 10 }}>{sub}</div>}
         <div className="mratn-opts">
           {options.map((o) => (
             <button key={String(o.value)} className={"mratn-opt" + (o.value === value ? " on" : "")}
               onClick={() => { onPick(o.value); mCloseSheet(); }}>
               {o.swatch && <span className="mratn-sw" style={{ background: o.swatch }} />}
               <span className="mratn-opt-l">{o.label}</span>
-              {o.value === value && <MIcon name="check" size={17} color="var(--primary)" />}
+              {o.value === value && <MIcon name="check" size={16} color="var(--primary)" />}
             </button>
           ))}
         </div>
@@ -73,10 +147,10 @@ function MRatnTextSheet({ title, sub, value, placeholder, suggestions, onSave })
   const [txt, setTxt] = React.useState(value || "");
   return (
     <div className="m-sheet-scrim" onClick={mCloseSheet}>
-      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 18 }}>
+      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 16 }}>
         <div className="m-sheet-grip" />
         <div className="m-confirm-t">{title}</div>
-        {sub && <div className="tag" style={{ fontSize: 11, marginBottom: 10 }}>{sub}</div>}
+        {sub && <div className="tag" style={{ fontSize: 12, marginBottom: 10 }}>{sub}</div>}
         <textarea className="m-note-ta" rows={4} autoFocus value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={placeholder} />
         {suggestions && <div className="mratn-sugg">
           <div className="m-note-field-l" style={{ marginTop: 12 }}>Suggested wording</div>
@@ -101,10 +175,10 @@ function MRatnNumSheet({ title, sub, value, unit, step, min, onSave }) {
   const valid = !isNaN(num) && !belowMin && num !== value;
   return (
     <div className="m-sheet-scrim" onClick={mCloseSheet}>
-      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 18 }}>
+      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 16 }}>
         <div className="m-sheet-grip" />
         <div className="m-confirm-t">{title}</div>
-        {sub && <div className="tag" style={{ fontSize: 11, marginBottom: 10 }}>{sub}</div>}
+        {sub && <div className="tag" style={{ fontSize: 12, marginBottom: 10 }}>{sub}</div>}
         <div className="m-pe-cur">Current value <b className="data">{value == null ? "—" : value + (unit ? " " + unit : "")}</b></div>
         <div className="m-pe-stepper">
           <button onClick={() => bump(-st)} aria-label="Decrease"><MIcon name="minus" size={20} /></button>
@@ -134,7 +208,7 @@ const MRATN_BULK = [
   { key: "onDelay", label: "On-delay", kind: "num", suffix: "s" },
   { key: "offDelay", label: "Off-delay", kind: "num", suffix: "s" },
   { key: "resetAck", label: "Reset ack after", kind: "num", suffix: "min" },
-  { key: "allowShelving", label: "Allow shelving", kind: "options", opts: () => [{ value: true, label: "Allowed" }, { value: false, label: "Blocked" }] },
+  { key: "allowShelving", label: "Allow blocking", kind: "options", opts: () => [{ value: true, label: "Allowed" }, { value: false, label: "Blocked" }] },
   { key: "status", label: "Status", kind: "options", opts: () => RATN_STATUS_ORDER.map((k) => ({ value: k, label: RATN_STATUS[k].label, swatch: RATN_STATUS[k].dot })) },
   { key: "justification", label: "Justification", kind: "text", required: true },
 ];
@@ -144,21 +218,30 @@ function MRatnBulkSheet({ ids, onDone }) {
     const v = {}; MRATN_BULK.forEach((f) => { v[f.key] = f.kind === "options" ? f.opts()[0].value : f.kind === "num" ? 0 : ""; }); return v;
   });
   const enabled = MRATN_BULK.filter((f) => on[f.key]);
-  const invalid = enabled.some((f) => (f.kind === "text" && f.required && !String(vals[f.key]).trim()) || (f.kind === "num" && (isNaN(parseFloat(vals[f.key])) || parseFloat(vals[f.key]) < 0)));
+  // one reason covers the whole bulk write, and is required as soon as a controlled field is on
+  const needsReason = enabled.some((f) => njIsControlled(f.key));
+  const reason = String(vals.justification || "").trim();
+  const invalid = enabled.some((f) => (f.kind === "text" && f.required && !String(vals[f.key]).trim()) || (f.kind === "num" && (isNaN(parseFloat(vals[f.key])) || parseFloat(vals[f.key]) < 0)))
+    || (needsReason && !reason);
   const apply = () => {
     const changes = {}; enabled.forEach((f) => { changes[f.key] = f.kind === "num" ? parseFloat(vals[f.key]) : vals[f.key]; });
     const prev = mRatnStore.ov;
-    mRatnStore.patch(ids, { ...changes, modifiedBy: MRATN_BY, modifiedAt: MRATN_AT });
+    const byId = new Map(RATN_DATA.map((r) => [r.id, mRatnResolve(r, mRatnStore.ov)]));
+    mRatnStore.patch(ids, { ...changes, modifiedBy: MRATN_BY, modifiedAt: MRATN_AT, reviewedAt: MRATN_AT });
+    const entries = [];
+    ids.forEach((id) => Object.keys(changes).forEach((k) => entries.push({ id, field: k, from: (byId.get(id) || {})[k], to: changes[k] })));
+    njRatnHistory.append(entries, reason, MRATN_BY);
+    njRatnOverridesChanged();
     mCloseSheet(); onDone && onDone();
     const what = enabled.length === 1 ? enabled[0].label : enabled.length + " fields";
-    mToast(what + " updated for " + ids.length + " alarm" + (ids.length > 1 ? "s" : ""), "check", { label: "Undo", fn: () => mRatnStore.undo(prev) });
+    mToast(what + " updated for " + ids.length + " alarm" + (ids.length > 1 ? "s" : ""), "check", { label: "Undo", fn: () => { mRatnStore.undo(prev); njRatnOverridesChanged(); } });
   };
   return (
     <div className="m-sheet-scrim" onClick={mCloseSheet}>
-      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 18 }}>
+      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 16 }}>
         <div className="m-sheet-grip" />
         <div className="m-confirm-t">Edit {ids.length} alarm{ids.length > 1 ? "s" : ""}</div>
-        <div className="m-de-help" style={{ marginBottom: 10 }}>Only the fields you switch on are written. Every other value on the selected alarms is left untouched.</div>
+        <div className="m-de-help" style={{ marginBottom: 10 }}>Only the fields you switch on are written. Every other value on the selected alarms is left untouched.{needsReason ? " A justification is required: these fields are part of the controlled master record." : ""}</div>
         <div style={{ overflowY: "auto", flex: 1, minHeight: 0 }}>
           {MRATN_BULK.map((f) => {
             const active = !!on[f.key];
@@ -228,9 +311,9 @@ function RationalizationScreen({ focus }) {
 
   return (
     <React.Fragment>
-      <MHeader back title="Rationalization" sub={stats.total.toLocaleString() + " alarms · ISA-18.2 §7"}
+      <MHeader back title="Rationalization" sub={stats.total.toLocaleString("nb-NO") + " alarms · ISA-18.2 §7"}
         right={<button className="m-icbtn" aria-label={selMode ? "Exit selection" : "Select alarms"} onClick={() => (selMode ? exitSel() : setSelMode(true))}>
-          <MIcon name={selMode ? "x" : "list-checks"} size={19} /></button>} />
+          <MIcon name={selMode ? "x" : "list-checks"} size={20} /></button>} />
       <PullScroll>
         <div style={{ padding: "0 16px 8px" }}>
           <div className="mratn-kpis">
@@ -242,7 +325,7 @@ function RationalizationScreen({ focus }) {
             ))}
           </div>
           <div className="m-searchbar" style={{ marginBottom: 8 }}>
-            <MIcon name="search" size={18} color="var(--slate-400)" />
+            <MIcon name="search" size={20} color="var(--slate-400)" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tag, alarm text, area…" aria-label="Search the alarm register" />
             {q && <button className="m-icbtn" aria-label="Clear search" onClick={() => setQ("")}><MIcon name="x" size={16} /></button>}
           </div>
@@ -255,7 +338,7 @@ function RationalizationScreen({ focus }) {
           </div>
         </div>
         <div className="m-pad" style={{ paddingBottom: selMode && sel.size ? 78 : 24 }}>
-          <div className="mratn-count">{filtered.length.toLocaleString()} match{filtered.length === 1 ? "" : "es"}{selMode && sel.size ? " · " + sel.size + " selected" : ""}</div>
+          <div className="mratn-count">{filtered.length.toLocaleString("nb-NO")} match{filtered.length === 1 ? "" : "es"}{selMode && sel.size ? " · " + sel.size + " selected" : ""}</div>
           <div className="m-list">
             {rows.map((r) => (
               <button key={r.id} className="m-lrow mratn-row" onClick={() => (selMode ? toggle(r.id) : mPush("ratnDetail", { id: r.id }))}>
@@ -263,13 +346,13 @@ function RationalizationScreen({ focus }) {
                 <span className="mratn-rail" style={{ background: MSEV[r.priority].dot }} />
                 <div className="m-lrow-main">
                   <div className="m-inline" style={{ gap: 6, marginBottom: 4 }}><MBadge level={r.priority} /><MRatnStatus status={r.status} small /></div>
-                  <div className="m-lrow-t" style={{ fontSize: 13.5 }}>{r.alarm}</div>
+                  <div className="m-lrow-t" style={{ fontSize: 14 }}>{r.alarm}</div>
                   <div className="m-lrow-s"><span className="tag">{r.tag}</span> · {r.area}</div>
                 </div>
-                <div className="m-lrow-r">{!selMode && <MIcon name="chevron-right" size={18} />}</div>
+                <div className="m-lrow-r">{!selMode && <MIcon name="chevron-right" size={20} />}</div>
               </button>
             ))}
-            {!rows.length && <div style={{ padding: "34px 16px", textAlign: "center", color: "var(--slate-500)", fontSize: 13 }}>No alarms match the current filter.</div>}
+            {!rows.length && <MInline icon="filter-x">No alarms match the current filter.</MInline>}
           </div>
           {filtered.length > rows.length && (
             <button className="m-btn m-btn-secondary" style={{ marginTop: 12 }} onClick={() => setLimit(limit + MRATN_PAGE)}>
@@ -305,7 +388,7 @@ function MRatnField({ label, value, muted, onEdit, hint }) {
 function RatnDetailScreen({ id }) {
   useNav(); const ov = useMRatnOv();
   const base = RATN_DATA.find((r) => r.id === id);
-  if (!base) return <React.Fragment><MHeader back title="Alarm record" /><div className="m-pad" style={{ color: "var(--slate-500)", fontSize: 13 }}>This alarm is no longer in the register.</div></React.Fragment>;
+  if (!base) return <React.Fragment><MHeader back title="Alarm record" /><div className="m-pad" style={{ color: "var(--slate-500)", fontSize: 14 }}>This alarm is no longer in the register.</div></React.Fragment>;
   const r = mRatnResolve(base, ov);
   const set = (field, value, label) => mRatnEdit(r, field, value, label);
   const unit = r.unit || "";
@@ -333,11 +416,13 @@ function RatnDetailScreen({ id }) {
       <MHeader back title={r.tag} sub={r.area} />
       <PullScroll>
         <div className="m-pad" style={{ paddingBottom: 96 }}>
-          <div className="mc" style={{ padding: "14px 15px", borderLeft: "4px solid " + MSEV[r.priority].dot }}>
-            <div className="m-inline" style={{ gap: 7, marginBottom: 7 }}><MBadge level={r.priority} /><MRatnStatus status={r.status} /></div>
-            <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>{r.alarm}</div>
-            <div className="m-lrow-s" style={{ marginTop: 5, whiteSpace: "normal" }}>{r.equipment} · {r.system}</div>
+          <div className="mc" style={{ padding: "14px 16px", borderLeft: "4px solid " + MSEV[r.priority].dot }}>
+            <div className="m-inline" style={{ gap: 8, marginBottom: 8 }}><MBadge level={r.priority} /><MRatnStatus status={r.status} /></div>
+            <div style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.25 }}>{r.alarm}</div>
+            <div className="m-lrow-s" style={{ marginTop: 6, whiteSpace: "normal" }}>{r.equipment} · {r.system}</div>
             <div className="mratn-mod">{r.modifiedAt ? "Last modified " + r.modifiedAt + " · " + (r.modifiedBy || "—") : "Never rationalized"}</div>
+            <button className="mratn-histbtn" onClick={() => mSheet(<MRatnHistSheet row={r} />)}>
+              <MIcon name="history" size={14} /> Change history{njRatnHistory.count(r.id) ? " · " + njRatnHistory.count(r.id) : ""}</button>
           </div>
 
           <div className="m-eyebrow" style={{ marginTop: 16 }}>Classification</div>
@@ -346,6 +431,9 @@ function RatnDetailScreen({ id }) {
             <MRatnField label="Alarm group" value={r.groups || "Ungrouped"} muted={!r.groups} onEdit={pickGroup} />
             <MRatnField label="Status" value={(RATN_STATUS[r.status] || RATN_STATUS["not-configured"]).label} onEdit={pickStatus} />
             <MRatnField label="Response time" value={r.responseTime || "—"} muted={!r.responseTime} />
+            <MRatnField label="Last reviewed" muted={!r.reviewedAt}
+              value={<React.Fragment>{r.reviewedAt || (njReviewRequired(r) ? "Never" : "—")}
+                {njReviewDue(r) && <span className="mratn-revpill">Overdue</span>}</React.Fragment>} />
             <MRatnField label="Class" value={r.cls || "—"} muted={!r.cls} />
           </div>
 
@@ -360,9 +448,9 @@ function RatnDetailScreen({ id }) {
             <MRatnField label="Reset ack after" value={r.resetAck ? r.resetAck + " min" : "Never"} muted={!r.resetAck}
               onEdit={() => num("resetAck", "Reset ack after", r.resetAck, "min", 15, 0)} />
             <div className="mratn-frow ro">
-              <span className="mratn-fl">Allow shelving</span>
+              <span className="mratn-fl">Allow blocking</span>
               <span className={"mratn-fv" + (r.allowShelving ? "" : " muted")}>{r.allowShelving ? "Allowed" : "Blocked"}</span>
-              <MSwitch on={!!r.allowShelving} label="Allow shelving" onToggle={() => set("allowShelving", !r.allowShelving, "Allow shelving")} />
+              <MSwitch on={!!r.allowShelving} label="Allow blocking" onToggle={() => set("allowShelving", !r.allowShelving, "Allow blocking")} />
             </div>
           </div>
 
@@ -398,5 +486,5 @@ function RatnDetailScreen({ id }) {
   );
 }
 
-Object.assign(window, { mRatnStore, useMRatnOv, mRatnResolve, mRatnEdit, MRatnStatus, MRatnOptionSheet, MRatnTextSheet,
-  MRatnNumSheet, MRatnBulkSheet, RationalizationScreen, RatnDetailScreen, MRatnField });
+Object.assign(window, { mRatnStore, useMRatnOv, mRatnResolve, mRatnEdit, mRatnWrite, MRatnStatus, MRatnOptionSheet, MRatnTextSheet,
+  MRatnNumSheet, MRatnBulkSheet, MRatnReasonSheet, MRatnHistSheet, RationalizationScreen, RatnDetailScreen, MRatnField });

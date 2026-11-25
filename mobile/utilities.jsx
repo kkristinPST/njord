@@ -25,8 +25,8 @@ function EnergyScreen() {
   const nowTotal = EC_SERIES.reduce((s, x) => s + data[data.length - 1][x.key], 0);
   return (
     <React.Fragment>
-      <MHeader back title="Energy Consumption" sub={"Facility utility · " + nowTotal.toLocaleString() + " kW now"}
-        right={<button className="m-icbtn" aria-label="Export energy data" onClick={() => mToast("Export started: CSV", "download")}><MIcon name="download" size={18} /></button>} />
+      <MHeader back title="Energy Consumption" sub={"Facility utility · " + nowTotal.toLocaleString("nb-NO") + " kW now"}
+        right={<button className="m-icbtn" aria-label="Download energy data" onClick={() => mToast("Download started: CSV", "download")}><MIcon name="download" size={20} /></button>} />
       <PullScroll><div className="m-pad">
         <div className="m-seg" style={{ marginBottom: 12 }}>
           {MEC_PERIODS.map(([k]) => <button key={k} className={period === k ? "on" : ""} onClick={() => setPeriod(k)}>Last {k}</button>)}
@@ -69,10 +69,10 @@ function EnergyScreen() {
               <button key={s.key} className="m-lrow" onClick={() => setOff((p) => ({ ...p, [s.key]: on }))} style={{ opacity: on ? 1 : .55 }}>
                 <span className={"mratn-check" + (on ? " on" : "")} style={on ? { background: s.color, borderColor: s.color } : null}>{on && <MIcon name="check" size={14} color="#fff" />}</span>
                 <div className="m-lrow-main">
-                  <div className="m-lrow-t" style={{ fontSize: 13.5 }}>{s.label}</div>
-                  <div className="m-lrow-s">Min <b className="data">{s.min.toLocaleString()}</b> · Max <b className="data">{s.max.toLocaleString()}</b> · Avg <b className="data">{s.avg.toLocaleString()}</b> kW</div>
+                  <div className="m-lrow-t" style={{ fontSize: 14 }}>{s.label}</div>
+                  <div className="m-lrow-s">Min <b className="data">{s.min.toLocaleString("nb-NO")}</b> · Max <b className="data">{s.max.toLocaleString("nb-NO")}</b> · Avg <b className="data">{s.avg.toLocaleString("nb-NO")}</b> kW</div>
                 </div>
-                <span className="data" style={{ fontWeight: 700 }}>{s.cur.toLocaleString()}</span>
+                <span className="data" style={{ fontWeight: 700 }}>{s.cur.toLocaleString("nb-NO")}</span>
               </button>
             );
           })}
@@ -92,7 +92,7 @@ function MHeatPumpsScreen() {
         {HP_UNITS.map((u) => (
           <div key={u.name} className="mc mc-pad" style={{ marginBottom: 10 }}>
             <div className="m-inline" style={{ justifyContent: "space-between", marginBottom: 8 }}>
-              <div><div style={{ fontSize: 14.5, fontWeight: 700 }}>{u.name}</div><div className="m-lrow-s">{u.scope}</div></div>
+              <div><div style={{ fontSize: 14, fontWeight: 700 }}>{u.name}</div><div className="m-lrow-s">{u.scope}</div></div>
               <MBadge level={u.status === "ok" ? "ok" : u.status}>{u.status === "ok" ? "RUNNING" : "STOPPED"}</MBadge>
             </div>
             <div className="mratn-fields">
@@ -116,7 +116,7 @@ const mMoveStore = {
   reset(tag) { this.rows = { ...this.rows, [tag]: { dead: 0, extracted: 0, added: 0 } }; this.write(); },
 };
 function useMMove() { return React.useSyncExternalStore(mMoveStore.sub.bind(mMoveStore), mMoveStore.snap.bind(mMoveStore)); }
-const M_MOVE_KINDS = [["dead", "Dead fish", "fish-off"], ["extracted", "Fish extracted", "arrow-up-right"], ["added", "Fish added", "arrow-down-left"]];
+const M_MOVE_KINDS = [["dead", "Dead fish", "fish-off"], ["extracted", "Fish extracted", "arrow-up-right"], ["added", "Fish inserted", "arrow-down-left"]];
 
 function MFishMoveSheet({ tank, kind }) {
   const [k, setK] = React.useState(kind || "dead");
@@ -127,10 +127,10 @@ function MFishMoveSheet({ tank, kind }) {
   const label = (M_MOVE_KINDS.find((x) => x[0] === k) || M_MOVE_KINDS[0])[1];
   return (
     <div className="m-sheet-scrim" onClick={mCloseSheet}>
-      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 18 }}>
+      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 16 }}>
         <div className="m-sheet-grip" />
         <div className="m-confirm-t">Register fish movement</div>
-        <div className="tag" style={{ fontSize: 11, marginBottom: 12 }}>{tank.name} · {tank.tag}</div>
+        <div className="tag" style={{ fontSize: 12, marginBottom: 12 }}>{tank.name} · {tank.tag}</div>
         <div className="m-note-field-l">Type</div>
         <div className="m-seg">{M_MOVE_KINDS.map(([key, l]) => <button key={key} className={k === key ? "on" : ""} onClick={() => setK(key)}>{key === "dead" ? "Dead" : key === "extracted" ? "Extracted" : "Added"}</button>)}</div>
         <div className="m-note-field-l" style={{ marginTop: 14 }}>Count</div>
@@ -154,13 +154,13 @@ function MFishRegister({ tank }) {
   const cur = all[tank.tag] || { dead: 0, extracted: 0, added: 0 };
   return (
     <React.Fragment>
-      <div className="m-eyebrow">Fish register · today</div>
+      <div className="m-eyebrow">Fish movement · today</div>
       <div className="m-list">
         {M_MOVE_KINDS.map(([k, l, icon]) => (
           <button key={k} className="m-lrow" onClick={() => mSheet(<MFishMoveSheet tank={tank} kind={k} />)}>
-            <span className="m-lrow-ic"><MIcon name={icon} size={17} /></span>
+            <span className="m-lrow-ic"><MIcon name={icon} size={16} /></span>
             <div className="m-lrow-main"><div className="m-lrow-t">{l}</div><div className="m-lrow-s">Tap to register a count</div></div>
-            <span className="m-lrow-r"><span className="data" style={{ fontSize: 15, fontWeight: 700, color: cur[k] ? "var(--ink)" : "var(--slate-400)" }}>{cur[k] || 0}</span><MIcon name="plus" size={16} color="var(--slate-400)" /></span>
+            <span className="m-lrow-r"><span className="data" style={{ fontSize: 16, fontWeight: 700, color: cur[k] ? "var(--fg)" : "var(--slate-400)" }}>{cur[k] || 0}</span><MIcon name="plus" size={16} color="var(--slate-400)" /></span>
           </button>
         ))}
       </div>
@@ -170,7 +170,6 @@ function MFishRegister({ tank }) {
           body: "Clears the fish register for this tank (population, biomass and movement counters set to zero). Use when re-stocking.",
           onConfirm: () => { mMoveStore.reset(tank.tag); mToast(tank.name + " register reset · logged to maneuver history", "rotate-ccw"); },
         })}><MIcon name="rotate-ccw" size={16} /> Reset tank</button>
-        <button className="m-btn m-btn-primary" onClick={() => mSheet(<MFishMoveSheet tank={tank} />)}><MIcon name="plus" size={17} /> Register movement</button>
       </div>
     </React.Fragment>
   );

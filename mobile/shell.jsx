@@ -103,6 +103,36 @@ const hcStore = { on: (() => { try { return localStorage.getItem("nj_mobile_hc")
   apply() { document.body.setAttribute("data-hc", this.on ? "on" : "off"); },
   toggle() { this.on = !this.on; this.apply(); try { localStorage.setItem("nj_mobile_hc", this.on ? "1" : "0"); } catch (e) {} this.subs.forEach((f) => f()); } };
 hcStore.apply();
+// ---- text size (Normal / Large / Extra large) ----
+// SAME key and body classes as desktop (lib/chrome.jsx): one per-device reading preference for
+// both surfaces. Never fork a mobile-only key. Applied as a scale on the app + tab bar + sheets,
+// so every screen reflows at the new size instead of overlapping.
+// Theme is a per-device preference shared with the control room: the SAME nj_theme_v1 key and the
+// same data-theme values as lib/chrome.jsx. Never a mobile-only key — an operator who picks Dark
+// at the desk must not get a light phone on the same device.
+const M_THEMES = ["light", "dark", "legacy"];
+const M_THEME_LABEL = { light: "Light", dark: "Dark", legacy: "Legacy" };
+const themeStore = {
+  v: (() => { try { const v = localStorage.getItem("nj_theme_v1"); return M_THEMES.indexOf(v) >= 0 ? v : "light"; } catch (e) { return "light"; } })(),
+  subs: new Set(), sub(f) { this.subs.add(f); return () => this.subs.delete(f); }, snap() { return this.v; },
+  apply() { document.documentElement.setAttribute("data-theme", this.v); },
+  set(v) { this.v = M_THEMES.indexOf(v) >= 0 ? v : "light"; this.apply(); try { localStorage.setItem("nj_theme_v1", this.v); } catch (e) {} this.subs.forEach((f) => f()); },
+};
+themeStore.apply();
+function useTheme() { return React.useSyncExternalStore(themeStore.sub.bind(themeStore), themeStore.snap.bind(themeStore)); }
+// another tab (or the desktop app in the same browser) changing the preference
+window.addEventListener("storage", (e) => { if (e.key === "nj_theme_v1" && M_THEMES.indexOf(e.newValue) >= 0 && e.newValue !== themeStore.v) { themeStore.v = e.newValue; themeStore.apply(); themeStore.subs.forEach((f) => f()); } });
+
+const M_TS = ["normal", "large", "xlarge"];
+const M_TS_LABEL = { normal: "Normal", large: "Large", xlarge: "Extra large" };
+const textSizeStore = {
+  v: (() => { try { const v = localStorage.getItem("nj_textsize_v1"); return M_TS.indexOf(v) >= 0 ? v : "normal"; } catch (e) { return "normal"; } })(),
+  subs: new Set(), sub(f) { this.subs.add(f); return () => this.subs.delete(f); }, snap() { return this.v; },
+  apply() { document.body.classList.toggle("nj-text-lg", this.v === "large"); document.body.classList.toggle("nj-text-xl", this.v === "xlarge"); },
+  set(v) { this.v = M_TS.indexOf(v) >= 0 ? v : "normal"; this.apply(); try { localStorage.setItem("nj_textsize_v1", this.v); } catch (e) {} this.subs.forEach((f) => f()); },
+};
+textSizeStore.apply();
+function useTextSize() { return React.useSyncExternalStore(textSizeStore.sub.bind(textSizeStore), textSizeStore.snap.bind(textSizeStore)); }
 function useHC() { return React.useSyncExternalStore(hcStore.sub.bind(hcStore), hcStore.snap.bind(hcStore)); }
 
 // ---- offline mode ----
@@ -119,9 +149,9 @@ function StatusBar() {
       <span className="m-sb-time">9:41</span>
       <div className="m-island" />
       <div className="m-sb-right">
-        {off.on ? <MIcon name="cloud-off" size={15} /> : <MIcon name="signal" size={15} />}
-        <MIcon name="wifi" size={15} />
-        <MIcon name="battery-full" size={17} />
+        {off.on ? <MIcon name="cloud-off" size={16} /> : <MIcon name="signal" size={16} />}
+        <MIcon name="wifi" size={16} />
+        <MIcon name="battery-full" size={16} />
       </div>
     </div>
   );
@@ -131,7 +161,7 @@ function StatusBar() {
 function AlarmRibbon() {
   const nav = useNav();
   const unacked = M_ALARMS.filter((a) => a.state === "unack" && a.supp === "none").sort((x, y) => MSEV[x.level].rank - MSEV[y.level].rank || x.min - y.min);
-  if (!unacked.length) return <div className="m-ribbon m-ribbon-clear"><MIcon name="check-circle-2" size={15} /> All active alarms acknowledged</div>;
+  if (!unacked.length) return <div className="m-ribbon m-ribbon-clear"><MIcon name="check-circle-2" size={16} /> All active alarms acknowledged</div>;
   const top = unacked[0]; const s = MSEV[top.level]; const rest = unacked.length - 1;
   return (
     <button className="m-ribbon" data-lvl={top.level} style={{ borderLeftColor: s.dot }}
@@ -139,7 +169,7 @@ function AlarmRibbon() {
       <span className="m-ribbon-sev" style={{ background: s.chip, color: s.chipInk }}>{s.label}</span>
       <span className="m-ribbon-txt"><b>{top.alarm}</b><span className="m-ribbon-meta"><span className="tag">{top.tag}</span> · {mAgo(top.min)}{top.min > 1440 ? " · stale" : ""}</span></span>
       {rest > 0 && <span className="m-ribbon-more">+{rest}</span>}
-      <MIcon name="chevron-right" size={18} />
+      <MIcon name="chevron-right" size={20} />
     </button>
   );
 }
@@ -154,7 +184,7 @@ function TabBar() {
         return (
           <button key={t.id} className={"m-tab" + (active ? " on" : "")} onClick={() => mTab(t.id)}>
             <span className="m-tab-ic">
-              <MIcon name={t.icon} size={23} strokeWidth={active ? 2.4 : 2} />
+              <MIcon name={t.icon} size={24} strokeWidth={active ? 2.4 : 2} />
               {t.id === "alarms" && c.unack > 0 && <span className="m-tab-badge">{c.unack}</span>}
             </span>
             <span className="m-tab-lbl">{t.label}</span>
@@ -170,7 +200,7 @@ function MHeader({ title, sub, back, right, onBack }) {
   return (
     <div className="m-head">
       <div className="m-head-l">
-        {back && <button className="m-back" aria-label="Back" onClick={onBack || mBack}><MIcon name="chevron-left" size={26} /></button>}
+        {back && <button className="m-back" aria-label="Back" onClick={onBack || mBack}><MIcon name="chevron-left" size={24} /></button>}
         <div className="m-head-titles"><div className="m-head-title">{title}</div>{sub && <div className="m-head-sub">{sub}</div>}</div>
       </div>
       {right && <div className="m-head-r">{right}</div>}
@@ -188,7 +218,7 @@ function PullScroll({ children, className }) {
   return (
     <div className={"m-scroll " + (className || "")} ref={ref} onTouchStart={onStart} onTouchMove={onMove} onTouchEnd={onEnd} onMouseDown={onStart} onMouseMove={(e) => e.buttons && onMove(e)} onMouseUp={onEnd} onMouseLeave={onEnd}>
       <div className="m-pull" style={{ height: refreshing ? 44 : pull, opacity: pull > 10 || refreshing ? 1 : 0 }}>
-        <MIcon name="refresh-cw" size={18} className={refreshing ? "spin" : ""} style={{ transform: `rotate(${pull * 4}deg)` }} />
+        <MIcon name="refresh-cw" size={20} className={refreshing ? "spin" : ""} style={{ transform: `rotate(${pull * 4}deg)` }} />
       </div>
       <div style={{ transform: `translateY(${refreshing ? 0 : pull}px)`, transition: start.current == null ? "transform .25s" : "none" }}>{children}</div>
     </div>
@@ -223,7 +253,7 @@ function mTrapTab(e) {
 function MSheetHost() {
   const node = useSheet(); const wrap = React.useRef(null); const opener = React.useRef(null);
   React.useEffect(() => {
-    if (!node) { const p = opener.current; opener.current = null; if (p && p.isConnected) p.focus(); return; }
+    if (!node) { const p = opener.current; opener.current = null; if (p && p.isConnected) { try { p.focus({ preventScroll: true }); } catch (e2) { p.focus(); } } return; }
     opener.current = document.activeElement;
     const el = wrap.current && wrap.current.querySelector(".m-sheet"); if (!el) return;
     el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.tabIndex = -1;
@@ -231,8 +261,16 @@ function MSheetHost() {
       const t = el.querySelector(".m-confirm-t,.m-sheet-title");
       el.setAttribute("aria-label", t ? t.textContent.trim() : "Dialog");
     }
+    // belt and braces: if anything did scroll the screen box, put it back
+    const scr = el.closest(".screen");
     const f = el.querySelector('input:not([type=hidden]),textarea,select,button:not([disabled])');
-    const id = setTimeout(() => { (f || el).focus(); }, 40);
+    if (scr && scr.scrollTop) scr.scrollTop = 0;
+    // preventScroll: focusing a control inside the sheet otherwise makes the background scroller
+    // jump to bring it into view, so the screen behind the scrim visibly shifts as a sheet opens
+    const id = setTimeout(() => {
+      try { (f || el).focus({ preventScroll: true }); } catch (e2) { (f || el).focus(); }
+      if (scr && scr.scrollTop) scr.scrollTop = 0;
+    }, 40);
     return () => clearTimeout(id);
   }, [node]);
   if (!node) return null;
@@ -240,5 +278,5 @@ function MSheetHost() {
 }
 
 Object.assign(window, { MIcon, MDot, MBadge, MStat, MSwitch, mActivate, MSpark, TABS, navStore, useNav, mPush, mBack, mTab,
-  useToast, mToast, MToast, useHC, hcStore, useOffline, offlineStore, StatusBar, AlarmRibbon, TabBar, MHeader, PullScroll, useSearch, mSearch, searchStore,
+  useToast, mToast, MToast, useHC, hcStore, useTextSize, textSizeStore, M_TS, M_TS_LABEL, useTheme, themeStore, M_THEMES, M_THEME_LABEL, useOffline, offlineStore, StatusBar, AlarmRibbon, TabBar, MHeader, PullScroll, useSearch, mSearch, searchStore,
   sheetStore, useSheet, mSheet, mCloseSheet, MSheetHost, mTrapTab, toastStore });

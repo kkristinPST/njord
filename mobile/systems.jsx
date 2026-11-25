@@ -9,6 +9,58 @@
 // Per-system definition. `flow` is the process order the desktop mimic draws left-to-right,
 // so a reading list here matches what an operator sees on the wall.
 const M_SYSTEMS = {
+  // Every system in the shared FACILITY tree needs an entry — the phone must reach anything the
+  // wall reaches. Add one here when a system is added to lib/facility.jsx.
+  "HMI": { icon: "monitor", sub: "Operator stations & servers", flow: [
+    { l: "SCADA server load", v: "24", u: "%", kind: "raw" },
+    { l: "Clients connected", v: "6", u: "", kind: "raw" },
+    { l: "Historian lag", v: "0.4", u: "s", kind: "raw" },
+    { l: "Disk free", v: "68", u: "%", kind: "raw" },
+  ], equip: [],
+  maneuvers: [["Acknowledge server warning", "Clears the latched HMI diagnostic."]] },
+
+  "Sorting": { icon: "split", sub: "Grader & fish transfer", flow: [
+    { l: "Throughput", v: "0", u: "fish/min", kind: "raw" },
+    { l: "Grader gap", v: "42", u: "mm", kind: "raw" },
+    { l: "Transfer flow", v: "0", u: "L/s", kind: "raw" },
+    { l: "Water temperature", v: "12.4", u: "°C", kind: "temp" },
+  ], equip: [],
+  maneuvers: [["Start grader", "Runs the grader at the configured gap."], ["Stop grader", "Halts transfer and closes the gates."]] },
+
+  "Sludge Treatment": { icon: "trash-2", sub: "Thickening & dewatering", flow: [
+    { l: "Sludge flow in", v: "3.4", u: "m³/h", kind: "raw" },
+    { l: "Dry matter", v: "12.8", u: "%", kind: "raw" },
+    { l: "Belt press load", v: "54", u: "%", kind: "raw" },
+    { l: "Buffer tank level", v: "1.9", u: "m", kind: "raw" },
+  ], equip: [],
+  maneuvers: [["Start dewatering", "Runs the belt press for one batch."]] },
+
+  "Dead Fish": { icon: "fish-off", sub: "Mortality collection", flow: [
+    { l: "Collected today", v: "118", u: "fish", kind: "raw" },
+    { l: "Ensilage pH", v: "3.8", u: "", kind: "raw" },
+    { l: "Tank level", v: "42", u: "%", kind: "raw" },
+    { l: "Grinder status", v: "Idle", u: "", kind: "raw" },
+  ], equip: [],
+  maneuvers: [["Run grinder cycle", "Processes the collection tank and doses acid."]] },
+
+  "Seawater Exchange": { icon: "waves", sub: "Intake & exchange rate", flow: [
+    { l: "Exchange rate", v: "6.2", u: "%/h", kind: "raw" },
+    { l: "Intake flow", v: "310", u: "m³/h", kind: "raw" },
+    { l: "Intake temperature", v: "6.2", u: "°C", kind: "raw" },
+    { l: "Salinity", v: "32.4", u: "ppt", kind: "raw" },
+    { l: "Intake pump speed", v: "58", u: "%", kind: "raw" },
+  ], equip: [],
+  maneuvers: [["Increase exchange", "Raises the intake setpoint one step."]] },
+
+  "HyFlow Feeding": { icon: "utensils", sub: "HyFlow feed distribution", flow: [
+    { l: "Dosing rate", v: "38.4", u: "kg/h", kind: "raw" },
+    { l: "Dosed today", v: "6.4", u: "t", kind: "raw" },
+    { l: "Target today", v: "8.8", u: "t", kind: "raw" },
+    { l: "Water carrier flow", v: "24", u: "m³/h", kind: "raw" },
+    { l: "Pellet size", v: "9", u: "mm", kind: "raw" },
+  ], equip: [], route: "feeding",
+  maneuvers: [["Manual flush", "Clears the HyFlow line after a blockage."]] },
+
   "RAS": { icon: "git-merge", sub: "Recirculation loop", flow: [
     { l: "Drum filter ΔP", v: "0.063", u: "bar", kind: "raw" },
     { l: "Turbidity out", v: "0.45", u: "NTU", kind: "raw" },
@@ -129,7 +181,7 @@ function SystemScreen({ label, path, deptId }) {
   if (!def) return (
     <React.Fragment>
       <MHeader back title={label} sub={path} />
-      <div className="m-pad"><MEmpty label={"No mobile view for " + label + " yet"} /></div>
+      <div className="m-pad"><MEmpty reason="empty" icon="smartphone" title={"No mobile view for " + label + " yet"} body="Open this system on the control-room screen." /></div>
     </React.Fragment>
   );
   const run = (m) => mConfirm({
@@ -139,19 +191,30 @@ function SystemScreen({ label, path, deptId }) {
   return (
     <React.Fragment>
       <MHeader back title={label} sub={path}
-        right={<button className="m-icbtn" aria-label="Send system to trends" onClick={() => mToast(label + " parameters added to trends", "line-chart")}><MIcon name="line-chart" size={19} /></button>} />
+        right={<button className="m-icbtn" aria-label="Send system to trends" onClick={() => mToast(label + " parameters added to trends", "line-chart")}><MIcon name="line-chart" size={20} /></button>} />
       <PullScroll><div className="m-pad" style={{ paddingBottom: 96 }}>
         <div className="mc msys-hero" style={{ borderLeft: "4px solid " + MSEV[status].dot }}>
-          <span className="m-lrow-ic"><MIcon name={def.icon} size={19} /></span>
+          <span className="m-lrow-ic"><MIcon name={def.icon} size={20} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="msys-hero-t">{def.sub}</div>
-            <div className="m-inline" style={{ gap: 7, marginTop: 4 }}>
+            <div className="m-inline" style={{ gap: 8, marginTop: 4 }}>
               <MDot level={status} size={8} />
               <span className="msys-hero-s" style={{ color: MSEV[status].text }}>{status === "ok" ? "Nominal" : status === "low" ? "Diagnostic" : status === "high" ? "Warning" : "Critical"}</span>
               {alarms.length > 0 && <span className="msys-hero-a">{alarms.length} alarm{alarms.length > 1 ? "s" : ""}</span>}
             </div>
           </div>
         </div>
+
+        {njHasMimic(label) && (
+          <button className="mc mpv-open" onClick={() => mPush("mimic", { label, path })}>
+            <span className="m-lrow-ic"><MIcon name="workflow" size={20} /></span>
+            <div className="m-lrow-main">
+              <div className="m-lrow-t">Process diagram</div>
+              <div className="m-lrow-s">The control-room mimic · pinch to zoom, read-only</div>
+            </div>
+            <MIcon name="chevron-right" size={20} color="var(--slate-400)" />
+          </button>
+        )}
 
         <div className="m-eyebrow">Process values · flow order</div>
         <div className="msys-reads">
@@ -185,9 +248,9 @@ function SystemScreen({ label, path, deptId }) {
           <div className="m-eyebrow">Maneuvers</div>
           <div className="m-list">{def.maneuvers.map((m) => (
             <button key={m[0]} className="m-lrow" onClick={() => run(m)}>
-              <span className="m-lrow-ic"><MIcon name="sliders-horizontal" size={17} /></span>
+              <span className="m-lrow-ic"><MIcon name="sliders-horizontal" size={16} /></span>
               <div className="m-lrow-main"><div className="m-lrow-t">{m[0]}</div><div className="m-lrow-s" style={{ whiteSpace: "normal" }}>{m[1]}</div></div>
-              <MIcon name="chevron-right" size={17} color="var(--slate-400)" />
+              <MIcon name="chevron-right" size={16} color="var(--slate-400)" />
             </button>
           ))}</div>
         </React.Fragment>}

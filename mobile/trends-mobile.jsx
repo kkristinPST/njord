@@ -29,22 +29,167 @@ function mPenSeries(pen, range) { return mSeries(pen.tag + range, MT_POINTS[rang
 function MCompareChart({ pens, range, h = 156 }) {
   const W = 320;
   const series = pens.map((p) => ({ pen: p, data: mPenSeries(p, range) }));
-  const path = (d) => {
-    const min = Math.min.apply(null, d), max = Math.max.apply(null, d), rng = (max - min) || 1;
+  // a pen with Dynamic scale off is drawn against ITS OWN fixed range, so a boolean-ish signal
+  // pinned to 0–2 stops reading as noise — same rule as the desktop chart's norm(pts, pen)
+  const path = (d, pen) => {
+    const fixed = pen.dyn === false && pen.rMin != null && pen.rMax != null && pen.rMax !== pen.rMin;
+    const min = fixed ? Math.min(pen.rMin, pen.rMax) : Math.min.apply(null, d);
+    const max = fixed ? Math.max(pen.rMin, pen.rMax) : Math.max.apply(null, d);
+    const rng = (max - min) || 1;
     const step = W / (d.length - 1);
-    return d.map((v, i) => (i ? "L" : "M") + (i * step).toFixed(1) + "," + (h - ((v - min) / rng) * (h - 14) - 7).toFixed(1)).join(" ");
+    const clamp = (f) => Math.max(0, Math.min(1, f));
+    return d.map((v, i) => (i ? "L" : "M") + (i * step).toFixed(1) + "," + (h - clamp((v - min) / rng) * (h - 14) - 7).toFixed(1)).join(" ");
   };
   return (
     <div className="mt-chart">
       <svg viewBox={"0 0 " + W + " " + h} preserveAspectRatio="none" style={{ width: "100%", height: h }}>
         {[0.25, 0.5, 0.75].map((f) => <line key={f} x1="0" y1={h * f} x2={W} y2={h * f} stroke="var(--slate-100)" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
         {series.map(({ pen, data }) => (
-          <path key={pen.id} d={path(data)} fill="none" stroke={pen.color} strokeWidth="2" strokeLinejoin="round"
+          <path key={pen.id} d={path(data, pen)} fill="none" stroke={pen.color} strokeWidth="2" strokeLinejoin="round"
             strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity={pen.hidden ? 0 : 1} />
         ))}
       </svg>
-      <div className="mt-chart-x"><span>−{range}</span><span>normalised per pen</span><span>now</span></div>
+      <div className="mt-chart-x"><span>−{range}</span><span>{pens.some((p) => p.dyn === false) ? "mixed · fixed + auto scale" : "normalised per pen"}</span><span>now</span></div>
     </div>
+  );
+}
+
+// min / max / avg over the window in view — one pass over the SAME samples the chart draws
+function mPenStats(d) {
+  if (!d || !d.length) return null;
+  let mn = Infinity, mx = -Infinity, sum = 0;
+  d.forEach((v) => { if (v < mn) mn = v; if (v > mx) mx = v; sum += v; });
+  return { min: mn, max: mx, avg: sum / d.length };
+}
+
+// ---------- per-pen vertical scale (desktop's .an-pen-scale, as a sheet) ----------
+function MPenScaleSheet({ pen }) {
+  const dyn = pen.dyn !== false;
+  const [mn, setMn] = React.useState(pen.rMin != null ? String(pen.rMin) : "");
+  const [mx, setMx] = React.useState(pen.rMax != null ? String(pen.rMax) : "");
+  const apply = () => {
+    const a = parseFloat(mn), b = parseFloat(mx);
+    if (isNaN(a) || isNaN(b) || a === b) { mToast("Enter a range min and max", "alert-triangle"); return; }
+    trendStore.setPenRange(pen.id, a, b);
+    mCloseSheet(); mToast(pen.name + " fixed to " + a + "\u2013" + b + " " + pen.unit, "ruler");
+  };
+  return (
+    <div className="m-sheet-scrim" onClick={mCloseSheet}>
+      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 16 }}>
+        <div className="m-sheet-grip" />
+        <div className="m-confirm-t">Vertical scale</div>
+        <div className="m-lrow-s" style={{ whiteSpace: "normal", marginBottom: 12 }}>{pen.name} · <span className="tag">{pen.tag}</span></div>
+        <div className="m-seg">
+          <button className={dyn ? "on" : ""} onClick={() => { trendStore.setPenDyn(pen.id, true); mCloseSheet(); mToast(pen.name + " · dynamic scale", "ruler"); }}>Dynamic</button>
+          <button className={!dyn ? "on" : ""} onClick={() => trendStore.setPenDyn(pen.id, false)}>Fixed range</button>
+        </div>
+        <div className="m-de-help" style={{ marginTop: 6 }}>{dyn ? "The line fills the plot, fitted to the data in view." : "The line is drawn against the range below, whatever the data does."}</div>
+        {!dyn && (
+          <React.Fragment>
+            <div className="mt-scale-rng">
+              <label><span className="m-note-field-l">Range min</span>
+                <input className="m-input" type="number" inputMode="decimal" value={mn} onChange={(e) => setMn(e.target.value)} /></label>
+              <label><span className="m-note-field-l">Range max</span>
+                <input className="m-input" type="number" inputMode="decimal" value={mx} onChange={(e) => setMx(e.target.value)} /></label>
+            </div>
+            <div className="m-actions"><button className="m-btn m-btn-secondary" onClick={mCloseSheet}>Cancel</button>
+              <button className="m-btn m-btn-primary" onClick={apply}><MIcon name="check" size={16} /> Apply</button></div>
+          </React.Fragment>
+        )}
+        {dyn && <div className="m-actions"><button className="m-btn m-btn-secondary" onClick={mCloseSheet}>Done</button></div>}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Browse signals (system → equipment → parameter tree) ----------
+// Same tree as the control room (`trendTree` in lib/trends.jsx). A filter auto-expands every
+// node — nobody opens ten folders on a phone to find a hit.
+function MSignalTreeScreen() {
+  useNav(); const store = useMTrends();
+  const [q, setQ] = React.useState("");
+  const [open, setOpen] = React.useState(() => new Set());
+  const [sel, setSel] = React.useState(() => new Set());
+  const plotted = new Set(store.pens.map((p) => p.id));
+  const term = q.trim().toLowerCase();
+  const hit = (c) => !term || c.name.toLowerCase().includes(term) || c.tag.toLowerCase().includes(term) || c.group.toLowerCase().includes(term);
+  const tree = React.useMemo(trendTree, []);
+  const shown = tree.map((g) => ({
+    group: g.group,
+    equips: g.equips.map((e) => ({ eq: e.eq, items: e.items.filter(hit) })).filter((e) => e.items.length),
+  })).filter((g) => g.equips.length);
+  const nMatch = shown.reduce((a, g) => a + g.equips.reduce((b, e) => b + e.items.length, 0), 0);
+  const isOpen = (k) => (term ? true : open.has(k));
+  const toggleOpen = (k) => setOpen((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
+  const toggleSel = (t) => setSel((s) => { const n = new Set(s); n.has(t) ? n.delete(t) : n.add(t); return n; });
+  const selectEquip = (items) => {
+    const free = items.filter((c) => !plotted.has(c.tag)).map((c) => c.tag);
+    const allOn = free.length && free.every((t) => sel.has(t));
+    setSel((s) => { const n = new Set(s); free.forEach((t) => { allOn ? n.delete(t) : n.add(t); }); return n; });
+  };
+  const apply = () => {
+    const tags = [...sel];
+    tags.forEach((t) => trendStore.add(resolveTrendPen(t)));
+    mBack();
+    mToast(tags.length === 1 ? "1 signal added to trends" : tags.length + " signals added to trends", "line-chart");
+  };
+  return (
+    <React.Fragment>
+      <MHeader back title="Browse signals" sub={TREND_CATALOG.length + " catalogued · " + plotted.size + " plotted"} />
+      <PullScroll><div className="m-pad">
+        <div className="m-searchbar" style={{ marginBottom: 8 }}><MIcon name="search" size={20} color="var(--slate-400)" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter signal name or tag…" aria-label="Filter signals" /></div>
+        <div className="m-de-help" style={{ marginBottom: 10 }}>{term ? nMatch + " of " + TREND_CATALOG.length + " match" : "System → equipment → parameter"}</div>
+        {!shown.length && <MEmpty size="card" icon="search-x" title="No signal matches" body="Try the equipment tag, or part of the parameter name." />}
+        <div className="mtree">
+          {shown.map((g) => (
+            <div className="mtree-group" key={g.group}>
+              <button className="mtree-node mtree-l1" onClick={() => toggleOpen(g.group)} aria-expanded={isOpen(g.group)}>
+                <MIcon name={isOpen(g.group) ? "chevron-down" : "chevron-right"} size={16} />
+                <MIcon name={isOpen(g.group) ? "folder-open" : "folder"} size={16} color="var(--slate-500)" />
+                <span className="mtree-lbl">{g.group}</span>
+                <span className="mtree-n data">{g.equips.reduce((a, e) => a + e.items.length, 0)}</span>
+              </button>
+              {isOpen(g.group) && g.equips.map((e) => {
+                const k = g.group + "/" + e.eq;
+                const allPlotted = e.items.every((c) => plotted.has(c.tag));
+                return (
+                  <div key={k}>
+                    <div className="mtree-node mtree-l2">
+                      <button className="mtree-node-btn" onClick={() => toggleOpen(k)} aria-expanded={isOpen(k)}>
+                        <MIcon name={isOpen(k) ? "chevron-down" : "chevron-right"} size={16} />
+                        <MIcon name="box" size={16} color="var(--slate-500)" />
+                        <span className="mtree-lbl data">{e.eq}</span>
+                        <span className="mtree-n data">{e.items.length}</span>
+                      </button>
+                      <button className="mtree-all" disabled={allPlotted} onClick={() => selectEquip(e.items)}>All</button>
+                    </div>
+                    {isOpen(k) && e.items.map((c) => {
+                      const on = plotted.has(c.tag);
+                      return (
+                        <button key={c.tag} className={"mtree-leaf" + (on ? " plotted" : "")} disabled={on} onClick={() => toggleSel(c.tag)}
+                          aria-label={c.name + " " + c.tag + (on ? " (already plotted)" : "")}>
+                          <span className={"mratn-check" + (on || sel.has(c.tag) ? " on" : "")}>{(on || sel.has(c.tag)) && <MIcon name="check" size={14} color="#fff" />}</span>
+                          <span className="mtree-leaf-main">
+                            <span className="mtree-leaf-t">{c.name}</span>
+                            <span className="mtree-leaf-s"><span className="tag">{c.tag}</span> · {c.unit}</span>
+                          </span>
+                          {on && <span className="mtree-leaf-on">plotted</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div></PullScroll>
+      <div className="mtree-bar">
+        <span className="mtree-bar-n">{sel.size ? sel.size + (sel.size === 1 ? " signal selected" : " signals selected") : "Select the signals to plot"}</span>
+        <button className="m-btn m-btn-primary" disabled={!sel.size} onClick={apply}><MIcon name="plus" size={16} /> Add{sel.size ? " " + sel.size : ""}</button>
+      </div>
+    </React.Fragment>
   );
 }
 
@@ -57,10 +202,10 @@ function MPenPickerSheet() {
   const groups = [...new Set(rows.map((r) => r.group))];
   return (
     <div className="m-sheet-scrim" onClick={mCloseSheet}>
-      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 18 }}>
+      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 16 }}>
         <div className="m-sheet-grip" />
         <div className="m-confirm-t">Add parameter</div>
-        <div className="m-searchbar"><MIcon name="search" size={18} color="var(--slate-400)" />
+        <div className="m-searchbar"><MIcon name="search" size={20} color="var(--slate-400)" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the catalog…" aria-label="Search parameters" /></div>
         <div style={{ overflowY: "auto", flex: 1, minHeight: 0 }}>
           {groups.map((g) => (
@@ -69,16 +214,17 @@ function MPenPickerSheet() {
               <div className="m-list">
                 {rows.filter((r) => r.group === g).map((c) => (
                   <button key={c.tag} className="m-lrow" onClick={() => { trendStore.add(c.tag); mCloseSheet(); mToast(c.name + " added to trends", "line-chart"); }}>
-                    <span className="m-lrow-ic"><MIcon name="plus" size={17} /></span>
-                    <div className="m-lrow-main"><div className="m-lrow-t" style={{ fontSize: 13.5 }}>{c.name}</div><div className="m-lrow-s"><span className="tag">{c.tag}</span> · {c.unit}</div></div>
+                    <span className="m-lrow-ic"><MIcon name="plus" size={16} /></span>
+                    <div className="m-lrow-main"><div className="m-lrow-t" style={{ fontSize: 14 }}>{c.name}</div><div className="m-lrow-s"><span className="tag">{c.tag}</span> · {c.unit}</div></div>
                   </button>
                 ))}
               </div>
             </React.Fragment>
           ))}
-          {!rows.length && <div style={{ padding: "28px 0", textAlign: "center", color: "var(--slate-500)", fontSize: 13 }}>Every matching parameter is already a pen.</div>}
+          {!rows.length && <MInline>Every matching parameter is already a pen.</MInline>}
         </div>
-        <div className="m-actions"><button className="m-btn m-btn-secondary" onClick={mCloseSheet}>Done</button></div>
+        <div className="m-actions"><button className="m-btn m-btn-secondary" onClick={mCloseSheet}>Done</button>
+          <button className="m-btn m-btn-primary" onClick={() => { mCloseSheet(); mPush("signalTree", {}); }}><MIcon name="folder-tree" size={16} /> Browse tree</button></div>
       </div>
     </div>
   );
@@ -102,7 +248,7 @@ function MTgEditorSheet({ group, seedPens }) {
   };
   return (
     <div className="m-sheet-scrim" onClick={mCloseSheet}>
-      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 18 }}>
+      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 16 }}>
         <div className="m-sheet-grip" />
         <div className="m-confirm-t">{group ? "Edit trend group" : "New trend group"}</div>
         <div className="m-note-field-l">Name</div>
@@ -114,7 +260,7 @@ function MTgEditorSheet({ group, seedPens }) {
         </div>
         <div className="m-de-help" style={{ marginTop: 6 }}>{vis === "private" ? "Only you see this group." : "Everyone on the site can load it."}</div>
         <div className="m-note-field-l" style={{ marginTop: 14 }}>Parameters <span className="data" style={{ color: "var(--slate-500)" }}>{tags.size}</span></div>
-        <div className="m-searchbar"><MIcon name="search" size={18} color="var(--slate-400)" />
+        <div className="m-searchbar"><MIcon name="search" size={20} color="var(--slate-400)" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the catalog…" aria-label="Search parameters" /></div>
         <div style={{ overflowY: "auto", flex: 1, minHeight: 120 }}>
           {groups.map((g) => (
@@ -126,7 +272,7 @@ function MTgEditorSheet({ group, seedPens }) {
                   return (
                     <button key={c.tag} className="m-lrow" onClick={() => setTags((p) => { const n = new Set(p); n.has(c.tag) ? n.delete(c.tag) : n.add(c.tag); return n; })}>
                       <span className={"mratn-check" + (on ? " on" : "")}>{on && <MIcon name="check" size={14} color="#fff" />}</span>
-                      <div className="m-lrow-main"><div className="m-lrow-t" style={{ fontSize: 13.5 }}>{c.name}</div><div className="m-lrow-s"><span className="tag">{c.tag}</span> · {c.unit}</div></div>
+                      <div className="m-lrow-main"><div className="m-lrow-t" style={{ fontSize: 14 }}>{c.name}</div><div className="m-lrow-s"><span className="tag">{c.tag}</span> · {c.unit}</div></div>
                     </button>
                   );
                 })}
@@ -136,7 +282,7 @@ function MTgEditorSheet({ group, seedPens }) {
         </div>
         <div className="m-actions">
           <button className="m-btn m-btn-secondary" onClick={mCloseSheet}>Cancel</button>
-          <button className="m-btn m-btn-primary" disabled={!valid} onClick={save}><MIcon name="check" size={16} /> Save group</button>
+          <button className="m-btn m-btn-primary" disabled={!valid} onClick={save}><MIcon name="check" size={16} /> Save</button>
         </div>
       </div>
     </div>
@@ -151,18 +297,18 @@ function TrendGroupsScreen() {
   const ql = q.trim().toLowerCase();
   const rows = store.groups.filter((g) => (scope === "All" || (scope === "Mine" ? trendGroupIsOwner(g) : g.visibility === "shared"))
     && (!ql || g.name.toLowerCase().includes(ql)));
-  const load = (g) => { trendStore.setPens(groupToPens(g)); mBack(); mToast(g.name + " loaded · " + (g.pens || []).length + " pens", "line-chart"); };
+  const load = (g) => { trendStore.setPens(groupToPens(g)); mBack(); mToast(g.name + " loaded · " + (g.pens || []).length + " signals", "line-chart"); };
   const actions = (g) => mSheet(
     <div className="m-sheet-scrim" onClick={mCloseSheet}>
-      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 18 }}>
+      <div className="m-sheet" onClick={(e) => e.stopPropagation()} style={{ padding: 16 }}>
         <div className="m-sheet-grip" />
         <div className="m-confirm-t">{g.name}</div>
-        <div className="tag" style={{ fontSize: 11, marginBottom: 10 }}>{(g.pens || []).length} pens · {g.visibility} · {g.owner}</div>
+        <div className="tag" style={{ fontSize: 12, marginBottom: 10 }}>{(g.pens || []).length} signals · {g.visibility} · {g.owner}</div>
         <div className="m-list">
-          <button className="m-lrow" onClick={() => { mCloseSheet(); load(g); }}><span className="m-lrow-ic"><MIcon name="line-chart" size={18} /></span><div className="m-lrow-main"><div className="m-lrow-t">Load into trends</div><div className="m-lrow-s">Replaces the current pens</div></div></button>
-          {trendGroupIsOwner(g) && <button className="m-lrow" onClick={() => mSheet(<MTgEditorSheet group={g} />)}><span className="m-lrow-ic"><MIcon name="pencil" size={18} /></span><div className="m-lrow-main"><div className="m-lrow-t">Edit</div><div className="m-lrow-s">Name, visibility, parameters</div></div></button>}
-          <button className="m-lrow" onClick={() => { trendGroupStore.duplicate(g.id); mCloseSheet(); mToast("Duplicated · private copy created", "copy"); }}><span className="m-lrow-ic"><MIcon name="copy" size={18} /></span><div className="m-lrow-main"><div className="m-lrow-t">Duplicate</div><div className="m-lrow-s">Creates a private copy you own</div></div></button>
-          {trendGroupIsOwner(g) && <button className="m-lrow" onClick={() => { mCloseSheet(); mConfirm({ title: "Delete " + g.name + "?", body: "The group is removed for everyone it is shared with.", danger: true, confirmLabel: "Delete group", onConfirm: () => { trendGroupStore.remove(g.id); mToast("Group deleted", "trash-2"); } }); }}><span className="m-lrow-ic" style={{ color: "var(--critical-text)" }}><MIcon name="trash-2" size={18} /></span><div className="m-lrow-main"><div className="m-lrow-t">Delete</div><div className="m-lrow-s">Cannot be undone</div></div></button>}
+          <button className="m-lrow" onClick={() => { mCloseSheet(); load(g); }}><span className="m-lrow-ic"><MIcon name="line-chart" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t">Load into trends</div><div className="m-lrow-s">Replaces the current pens</div></div></button>
+          {trendGroupIsOwner(g) && <button className="m-lrow" onClick={() => mSheet(<MTgEditorSheet group={g} />)}><span className="m-lrow-ic"><MIcon name="pencil" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t">Edit</div><div className="m-lrow-s">Name, visibility, parameters</div></div></button>}
+          <button className="m-lrow" onClick={() => { trendGroupStore.duplicate(g.id); mCloseSheet(); mToast("Duplicated · private copy created", "copy"); }}><span className="m-lrow-ic"><MIcon name="copy" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t">Duplicate</div><div className="m-lrow-s">Creates a private copy you own</div></div></button>
+          {trendGroupIsOwner(g) && <button className="m-lrow" onClick={() => { mCloseSheet(); mConfirm({ title: "Delete " + g.name + "?", body: "The group is removed for everyone it is shared with.", danger: true, confirmLabel: "Delete group", onConfirm: () => { trendGroupStore.remove(g.id); mToast("Group deleted", "trash-2"); } }); }}><span className="m-lrow-ic" style={{ color: "var(--critical-text)" }}><MIcon name="trash-2" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t">Delete</div><div className="m-lrow-s">Cannot be undone</div></div></button>}
         </div>
         <div className="m-actions"><button className="m-btn m-btn-secondary" onClick={mCloseSheet}>Cancel</button></div>
       </div>
@@ -170,27 +316,27 @@ function TrendGroupsScreen() {
   );
   return (
     <React.Fragment>
-      <MHeader back title="Trend groups" sub={store.groups.length + " saved parameter sets"}
-        right={<button className="m-icbtn" aria-label="New trend group" onClick={() => mSheet(<MTgEditorSheet />)}><MIcon name="plus" size={20} /></button>} />
+      <MHeader back title="Trend Groups" sub={store.groups.length + " saved parameter sets"}
+        right={<button className="m-icbtn" aria-label="New Trend Group" onClick={() => mSheet(<MTgEditorSheet />)}><MIcon name="plus" size={20} /></button>} />
       <PullScroll><div className="m-pad">
-        <div className="m-searchbar" style={{ marginBottom: 8 }}><MIcon name="search" size={18} color="var(--slate-400)" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search groups…" aria-label="Search trend groups" /></div>
+        <div className="m-searchbar" style={{ marginBottom: 8 }}><MIcon name="search" size={20} color="var(--slate-400)" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search groups…" aria-label="Search Trend Groups" /></div>
         <div className="m-seg" style={{ marginBottom: 12 }}>{MTG_SCOPES.map((s) => <button key={s} className={scope === s ? "on" : ""} onClick={() => setScope(s)}>{s}</button>)}</div>
         <div className="m-list">
           {rows.map((g) => (
             <button key={g.id} className="m-lrow" onClick={() => load(g)}>
-              <span className="m-lrow-ic"><MIcon name={g.visibility === "shared" ? "users" : "lock"} size={17} /></span>
+              <span className="m-lrow-ic"><MIcon name={g.visibility === "shared" ? "users" : "lock"} size={16} /></span>
               <div className="m-lrow-main">
-                <div className="m-lrow-t" style={{ fontSize: 13.5 }}>{g.name}</div>
-                <div className="m-lrow-s"><span className="data">{(g.pens || []).length}</span> pens · {trendGroupIsOwner(g) ? "You" : g.owner} · {g.updated}</div>
+                <div className="m-lrow-t" style={{ fontSize: 14 }}>{g.name}</div>
+                <div className="m-lrow-s"><span className="data">{(g.pens || []).length}</span> signals · {trendGroupIsOwner(g) ? "You" : g.owner} · {g.updated}</div>
                 <div className="mt-pendots">{(g.pens || []).slice(0, 6).map((p, i) => <span key={i} style={{ background: TREND_PALETTE[i % TREND_PALETTE.length] }} />)}</div>
               </div>
               <span className="m-lrow-r"><span className="m-icbtn" role="button" tabIndex={0} aria-label={"Actions for " + g.name}
                 onClick={(e) => { e.stopPropagation(); actions(g); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); actions(g); } }}>
-                <MIcon name="more-vertical" size={18} /></span></span>
+                <MIcon name="more-vertical" size={20} /></span></span>
             </button>
           ))}
-          {!rows.length && <div style={{ padding: "30px 16px", textAlign: "center", color: "var(--slate-500)", fontSize: 13 }}>No groups in this filter.</div>}
+          {!rows.length && <MInline icon="filter-x">No groups in this filter.</MInline>}
         </div>
       </div></PullScroll>
     </React.Fragment>
@@ -214,9 +360,9 @@ function MEventTimeline({ a }) {
   const rows = mEventSeq(a);
   return (
     <div className="mc mc-pad" style={{ marginTop: 12 }}>
-      <div className="m-inline" style={{ gap: 9, marginBottom: 4 }}>
-        <span className="m-lrow-ic" style={{ width: 32, height: 32 }}><MIcon name="zap" size={17} /></span>
-        <div><div style={{ fontSize: 13.5, fontWeight: 700 }}>Event timeline</div>
+      <div className="m-inline" style={{ gap: 10, marginBottom: 4 }}>
+        <span className="m-lrow-ic" style={{ width: 32, height: 32 }}><MIcon name="zap" size={16} /></span>
+        <div><div style={{ fontSize: 14, fontWeight: 700 }}>Event timeline</div>
           <div className="m-lrow-s" style={{ whiteSpace: "normal" }}>{a.tag} · discrete signal, no process value to plot</div></div>
       </div>
       <div className="mt-evt-list">
@@ -238,53 +384,74 @@ function MEventTimeline({ a }) {
 function AnalyticsScreen() {
   useNav(); const store = useMTrends();
   const [range, setRange] = React.useState("6h");
+  const loadingRange = useMLoading(["range:" + range]);
   const pens = store.pens;
   const visible = pens.filter((p) => !p.hidden);
   return (
     <React.Fragment>
-      <MHeader back title="Analytics" sub={pens.length + " pens · " + range}
+      <MHeader back title="Analytics" sub={pens.length + " signals · " + range}
         right={<React.Fragment>
-          <button className="m-icbtn" aria-label="Trend groups" onClick={() => mPush("trendGroups", {})}><MIcon name="folder-open" size={19} /></button>
-          <button className="m-icbtn" aria-label="Export trend data" onClick={() => mToast("Export started: CSV", "download")}><MIcon name="download" size={18} /></button>
+          <button className="m-icbtn" aria-label="Download trend data" onClick={() => mSheet(<MTrendExportSheet />)}><MIcon name="download" size={20} /></button>
+          <button className="m-icbtn" aria-label="Browse signals" onClick={() => mPush("signalTree", {})}><MIcon name="folder-tree" size={20} /></button>
+          <button className="m-icbtn" aria-label="Trend Groups" onClick={() => mPush("trendGroups", {})}><MIcon name="folder-open" size={20} /></button>
         </React.Fragment>} />
       <PullScroll><div className="m-pad">
         <div className="m-seg" style={{ marginBottom: 12 }}>{MT_RANGES.map((r) => <button key={r} className={range === r ? "on" : ""} onClick={() => setRange(r)}>{r}</button>)}</div>
         {visible.length > 0 ? (
           <div className="mc mc-pad">
             <div className="m-inline" style={{ justifyContent: "space-between", marginBottom: 8 }}>
-              <span className="m-eyebrow" style={{ margin: 0 }}>Compare · {visible.length} pens</span>
-              <span className="tag" style={{ fontSize: 10.5 }}>{range}</span>
+              <span className="m-eyebrow" style={{ margin: 0 }}>Compare · {visible.length} signals</span>
+              <span className="tag" style={{ fontSize: 10 }}>{range}</span>
             </div>
-            <MCompareChart pens={visible} range={range} />
+            {loadingRange
+              ? <MSkeleton variant="chart" height={150} note={"Sampling " + visible.length + (visible.length === 1 ? " signal \u00b7 " : " signals \u00b7 ") + range + "\u2026"} />
+              : <MCompareChart pens={visible} range={range} />}
           </div>
-        ) : <MEmpty label="No visible pens: add a parameter to start" />}
+        ) : <MEmpty size="card" icon="line-chart" title="No visible signals" body="Add a parameter, or load a saved trend group."
+              action={<button className="m-btn m-btn-primary" onClick={() => mPush("signalTree", {})}><MIcon name="folder-tree" size={16} /> Browse signals</button>} />}
 
-        <div className="m-eyebrow">Pens <button type="button" className="lnk" onClick={() => mSheet(<MTgEditorSheet seedPens={pens} />)}>Save as group <MIcon name="bookmark" size={13} /></button></div>
+        <div className="m-eyebrow">Signals <button type="button" className="lnk" onClick={() => mSheet(<MTgEditorSheet seedPens={pens} />)}>Save as group <MIcon name="bookmark" size={14} /></button></div>
         <div className="m-list">
           {pens.map((p) => {
             const d = mPenSeries(p, range); const cur = d[d.length - 1];
+            const st = mPenStats(d);
+            const dec = Math.abs(p.base) < 5 ? 2 : Math.abs(p.base) < 50 ? 1 : 0;
+            const fmt = (v) => (v == null || isNaN(v) ? "—" : v.toFixed(dec));
+            const fixed = p.dyn === false && p.rMin != null && p.rMax != null;
             return (
-              <div key={p.id} className="m-lrow" style={{ cursor: "default" }}>
+              <div key={p.id} className="mt-pen">
+              <div className="m-lrow" style={{ cursor: "default", borderBottom: 0 }}>
                 <span className="mt-swatch" style={{ background: p.color, opacity: p.hidden ? .3 : 1 }} />
                 <div className="m-lrow-main" {...mActivate(() => mPush("chart", { tag: p.tag, title: p.name }), "Open trend for " + p.name)} style={{ cursor: "pointer" }}>
-                  <div className="m-lrow-t" style={{ fontSize: 13.5 }}>{p.name}</div>
+                  <div className="m-lrow-t" style={{ fontSize: 14 }}>{p.name}</div>
                   <div className="m-lrow-s"><span className="tag">{p.tag}</span> · {p.group}</div>
                 </div>
-                <span className="data" style={{ fontSize: 12.5, fontWeight: 700, minWidth: 54, textAlign: "right" }}>{cur.toFixed(Math.abs(p.base) < 5 ? 2 : 1)} <span style={{ color: "var(--slate-400)", fontSize: 10.5 }}>{p.unit}</span></span>
-                <button className="m-icbtn" aria-label={(p.hidden ? "Show " : "Hide ") + p.name} onClick={() => trendStore.toggle(p.id)}><MIcon name={p.hidden ? "eye-off" : "eye"} size={17} /></button>
-                <button className="m-icbtn" aria-label={"Remove " + p.name} onClick={() => { trendStore.remove(p.id); mToast(p.name + " removed", "x"); }}><MIcon name="minus-circle" size={17} /></button>
+                <span className="data" style={{ fontSize: 12, fontWeight: 700, minWidth: 54, textAlign: "right" }}>{cur.toFixed(dec)} <span style={{ color: "var(--slate-400)", fontSize: 10 }}>{p.unit}</span></span>
+                <button className="m-icbtn" aria-label={(p.hidden ? "Show " : "Hide ") + p.name} onClick={() => trendStore.toggle(p.id)}><MIcon name={p.hidden ? "eye-off" : "eye"} size={16} /></button>
+                <button className="m-icbtn" aria-label={"Remove " + p.name} onClick={() => { trendStore.remove(p.id); mToast(p.name + " removed", "x"); }}><MIcon name="minus-circle" size={16} /></button>
+              </div>
+              {/* min / max / avg over the window in view + the per-signal vertical scale */}
+              <div className="mt-stats">
+                <span className="mt-stat"><i>Min</i><b className="data">{fmt(st && st.min)}</b></span>
+                <span className="mt-stat"><i>Max</i><b className="data">{fmt(st && st.max)}</b></span>
+                <span className="mt-stat"><i>Avg</i><b className="data">{fmt(st && st.avg)}</b></span>
+                <button className={"mt-scalebtn" + (fixed ? " on" : "")} onClick={() => mSheet(<MPenScaleSheet pen={p} />)}
+                  aria-label={"Vertical scale for " + p.name + " · " + (fixed ? p.rMin + " to " + p.rMax : "auto")}>
+                  <MIcon name="ruler" size={14} /> {fixed ? fmt(p.rMin) + "–" + fmt(p.rMax) : "Auto"}
+                </button>
+              </div>
               </div>
             );
           })}
-          {!pens.length && <div style={{ padding: "28px 16px", textAlign: "center", color: "var(--slate-500)", fontSize: 13 }}>No pens yet. Add a parameter or load a trend group.</div>}
+          {!pens.length && <MInline>No signals yet. Browse the catalog or load a trend group.</MInline>}
         </div>
         <div className="m-actions">
-          <button className="m-btn m-btn-secondary" onClick={() => mPush("trendGroups", {})}><MIcon name="folder-open" size={17} /> Groups</button>
-          <button className="m-btn m-btn-primary" onClick={() => mSheet(<MPenPickerSheet />)}><MIcon name="plus" size={17} /> Add parameter</button>
+          <button className="m-btn m-btn-secondary" onClick={() => mSheet(<MPenPickerSheet />)}><MIcon name="plus" size={16} /> Add one</button>
+          <button className="m-btn m-btn-primary" onClick={() => mPush("signalTree", {})}><MIcon name="folder-tree" size={16} /> Browse signals</button>
         </div>
       </div></PullScroll>
     </React.Fragment>
   );
 }
 
-Object.assign(window, { AnalyticsScreen, TrendGroupsScreen, MCompareChart, MPenPickerSheet, MTgEditorSheet, MEventTimeline, mEventSeq, useMTrends, useMTrendGroups });
+Object.assign(window, { AnalyticsScreen, TrendGroupsScreen, MSignalTreeScreen, MCompareChart, MPenPickerSheet, MPenScaleSheet, mPenStats, MTgEditorSheet, MEventTimeline, mEventSeq, useMTrends, useMTrendGroups });

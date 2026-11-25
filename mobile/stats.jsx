@@ -20,7 +20,7 @@ function MStatDonut({ segments, total }) {
           acc += len; return el;
         })}
       </svg>
-      <div className="mst-donut-c"><span className="mst-donut-l">Total</span><span className="mst-donut-v data">{total.toLocaleString()}</span></div>
+      <div className="mst-donut-c"><span className="mst-donut-l">Total</span><span className="mst-donut-v data">{total.toLocaleString("nb-NO")}</span></div>
     </div>
   );
 }
@@ -59,15 +59,15 @@ function MStatLocations({ data }) {
         <React.Fragment key={loc.name}>
           <button className="m-lrow" onClick={() => setOpen((o) => ({ ...o, [loc.name]: !o[loc.name] }))}>
             <div className="m-lrow-main">
-              <div className="m-lrow-t" style={{ fontSize: 13.5 }}>{loc.name}</div>
+              <div className="m-lrow-t" style={{ fontSize: 14 }}>{loc.name}</div>
               <MStatPrioBar b={loc.b} total={loc.total} />
             </div>
-            <div className="m-lrow-r"><span className="data" style={{ fontWeight: 700, color: "var(--ink)" }}>{loc.total}</span>
-              <MIcon name={open[loc.name] ? "chevron-up" : "chevron-down"} size={17} /></div>
+            <div className="m-lrow-r"><span className="data" style={{ fontWeight: 700, color: "var(--fg)" }}>{loc.total}</span>
+              <MIcon name={open[loc.name] ? "chevron-up" : "chevron-down"} size={16} /></div>
           </button>
           {open[loc.name] && loc.children.map((ch) => (
             <div key={ch.name} className="m-lrow mst-child" style={{ cursor: "default" }}>
-              <div className="m-lrow-main"><div className="m-lrow-s" style={{ fontSize: 12.5, color: "var(--slate-600)" }}>{ch.name}</div>
+              <div className="m-lrow-main"><div className="m-lrow-s" style={{ fontSize: 12, color: "var(--slate-600)" }}>{ch.name}</div>
                 <MStatPrioBar b={ch.b} total={ch.total} /></div>
               <span className="data" style={{ fontSize: 12, fontWeight: 700 }}>{ch.total}</span>
             </div>
@@ -87,7 +87,7 @@ function MStatTop({ data }) {
         <div key={r.tag + i} className="m-lrow" style={{ cursor: "default" }}>
           <span className="mst-rank data">{i + 1}</span>
           <div className="m-lrow-main">
-            <div className="m-lrow-t" style={{ fontSize: 13 }}>{r.alarm}</div>
+            <div className="m-lrow-t" style={{ fontSize: 14 }}>{r.alarm}</div>
             <div className="m-lrow-s"><span className="tag">{r.tag}</span> · {r.loc}</div>
             <span className="mst-cbar"><span style={{ width: (r.n / max) * 100 + "%", background: MSEV[r.level].dot }} /></span>
           </div>
@@ -107,22 +107,22 @@ function MStatRegister({ data }) {
   return (
     <React.Fragment>
       <div className="m-searchbar" style={{ marginBottom: 8 }}>
-        <MIcon name="search" size={18} color="var(--slate-400)" />
+        <MIcon name="search" size={20} color="var(--slate-400)" />
         <input value={q} onChange={(e) => { setQ(e.target.value); setLimit(15); }} placeholder="Filter alarm, tag, location…" aria-label="Filter the activation register" />
       </div>
       <div className="m-list">
         {shown.map((r, i) => (
           <div key={r.tag + i} className="m-lrow" style={{ cursor: "default", alignItems: "flex-start" }}>
             <div className="m-lrow-main">
-              <div className="m-inline" style={{ gap: 6, marginBottom: 3 }}><MBadge level={r.level} /><span className="mst-ev"><MIcon name="corner-down-left" size={11} /> {r.ev}</span></div>
-              <div className="m-lrow-t" style={{ fontSize: 13 }}>{r.alarm}</div>
+              <div className="m-inline" style={{ gap: 6, marginBottom: 4 }}><MBadge level={r.level} /><span className="mst-ev"><MIcon name="corner-down-left" size={12} /> {r.ev}</span></div>
+              <div className="m-lrow-t" style={{ fontSize: 14 }}>{r.alarm}</div>
               <div className="m-lrow-s"><span className="tag">{r.tag}</span> · {r.loc} {r.sub}</div>
               <div className="mst-last data">Last {r.last}</div>
             </div>
-            <div className="mst-ns"><span className="data mst-n">{r.n}</span><span className="mst-tot data">{r.total.toLocaleString()} total</span></div>
+            <div className="mst-ns"><span className="data mst-n">{r.n}</span><span className="mst-tot data">{r.total.toLocaleString("nb-NO")} total</span></div>
           </div>
         ))}
-        {!shown.length && <div style={{ padding: "30px 16px", textAlign: "center", color: "var(--slate-500)", fontSize: 13 }}>No alarms match the filter.</div>}
+        {!shown.length && <MInline icon="filter-x">No alarms match the filter.</MInline>}
       </div>
       {rows.length > shown.length && <button className="m-btn m-btn-secondary" style={{ marginTop: 12 }} onClick={() => setLimit(limit + 15)}>
         <MIcon name="chevron-down" size={16} /> Load more</button>}
@@ -135,6 +135,8 @@ function AlarmStatsScreen() {
   useNav();
   const [period, setPeriod] = React.useState("week");
   const [view, setView] = React.useState(MST_VIEWS[0]);
+  // changing the period re-queries the historian in the real product
+  const loading = useMLoading(["period:" + period]);
   const days = MST_PERIODS.find((p) => p[0] === period)[2];
   const data = React.useMemo(() => asBuild(period, days, 1), [period, days]);
   const prev = React.useMemo(() => asBuild(period, days, 0.86).total, [period, days]);
@@ -144,14 +146,22 @@ function AlarmStatsScreen() {
   const busiestTot = data.busiest ? data.busiest.segs.reduce((s, [, v]) => s + v, 0) : 0;
   return (
     <React.Fragment>
-      <MHeader back title="Alarm Statistics" sub={data.total.toLocaleString() + " activations · " + days + " days"}
-        right={<button className="m-icbtn" aria-label="Export statistics" onClick={() => mToast("Export started: CSV", "download")}><MIcon name="download" size={18} /></button>} />
+      <MHeader back title="Alarm Statistics" sub={data.total.toLocaleString("nb-NO") + " activations · " + days + " days"}
+        right={<button className="m-icbtn" aria-label="Download statistics" onClick={() => mToast("Download started: CSV", "download")}><MIcon name="download" size={20} /></button>} />
       <PullScroll><div className="m-pad">
         <div className="m-seg" style={{ marginBottom: 12 }}>
           {MST_PERIODS.map(([k, l]) => <button key={k} className={period === k ? "on" : ""} onClick={() => setPeriod(k)}>{l}</button>)}
         </div>
+        {loading ? (
+          <React.Fragment>
+            <MSkeleton variant="rows" rows={2} />
+            <div className="mc mc-pad" style={{ marginTop: 12 }}>
+              <MSkeleton variant="chart" height={140} note={"Querying the alarm historian \u00b7 " + days + " days\u2026"} />
+            </div>
+          </React.Fragment>
+        ) : (<React.Fragment>
         <div className="m-vitals">
-          <div className="m-vital"><div className="m-vital-lbl"><MIcon name="bell-ring" size={12} /> Activations</div><div className="m-vital-val">{data.total.toLocaleString()}</div><div className="m-vital-sub">{(diff >= 0 ? "+" : "−") + Math.abs(diff)} vs previous period</div></div>
+          <div className="m-vital"><div className="m-vital-lbl"><MIcon name="bell-ring" size={12} /> Activations</div><div className="m-vital-val">{data.total.toLocaleString("nb-NO")}</div><div className="m-vital-sub">{(diff >= 0 ? "+" : "−") + Math.abs(diff)} vs previous period</div></div>
           <div className="m-vital"><div className="m-vital-lbl"><MIcon name="calendar" size={12} /> Busiest day</div><div className="m-vital-val" style={{ fontSize: 20 }}>{data.busiest ? data.busiest.day : "—"}</div><div className="m-vital-sub">{busiestTot} activations</div></div>
           <div className="m-vital"><div className="m-vital-lbl"><MDot level="critical" /> Critical</div><div className="m-vital-val">{crit ? crit.value : 0}</div><div className="m-vital-sub">{(((crit ? crit.value : 0) / (data.total || 1)) * 100).toFixed(1)} % of total</div></div>
           <div className="m-vital"><div className="m-vital-lbl"><MDot level="high" /> High</div><div className="m-vital-val">{high ? high.value : 0}</div><div className="m-vital-sub">{(((high ? high.value : 0) / (data.total || 1)) * 100).toFixed(1)} % of total</div></div>
@@ -183,6 +193,7 @@ function AlarmStatsScreen() {
         {view === "Top 10" && <MStatTop data={data} />}
         {view === "Register" && <MStatRegister data={data} />}
         <div className="m-de-help" style={{ marginTop: 12 }}>Activation counts, not individual events. Single events are in the alarm history.</div>
+        </React.Fragment>)}
       </div></PullScroll>
     </React.Fragment>
   );

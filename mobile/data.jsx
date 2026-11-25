@@ -19,22 +19,22 @@ const MSEV = {
 // ---- alarm register (curated from lib/alarmstore.jsx ALARM_REGISTER_SEED + rationalization) ----
 // state: unack | ack | returned ; response = ISA-18.2 required operator response time
 const M_ALARMS = [
-  { id: "AL01", level: "critical", state: "unack", min: 2,   area: "DPT1 · Pump Sump", bld: "Building 1", tag: "DPT1-SMP0-QT4", alarm: "pH 2 in pump sump High-high", val: "7.62", unit: "pH", thr: "> 7.40 HH",
+  { id: "AL01", level: "critical", state: "unack", min: 2,   area: "DPT1 · Pump Sump", bld: "Building 1", tag: "DPT1-SMP0-QT4", alarm: "pH 2 in pump sump High-high alarm", val: "7.62", unit: "pH", thr: "> 7.40 HH",
     cons: "Low pH entering the RAS loop stresses fish and can mobilise metals from pipework. Water intake is blocked until pH is restored.", resp: "Immediate",
     act: "Verify pH probe 2 against a grab sample; check lye dosing hasn't overshot.", meas: { base: 7.05, amp: 0.22, kind: "hihi", thr: 7.40 } },
   { id: "AL02", level: "critical", state: "unack", min: 21,  area: "DPT2 · O₂ to Fish Tank 8", bld: "Building 2", tag: "DPT2-DOX2-PT1", alarm: "Pressure signal error", val: "—", unit: "", thr: "Signal fault",
     cons: "O₂ pressure to Fish Tank 8 is measured blind, dosing control may over- or under-supply oxygen.", resp: "Immediate",
     act: "Cross-check the redundant O₂ line transmitter and inspect wiring at DPT2-DOX2.", meas: null },
-  { id: "AL04", level: "high", state: "unack", min: 30,  area: "DPT1 · CO₂-stripper", bld: "Building 1", tag: "DPT1-STR0-AV2", alarm: "CO₂-fan 2 comms error with drive", val: "—", unit: "", thr: "Comms fault",
+  { id: "AL04", level: "high", state: "unack", min: 30,  area: "DPT1 · CO₂-stripper", bld: "Building 1", tag: "DPT1-STR0-AV2", alarm: "CO₂-fan 2 Communication error with drive", val: "—", unit: "", thr: "Comms fault",
     cons: "One CO₂ fan is lost; stripping capacity is halved. If fan 1 also fails, CO₂ climbs quickly toward the fish-welfare limit.", resp: "< 5 min",
     act: "Read the VSD fault code and confirm the network link; fan 1 carries the load meanwhile.", meas: null },
-  { id: "AL05", level: "high", state: "unack", min: 15,  area: "DPT2 · Pump Sump", bld: "Building 2", tag: "DPT2-SMP0-LT1", alarm: "Level in pump sump Low", val: "163", unit: "cm", thr: "< 168 L",
+  { id: "AL05", level: "high", state: "unack", min: 15,  area: "DPT2 · Pump Sump", bld: "Building 2", tag: "DPT2-SMP0-LT1", alarm: "Level in pump sump Low alarm", val: "163", unit: "cm", thr: "< 168 L",
     cons: "Low sump level risks lift-pump cavitation and loss of circulation to the tanks.", resp: "< 5 min",
     act: "Confirm the make-up water valve is open before restarting the lift pumps.", meas: { base: 188, amp: 5.5, kind: "lo", thr: 168 } },
-  { id: "AL06", level: "high", state: "unack", min: 1662, area: "DPT1 · Lye", bld: "Building 1", tag: "DPT1-DNA0-PU1", alarm: "Lye pump 1 missing operation feedback", val: "—", unit: "", thr: "No feedback",
+  { id: "AL06", level: "high", state: "unack", min: 1662, area: "DPT1 · Lye", bld: "Building 1", tag: "DPT1-DNA0-PU1", alarm: "Lye pump 1 Missing operation feedback", val: "—", unit: "", thr: "No feedback",
     cons: "No pH correction from lye pump 1; department pH may drift low if pump 2 cannot keep up.", resp: "< 5 min",
     act: "Check the motor breaker and feedback contact; dose from pump 2 if needed.", meas: null },
-  { id: "AL08", level: "high", state: "unack", min: 36,  area: "DPT1 · Pump Sump", bld: "Building 1", tag: "DPT1-SMP0-PU1", alarm: "Lift pump 1 high temperature", val: "78.4", unit: "°C", thr: "> 75 H",
+  { id: "AL08", level: "high", state: "unack", min: 36,  area: "DPT1 · Pump Sump", bld: "Building 1", tag: "DPT1-SMP0-PU1", alarm: "Lift pump 1 High temperature", val: "78.4", unit: "°C", thr: "> 75 H",
     cons: "Lift pump 1 is overheating and may trip, interrupting water circulation to the tanks.", resp: "< 5 min",
     act: "Inspect the strainer for blockage and confirm cooling flow before continued running.", meas: { base: 58, amp: 4.5, kind: "hi", thr: 75 } },
   { id: "AL09", level: "high", state: "unack", min: 54,  area: "DPT1 · Fish Tank 2", bld: "Building 1", tag: "DPT1-FTA2-TB1", alarm: "Feed screw fault", val: "—", unit: "", thr: "Drive trip",
@@ -52,7 +52,7 @@ const M_ALARMS = [
   { id: "AL16", level: "low", state: "ack", min: 132, area: "DPT2 · UV plant", bld: "Building 2", tag: "DPT2-UVA0-RT1", alarm: "UV lamp 3 runtime exceeded", val: "9042", unit: "h", thr: "> 9000 H",
     cons: "UV lamp 3 is past its rated life; disinfection dose may fall over time.", resp: "< 4 hours",
     act: "Plan a lamp replacement work order.", meas: { base: 8760, amp: 30, kind: "hi", thr: 9000 } },
-  { id: "AL17", level: "diagnostic", state: "unack", min: 258, area: "DPT1 · Tavlerom", bld: "Building 1", tag: "—", alarm: "PLC fault, rack 0 Slot 2: Digital inputs", val: "—", unit: "", thr: "Diag",
+  { id: "AL17", level: "diagnostic", state: "unack", min: 258, area: "DPT1 · Tavlerom", bld: "Building 1", tag: "—", alarm: "PLC fault signal from rack 0 – Slot 2: Digital inputs", val: "—", unit: "", thr: "Diag",
     cons: "A diagnostic fault is logged on the PLC I/O; no direct process impact yet.", resp: "< 4 hours",
     act: "Note for controls engineering; monitor for related I/O faults.", meas: null },
 ];
@@ -82,24 +82,9 @@ function mVital(kind, v) {
   return "ok";
 }
 
-// ---- facility model (from lib/chrome.jsx FACILITY) ----
-const M_FACILITY = [
-  { id: "b1", name: "Building 1", depts: [
-    { id: "b1-d1", name: "DPT1", sub: "Post-Smolt", systems: [ { label: "Fish Tank", icon: "waves", status: "critical" }, { label: "RAS", icon: "git-merge", status: "ok" }, { label: "Feeding", icon: "utensils", status: "high" } ] },
-    { id: "b1-d2", name: "DPT2", sub: "Post-Smolt", systems: [ { label: "Fish Tank", icon: "waves", status: "ok" }, { label: "RAS", icon: "git-merge", status: "high" }, { label: "Feeding", icon: "utensils", status: "ok" } ] },
-    { id: "b1-sup", name: "Support", sub: "Shared", systems: [ { label: "Hatchery", icon: "egg", status: "ok" }, { label: "Lye Dosing", icon: "flask-conical", status: "high" } ] },
-  ]},
-  { id: "b2", name: "Building 2", depts: [
-    { id: "b2-d3", name: "DPT3", sub: "Grow-out", systems: [ { label: "Fish Tank", icon: "waves", status: "ok" }, { label: "MBBR", icon: "layers", status: "ok" }, { label: "Feeding", icon: "utensils", status: "ok" } ] },
-    { id: "b2-d4", name: "DPT4", sub: "Grow-out", systems: [ { label: "Fish Tank", icon: "waves", status: "ok" }, { label: "Pump Sump", icon: "git-merge", status: "high" }, { label: "Feeding", icon: "utensils", status: "ok" } ] },
-    { id: "b2-sup", name: "Support", sub: "Shared", systems: [ { label: "Water Treatment", icon: "droplets", status: "ok" }, { label: "UV Plant", icon: "sun", status: "low" }, { label: "Fish Barrier", icon: "shield", status: "ok" } ] },
-  ]},
-  { id: "b3", name: "Building 3", depts: [
-    { id: "b3-d1", name: "DPT1", sub: "Hatchery", systems: [ { label: "Hatchery", icon: "egg", status: "ok" }, { label: "Energy Plant", icon: "zap", status: "ok" } ] },
-    { id: "b3-d2", name: "DPT2", sub: "Start-Feeding", systems: [ { label: "Fish Tank", icon: "waves", status: "ok" }, { label: "Overview", icon: "workflow", status: "ok" }, { label: "Feeding", icon: "utensils", status: "ok" } ] },
-    { id: "b3-com", name: "Common", sub: "Shared", systems: [ { label: "Technical", icon: "wrench", status: "ok" } ] },
-  ]},
-];
+// ---- facility model ----
+// Derived from the SHARED lib/facility.jsx FACILITY tree — one facility model for both surfaces.
+const M_FACILITY = FACILITY;
 // flat, searchable navigation index derived from the facility tree — no hand-authored
 // icons/structure: label + breadcrumb path + status all come from M_FACILITY.
 const M_NAV_INDEX = M_FACILITY.flatMap((b) =>
@@ -144,10 +129,10 @@ function mSeries(seed, n, base, amp, alarm) {
 
 // ---- notifications (derived: alarms + maneuvers + welfare) ----
 const M_NOTIFS = [
-  { id: "N1", kind: "alarm", level: "critical", title: "pH 2 in pump sump High-high", sub: "DPT1 · Pump Sump · DPT1-SMP0-QT4", min: 2, alarmId: "AL01", unread: true },
+  { id: "N1", kind: "alarm", level: "critical", title: "pH 2 in pump sump High-high alarm", sub: "DPT1 · Pump Sump · DPT1-SMP0-QT4", min: 2, alarmId: "AL01", unread: true },
   { id: "N2", kind: "alarm", level: "critical", title: "Pressure signal error", sub: "DPT2 · O₂ to Fish Tank 8", min: 21, alarmId: "AL02", unread: true },
   { id: "N3", kind: "welfare", level: "high", title: "Tank 2 O₂ below emergency limit", sub: "O₂ sat 80.7 % · limit 82 %", min: 24, tankN: 2, unread: true },
-  { id: "N4", kind: "alarm", level: "high", title: "Lift pump 1 high temperature", sub: "DPT1 · Pump Sump · 78.4 °C", min: 36, alarmId: "AL08", unread: false },
+  { id: "N4", kind: "alarm", level: "high", title: "Lift pump 1 High temperature", sub: "DPT1 · Pump Sump · 78.4 °C", min: 36, alarmId: "AL08", unread: false },
   { id: "N5", kind: "maint", level: "low", title: "UV lamp 3 replacement due", sub: "DPT2 · UV plant · runtime 9042 h", min: 132, unread: false },
   { id: "N6", kind: "maneuver", level: "ok", title: "O₂ setpoint changed to 94.0 %", sub: "DPT1 · Fish Tank 2 · by E. Sørensen", min: 70, unread: false },
 ];
@@ -170,9 +155,13 @@ const M_MANEUVERS = [
 // indicator scores is improper and hides the one bad finding the record exists to surface.
 const M_WF_IND = ["General condition", "Emaciation", "Gill status", "Scale loss", "Fin damage", "Eye condition"];
 const M_WF_REGS = [
-  { id: "WR1", batch: "Batch A", dept: "DPT1", tank: "Fish Tank 2", period: "Week 10", by: "T. Lund", done: 20, of: 20, state: "complete" },
-  { id: "WR2", batch: "Batch C", dept: "DPT3", tank: "Fish Tank 9", period: "Week 10", by: "T. Lund", done: 7, of: 20, state: "ongoing" },
-  { id: "WR3", batch: "Batch B", dept: "DPT2", tank: "Fish Tank 6", period: "Week 09", by: "K. Berg", done: 20, of: 20, state: "complete" },
+  // batch ids are the facility's own codes, exactly as the desktop welfare register reads them
+  // (WF_BATCHES in screens/fish-welfare.jsx) — "Batch A" is not a thing an operator can look up
+  // deptId, not just the name: Building 1 · DPT2 and Building 3 · DPT2 are different departments.
+  // Tanks must exist in FACILITY_TANKS — the register displays nothing it cannot also create.
+  { id: "WR1", batch: "21-2-11-0-26-26", deptId: "b1-d1", dept: "DPT1", tank: "Fish Tank 2", period: "Week 10", by: "T. Lund", done: 20, of: 20, state: "complete" },
+  { id: "WR2", batch: "21-2-31-0-26-25", deptId: "b2-d3", dept: "DPT3", tank: "Fish Tank 9", period: "Week 10", by: "T. Lund", done: 7, of: 20, state: "ongoing" },
+  { id: "WR3", batch: "21-2-21-0-26-26", deptId: "b1-d2", dept: "DPT2", tank: "Fish Tank 6", period: "Week 09", by: "K. Berg", done: 20, of: 20, state: "complete" },
 ];
 // deterministic 0–3 counts per indicator for the most recent completed registration
 function mWfCounts(ind) {
