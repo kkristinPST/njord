@@ -5,9 +5,11 @@
 //   tag    — any trend tag, aggregated per day (avg / min / max / sum / last of the hourly samples)
 //   manual — a manual data-entry reading, aggregated per day; a day without a reading is "—"
 //   calc   — an expression over the columns above it, by letter (B / A * 100)
-// Visibility: Private (owner only) or Shared (everyone). Creating and editing needs the
-// Reports · Create & Edit Custom Reports permission (Supervisor by default). Only the owner
-// edits or deletes; anyone with the permission can duplicate a shared report.
+// Visibility: every custom report is in everyone's catalog. There is no Private/Shared choice:
+// the platform has no per-report access model yet, so offering one would promise a privacy it
+// cannot enforce. Creating and editing needs the Reports · Create & Edit Custom Reports
+// permission (Supervisor by default). Only the owner edits or deletes; anyone with the
+// permission can duplicate a report.
 // Every save writes a change-history entry (who, when, what changed).
 const RBD_LS = "nj_rep_custom_v1";
 const RBD_CAT = "Custom reports";
@@ -26,16 +28,16 @@ const rbdTag = (t) => (window.TREND_BY_TAG || {})[t];
 function rbdManual(id) { const st = window.deStore; if (!st) return null; st.load && st.load(); return (st.tags || []).find((t) => t.id === id) || null; }
 function rbdManualAll() { const st = window.deStore; if (!st) return []; st.load && st.load(); return (st.tags || []).filter((t) => window.deIsNumeric ? deIsNumeric(t) : true); }
 
-// ---- seeds: one of mine (private), one shared by a colleague ----
+// ---- seeds: one of mine, one by a colleague ----
 const RBD_SEED = [
-  { id: "cr1", name: "Oxygen & Feed Daily", sub: "Tank O₂ and feed with feed per tonne biomass", level: "tank", shared: false, owner: null,
+  { id: "cr1", name: "Oxygen & Feed Daily", sub: "Tank O₂ and feed with feed per tonne biomass", level: "tank", owner: null,
     summary: ["Average", "Minimum", "Maximum"],
     cols: [{ id: "a", src: "tag", key: "DPT1-FT0-OT1", agg: "min" }, { id: "b", src: "fig", key: "feeding" }, { id: "c", src: "fig", key: "biomass" }, { id: "d", src: "calc", label: "Feed per tonne (kg/t)", expr: "B / C * 1000" }],
     history: [{ at: "02/03/2026 09:14", by: null, what: "Created" }] },
-  { id: "cr2", name: "Biofilter Weekly Check", sub: "Nitrogen, temperature and blower load", level: "dept", shared: true, owner: "M. Ødegård",
+  { id: "cr2", name: "Biofilter Weekly Check", sub: "Nitrogen, temperature and blower load", level: "dept", owner: "M. Ødegård",
     summary: ["Average", "Maximum"],
     cols: [{ id: "a", src: "fig", key: "nh4" }, { id: "b", src: "fig", key: "no2" }, { id: "c", src: "tag", key: "DPT1-FT0-TT1", agg: "avg" }, { id: "d", src: "tag", key: "DPT1-AEB0-BL1", agg: "max" }],
-    history: [{ at: "18/02/2026 13:40", by: "M. Ødegård", what: "Created" }, { at: "24/02/2026 08:02", by: "M. Ødegård", what: "Shared with everyone" }] },
+    history: [{ at: "18/02/2026 13:40", by: "M. Ødegård", what: "Created" }] },
 ];
 
 const repCustom = {
@@ -49,7 +51,7 @@ const repCustom = {
   },
   sub(f) { this.subs.add(f); return () => this.subs.delete(f); },
   persist() { try { localStorage.setItem(RBD_LS, JSON.stringify(this.list)); } catch (e) {} this.register(); this.subs.forEach((f) => f()); },
-  visible() { this.load(); const me = rbdMe(); return this.list.filter((r) => r.owner === me || r.shared); },
+  visible() { this.load(); return this.list; },
   mine(r) { return r && r.owner === rbdMe(); },
   byName(n) { this.load(); return this.list.find((r) => r.name === n) || null; },
   nameTaken(name, id) { const n = name.trim().toLowerCase(); return (window.REP_CATALOG || []).some((r) => !r.custom && r.name.toLowerCase() === n) || (this.load(), this.list.some((r) => r.id !== id && r.name.toLowerCase() === n)); },
@@ -98,7 +100,6 @@ function rbdDiff(old, d) {
   if (old.name !== d.name) out.push("Renamed from " + old.name);
   if ((old.sub || "") !== (d.sub || "")) out.push("Description changed");
   if (old.level !== d.level) out.push("Level " + REP_LEVELS[old.level].lbl + " → " + REP_LEVELS[d.level].lbl);
-  if (!!old.shared !== !!d.shared) out.push(d.shared ? "Shared with everyone" : "Made private");
   const lbl = (c, all) => rbdColLabel(c, all);
   const oIds = old.cols.map((c) => c.id), nIds = d.cols.map((c) => c.id);
   const add = d.cols.filter((c) => !oIds.includes(c.id)), del = old.cols.filter((c) => !nIds.includes(c.id));
@@ -188,7 +189,7 @@ function rbdRowsFor(def, b, d, tank) {
 }
 function rbdCompile(r) {
   return {
-    custom: true, id: r.id, cat: RBD_CAT, name: r.name, level: r.level, sub: r.sub || "", owner: r.owner, shared: !!r.shared,
+    custom: true, id: r.id, cat: RBD_CAT, name: r.name, level: r.level, sub: r.sub || "", owner: r.owner,
     summary: r.summary || RBD_SUMS, tags: "custom " + (r.owner || "").toLowerCase(),
     cols: r.cols.map((c, j) => {
       const m = rbdColMeta(c), fig = c.src === "fig" ? rbdCol(c.key) : null;
@@ -208,16 +209,14 @@ function RbdNewDialog({ current, onStart }) {
   const [name, setName] = React.useState("");
   const [from, setFrom] = React.useState("");               // "" = blank report
   const [level, setLevel] = React.useState("tank");
-  const me = rbdMe();
-  const visible = (r) => { if (!r.custom) return true; const c = repCustom.byName(r.name); return !c || c.shared || c.owner === me; };
   const cats = [];
-  REP_CATALOG.filter(visible).forEach((r) => { let g = cats.find((x) => x.cat === r.cat); if (!g) cats.push(g = { cat: r.cat, list: [] }); g.list.push(r); });
+  REP_CATALOG.forEach((r) => { let g = cats.find((x) => x.cat === r.cat); if (!g) cats.push(g = { cat: r.cat, list: [] }); g.list.push(r); });
   const src = from ? REPORTS[from] : null;
   const taken = name.trim() && repCustom.nameTaken(name, null);
   const ok = name.trim() && !taken;
   const go = () => {
     if (!ok) return;
-    const draft = src ? rbdDraftFrom(src, name.trim()) : { id: "cr" + Date.now(), name: name.trim(), sub: "", level, shared: false, summary: RBD_SUMS.slice(), cols: [] };
+    const draft = src ? rbdDraftFrom(src, name.trim()) : { id: "cr" + Date.now(), name: name.trim(), sub: "", level, summary: RBD_SUMS.slice(), cols: [] };
     closeDialog(); onStart(draft);
   };
   return (
@@ -247,9 +246,9 @@ function RbdNewDialog({ current, onStart }) {
 // a built-in report's columns become figure columns; a custom one is copied as it is
 function rbdDraftFrom(def, name) {
   const id = "cr" + Date.now();
-  if (def.custom) { const src = repCustom.byName(def.name); return { ...src, id, name, shared: false, from: def.name, history: [] }; }
+  if (def.custom) { const src = repCustom.byName(def.name); return { ...src, id, name, from: def.name, history: [] }; }
   const keys = Object.keys(window.REP_COL || {});
-  return { id, name, sub: def.sub, level: def.level, shared: false, summary: RBD_SUMS.slice(), from: def.name,
+  return { id, name, sub: def.sub, level: def.level, summary: RBD_SUMS.slice(), from: def.name,
     cols: def.cols.map((c, j) => ({ id: "k" + j, src: "fig", key: keys.find((k) => REP_COL[k] === c) || c.k })) };
 }
 
@@ -337,7 +336,7 @@ function RbdHistoryDialog({ name }) {
     <Dialog width={560}>
       <DlgHeader icon="history" name={"Change history · " + name} onClose={closeDialog} />
       <div className="dlg-body rbd-hist">
-        <p className="rbd-hint">Owner {r ? r.owner : "—"} · {r && r.shared ? "Shared with everyone" : "Private"}</p>
+        <p className="rbd-hint">Owner {r ? r.owner : "—"}</p>
         {h.length === 0 ? <NjEmpty size="compact" icon="history" title="No changes recorded" /> : (
           <ol className="rbd-hist-list">{h.map((e, i) => (
             <li key={i}><span className="rbd-hist-at data">{e.at}</span><span className="rbd-hist-what">{e.what}</span><span className="rbd-hist-by">{e.by}</span></li>
@@ -351,26 +350,24 @@ function RbdHistoryDialog({ name }) {
 function openRbdHistory(name) { openDialog(<RbdHistoryDialog name={name} />); }
 function rbdConfirmDelete(name, after, onUndo) {
   const r = repCustom.byName(name); if (!r) return;
-  openDialog(<ConfirmDialog tone="danger" title={"Delete " + name + "?"} message={r.shared ? "It is shared: it disappears from everyone's catalog and tabs." : "It disappears from your catalog and tabs."} confirmLabel="Delete report"
+  openDialog(<ConfirmDialog tone="danger" title={"Delete " + name + "?"} message="It disappears from everyone's catalog and tabs." confirmLabel="Delete report"
     onConfirm={() => { const snap = repCustom.remove(r.id); njToast("Report deleted · " + name, "Undo", () => { repCustom.restore(snap); njToast("Report restored · " + name); onUndo && onUndo(name); }); after && after(); }} />);
 }
 
 // ---- the full-page editor: settings + columns on the left, live preview on the right ----
 // a blank draft: New report opens the editor directly (no in-between dialog); Start from lives in it
-function rbdBlank() { return { id: "cr" + Date.now(), name: "", sub: "", level: "tank", shared: false, summary: RBD_SUMS.slice(), cols: [] }; }
+function rbdBlank() { return { id: "cr" + Date.now(), name: "", sub: "", level: "tank", summary: RBD_SUMS.slice(), cols: [] }; }
 function ReportBuilderPage({ initial, onCancel, onSaved }) {
   const [d, setD] = React.useState(() => JSON.parse(JSON.stringify(initial)));
   const [from, setFrom] = React.useState(initial.from || "");
-  const me = rbdMe();
-  const visible = (r) => { if (!r.custom) return true; const c = repCustom.byName(r.name); return !c || c.shared || c.owner === me; };
   const cats = [];
-  (window.REP_CATALOG || []).filter(visible).forEach((r) => { let g = cats.find((x) => x.cat === r.cat); if (!g) cats.push(g = { cat: r.cat, list: [] }); g.list.push(r); });
+  (window.REP_CATALOG || []).forEach((r) => { let g = cats.find((x) => x.cat === r.cat); if (!g) cats.push(g = { cat: r.cat, list: [] }); g.list.push(r); });
   // picking a source replaces columns, level, description and summary rows (the name you typed
   // stays); Undo in the toast puts the previous draft back
   const pickFrom = (v) => {
     const prev = d, prevFrom = from;
     const src = v ? REPORTS[v] : null;
-    const next = src ? { ...rbdDraftFrom(src, d.name), id: d.id, shared: d.shared } : { ...d, cols: [], from: undefined, summary: RBD_SUMS.slice() };
+    const next = src ? { ...rbdDraftFrom(src, d.name), id: d.id } : { ...d, cols: [], from: undefined, summary: RBD_SUMS.slice() };
     setFrom(v); setD(next);
     if (prev.cols.length) njToast(src ? "Columns replaced from " + v : "Columns cleared", "Undo", () => { setD(prev); setFrom(prevFrom); });
   };
@@ -453,12 +450,6 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
                 <input className="de-input" value={d.sub} onChange={(e) => set({ sub: e.target.value })} placeholder="What this report is for" /></label>
               <div className="de-field"><span className="de-field-l">Level</span>
                 <div className="segmented rbd-seg">{["tank", "dept", "facility"].map((k) => <button key={k} className={"seg" + (d.level === k ? " active" : "")} onClick={() => set({ level: k })}>{REP_LEVELS[k].lbl}</button>)}</div></div>
-              <div className="de-field"><span className="de-field-l">Who sees it</span>
-                <div className="segmented rbd-seg">
-                  <button className={"seg" + (!d.shared ? " active" : "")} onClick={() => set({ shared: false })}><Icon name="lock" size={14} /> Private</button>
-                  <button className={"seg" + (d.shared ? " active" : "")} onClick={() => set({ shared: true })}><Icon name="users" size={14} /> Shared</button>
-                </div>
-                <span className="rbd-hint">{d.shared ? "Everyone sees it in the catalog. Only you can edit or delete it; others can duplicate it." : "Only you see it in the catalog."}</span></div>
               <div className="de-field"><span className="de-field-l">Summary rows</span>
                 <div className="rbd-chips">{RBD_SUMS.map((s) => <button key={s} type="button" className={"oc-area" + (d.summary.includes(s) ? " sel" : "")} aria-pressed={d.summary.includes(s)} onClick={() => toggleSum(s)}>{s}</button>)}</div></div>
             </div>

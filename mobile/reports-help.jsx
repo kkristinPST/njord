@@ -19,7 +19,7 @@ function MRepRow({ r, period, pins }) {
         <div className="m-lrow-main">
           <div className="m-lrow-t">{r.name}</div>
           <div className="m-lrow-s" style={{ whiteSpace: "normal" }}>{r.sub}</div>
-          <div className={"mrp-lvl lvl-" + r.level}>{mRepLevel(r)}{r.custom ? " · " + (r.shared ? "Shared" : "Private") + " · " + (r.owner || "") : ""}</div>
+          <div className={"mrp-lvl lvl-" + r.level}>{mRepLevel(r)}{r.custom ? " · by " + (r.owner || "") : ""}</div>
         </div>
         <MIcon name="chevron-right" size={20} color="var(--slate-400)" />
       </button>

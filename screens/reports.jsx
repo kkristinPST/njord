@@ -289,7 +289,7 @@ function rwinDefaultPos(size) {
 
 function ReportSheet({ report, scope }) {
   const def = REPORTS[report];
-  if (!def) return <NjEmpty size="card" icon="file-x" title="This report no longer exists" body="It was deleted or made private by its owner." />;
+  if (!def) return <NjEmpty size="card" icon="file-x" title="This report no longer exists" body="It was deleted by its owner." />;
   const rows = def.rowsFor ? (scope ? def.rowsFor(scope.b, scope.d, scope.tank) : def.rowsFor(null)) : scope ? repSeriesFor(scope.b, scope.d, scope.tank) : SERIES;
   const bld = scope && FACILITY.find((x) => x.id === scope.b);
   const dpt = bld && bld.depts.find((x) => x.id === scope.d);
@@ -400,6 +400,36 @@ function ReportWindow() {
 }
 Object.assign(window, { ReportWindow, openReportViewer, reportWin });
 
+// ---- report tab strip overflow: starred reports past the first REP_TAB_MAX ----
+const REP_TAB_MAX = 7;
+function RepTabMore({ items, current, onPick }) {
+  const [open, setOpen] = React.useState(false);
+  const on = items.includes(current);
+  return (
+    <span className="exp-menu rep-more">
+      <button className={"seg" + (on ? " active" : "")} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}
+        title={items.length + " more starred report" + (items.length === 1 ? "" : "s")}>
+        {on ? current : "More"} <span className="seg-n">{items.length}</span> <Icon name="chevron-down" size={14} />
+      </button>
+      {open && (
+        <React.Fragment>
+          <div className="exp-scrim" onClick={() => setOpen(false)} />
+          <div className="exp-pop" role="menu">
+            <div className="exp-pop-h">More starred reports</div>
+            {items.map((n) => (
+              <button key={n} className={"exp-item" + (n === current ? " on" : "")} role="menuitem" onClick={() => { setOpen(false); onPick(n); }}>
+                <Icon name="star" size={15} color="var(--warning)" />
+                <span className="exp-item-t">{n}{REPORTS[n] && REPORTS[n].sub ? <span className="exp-item-s">{REPORTS[n].sub}</span> : null}</span>
+              </button>
+            ))}
+            <div className="rep-more-foot caption">The first {REP_TAB_MAX} starred reports show as tabs. Unstar one to bring these forward.</div>
+          </div>
+        </React.Fragment>
+      )}
+    </span>
+  );
+}
+
 // ---- Browse reports: one search over the whole catalog, grouped by category ----
 // The legacy product reached a report through Reports › DPT › report › Tank — four nav levels,
 // no search, and the report's own name buried under its scope. Here the catalog is a flat,
@@ -430,7 +460,7 @@ function ReportBrowser({ current, onOpen, onBuild }) {
           <span className="rb-row-sub">{r.sub}</span>
         </span>
         <span className={"rb-lvl lvl-" + r.level}><Icon name={REP_LEVELS[r.level].icon} size={11} /> {REP_LEVELS[r.level].lbl}</span>
-        {r.custom && <span className="rb-own" title={r.shared ? "Shared with everyone" : "Only you see it"}><Icon name={r.shared ? "users" : "lock"} size={12} /> {r.owner === rbdMe() ? (r.shared ? "Shared" : "Private") : r.owner}</span>}
+        {r.custom && <span className="rb-own" title={"Custom report by " + r.owner}><Icon name="user" size={12} /> {r.owner === rbdMe() ? "You" : r.owner}</span>}
         {r.name === current && <span className="rb-open-chip">open</span>}
       </button>
       {r.custom && (
@@ -486,7 +516,7 @@ function ReportBrowser({ current, onOpen, onBuild }) {
       <div className="dlg-foot tsp-foot">
         <span className="small">{term || lvl !== "all" || mineOnly ? nMatch + " of " + REP_CATALOG.length + " reports" : REP_CATALOG.length + " reports · " + pins.pins.length + " pinned"}</span>
         <div className="tsp-foot-r">
-          <span className="small rb-hint"><Icon name="star" size={13} /> Star a report to keep it as a tab</span>
+          <span className="small rb-hint"><Icon name="star" size={13} /> Starred reports are your tabs{pins.pins.length > REP_TAB_MAX ? " · first " + REP_TAB_MAX + " shown, the rest under More" : ""}</span>
           <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
         </div>
       </div>
@@ -554,28 +584,32 @@ function ReportsScreen() {
     if (o) { const L = njDeptTanks(o.d.id); setScope({ b: o.b.id, d: o.d.id, tank: (L[0] || { n: 0 }).n }); }
   };
   // The tab strip is the operator's pinned set, not the catalog. An unpinned report opens as a
-  // leading temporary tab so it is visible without being kept.
-  const tabs = pins.pins.slice(0, 7);
+  // leading temporary tab so it is visible without being kept. Starring is never capped: past
+  // REP_TAB_MAX the rest of the starred set sits in a More menu at the end of the strip. (It used
+  // to drop silently, with only a "+N" on Browse to say so, and an open overflow report had no
+  // active tab at all.)
+  const tabs = pins.pins.slice(0, REP_TAB_MAX);
   const temp = !pins.has(report);
-  const overflow = pins.pins.length - tabs.length;
+  const more = pins.pins.slice(REP_TAB_MAX);
   return (
     <AppShell active="reports" title="Reports" crumbs={[report]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">{[def.sub, repScopeLabel(eff)].filter(Boolean).join(" · ")}{def.custom ? " · Custom report · " + (mine ? (def.shared ? "shared by you" : "private") : "shared by " + def.owner) : ""}</p>
+            <p className="pagehead-sub">{[def.sub, repScopeLabel(eff)].filter(Boolean).join(" · ")}{def.custom ? " · Custom report by " + (mine ? "you" : def.owner) : ""}</p>
           </div>
           <div className="pagehead-right rep-tabs">
             <div className="segmented">
               {temp && <button className="seg active rep-seg-temp" title="Not pinned · star it to keep it here">{report}</button>}
               {tabs.map((t) => <button key={t} className={"seg" + (t === report ? " active" : "")} onClick={() => setReport(t)}>{t}</button>)}
+              {more.length > 0 && <RepTabMore items={more} current={report} onPick={setReport} />}
             </div>
             <button className={"btn btn-secondary btn-sm rep-pinbtn" + (pins.has(report) ? " on" : "")} onClick={() => pins.toggle(report)}
               aria-pressed={pins.has(report)} title={pins.has(report) ? "Unpin " + report + " from the tabs" : "Pin " + report + " to the tabs"}>
               <Icon name="star" size={15} />
             </button>
             <button className="btn btn-secondary btn-sm" onClick={() => openReportBrowser(report, setReport, setBuilding)}>
-              <Icon name="folder-search" size={15} /> Browse{overflow > 0 ? " +" + overflow : ""}
+              <Icon name="folder-search" size={15} /> Browse
               <span className="rep-browse-n data">{REP_CATALOG.length}</span>
             </button>
             {window.RbdNewDialog && <button className="btn btn-primary" disabled={!canCreate} title={canCreate ? "Build your own report" : "Needs the Create & Edit Custom Reports permission (Settings · Roles)"} onClick={newReport}><Icon name="plus" size={16} /> New report</button>}
