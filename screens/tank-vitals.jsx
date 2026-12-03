@@ -400,6 +400,9 @@ function TvSheetAlarms({ dept }) {
 function TvSheet({ o, onClose }) {
   const { b: building, d: dept } = o;
   const detailed = dept.systems.some((s) => s.label === "Overview");
+  // the department's full process: its combined Overview diagram where it has one, else the main
+  // process screen (RAS / MBBR), else its first system (support departments)
+  const main = ["Overview", "RAS", "MBBR"].find((l) => dept.systems.some((s) => s.label === l)) || (dept.systems.find((s) => s.label !== "Fish Tank" && s.label !== "Feeding") || dept.systems[0] || {}).label;
   return (
     <div className="tv-sheet">
       <div className="tv-sheet-head">
@@ -407,11 +410,12 @@ function TvSheet({ o, onClose }) {
         <span className="tv-sheet-t">{dept.name} · every process on one sheet</span>
         <span className="tv-sheet-sub">{building.name}{dept.sub ? " · " + dept.sub : ""}</span>
         <TvSheetAlarms dept={dept} />
-        {detailed && (
-          <button className="linkbtn" style={{ marginLeft: "auto" }} onClick={() => doOpenStage(building, dept, "Overview")}
-            title="Open this department's detailed combined diagram">Detailed diagram <Icon name="arrow-up-right" size={14} /></button>
+        {main && (
+          <button className="btn btn-secondary btn-sm tv-sheet-full" style={{ marginLeft: "auto" }} onClick={() => doOpenStage(building, dept, main)}
+            title={detailed ? "Open this department's detailed combined diagram" : "Open the " + main + " process screen for " + dept.name}>
+            <Icon name="workflow" size={14} /> Full process{main !== "Overview" ? " · " + main : ""} <Icon name="arrow-up-right" size={14} /></button>
         )}
-        <button className={"linkbtn tv-sheet-x" + (detailed ? " tv-sheet-x2" : "")} onClick={onClose}><Icon name="x" size={14} /> Close</button>
+        <button className="linkbtn tv-sheet-x tv-sheet-x2" onClick={onClose}><Icon name="x" size={14} /> Close</button>
       </div>
       <div className="rasm-body tv-sheet-body"><DeptOverviewMimic building={building} dept={dept} /></div>
       <div className="ras-legend">

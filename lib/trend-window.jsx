@@ -126,6 +126,10 @@ function TrendWindow() {
   const [chartH, setChartH] = React.useState(240);
   const [chartW, setChartW] = React.useState(700);
   const drag = React.useRef({});
+  // maximized = fills the viewport (8px margin); `restore` remembers where it was
+  const [maxed, setMaxed] = React.useState(false);
+  const restore = React.useRef(null);
+  const lastDown = React.useRef({ t: 0, x: 0, y: 0 });   // header double-press (see startDrag)
   const addBtnRef = React.useRef(null);
   const chartRef = React.useRef(null);
 
@@ -133,10 +137,12 @@ function TrendWindow() {
     if (win.open) setPos((p) => twinClampPos(win.pos || p, size));
   }, [win.open]);
   const twinSizeRef = React.useRef(size); twinSizeRef.current = size;
+  const twinMaxRef = React.useRef(false); twinMaxRef.current = maxed;
   React.useEffect(() => {
     if (!win.open) return;
     const fit = () => {
       const W = window.innerWidth || 1280, H = window.innerHeight || 800;
+      if (twinMaxRef.current) { const full = { w: W - 16, h: H - 16 }; twinSizeRef.current = full; setSize(full); setPos({ x: 8, y: 8 }); return; }
       const s0 = twinSizeRef.current;
       const w2 = Math.max(300, Math.min(s0.w, W - 16));
       const h2 = Math.max(280, Math.min(s0.h, H - 16));
@@ -188,23 +194,54 @@ function TrendWindow() {
   const PenRow = window.PenRow, TrendRangeBar = window.TrendRangeBar, AnAlarmRow = window.AnAlarmRow, EventTimeline = window.EventTimeline;
   const winLbl = (m) => (m < 60 ? m + "m" : (m / 60) + "h");
 
+  const toggleMax = () => {
+    if (maxed) {
+      const r = restore.current || { pos: twinDefaultPos(trendWin.size), size: trendWin.size };
+      setMaxed(false); setSize(r.size); setPos(twinClampPos(r.pos, r.size));
+    } else {
+      restore.current = { pos, size };
+      const W = window.innerWidth || 1280, H = window.innerHeight || 800;
+      if (win.min) win.toggleMin();
+      setMaxed(true); setSize({ w: W - 16, h: H - 16 }); setPos({ x: 8, y: 8 });
+    }
+  };
+  // Double-click detection lives in startDrag, not in onDoubleClick: preventDefault on pointerdown
+  // (it stops text selection while dragging) also stops the browser from producing a dblclick.
   const startDrag = (e) => {
-    if (e.target.closest("button, .segmented, .twin-resize")) return;
+    if (e.target.closest("button, .segmented, .twin-resize, .twin-edge")) return;
+    const ld = lastDown.current, now = Date.now();
+    lastDown.current = { t: now, x: e.clientX, y: e.clientY };
+    if (e.detail >= 2 || (now - ld.t < 400 && Math.abs(e.clientX - ld.x) < 6 && Math.abs(e.clientY - ld.y) < 6)) {
+      e.preventDefault(); lastDown.current = { t: 0, x: 0, y: 0 }; toggleMax(); return;
+    }
+    if (maxed) return;                                       // a maximized window stays put
     e.preventDefault();
     drag.current = { mx: e.clientX, my: e.clientY, px: pos.x, py: pos.y, last: pos };
     const mv = (ev) => { const c = twinClampPos({ x: drag.current.px + (ev.clientX - drag.current.mx), y: drag.current.py + (ev.clientY - drag.current.my) }, size); drag.current.last = c; setPos(c); };
     const up = () => { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); trendWin.pos = drag.current.last; trendWin.persist(); };
     document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
   };
-  const startResize = (e) => {
+  // Resize from ANY edge or corner (dir = n/s/e/w combination). Only the bottom-right grip used
+  // to work, so making the window bigger to the left meant resize, move, resize again.
+  const startResize = (e, dir = "se") => {
+    if (maxed) return;
     e.preventDefault(); e.stopPropagation();
-    drag.current = { mx: e.clientX, my: e.clientY, w: size.w, h: size.h, last: size };
+    const W = window.innerWidth || 1280, H = window.innerHeight || 800, MW = 420, MH = 360, M = 8;
+    const d0 = { mx: e.clientX, my: e.clientY, x: pos.x, y: pos.y, w: size.w, h: size.h };
+    let last = { pos, size };
     const mv = (ev) => {
-      const w = Math.min(Math.max(drag.current.w + (ev.clientX - drag.current.mx), 420), (window.innerWidth || 1280) - pos.x - 12);
-      const h = Math.min(Math.max(drag.current.h + (ev.clientY - drag.current.my), 360), (window.innerHeight || 800) - pos.y - 12);
-      drag.current.last = { w, h }; setSize({ w, h });
+      const dx = ev.clientX - d0.mx, dy = ev.clientY - d0.my;
+      let { x, y, w, h } = d0;
+      if (dir.includes("e")) w = Math.min(Math.max(d0.w + dx, MW), W - d0.x - M);
+      if (dir.includes("s")) h = Math.min(Math.max(d0.h + dy, MH), H - d0.y - M);
+      if (dir.includes("w")) { const r = d0.x + d0.w; x = Math.min(Math.max(d0.x + dx, M), r - MW); w = r - x; }
+      if (dir.includes("n")) { const btm = d0.y + d0.h; y = Math.min(Math.max(d0.y + dy, M), btm - MH); h = btm - y; }
+      last = { pos: { x, y }, size: { w, h } }; setPos(last.pos); setSize(last.size);
     };
-    const up = () => { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); trendWin.size = drag.current.last; trendWin.persist(); };
+    const up = () => {
+      document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up);
+      trendWin.size = last.size; trendWin.pos = last.pos; trendWin.persist();
+    };
     document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
   };
   // folding the panel keeps the WINDOW where the operator put it; the chart takes the freed width
@@ -219,8 +256,8 @@ function TrendWindow() {
           action={!pens.length && window.openTrendSignalPicker ? <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendSignalPicker()}><Icon name="folder-tree" size={14} /> Browse signals</button> : null} />;
 
   return (
-    <div className={"twin" + (win.min ? " min" : "") + (narrow ? " narrow" : "") + (win.front ? " twin-front" : "")} onPointerDownCapture={() => win.raise()} style={{ left: pos.x, top: pos.y, width: size.w, height: win.min ? "auto" : size.h }} role="dialog" aria-label="Trends">
-      <header className="twin-bar" onPointerDown={startDrag}>
+    <div className={"twin" + (win.min ? " min" : "") + (narrow ? " narrow" : "") + (win.front ? " twin-front" : "") + (maxed ? " twin-max" : "")} onPointerDownCapture={() => win.raise()} style={{ left: pos.x, top: pos.y, width: size.w, height: win.min ? "auto" : size.h }} role="dialog" aria-label="Trends">
+      <header className="twin-bar" onPointerDown={startDrag} title={maxed ? "Double-click to restore" : "Drag to move · double-click to maximize"}>
         <span className="twin-title">
           <Icon name="line-chart" size={16} /> Trends
           <span className="twin-count" title={visCount + " of " + pens.length + " signals drawn"}>{visCount}</span>
@@ -229,7 +266,8 @@ function TrendWindow() {
         <div className="twin-bar-r">
           {!win.min && <button className={"twin-ic" + (panel ? " on" : "")} title={panel ? "Hide signal list" : "Show signal list"} aria-pressed={panel} onClick={togglePanel}><Icon name={panel ? "panel-right-close" : "panel-right-open"} size={16} /></button>}
           <button className="twin-ic" title="Open in the Analytics workspace" onClick={() => { trendWin.close(); if (window.__njNavigate) window.__njNavigate("analytics"); }}><Icon name="arrow-up-right" size={16} /></button>
-          <button className="twin-ic" title={win.min ? "Expand" : "Minimize"} onClick={() => win.toggleMin()}><Icon name={win.min ? "chevron-up" : "minus"} size={16} /></button>
+          <button className="twin-ic" title={maxed ? "Restore size" : "Maximize"} aria-pressed={maxed} onClick={toggleMax}><Icon name={maxed ? "minimize-2" : "maximize-2"} size={16} /></button>
+          <button className="twin-ic" title={win.min ? "Expand" : "Minimize"} onClick={() => { if (maxed && !win.min) toggleMax(); win.toggleMin(); }}><Icon name={win.min ? "chevron-up" : "minus"} size={16} /></button>
           <button className="twin-ic" title="Close" onClick={() => win.close()}><Icon name="x" size={16} /></button>
         </div>
       </header>
@@ -327,9 +365,11 @@ function TrendWindow() {
               </aside>
             )}
           </div>
-          <div className="twin-resize" onPointerDown={startResize} title="Resize"><Icon name="move-diagonal-2" size={14} /></div>
+          {!maxed && <div className="twin-resize" onPointerDown={(e) => startResize(e, "se")} title="Resize"><Icon name="move-diagonal-2" size={14} /></div>}
         </div>
       )}
+      {/* edge + corner grips on the window frame itself (also above the title bar) */}
+      {!maxed && !win.min && ["n", "s", "e", "w", "ne", "nw", "se", "sw"].map((d) => <div key={d} className={"twin-edge twin-edge-" + d} onPointerDown={(e) => startResize(e, d)} aria-hidden="true" />)}
     </div>
   );
 }

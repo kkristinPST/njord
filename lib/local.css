@@ -180,3 +180,14 @@
 .tv-flow .tv-rail { flex-wrap: wrap; row-gap: 10px; }
 .tv-levels { min-width: 0; }
 .tv-lvl.tv-w-critical { border-color: var(--critical); background: var(--critical-bg); }
+
+/* Trends window: resize from every edge and corner; maximized has square-ish corners and no grips */
+.twin-edge { position: absolute; z-index: 5; }
+.twin-edge-n, .twin-edge-s { left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.twin-edge-n { top: 0; } .twin-edge-s { bottom: 0; }
+.twin-edge-e, .twin-edge-w { top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.twin-edge-e { right: 0; } .twin-edge-w { left: 0; }
+.twin-edge-ne, .twin-edge-nw, .twin-edge-se, .twin-edge-sw { width: 12px; height: 12px; }
+.twin-edge-ne { top: 0; right: 0; cursor: nesw-resize; } .twin-edge-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.twin-edge-nw { top: 0; left: 0; cursor: nwse-resize; } .twin-edge-se { bottom: 0; right: 0; cursor: nwse-resize; }
+.twin.twin-max .twin-bar { cursor: default; }
