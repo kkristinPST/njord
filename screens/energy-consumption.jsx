@@ -133,7 +133,7 @@ function EnergyConsumptionScreen() {
           <EcChart data={data} active={active} />
           <div className="ec-legend">
             {EC_SERIES.map((s) => (
-              <button key={s.key} className={"ec-leg" + (active[s.key] ? "" : " off")} onClick={() => toggle(s.key)}>
+              <button key={s.key} className={"ec-leg" + (active[s.key] ? "" : " off")} aria-pressed={!!active[s.key]} title={(active[s.key] ? "Hide " : "Show ") + s.label} onClick={() => toggle(s.key)}>
                 <span className="ec-swatch" style={{ background: s.color }} />{s.label}
               </button>
             ))}
@@ -157,7 +157,7 @@ function EnergyConsumptionScreen() {
             {stats.map((s) => (
               <tr key={s.key} className={active[s.key] ? "" : "ec-tr-off"}>
                 <td className="lbl">
-                  <button className="ec-checkrow" onClick={() => toggle(s.key)}>
+                  <button className="ec-checkrow" role="checkbox" aria-checked={!!active[s.key]} aria-label={"Show " + s.label + " in the chart"} onClick={() => toggle(s.key)}>
                     <span className={"ec-check" + (active[s.key] ? " on" : "")} style={active[s.key] ? { background: s.color, borderColor: s.color } : null}>
                       {active[s.key] && <Icon name="check" size={12} color="#fff" />}
                     </span>

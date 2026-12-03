@@ -399,7 +399,8 @@ function LocationTable({ data, q, onClear }) {
         {locs.map((loc, i) => (
           <React.Fragment key={loc.name}>
             <tr className="row-expandable" onClick={() => setOpen((o) => ({ ...o, [loc.name]: !o[loc.name] }))}>
-              <td><span className={"exp-chev" + (open[loc.name] ? " open" : "")}><Icon name="chevron-right" size={16} /></span></td>
+              <td><button type="button" className={"exp-chev exp-chev-btn" + (open[loc.name] ? " open" : "")} aria-expanded={!!open[loc.name]}
+                aria-label={(open[loc.name] ? "Collapse " : "Expand ") + loc.name} onClick={(e) => { e.stopPropagation(); setOpen((o) => ({ ...o, [loc.name]: !o[loc.name] })); }}><Icon name="chevron-right" size={16} /></button></td>
               <td className="td-strong">{loc.name}</td>
               <td><PriorityBar b={loc.b} total={loc.total} /></td>
               <td><span className="data td-strong">{loc.total}</span></td>
@@ -517,7 +518,8 @@ const AS_EV_ICON = { "Returned": "corner-down-left", "Acknowledged": "check", "R
 function AsSortTh({ col, sort, onSort }) {
   const on = sort.k === col.k;
   return (
-    <th className={"sortable" + (col.num ? " num" : "")} onClick={() => onSort(col.k)}>
+    <th className={"sortable" + (col.num ? " num" : "")} onClick={() => onSort(col.k)} aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+      tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSort(col.k); } }}>
       <span className="th-in">{col.label}
         <Icon name={on ? (sort.dir === "asc" ? "chevron-up" : "chevron-down") : "chevrons-up-down"} size={12}
           color={on ? "var(--primary)" : "var(--slate-400)"} />

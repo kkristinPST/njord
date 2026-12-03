@@ -37,11 +37,15 @@ function alarmDrawerEvents(row) {
 function AlarmDrawer() {
   const id = useAlarmDrawer();
   const hub = useAlarmHub();
+  // focus moves into the drawer when it opens and back to what opened it when it closes
+  const asideRef = React.useRef(null);
   React.useEffect(() => {
     if (!id) return;
-    const onKey = (e) => { if (e.key === "Escape") alarmDrawerStore.close(); };
+    const opener = document.activeElement;
+    const t = setTimeout(() => { const x = asideRef.current && asideRef.current.querySelector(".ad-x"); x && x.focus(); }, 30);
+    const onKey = (e) => { if (e.key === "Escape" && !document.querySelector(".modal-scrim")) alarmDrawerStore.close(); };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); if (opener && opener.focus && document.contains(opener)) opener.focus(); };
   }, [id]);
   const row = id ? hub.rows.find((r) => r.id === id) : null;
   const open = !!row;
@@ -49,7 +53,7 @@ function AlarmDrawer() {
   return (
     <React.Fragment>
       {open && <div className="ad-scrim" onClick={() => alarmDrawerStore.close()} />}
-      <aside className={"ad-drawer" + (open ? " open" : "")} aria-hidden={!open} role="dialog" aria-label="Alarm detail">
+      <aside ref={asideRef} className={"ad-drawer" + (open ? " open" : "")} aria-hidden={!open} {...(open ? {} : { inert: "" })} role="dialog" aria-label="Alarm detail">
         {row && (
           <React.Fragment>
             <div className="ad-head">
@@ -58,7 +62,7 @@ function AlarmDrawer() {
                 <div className="ad-alarm">{row.alarm}</div>
                 <div className="ad-sub"><span className="tag">{row.tag}</span> · <AreaLink area={row.area} /></div>
               </div>
-              <button className="ad-x" title="Close (Esc)" onClick={() => alarmDrawerStore.close()}><Icon name="x" size={20} /></button>
+              <button className="ad-x" title="Close (Esc)" aria-label="Close alarm detail" onClick={() => alarmDrawerStore.close()}><Icon name="x" size={20} /></button>
             </div>
 
             <div className="ad-body">
@@ -377,18 +381,18 @@ function BlockDialog({ rows, ids, label, onDone, denied }) {
           </div>
         )}
         <div>
-          <span className="shelve-field-lbl">Reactivate</span>
-          <div className="shelve-durations">
+          <span className="shelve-field-lbl" id="blk-dur-l">Reactivate</span>
+          <div className="shelve-durations" role="radiogroup" aria-labelledby="blk-dur-l">
             {BLOCK_DURATIONS.map((d) => (
-              <button key={d.mins} className={"shelve-dur" + (mins === d.mins ? " on" : "")} onClick={() => setMins(d.mins)}>{d.label}</button>
+              <button key={d.mins} role="radio" aria-checked={mins === d.mins} className={"shelve-dur" + (mins === d.mins ? " on" : "")} onClick={() => setMins(d.mins)}>{d.label}</button>
             ))}
           </div>
         </div>
         <div>
-          <span className="shelve-field-lbl">Reason (required for tracking)</span>
-          <div className="shelve-reasons">
+          <span className="shelve-field-lbl" id="blk-rsn-l">Reason <span className="req">required</span></span>
+          <div className="shelve-reasons" role="radiogroup" aria-labelledby="blk-rsn-l" aria-required="true">
             {BLOCK_REASONS.map((r) => (
-              <button key={r} className={"shelve-reason" + (reason === r ? " on" : "")} onClick={() => setReason(r)}><span className="rdot" /> {r}</button>
+              <button key={r} role="radio" aria-checked={reason === r} className={"shelve-reason" + (reason === r ? " on" : "")} onClick={() => setReason(r)}><span className="rdot" /> {r}</button>
             ))}
           </div>
         </div>
@@ -638,7 +642,7 @@ function ActiveAlarmsScreen({ filter = null }) {
         <table className="tbl">
           <thead>
             <tr>
-              <th style={{ width: 40 }}><Check on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>
+              <th style={{ width: 40 }}><Check label="Select all shown" on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>
               <SortTh k="t" sort={sort} onSort={onSort}>Date / Time</SortTh><SortTh k="area" sort={sort} onSort={onSort}>Area</SortTh>
               <SortTh k="tag" sort={sort} onSort={onSort}>Tag</SortTh><SortTh k="alarm" sort={sort} onSort={onSort}>Alarm</SortTh>
               <SortTh k="level" sort={sort} onSort={onSort}>Priority</SortTh><SortTh k="state" sort={sort} onSort={onSort}>State</SortTh>
@@ -652,7 +656,7 @@ function ActiveAlarmsScreen({ filter = null }) {
                 <tr className="al-grp"><td colSpan={8}><span className="al-grp-in"><span className="al-grp-l">{g.label}</span><span className="al-grp-n data">{grpN[r.state]}</span><span className="al-grp-h">{g.hint}</span></span></td></tr>
               ) : null; })()}
               <tr {...njAlmRow(r.state, r.level)} className={(sel.has(r.id) ? "row-sel " : "") + (hl.includes(r.id) ? "row-hl " : "") + (r.state === "unack" && r.level === "critical" ? "row-crit" : r.state === "unack" && r.level === "high" ? "row-warn" : "")}>
-                <td><Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} /></td>
+                <td><Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} label={"Select alarm " + r.tag} /></td>
                 <td><span className="data td-strong">{r.t}</span>{isStale(r) && <span className="stale-pill" title={`Standing ${Math.round(r.since)}h: exceeds 24h`}><Icon name="clock" size={12} /> STALE</span>}</td>
                 <td><AreaLink area={r.area} strong /></td>
                 <td><span className="tag">{r.tag}</span></td>
@@ -739,7 +743,7 @@ function AllAlarmsScreen() {
         <table className="tbl">
           <thead>
             <tr>
-              <th style={{ width: 40 }}><Check on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>
+              <th style={{ width: 40 }}><Check label="Select all shown" on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>
               <Th>Area</Th><Th>Tag</Th><Th>Alarm</Th><Th>Priority</Th><Th>State</Th>
               <th style={{ textAlign: "right" }}>Actions</th>
             </tr>
@@ -747,7 +751,7 @@ function AllAlarmsScreen() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} {...njAlmRow(r.state, r.level)} className={(sel.has(r.id) ? "row-sel " : "") + (hl.includes(r.id) ? "row-hl" : "")}>
-                <td><Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} /></td>
+                <td><Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} label={"Select alarm " + r.tag} /></td>
                 <td><AreaLink area={r.area} strong /></td>
                 <td><span className="tag">{r.tag}</span></td>
                 <td><AlarmCell row={r} /></td>
@@ -846,7 +850,7 @@ function DeactivatedAlarmsScreen() {
         <table className="tbl">
           <thead>
             <tr>
-              <th style={{ width: 40 }}><Check on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>
+              <th style={{ width: 40 }}><Check label="Select all shown" on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>
               <Th>Deactivation</Th><Th>Area</Th><Th>Tag</Th><Th>Alarm</Th><Th>Priority</Th><Th>Detail</Th>
               <th style={{ textAlign: "right" }}>Actions</th>
             </tr>
@@ -856,7 +860,7 @@ function DeactivatedAlarmsScreen() {
               const selectable = (r.supp === "blocked" && !r.auto) || r.supp === "oos";
               return (
                 <tr key={r.id} className={(sel.has(r.id) ? "row-sel " : "") + (hl.includes(r.id) ? "row-hl" : "")}>
-                  <td>{selectable ? <Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} /> : <span className="cbx" style={{ opacity: .3 }} />}</td>
+                  <td>{selectable ? <Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} label={"Select alarm " + r.tag} /> : <span className="cbx" style={{ opacity: .3 }} />}</td>
                   <td><SuppTag supp={r.supp} /></td>
                   <td><AreaLink area={r.area} strong /></td>
                   <td><span className="tag">{r.tag}</span></td>

@@ -67,7 +67,19 @@ function DialogHost() {
   React.useEffect(() => {
     if (n) {
       if (!prevFocus.current) prevFocus.current = document.activeElement;
-      const t = setTimeout(() => { const list = focusables(); const hosts = hostRef.current && hostRef.current.querySelectorAll(".modal-host"); const top = hosts && hosts[hosts.length - 1]; (list[0] || top).focus && (list[0] || top).focus(); }, 30);
+      // name the dialog by its title, and put focus where the work is: the first field of a
+      // form, Cancel on a confirmation (the safe default), otherwise the first control that is not
+      // the header close button. Focus used to land on the close button in every dialog.
+      const t = setTimeout(() => {
+        const list = focusables(); const hosts = hostRef.current && hostRef.current.querySelectorAll(".modal-host"); const top = hosts && hosts[hosts.length - 1];
+        if (!top) return;
+        const dlg = top.querySelector(".dlg"), ttl = top.querySelector(".dlg-title, .dlg-confirm-title");
+        if (dlg && ttl && !dlg.getAttribute("aria-labelledby")) { ttl.id = ttl.id || "dlg-t-" + n; dlg.setAttribute("aria-labelledby", ttl.id); }
+        const field = list.find((el) => /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !el.readOnly && el.type !== "checkbox" && el.type !== "radio");
+        const confirm = top.querySelector(".dlg-confirm") && [...top.querySelectorAll(".dlg-foot .btn")].find((b) => b.innerText.trim() === "Cancel");
+        const first = top.querySelector("[data-autofocus]") || field || confirm || list.find((el) => !el.classList.contains("dlg-x")) || list[0] || top;
+        first.focus && first.focus();
+      }, 30);
       return () => clearTimeout(t);
     } else if (prevFocus.current) { prevFocus.current.focus && prevFocus.current.focus(); prevFocus.current = null; }
   }, [n]);

@@ -67,7 +67,7 @@ function UserDialog({ user, existing, onSave }) {
         <DeField label="Roles">
           <div className="usr-roles">
             {roleOptions.map((r) => (
-              <button key={r} type="button" className={"usr-rolechip" + (f.roles.has(r) ? " on" : "")} onClick={() => toggleRole(r)}>
+              <button key={r} type="button" className={"usr-rolechip" + (f.roles.has(r) ? " on" : "")} aria-pressed={f.roles.has(r)} onClick={() => toggleRole(r)}>
                 {f.roles.has(r) && <Icon name="check" size={14} />} {r}
               </button>
             ))}
@@ -893,9 +893,9 @@ function ModemStatusDialog() {
         <div className="oc-modem-chart-head">
           <span className="eyebrow">Signal strength · 24h</span>
           <div className="oc-modem-nav">
-            <button className="an-nav" onClick={() => setDay((d) => d + 1)} title="Previous day"><Icon name="chevron-left" size={16} /></button>
+            <button className="an-nav" onClick={() => setDay((d) => d + 1)} title="Previous day" aria-label="Previous day"><Icon name="chevron-left" size={16} /></button>
             <span className="oc-modem-date data">{dateLabel}</span>
-            <button className="an-nav" onClick={() => setDay((d) => Math.max(0, d - 1))} disabled={day === 0} title="Next day"><Icon name="chevron-right" size={16} /></button>
+            <button className="an-nav" onClick={() => setDay((d) => Math.max(0, d - 1))} disabled={day === 0} title={day === 0 ? "Already showing today" : "Next day"} aria-label="Next day"><Icon name="chevron-right" size={16} /></button>
           </div>
         </div>
         <svg className="oc-modem-svg" viewBox={"0 0 " + W + " " + H} preserveAspectRatio="none">

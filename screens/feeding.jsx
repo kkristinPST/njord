@@ -81,14 +81,15 @@ function FfCustomizeView({ vis, toggle }) {
   React.useEffect(() => {
     if (!open) return;
     const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener("mousedown", away);
-    return () => document.removeEventListener("mousedown", away);
+    const esc = (e) => { if (e.key === "Escape") { e.preventDefault(); setOpen(false); } };
+    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
   }, [open]);
   return (
     <div style={{ position: "relative" }} ref={ref}>
-      <button className="btn btn-secondary" onClick={() => setOpen((o) => !o)}><Icon name="columns-3" size={16} /> Customize view</button>
+      <button className="btn btn-secondary" onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}><Icon name="columns-3" size={16} /> Customize view</button>
       {open && (
-        <div className="ff-cv-pop" role="menu">
+        <div className="ff-cv-pop" role="group" aria-label="Visible values">
           <div className="ff-cv-h"><span>Value</span><span>Display / hide</span></div>
           <div className="ff-cv-list">
             {FF_FIELDS.map((f) => {

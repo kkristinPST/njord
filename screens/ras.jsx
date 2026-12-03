@@ -71,9 +71,9 @@ function DeptTabs({ active }) {
               <Icon name="chevron-down" size={14} /> {rest.length} more
             </button>
             {menu && (
-              <div className="dtab-menu" role="menu" style={alignRight ? { right: 0 } : { left: 0, right: "auto" }}>
+              <div className="dtab-menu" role="group" aria-label="More systems" style={alignRight ? { right: 0 } : { left: 0, right: "auto" }}>
                 {rest.map((t) => (
-                  <button key={t} className="dtab-menu-item" role="menuitem" onClick={() => { setMenu(false); njDeptNav(t); }}>{t}</button>
+                  <button key={t} className="dtab-menu-item" onClick={() => { setMenu(false); njDeptNav(t); }}>{t}</button>
                 ))}
               </div>
             )}

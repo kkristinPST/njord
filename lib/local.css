@@ -209,3 +209,25 @@
 /* alarm statistics: which controls wait for Apply and which apply at once */
 .as-pend { align-self: center; font-size: 13px; font-weight: 600; color: var(--warning-text); }
 .as-refine { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--slate-500); margin-right: 4px; }
+
+/* fix 6: keyboard targets */
+.exp-chev-btn { border: none; background: none; padding: 4px; border-radius: var(--r-sm); cursor: pointer; color: inherit; display: inline-flex; }
+.exp-chev-btn:focus-visible, th.sortable:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.req { font-size: 11px; font-weight: 600; color: var(--warning-text); margin-left: 4px; text-transform: none; letter-spacing: 0; }
+.oos-input:focus-visible, .pe-input:focus-visible { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-bg); outline: none; }
+
+/* tank readout: the value button fills the card, the trend button sits beside it and is always visible */
+.ro-click { position: relative; padding: 0; }
+.ro-openbtn { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 12px 14px; border: none; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; border-radius: inherit; }
+.ro-openbtn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.ro-click .ro-trendwrap { opacity: 1; }
+/* trend pen rows and chips: real buttons, reset to look like the text they were */
+.an-pen-focusbtn { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; padding: 0; border: none; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.an-pen-focusbtn .an-pen-meta { display: flex; flex-direction: column; min-width: 0; }
+.an-pen-focusbtn .an-pen-name, .an-pen-focusbtn .an-pen-tag { display: block; }
+.an-pen-focusbtn:focus-visible, .twin-chip-name:focus-visible, .rep-calc-row:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--r-sm); }
+button.twin-chip-name { border: none; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+button.rep-calc-row { width: 100%; border-left: none; border-right: none; border-bottom: none; background: none; font: inherit; }
+.dfx-cp [role=option]:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.dash-chip-locked { cursor: default; }
+.dash-lock-note { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; }

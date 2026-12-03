@@ -128,7 +128,7 @@ function FtdFeeding({ tank }) {
               {[1, 2, 5, 10, 15].map((n) => <option key={n} value={n}>{n} min</option>)}
             </select>
           </span>
-          <button className="btn btn-secondary btn-sm" onClick={startBoost} disabled={paused}><Icon name="zap" size={14} /> Start</button>
+          <button className="btn btn-secondary btn-sm" onClick={startBoost} disabled={paused} title={paused ? "Feeding is paused on Tank " + tank.n + ": resume it first" : undefined}><Icon name="zap" size={14} /> Start</button>
         </span>
       </div>
       <div className="param-row">
@@ -170,7 +170,7 @@ function FishTankDock({ tank, tanks, onSwitch }) {
     <div className="card dock">
       <div className="dock-rail">
         {FTD_MODES.map((x) => (
-          <button key={x.id} className={"dock-rail-btn" + (x.id === mode ? " active" : "")} title={x.title} onClick={() => setMode(x.id)}>
+          <button key={x.id} className={"dock-rail-btn" + (x.id === mode ? " active" : "")} title={x.title} aria-label={x.title} aria-pressed={x.id === mode} onClick={() => setMode(x.id)}>
             <Icon name={x.icon} size={20} />
           </button>
         ))}
@@ -180,7 +180,7 @@ function FishTankDock({ tank, tanks, onSwitch }) {
           <div className="card-head-l"><Icon name={m.icon} size={16} color="var(--slate-600)" /><span className="card-title">{m.title}</span></div>
           <div className="ftd-tanksw">
             {tanks.map((t) => (
-              <button key={t.n} className={"ftd-tank" + (t.n === tank.n ? " active" : "")} title={"Tank " + t.n} onClick={() => onSwitch(t.n)}>{t.n}</button>
+              <button key={t.n} className={"ftd-tank" + (t.n === tank.n ? " active" : "")} title={"Tank " + t.n} aria-label={"Tank " + t.n} aria-pressed={t.n === tank.n} onClick={() => onSwitch(t.n)}>{t.n}</button>
             ))}
           </div>
         </div>

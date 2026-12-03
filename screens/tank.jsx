@@ -54,16 +54,17 @@ function tankLevelEquip(t) {
 // ── a clickable hero readout that opens the equipment popup (+ send-to-trends icon) ──
 function ReadoutBtn({ label, value, unit, accent, tag, name, spec }) {
   return (
-    <div className="ro ro-hero ro-click" role="button" tabIndex={0}
-      title={"Open " + name}
-      onClick={() => openEquipment(spec)}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openEquipment(spec); } }}>
-      <span className="ro-lbl">{label}</span>
-      <span className="data ro-val" style={accent ? { color: accent } : null}>{value} <span className="u">{unit}</span></span>
-      <span className="ro-trendwrap" onClick={(e) => e.stopPropagation()}>
+    // two SIBLING controls, never one inside the other: the value opens the equipment popup, the
+    // trend button sends to Trends. (Enter on the nested trend button used to open the popup.)
+    <div className="ro ro-hero ro-click">
+      <button type="button" className="ro-openbtn" onClick={() => openEquipment(spec)} title={"Open " + name} aria-label={"Open " + name + ", " + label + " " + value + " " + unit}>
+        <span className="ro-lbl">{label}</span>
+        <span className="data ro-val" style={accent ? { color: accent } : null}>{value} <span className="u">{unit}</span></span>
+        <Icon name="maximize-2" size={14} color="var(--slate-300)" className="ro-open" />
+      </button>
+      <span className="ro-trendwrap">
         <TrendBtn id={tag} tag={tag} name={label} unit={unit} value={value} group={"Fish Tank " + name} />
       </span>
-      <Icon name="maximize-2" size={14} color="var(--slate-300)" className="ro-open" />
     </div>
   );
 }

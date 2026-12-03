@@ -12,7 +12,7 @@ function AddParamMenu({ active, onAdd, onClose, onBrowse, up }) {
   return (
     <React.Fragment>
       <div className="an-pop-scrim" onClick={onClose}></div>
-      <div className={"an-pop" + (up ? " an-pop-up" : "")} role="menu">
+      <div className={"an-pop" + (up ? " an-pop-up" : "")} role="group" aria-label="Add parameter to view">
         <div className="an-pop-head">Add parameter to view</div>
         <div className="an-pop-body">
           {names.length === 0 && <NjInline>All catalogued parameters are already plotted.</NjInline>}
@@ -229,21 +229,24 @@ function PenRow({ pen, current, stats, focused, onFocus, onToggle, onRemove }) {
   const num = (v) => (v == null || isNaN(v) ? "—" : v.toFixed(dec));
   return (
     <div className={"an-pen" + (focused ? " focus" : "") + (pen.hidden ? " hidden" : "")}>
-      <div className="an-pen-main" onClick={onFocus} role="button" title="Focus this signal" {...njActivate(onFocus)}>
-        <span className="an-pen-swatch" style={{ background: pen.hidden ? "var(--slate-300)" : pen.color }}></span>
-        <div className="an-pen-meta">
-          <div className="an-pen-name">{pen.name}</div>
-          <div className="an-pen-tag">{pen.group}{pen.accum ? <span className="an-pen-flag">Σ m³</span> : null}{pen.estimate ? <span className="an-pen-flag">est</span> : null}</div>
-        </div>
+      {/* the row is not a button: the name is, and Hide / Remove are its siblings */}
+      <div className="an-pen-main" onClick={onFocus}>
+        <button type="button" className="an-pen-focusbtn" aria-pressed={!!focused} title="Focus this signal" onClick={(e) => { e.stopPropagation(); onFocus(); }}>
+          <span className="an-pen-swatch" style={{ background: pen.hidden ? "var(--slate-300)" : pen.color }}></span>
+          <span className="an-pen-meta">
+            <span className="an-pen-name">{pen.name}</span>
+            <span className="an-pen-tag">{pen.group}{pen.accum ? <span className="an-pen-flag">Σ m³</span> : null}{pen.estimate ? <span className="an-pen-flag">est</span> : null}</span>
+          </span>
+        </button>
         <div className="an-pen-val">
           <span className="data" style={{ color: pen.hidden ? "var(--slate-400)" : "var(--fg)" }}>{num(current)}</span>
           <span className="an-pen-unit">{pen.accum ? "m³" : pen.unit}</span>
         </div>
         <div className="an-pen-actions">
-          <button className="an-pen-btn" title={pen.hidden ? "Show signal" : "Hide signal"} onClick={(e) => { e.stopPropagation(); onToggle(); }}>
+          <button className="an-pen-btn" title={pen.hidden ? "Show signal" : "Hide signal"} aria-label={(pen.hidden ? "Show " : "Hide ") + pen.name} aria-pressed={!pen.hidden} onClick={(e) => { e.stopPropagation(); onToggle(); }}>
             <Icon name={pen.hidden ? "eye-off" : "eye"} size={16} />
           </button>
-          <button className="an-pen-btn" title="Remove signal" onClick={(e) => { e.stopPropagation(); onRemove(); }}>
+          <button className="an-pen-btn" title="Remove signal" aria-label={"Remove " + pen.name} onClick={(e) => { e.stopPropagation(); onRemove(); }}>
             <Icon name="x" size={16} />
           </button>
         </div>
@@ -501,7 +504,7 @@ function TrendsWorkspace({ tab, onTab }) {
         </div>
         <div className="an-toolbar-r">
           <button className="btn btn-secondary" onClick={() => openTrendGroups()} title="Browse and load saved Trend Groups"><Icon name="folder" size={16} /> Groups</button>
-          <button className={"btn btn-secondary" + (store.showMarkers ? " btn-active" : "")} onClick={() => store.toggleMarkers()}
+          <button className={"btn btn-secondary" + (store.showMarkers ? " btn-active" : "")} onClick={() => store.toggleMarkers()} aria-pressed={!!store.showMarkers}
             title="Marks the alarms these signals raised on the timeline and draws the focused pen's alarm limits as static lines. Limits follow the focus: with several pens on their own scales a limit line has no honest position.">
             <Icon name={store.showMarkers ? "bell-ring" : "bell-off"} size={16} /> Alarms
           </button>

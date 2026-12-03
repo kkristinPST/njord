@@ -318,23 +318,32 @@ function DfCausePicker({ row, line, onPick }) {
   return (
     <div className="dfx-cp-wrap" ref={ref}>
       <button type="button" ref={btnRef} className={"form-input sel dfx-causebtn" + (label ? "" : " dfx-ph")} aria-haspopup="listbox" aria-expanded={open}
-        aria-label={`Cause of death, line ${line}`} title={label || "Select cause"} onClick={() => (open ? setOpen(false) : openNow())}>
+        aria-label={`Cause of death, line ${line}${label ? ": " + label : ""}`} aria-required="true" title={label || "Select cause"} onClick={() => (open ? setOpen(false) : openNow())}>
         <span className="dfx-causetxt">{row.cause ? <React.Fragment><span className="dfx-cause-1">{row.cause}</span>{row.sub && <span className="dfx-cause-2">{row.sub}</span>}</React.Fragment> : "Select cause…"}</span>
         <Icon name="chevron-down" size={14} color="var(--slate-400)" />
       </button>
       {open && pos && (
-        <div className="dfx-cp" role="listbox" aria-label="Cause of death"
-          style={{ left: pos.left, width: pos.width, top: pos.top == null ? "auto" : pos.top, bottom: pos.bottom == null ? "auto" : pos.bottom }}>
+        <div className="dfx-cp" role="dialog" aria-label="Pick cause of death"
+          style={{ left: pos.left, width: pos.width, top: pos.top == null ? "auto" : pos.top, bottom: pos.bottom == null ? "auto" : pos.bottom }}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+            const opts = [...e.currentTarget.querySelectorAll('[role="option"]')];
+            if (!opts.length) return;
+            e.preventDefault();
+            const i = opts.indexOf(document.activeElement);
+            const n = i < 0 ? (e.key === "ArrowDown" ? 0 : opts.length - 1) : Math.max(0, Math.min(opts.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+            opts[n].focus();
+          }}>
           <div className="dfx-cp-search field">
             <Icon name="search" size={14} color="var(--slate-400)" />
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search cause or subcause…" aria-label="Search causes" />
+            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search cause or subcause…" aria-label="Search causes · arrow down to the list" />
           </div>
-          <div className="dfx-cp-list" style={{ maxHeight: pos.maxList }}>
+          <div className="dfx-cp-list" role="listbox" aria-label="Causes of death" style={{ maxHeight: pos.maxList }}>
             {!ql && quick.length > 0 && (
               <div className="dfx-cp-grp dfx-cp-quick">
-                <div className="dfx-cp-cause dfx-cp-qh">{recent.length ? "Recently & most used" : "Most used"}<span className="dfx-cp-n">{quick.length}</span></div>
+                <div className="dfx-cp-cause dfx-cp-qh" role="presentation">{recent.length ? "Recently & most used" : "Most used"}<span className="dfx-cp-n">{quick.length}</span></div>
                 {quick.map((c) => (
-                  <button type="button" key={"q" + c.cause + c.sub} className={"dfx-cp-sub" + (row.cause === c.cause && row.sub === c.sub ? " on" : "")} onClick={() => pick(c.cause, c.sub)}>
+                  <button type="button" role="option" aria-selected={row.cause === c.cause && row.sub === c.sub} key={"q" + c.cause + c.sub} className={"dfx-cp-sub" + (row.cause === c.cause && row.sub === c.sub ? " on" : "")} onClick={() => pick(c.cause, c.sub)}>
                     {c.sub || c.cause}{c.sub && <span className="dfx-cp-qc"> · {c.cause}</span>}
                   </button>
                 ))}
@@ -343,11 +352,11 @@ function DfCausePicker({ row, line, onPick }) {
             {groups.length === 0 && <NjInline icon="search-x">No cause matches “{q.trim()}”</NjInline>}
             {groups.map((g) => (
               <div className="dfx-cp-grp" key={g.cause}>
-                <button type="button" className={"dfx-cp-cause" + (row.cause === g.cause && !row.sub ? " on" : "")} onClick={() => pick(g.cause, "")}>
+                <button type="button" role="option" aria-selected={row.cause === g.cause && !row.sub} className={"dfx-cp-cause" + (row.cause === g.cause && !row.sub ? " on" : "")} onClick={() => pick(g.cause, "")}>
                   {g.cause}<span className="dfx-cp-n">{g.subs.length ? g.subs.length : "—"}</span>
                 </button>
                 {g.subs.map((s) => (
-                  <button type="button" key={s} className={"dfx-cp-sub" + (row.cause === g.cause && row.sub === s ? " on" : "")} onClick={() => pick(g.cause, s)}>{s}</button>
+                  <button type="button" role="option" aria-selected={row.cause === g.cause && row.sub === s} key={s} className={"dfx-cp-sub" + (row.cause === g.cause && row.sub === s ? " on" : "")} onClick={() => pick(g.cause, s)}>{s}</button>
                 ))}
               </div>
             ))}
@@ -401,7 +410,7 @@ function DeadfishTable({ rows, upd, addRow, removeRow, rowN, rowReady, rowIncomp
           <div className={"dfl-grid" + (lockedLoc ? "" : " withloc")}>
             {!lockedLoc && (
               <div className="form-row">
-                <label htmlFor={`dfl-loc-${r.key}`}>Location</label>
+                <label htmlFor={`dfl-loc-${r.key}`}>Location <span className="req">required</span></label>
                 <select id={`dfl-loc-${r.key}`} className={"form-input" + (r.loc ? "" : " dfx-ph")} value={r.loc} onChange={(ev) => upd(r.key, { loc: ev.target.value })}>
                   <option value="">Select tank…</option>
                   {(() => {
@@ -415,16 +424,16 @@ function DeadfishTable({ rows, upd, addRow, removeRow, rowN, rowReady, rowIncomp
               </div>
             )}
             <div className="form-row">
-              <label htmlFor={`dfl-batch-${r.key}`}>Batch</label>
+              <label htmlFor={`dfl-batch-${r.key}`}>Batch <span className="req">required</span></label>
               <input id={`dfl-batch-${r.key}`} className="form-input dfx-mono" type="text" autoComplete="off" spellCheck={false}
                 value={r.batch} placeholder="e.g. 21-2-11-0-26-26" onChange={(ev) => upd(r.key, { batch: ev.target.value })} />
             </div>
             <div className="form-row dfl-cause">
-              <label id={`dfl-cause-${r.key}`}>Cause of death</label>
+              <label id={`dfl-cause-${r.key}`}>Cause of death <span className="req">required</span></label>
               <DfCausePicker row={r} line={i + 1} onPick={(v) => upd(r.key, v)} />
             </div>
             <div className="form-row dfl-count">
-              <label htmlFor={`dfl-n-${r.key}`}>Count</label>
+              <label htmlFor={`dfl-n-${r.key}`}>Count <span className="req">required</span></label>
               <input id={`dfl-n-${r.key}`} className="form-input dfx-count data" type="number" min="0" placeholder="0" value={r.n} onChange={(ev) => upd(r.key, { n: ev.target.value })} />
             </div>
             <div className="form-row dfl-comment">

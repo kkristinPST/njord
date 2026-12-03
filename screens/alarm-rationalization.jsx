@@ -459,7 +459,7 @@ const RATN_PAGE_SIZES = [25, 50, 100, 200];
 const RatnRow = React.memo(function RatnRow({ row, cols, selected, flashed, onToggle, onEdit }) {
   return (
     <tr className={(selected ? "row-sel " : "") + (flashed ? "row-just-edited " : "")}>
-      <td className="ratn-sticky-0"><Check on={selected} onClick={() => onToggle(row.id)} /></td>
+      <td className="ratn-sticky-0"><Check on={selected} onClick={() => onToggle(row.id)} label={"Select " + row.tag} /></td>
       {cols.map((c) => (
         <td key={c.key} className={(c.sticky ? "ratn-sticky-1 " : "") + (c.type === "longtext" ? "ratn-td-long" : "")}>
           <RatnCell row={row} col={c} onCommit={(field, value) => onEdit(row.id, field, value)} />
@@ -712,11 +712,11 @@ function AlarmRationalizationScreen() {
           </span>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10, position: "relative" }}>
             <button className="btn btn-secondary" onClick={() => setShowOverview((s) => !s)}><Icon name={showOverview ? "eye-off" : "eye"} size={16} /> {showOverview ? "Hide" : "Show"} overview</button>
-            <button className="btn btn-secondary" onClick={() => setColMenu((m) => !m)}><Icon name="columns-3" size={16} /> Columns</button>
+            <button className="btn btn-secondary" onClick={() => setColMenu((m) => !m)} aria-haspopup="true" aria-expanded={colMenu}><Icon name="columns-3" size={16} /> Columns</button>
             {colMenu && (
               <React.Fragment>
                 <div className="ratn-bm-scrim" onClick={() => setColMenu(false)} />
-                <div className="ratn-col-pop">
+                <div className="ratn-col-pop" role="group" aria-label="Visible columns" onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); setColMenu(false); } }}>
                   <div className="ratn-col-pop-h">Visible columns</div>
                   {RATN_COLUMNS.map((c) => (
                     <label key={c.key} className={"ratn-col-item" + (c.always ? " locked" : "")}
@@ -755,13 +755,15 @@ function AlarmRationalizationScreen() {
           <table className="tbl ratn-tbl" style={{ minWidth: tableW, width: "100%" }}>
             <thead>
               <tr>
-                <th className="ratn-sticky-0" style={{ width: 40 }}><Check on={allPageOn} indeterminate={selOnPage.length > 0 && !allPageOn} onClick={() => sel.setAll(pageIds, !allPageOn)} /></th>
+                <th className="ratn-sticky-0" style={{ width: 40 }}><Check label="Select all on this page" on={allPageOn} indeterminate={selOnPage.length > 0 && !allPageOn} onClick={() => sel.setAll(pageIds, !allPageOn)} /></th>
                 {visibleCols.map((c) => {
                   const sortable = ["tag", "alarm", "area", "priority", "status", "modifiedAt"].includes(c.key);
                   const active = sort.key === c.key;
                   return (
                     <th key={c.key} className={(c.sticky ? "ratn-sticky-1 " : "") + (sortable ? "sortable" : "")} style={{ width: c.w }}
-                      onClick={sortable ? () => setSort((s) => ({ key: c.key, dir: s.key === c.key ? -s.dir : 1 })) : undefined}>
+                      onClick={sortable ? () => setSort((s) => ({ key: c.key, dir: s.key === c.key ? -s.dir : 1 })) : undefined}
+                      {...(sortable ? { tabIndex: 0, "aria-sort": active ? (sort.dir === 1 ? "ascending" : "descending") : "none",
+                        onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSort((s) => ({ key: c.key, dir: s.key === c.key ? -s.dir : 1 })); } } } : {})}>
                       <span className="th-in">{c.label} {sortable && <Icon name={active ? (sort.dir === 1 ? "chevron-up" : "chevron-down") : "chevrons-up-down"} size={12} color={active ? "var(--primary)" : "var(--slate-400)"} />}</span>
                     </th>
                   );

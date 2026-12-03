@@ -60,7 +60,7 @@ function OcAlarmsDialog({ g, onApply }) {
       <React.Fragment key={n.key}>
         <div className="oca-row" style={{ paddingLeft: 8 + n.depth * 20 }}>
           <button className="oca-chev" aria-expanded={!!exp} aria-label={(exp ? "Collapse " : "Expand ") + n.label} onClick={() => toggleOpen(n.key)}><Icon name={exp ? "chevron-down" : "chevron-right"} size={14} /></button>
-          <Check on={c === leaves.length} indeterminate={c > 0 && c < leaves.length} onClick={() => setLeaves(leaves, c !== leaves.length)} />
+          <Check label="Select all in this group" on={c === leaves.length} indeterminate={c > 0 && c < leaves.length} onClick={() => setLeaves(leaves, c !== leaves.length)} />
           <button className="oca-lbl" onClick={() => toggleOpen(n.key)}>{n.label}</button>
           <span className="oca-n data">{c} / {leaves.length}</span>
         </div>
@@ -70,7 +70,7 @@ function OcAlarmsDialog({ g, onApply }) {
           const on = isIn(r), hand = add.has(r.id) || del.has(r.id);
           return (
             <div className="oca-row oca-leaf" key={r.id} style={{ paddingLeft: 8 + (n.depth + 1) * 20 + 20 }}>
-              <Check on={on} onClick={() => setLeaves([r], !on)} />
+              <Check on={on} onClick={() => setLeaves([r], !on)} label={"Include " + (r.tag || r.alarm || "alarm")} />
               <span className="oca-alarm"><span className="oca-alarm-t">{r.alarm}</span><span className="tag">{r.tag}</span>{hand && <span className="oca-hand" title="Changed by hand, not by Covers">{on ? "added" : "removed"}</span>}</span>
               <Badge level={r.priority} />
             </div>
@@ -91,7 +91,7 @@ function OcAlarmsDialog({ g, onApply }) {
           <input placeholder="Filter by alarm, tag or equipment…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         {ql && <p className="oc-mininfo">Ticking a branch while filtering changes only the alarms that match.</p>}
-        <div className="oca-tree" role="tree">
+        <div className="oca-tree" role="group" aria-label="Alarms by area">
           <div className="oca-head"><span>Alarm</span><span>Priority</span></div>
           {body.some(Boolean) ? body : <NjInline>{"No alarms match “" + q.trim() + "”."}</NjInline>}
           {capped && <NjInline>{"Showing the first " + OCA_CAP + " alarms. Refine the filter to see the rest."}</NjInline>}

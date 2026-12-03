@@ -41,10 +41,14 @@ function njCheckable(onToggle, opts) {
   };
 }
 
-function Check({ on, onClick, indeterminate }) {
+// Space / Enter toggle it like a native checkbox, and `label` names it ("Select alarm X"):
+// row and header selection used to be mouse-only and announced as an unnamed "checkbox".
+function Check({ on, onClick, indeterminate, label }) {
   return (
     <span className={"cbx" + (on ? " on" : "") + (indeterminate ? " ind" : "") + (onClick ? " cbx-btn" : "")}
       onClick={onClick ? (e) => { e.stopPropagation(); onClick(e); } : undefined}
+      onKeyDown={onClick ? (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); onClick(e); } } : undefined}
+      aria-label={onClick ? label || "Select" : undefined} title={onClick && label ? label : undefined}
       role={onClick ? "checkbox" : undefined} aria-checked={indeterminate ? "mixed" : !!on} tabIndex={onClick ? 0 : undefined}>
       {indeterminate ? <Icon name="minus" size={12} strokeWidth={3} /> : (on && <Icon name="check" size={12} strokeWidth={3} />)}
     </span>
@@ -166,6 +170,35 @@ window.addEventListener("storage", (e) => {
 });
 function useTheme() { return React.useSyncExternalStore(themeStore.subscribe, themeStore.snapshot); }
 function njSetTheme(t) { themeStore.set(t); }
+
+// ---- app-wide accessibility sync ----
+// Two patterns are used in dozens of places and were each missing one attribute:
+//  · segmented controls mark the chosen option with the `active` class only, so a screen reader
+//    could not tell which one is selected: aria-pressed follows the class here;
+//  · icon-only buttons had either a name (aria-label) or a tooltip (title), rarely both: the one
+//    present is copied to the other.
+// A component that sets its own role or aria-pressed keeps it (only a missing value is filled in).
+(function njA11ySync() {
+  if (typeof MutationObserver === "undefined" || typeof document === "undefined") return;
+  let queued = false;
+  const run = () => {
+    queued = false;
+    document.querySelectorAll(".segmented > button.seg").forEach((b) => {
+      if (b.hasAttribute("role")) return;
+      const v = b.classList.contains("active") ? "true" : "false";
+      if (b.getAttribute("aria-pressed") !== v) b.setAttribute("aria-pressed", v);
+    });
+    document.querySelectorAll("button").forEach((b) => {
+      if (b.textContent.trim()) return;
+      const al = b.getAttribute("aria-label"), t = b.getAttribute("title");
+      if (al && !t) b.setAttribute("title", al);
+      else if (t && !al) b.setAttribute("aria-label", t);
+    });
+  };
+  const mo = new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } });
+  const start = () => mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "title", "aria-label"] });
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+})();
 
 // ---- Sidebar collapse store — persisted; shared across every AppShell instance ----
 const COLLAPSE_KEY = "nj_sidebar_collapsed_v1";
@@ -394,23 +427,26 @@ function BreadcrumbScope() {
   React.useEffect(() => {
     if (!open) return;
     const f = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(null); };
-    document.addEventListener("pointerdown", f, true);
-    return () => document.removeEventListener("pointerdown", f, true);
+    // Esc closes the list and puts focus back on the crumb it came from
+    const k = (e) => { if (e.key === "Escape") { e.preventDefault(); const w = open; setOpen(null); const b = ref.current && ref.current.querySelectorAll(".crumb-pick")[w === "b" ? 0 : 1]; b && b.focus(); } };
+    document.addEventListener("pointerdown", f, true); document.addEventListener("keydown", k, true);
+    return () => { document.removeEventListener("pointerdown", f, true); document.removeEventListener("keydown", k, true); };
   }, [open]);
   const pick = (b, d) => { njPickContext(b, d); setOpen(null); };
   const caret = <Icon name="chevron-down" size={14} color="var(--slate-400)" />;
   return (
     <span className="tb-scope" ref={ref}>
       <span className="crumb-pick-wrap">
-        <button className={"crumb-pick" + (open === "b" ? " on" : "")} onClick={() => setOpen((o) => (o === "b" ? null : "b"))} title="Switch building">
+        <button className={"crumb-pick" + (open === "b" ? " on" : "")} onClick={() => setOpen((o) => (o === "b" ? null : "b"))} title="Switch building" aria-haspopup="listbox" aria-expanded={open === "b"} aria-label={"Building: " + building.name + ". Switch building"}>
           <span className="crumb-pick-lbl">{building.name}</span> {caret}
         </button>
         {open === "b" && (
-          <div className="ctx-menu crumb-menu" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="ctx-menu crumb-menu" role="listbox" aria-label="Building" onPointerDown={(e) => e.stopPropagation()}>
             {FACILITY.map((b) => (
-              <button key={b.id} className={"ctx-dept" + (b.id === building.id ? " active" : "")} onClick={() => pick(b.id, b.depts[0].id)}>
+              <button key={b.id} role="option" aria-selected={b.id === building.id} className={"ctx-dept" + (b.id === building.id ? " active" : "")} onClick={() => pick(b.id, b.depts[0].id)}>
                 <span>{b.name}</span>
-                <span className="meta">{b.depts.length} departments</span>
+                {/* picking a building opens its first department: say so before the click */}
+                <span className="meta">{b.depts.length} departments · opens {b.depts[0].name}</span>
               </button>
             ))}
           </div>
@@ -418,14 +454,14 @@ function BreadcrumbScope() {
       </span>
       <span className="tb-sep"><Icon name="chevron-right" size={16} color="var(--slate-300)" /></span>
       <span className="crumb-pick-wrap">
-        <button className={"crumb-pick" + (open === "d" ? " on" : "")} onClick={() => setOpen((o) => (o === "d" ? null : "d"))} title="Switch department">
+        <button className={"crumb-pick" + (open === "d" ? " on" : "")} onClick={() => setOpen((o) => (o === "d" ? null : "d"))} title="Switch department" aria-haspopup="listbox" aria-expanded={open === "d"} aria-label={"Department: " + dept.name + ". Switch department"}>
           <span className="crumb-pick-lbl">{dept.name}</span> {caret}
         </button>
         {open === "d" && (
-          <div className="ctx-menu crumb-menu" onPointerDown={(e) => e.stopPropagation()}>
-            <div className="ctx-bld">{building.name}</div>
+          <div className="ctx-menu crumb-menu" role="listbox" aria-label="Department" onPointerDown={(e) => e.stopPropagation()}>
+            <div className="ctx-bld" role="presentation">{building.name}</div>
             {building.depts.map((d) => (
-              <button key={d.id} className={"ctx-dept" + (d.id === dept.id ? " active" : "")} onClick={() => pick(building.id, d.id)}>
+              <button key={d.id} role="option" aria-selected={d.id === dept.id} className={"ctx-dept" + (d.id === dept.id ? " active" : "")} onClick={() => pick(building.id, d.id)}>
                 <span>{d.name}</span>
                 <span className="meta">{d.sub} · {d.systems.length} systems</span>
               </button>

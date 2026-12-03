@@ -668,16 +668,16 @@ function ExportMenu({ label = "Download", icon = "download", primary, describe, 
   };
   return (
     <div className="exp-menu">
-      <button className={cls} disabled={disabled} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}>
+      <button className={cls} disabled={disabled} onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}>
         <Icon name={icon} size={btnClass ? 14 : 16} /> {label} <Icon name="chevron-down" size={14} />
       </button>
       {open && (
         <React.Fragment>
           <div className="exp-scrim" onClick={() => setOpen(false)} />
-          <div className={"exp-pop" + (align === "left" ? " exp-left" : "")} role="menu">
+          <div className={"exp-pop" + (align === "left" ? " exp-left" : "")} role="group" aria-label="Download as">
             <div className="exp-pop-h">Download as</div>
             {EXP_FORMATS.map((f) => (
-              <button key={f.k} className="exp-item" role="menuitem" onClick={() => pick(f.k)}>
+              <button key={f.k} className="exp-item" onClick={() => pick(f.k)}>
                 <Icon name={f.icon} size={16} color="var(--slate-500)" />
                 <span className="exp-item-t">{f.label}<span className="exp-item-s">{f.sub}</span></span>
               </button>
@@ -1398,7 +1398,7 @@ function NjDateTime({ value, onChange, disabled }) {
   const hh = d.getHours(), mm = d.getMinutes();
   return (
     <div className="njdt" ref={ref}>
-      <button type="button" className="njdt-field" disabled={disabled} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="njdt-field" disabled={disabled} onClick={() => setOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={open} aria-label={"Date and time: " + label + ". Change"}>
         <span className="njdt-val data">{label}</span>
         <Icon name="calendar" size={16} color="var(--slate-400)" />
       </button>

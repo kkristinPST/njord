@@ -534,7 +534,7 @@ function WfReport({ onBack }) {
           <span className="fbar-div" />
           <span className="fbar-group">
             <span className="lbl"><Icon name="calendar" size={16} color="var(--slate-500)" /> Period</span>
-            <span className="select wf-sel"><select value={months} onChange={(e) => setMonths(Number(e.target.value))}>{WF_PERIODS.map((p) => <option key={p.k} value={p.k}>{p.label}</option>)}</select></span>
+            <span className="select wf-sel"><select aria-label="Period" value={months} onChange={(e) => setMonths(Number(e.target.value))}>{WF_PERIODS.map((p) => <option key={p.k} value={p.k}>{p.label}</option>)}</select></span>
           </span>
           <span className="fbar-div" />
           <span className="fbar-group">
@@ -548,7 +548,7 @@ function WfReport({ onBack }) {
           <span className="lbl">{group === "Department" ? "Departments" : "Tanks"}</span>
           <span className="chips">
             {opts.map((o) => (
-              <button key={o} className={"chip chip-btn" + (scope.has(o) ? " chip-on" : " chip-off")} onClick={() => toggle(o)}>
+              <button key={o} className={"chip chip-btn" + (scope.has(o) ? " chip-on" : " chip-off")} aria-pressed={scope.has(o)} onClick={() => toggle(o)}>
                 {group === "Department" ? wfDeptLabel(o) : o}<span className="x"><Icon name={scope.has(o) ? "x" : "plus"} size={12} /></span>
               </button>
             ))}
@@ -556,7 +556,7 @@ function WfReport({ onBack }) {
           {(view === "By location" || view === "Bubble chart") && (
             <span className="fbar-group" style={{ marginLeft: "auto" }}>
               <span className="lbl">Indicator</span>
-              <span className="select wf-sel"><select value={indicator} onChange={(e) => setIndicator(e.target.value)}>{WF_INDICATORS.map((i) => <option key={i}>{i}</option>)}</select></span>
+              <span className="select wf-sel"><select aria-label="Indicator" value={indicator} onChange={(e) => setIndicator(e.target.value)}>{WF_INDICATORS.map((i) => <option key={i}>{i}</option>)}</select></span>
             </span>
           )}
         </div>

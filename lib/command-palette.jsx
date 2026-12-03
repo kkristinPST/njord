@@ -68,7 +68,7 @@ function CommandPalette() {
   React.useEffect(() => {
     const onKey = (e) => {
       if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); setOpen((v) => !v); setQ(""); setSel(0); }
-      else if (e.key === "Escape" && open) { setOpen(false); }
+      else if (e.key === "Escape" && open && !e.defaultPrevented) { setOpen(false); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -91,6 +91,9 @@ function CommandPalette() {
     if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(results.length - 1, s + 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
     else if (e.key === "Enter") { e.preventDefault(); run(results[sel]); }
+    // handled HERE (the input sees it first) and marked handled, so a dialog under the palette
+    // does not also close on the same Esc
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setOpen(false); }
   };
   React.useEffect(() => {
     if (!listRef.current) return;
@@ -106,17 +109,19 @@ function CommandPalette() {
         <div className="cmdk-in">
           <Icon name="search" size={20} color="var(--slate-400)" />
           <input ref={inputRef} className="cmdk-input" placeholder="Search screens, systems, alarms, parameters…"
-            value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown} />
+            value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown}
+            role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search NJORD"
+            aria-activedescendant={results[sel] ? "cmdk-opt-" + sel : undefined} />
           <span className="cmdk-esc">esc</span>
         </div>
-        <div className="cmdk-list" ref={listRef}>
+        <div className="cmdk-list" ref={listRef} id="cmdk-list" role="listbox" aria-label="Results">
           {results.length === 0 && <NjInline icon="search-x">No matches for “{q}”</NjInline>}
           {results.map((it, i) => {
             const head = it.kind !== lastKind ? it.kind : null; lastKind = it.kind;
             return (
               <React.Fragment key={i}>
-                {head && <div className="cmdk-group">{head}</div>}
-                <button data-i={i} className={"cmdk-row" + (i === sel ? " sel" : "")}
+                {head && <div className="cmdk-group" role="presentation">{head}</div>}
+                <button data-i={i} id={"cmdk-opt-" + i} role="option" aria-selected={i === sel} tabIndex={-1} className={"cmdk-row" + (i === sel ? " sel" : "")}
                   onMouseEnter={() => setSel(i)} onClick={() => run(it)}>
                   <span className="cmdk-lead">{it.status ? <Dot level={it.status} /> : null}</span>
                   <span className="cmdk-lbl">{it.label}</span>

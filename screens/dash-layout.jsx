@@ -279,14 +279,17 @@ function DashEditBar({ onDone }) {
         {DASH_WIDGETS.map((w) => {
           const on = L.shown(w.id);
           return (
-            <button key={w.id} type="button" className={"oc-area" + (on ? " sel" : "")} aria-pressed={on} disabled={w.locked}
+            <button key={w.id} type="button" className={"oc-area" + (on ? " sel" : "") + (w.locked ? " dash-chip-locked" : "")} aria-pressed={on}
+              aria-disabled={w.locked || undefined} aria-describedby={w.locked ? "dash-lock-note" : undefined}
               title={w.locked ? w.name + " · " + DASH_LOCK_WHY : (on ? "Hide " : "Show ") + w.name}
-              onClick={() => L.toggle(w.id)}>
+              onClick={() => { if (!w.locked) L.toggle(w.id); }}>
               <Icon name={on ? "check" : w.icon} size={14} /> {w.name}{w.locked && <Icon name="lock" size={12} />}
             </button>
           );
         })}
       </div>
+      {/* the reason is visible text, not only a tooltip on a control that cannot be focused */}
+      <p className="dash-lock-note caption" id="dash-lock-note"><Icon name="lock" size={12} /> Active alarms and Recently deactivated are always shown: together they are the start-of-shift check. You can still move and resize them.</p>
     </div>
   );
 }
@@ -332,7 +335,7 @@ function DashGrid({ edit, content }) {
                 <button className="dw-ic" disabled={i === 0} onClick={() => L.step(id, -1)} title="Move earlier" aria-label={"Move " + w.name + " earlier"}><Icon name="arrow-up" size={15} /></button>
                 <button className="dw-ic" disabled={i === ids.length - 1} onClick={() => L.step(id, 1)} title="Move later" aria-label={"Move " + w.name + " later"}><Icon name="arrow-down" size={15} /></button>
                 {w.locked
-                  ? <span className="dw-ic dw-lock" title={DASH_LOCK_WHY}><Icon name="lock" size={14} /></span>
+                  ? <span className="dw-ic dw-lock" title={DASH_LOCK_WHY} role="img" aria-label={DASH_LOCK_WHY}><Icon name="lock" size={14} /></span>
                   : <button className="dw-ic" onClick={() => L.toggle(id)} title={"Hide " + w.name} aria-label={"Hide " + w.name}><Icon name="eye-off" size={15} /></button>}
               </div>
             )}

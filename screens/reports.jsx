@@ -410,17 +410,17 @@ function RepTabMore({ items, current, onPick }) {
   const on = items.includes(current);
   return (
     <span className="exp-menu rep-more">
-      <button className={"seg" + (on ? " active" : "")} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}
+      <button className={"seg" + (on ? " active" : "")} onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}
         title={items.length + " more starred report" + (items.length === 1 ? "" : "s")}>
         {on ? current : "More"} <span className="seg-n">{items.length}</span> <Icon name="chevron-down" size={14} />
       </button>
       {open && (
         <React.Fragment>
           <div className="exp-scrim" onClick={() => setOpen(false)} />
-          <div className="exp-pop" role="menu">
+          <div className="exp-pop" role="group" aria-label="More starred reports">
             <div className="exp-pop-h">More starred reports</div>
             {items.map((n) => (
-              <button key={n} className={"exp-item" + (n === current ? " on" : "")} role="menuitem" onClick={() => { setOpen(false); onPick(n); }}>
+              <button key={n} className={"exp-item" + (n === current ? " on" : "")} aria-current={n === current ? "page" : undefined} onClick={() => { setOpen(false); onPick(n); }}>
                 <Icon name="star" size={15} color="var(--warning)" />
                 <span className="exp-item-t">{n}{REPORTS[n] && REPORTS[n].sub ? <span className="exp-item-s">{REPORTS[n].sub}</span> : null}</span>
               </button>
@@ -713,10 +713,10 @@ function ReportsScreen() {
           ? <div style={{ padding: "8px 20px 20px" }}><NjSkeleton variant="table" rows={8} cols={6} note={"Building " + report + " \u00b7 " + repScopeLabel(eff) + "\u2026"} /></div>
           : <div className="rep-fit" ref={repFitRef} style={repFit ? { maxHeight: repFit } : undefined}><ReportTable def={def} showCalc={showCalc} rows={rows} /></div>}
 
-        {(!def.summary || def.summary.length > 0) && <div className="rep-calc-row" onClick={() => setShowCalc((s) => !s)}>
+        {(!def.summary || def.summary.length > 0) && <button type="button" className="rep-calc-row" aria-expanded={showCalc} onClick={() => setShowCalc((s) => !s)}>
           <Icon name={showCalc ? "chevron-up" : "chevron-down"} size={16} color="var(--slate-500)" />
           {showCalc ? "Hide calculation" : "Show calculation"}
-        </div>}
+        </button>}
         <div className="tbl-foot">
           <span className="small">{N} days · {report} · {repScopeLabel(eff)} · 06 Feb – 06 Mar 2026</span>
         </div>

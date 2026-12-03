@@ -327,7 +327,7 @@ function FeedTablesView({ onBack }) {
           <div className="ftbl-head-r">
             <button className="btn btn-secondary btn-sm" onClick={() => ftDownload(ftFileName(table.name) + ".csv", ftCsv(table.weights, table.temps, table.sgr))} title="This table as CSV, in the import format"><Icon name="download" size={14} /> Export</button>
             <button className="btn btn-secondary btn-sm" onClick={() => saveAsNew(false)} disabled={dirty} title={dirty ? "Save or discard your changes first, or use Save as new table" : "Copy this table to edit it separately"}><Icon name="copy" size={14} /> Duplicate</button>
-            <button className="btn btn-secondary btn-sm ftbl-del" onClick={del} disabled={dirty}><Icon name="trash-2" size={14} /> Delete</button>
+            <button className="btn btn-secondary btn-sm ftbl-del" onClick={del} disabled={dirty} title={dirty ? "Save or discard your changes first" : "Delete this table (Undo is offered)"}><Icon name="trash-2" size={14} /> Delete</button>
           </div>
         </div>
 

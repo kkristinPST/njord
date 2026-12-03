@@ -71,7 +71,7 @@ function PumpSumpTable() {
     const base = ci === 0 ? r.a : r.b;
     const val = ov[key] != null ? ov[key] : base;
     return (
-      <button className="pv box pv-edit pst-cell" key={ci} title="Edit value"
+      <button className="pv box pv-edit pst-cell" key={ci} title="Edit value" aria-label={"Edit " + r.l + " " + c.l + ", currently " + dec(val, c.step) + " " + c.u}
         onClick={() => njEditParam({ tag: "DPT1-SMP0", label: r.l + " · " + c.l, value: val, unit: c.u, min: c.min, max: c.max, step: c.step, group: PUMPSUMP.title,
           onApply: (nv) => setOv((p) => Object.assign({}, p, { [key]: nv })) })}>
         {dec(val, c.step)}<span className="pst-u"> {c.u}</span><Icon name="pencil" size={12} />
@@ -257,7 +257,7 @@ function RasDock() {
     <div className="card dock">
       <div className="dock-rail">
         {DOCK_MODES.map((x) => (
-          <button key={x.id} className={"dock-rail-btn" + (x.id === mode ? " active" : "")} title={x.title} onClick={() => setMode(x.id)}>
+          <button key={x.id} className={"dock-rail-btn" + (x.id === mode ? " active" : "")} title={x.title} aria-label={x.title} aria-pressed={x.id === mode} onClick={() => setMode(x.id)}>
             <Icon name={x.icon} size={20} />
           </button>
         ))}
