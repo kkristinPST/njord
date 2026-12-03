@@ -145,23 +145,18 @@
 .tv-sheet-dlg { max-width: calc(100vw - 48px); padding: 0; }
 .tv-sheet-dlg .tv-sheet { margin: 0; border: none; box-shadow: none; }
 
-/* mortality: tank picker, recent causes, report comparison */
-.dfx-locbtn .dfx-cause-1 { font-weight: 700; }
-.dfx-lp { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.dfx-lp-row { display: flex; gap: 8px; align-items: center; }
-.dfx-lp-seg .seg { padding: 4px 10px; font-size: 12px; }
-.dfx-lp-q { flex: 1; min-width: 0; height: 32px; }
-.dfx-lp-q input { width: 100%; }
-.dfx-lp-depts { display: flex; flex-wrap: wrap; gap: 6px; }
-.dfx-lp-depts .oc-area { padding: 4px 10px; font-size: 12px; }
-.dfx-lp-b { margin-left: 4px; font-size: 11px; color: var(--slate-500); }
-.dfx-lp-list { overflow: hidden auto; border-top: 1px solid var(--slate-100); padding-top: 6px; }
-.dfx-lp-grp + .dfx-lp-grp { margin-top: 8px; }
-.dfx-lp-gh { display: block; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--slate-500); margin-bottom: 4px; }
-.dfx-lp-tanks { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
-.dfx-lp-tank { height: 40px; border: 1px solid var(--slate-200); border-radius: var(--r-md); background: var(--surface); font-family: var(--font-mono); font-weight: 700; font-size: 14px; color: var(--fg); cursor: pointer; }
-.dfx-lp-tank:hover { border-color: var(--primary); background: var(--primary-bg); }
-.dfx-lp-tank.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+/* mortality: location scope chips, recent causes, report comparison */
+/* nj-fchip: a single-select FILTER chip (pill), same look as the Trial Period series chips */
+.nj-fchip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--slate-200); border-radius: 999px;
+  background: var(--surface); font-size: 13px; font-weight: 600; color: var(--fg); cursor: pointer; white-space: nowrap; }
+.nj-fchip:hover { background: var(--slate-50, #F8FAFC); }
+.nj-fchip.on { background: var(--primary-bg); border-color: var(--primary); color: var(--primary-text); }
+.nj-fchip:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-bg); border-color: var(--primary); }
+.nj-fchip-sub { font-size: 11px; font-weight: 500; color: var(--slate-500); }
+.dfx-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 20px; border-bottom: 1px solid var(--slate-200); }
+.dfx-scope-g { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dfx-scope-l { font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--slate-500); margin-right: 4px; }
+.dfx-scope-n { margin-left: auto; }
 .dfx-cp-quick { background: var(--slate-50, #F8FAFC); border-bottom: 1px solid var(--slate-200); }
 .dfx-cp-qh { cursor: default; }
 .dfx-cp-qc { color: var(--slate-500); font-size: 12px; }

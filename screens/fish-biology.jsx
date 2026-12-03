@@ -231,89 +231,28 @@ const DF_TANKS = njAllTanks().map((t) => ({ id: t.tag, label: t.bld + " · " + t
 // — typing filters causes AND subcauses; a cause can still be logged on its own.
 // DF_CAUSE_TREE + dfCauseLabel now live in lib/mortality-causes.jsx (shared with mobile).
 
-// Fixed-position popover under (or above) a trigger, clamped to the viewport. The registration
-// lines live in a clipped, scrolling card, so an absolutely positioned list would be cut off.
-function useDfPopover(minW) {
-  const [open, setOpen] = React.useState(false);
-  const [pos, setPos] = React.useState(null);
-  const ref = React.useRef(null), btnRef = React.useRef(null);
-  const place = () => {
-    const r = btnRef.current && btnRef.current.getBoundingClientRect();
-    if (!r) return;
-    const w = Math.max(minW, r.width), M = 12;
-    const below = window.innerHeight - r.bottom - M, above = r.top - M;
-    const drop = below >= 240 || below >= above;
-    const avail = Math.max(180, (drop ? below : above) - 56);
-    setPos({ left: Math.max(M, Math.min(r.left, window.innerWidth - w - M)), width: w, maxList: Math.min(320, avail),
-      top: drop ? Math.min(r.bottom + 4, window.innerHeight - M - 120) : null,
-      bottom: drop ? null : Math.min(window.innerHeight - r.top + 4, window.innerHeight - M - 120) });
-  };
-  const close = (refocus) => { setOpen(false); if (refocus && btnRef.current) btnRef.current.focus(); };
-  React.useEffect(() => {
-    if (!open) return;
-    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(true); } };
-    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc, true);
-    window.addEventListener("resize", place); window.addEventListener("scroll", place, true);
-    return () => {
-      document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc, true);
-      window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true);
-    };
-  }, [open]);
-  return { open, pos, ref, btnRef, toggle: () => (open ? setOpen(false) : (place(), setOpen(true))), close,
-    style: pos ? { left: pos.left, width: pos.width, top: pos.top == null ? "auto" : pos.top, bottom: pos.bottom == null ? "auto" : pos.bottom } : null };
-}
-
-// ---- location: building → department → tank, instead of one long "Building · DPT · Tank" list ----
-// The select truncated the label to "Building 2 · DPT4 · Tank…" so the tank number — the one
-// thing that tells two lines apart — was cut off. The button now leads with the tank, and the
-// picker narrows by building and department chips (as Analytics does) before showing tanks.
-function DfLocPicker({ id, value, options, line, onPick }) {
-  const pop = useDfPopover(340);
-  const cur = options.find((t) => t.label === value) || null;
+// ---- location scope: Building / Department filter chips at the top of the registration ----
+// A location is picked from a plain select on each line; the chips above narrow what that select
+// offers. (A dropdown that opened into a building/department/tank panel was tried and dropped: a
+// select should select, and filtering belongs where every line can see it.)
+function DfScopeBar({ scope, setScope, options }) {
   const blds = [...new Set(options.map((t) => t.bld))];
-  const [bld, setBld] = React.useState(cur ? cur.bld : "");
-  const [dept, setDept] = React.useState(cur ? cur.deptId : "");
-  const [q, setQ] = React.useState("");
-  React.useEffect(() => { if (pop.open) { setBld(cur ? cur.bld : ""); setDept(cur ? cur.deptId : ""); setQ(""); } }, [pop.open]);
-  const depts = []; options.filter((t) => !bld || t.bld === bld).forEach((t) => { if (!depts.some((d) => d.id === t.deptId)) depts.push({ id: t.deptId, name: t.dept, bld: t.bld }); });
-  const tanks = options.filter((t) => (!bld || t.bld === bld) && (!dept || t.deptId === dept) && (!q.trim() || String(t.n).startsWith(q.trim())));
-  const groups = []; tanks.forEach((t) => { let g = groups.find((x) => x.id === t.deptId); if (!g) groups.push(g = { id: t.deptId, name: t.bld + " · " + t.dept, list: [] }); g.list.push(t); });
-  const pick = (t) => { onPick(t.label); pop.close(true); };
+  const depts = []; options.filter((t) => !scope.bld || t.bld === scope.bld).forEach((t) => { if (!depts.some((d) => d.id === t.deptId)) depts.push({ id: t.deptId, name: t.dept, bld: t.bld }); });
+  const n = options.filter((t) => (!scope.bld || t.bld === scope.bld) && (!scope.dept || t.deptId === scope.dept)).length;
+  const Chip = ({ on, onClick, children }) => <button type="button" role="radio" aria-checked={on} className={"nj-fchip" + (on ? " on" : "")} onClick={onClick}>{children}</button>;
   return (
-    <div className="dfx-cp-wrap" ref={pop.ref}>
-      <button type="button" id={id} ref={pop.btnRef} className={"form-input sel dfx-causebtn dfx-locbtn" + (cur ? "" : " dfx-ph")} aria-haspopup="listbox" aria-expanded={pop.open}
-        aria-label={"Location, line " + line + (cur ? ": " + cur.label : "")} title={cur ? cur.label : "Select location"} onClick={pop.toggle}>
-        <span className="dfx-causetxt">{cur ? <React.Fragment><span className="dfx-cause-1">Tank {cur.n}</span><span className="dfx-cause-2">{cur.bld} · {cur.dept}</span></React.Fragment> : "Select tank…"}</span>
-        <Icon name="chevron-down" size={14} color="var(--slate-400)" />
-      </button>
-      {pop.open && pop.pos && (
-        <div className="dfx-cp dfx-lp" role="dialog" aria-label="Pick a tank" style={pop.style}>
-          <div className="dfx-lp-row">
-            <div className="segmented dfx-lp-seg" role="group" aria-label="Building">
-              <button type="button" className={"seg" + (!bld ? " active" : "")} onClick={() => { setBld(""); setDept(""); }}>All</button>
-              {blds.map((b) => <button type="button" key={b} className={"seg" + (bld === b ? " active" : "")} onClick={() => { setBld(b); setDept(""); }}>{b.replace("Building ", "B")}</button>)}
-            </div>
-            <div className="field dfx-lp-q"><Icon name="search" size={14} color="var(--slate-400)" />
-              <input value={q} onChange={(e) => setQ(e.target.value.replace(/\D/g, ""))} placeholder="Tank no." aria-label="Tank number" inputMode="numeric" autoFocus /></div>
-          </div>
-          <div className="dfx-lp-depts" role="group" aria-label="Department">
-            <button type="button" className={"oc-area" + (!dept ? " sel" : "")} onClick={() => setDept("")}>All departments</button>
-            {depts.map((d) => <button type="button" key={d.id} className={"oc-area" + (dept === d.id ? " sel" : "")} onClick={() => setDept(d.id)}>{d.name}{!bld && <span className="dfx-lp-b">{d.bld.replace("Building ", "B")}</span>}</button>)}
-          </div>
-          <div className="dfx-cp-list dfx-lp-list" style={{ maxHeight: pop.pos.maxList }}>
-            {groups.length === 0 && <NjInline icon="search-x">No tank {q.trim()} here</NjInline>}
-            {groups.map((g) => (
-              <div className="dfx-lp-grp" key={g.id}>
-                <span className="dfx-lp-gh">{g.name}</span>
-                <div className="dfx-lp-tanks">
-                  {g.list.map((t) => <button type="button" key={t.id} className={"dfx-lp-tank" + (cur && cur.id === t.id ? " on" : "")} onClick={() => pick(t)} aria-label={t.label}>{t.n}</button>)}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+    <div className="dfx-scope">
+      <div className="dfx-scope-g" role="radiogroup" aria-label="Building">
+        <span className="dfx-scope-l">Building</span>
+        <Chip on={!scope.bld} onClick={() => setScope({ bld: "", dept: "" })}>All</Chip>
+        {blds.map((b) => <Chip key={b} on={scope.bld === b} onClick={() => setScope({ bld: b, dept: "" })}>{b}</Chip>)}
+      </div>
+      <div className="dfx-scope-g" role="radiogroup" aria-label="Department">
+        <span className="dfx-scope-l">Department</span>
+        <Chip on={!scope.dept} onClick={() => setScope((s) => ({ ...s, dept: "" }))}>All</Chip>
+        {depts.map((d) => <Chip key={d.id} on={scope.dept === d.id} onClick={() => setScope((s) => ({ ...s, dept: d.id }))}>{d.name}{!scope.bld && <span className="nj-fchip-sub">{d.bld.replace("Building ", "B")}</span>}</Chip>)}
+      </div>
+      <span className="dfx-scope-n caption">{n} tank{n === 1 ? "" : "s"} in the location list</span>
     </div>
   );
 }
@@ -463,7 +402,16 @@ function DeadfishTable({ rows, upd, addRow, removeRow, rowN, rowReady, rowIncomp
             {!lockedLoc && (
               <div className="form-row">
                 <label htmlFor={`dfl-loc-${r.key}`}>Location</label>
-                <DfLocPicker id={`dfl-loc-${r.key}`} value={r.loc} options={locOptions} line={i + 1} onPick={(v) => upd(r.key, { loc: v })} />
+                <select id={`dfl-loc-${r.key}`} className={"form-input" + (r.loc ? "" : " dfx-ph")} value={r.loc} onChange={(ev) => upd(r.key, { loc: ev.target.value })}>
+                  <option value="">Select tank…</option>
+                  {(() => {
+                    const opts = locOptions.filter((t) => t.inScope || t.label === r.loc);
+                    const one = new Set(opts.map((t) => t.deptId)).size === 1;
+                    if (one) return opts.map((t) => <option key={t.id} value={t.label}>Tank {t.n}</option>);
+                    const gs = []; opts.forEach((t) => { let g = gs.find((x) => x.id === t.deptId); if (!g) gs.push(g = { id: t.deptId, name: t.bld + " · " + t.dept, list: [] }); g.list.push(t); });
+                    return gs.map((g) => <optgroup key={g.id} label={g.name}>{g.list.map((t) => <option key={t.id} value={t.label}>Tank {t.n} · {t.dept}</option>)}</optgroup>);
+                  })()}
+                </select>
               </div>
             )}
             <div className="form-row">
@@ -496,6 +444,8 @@ function DeadfishTable({ rows, upd, addRow, removeRow, rowN, rowReady, rowIncomp
 
 function DeadfishForm({ onBack }) {
   const { rows, upd, addRow, removeRow, rowN, rowReady, rowIncomplete, total, dropped, valid, locCount } = useDeadfishRows();
+  const [scope, setScope] = React.useState({ bld: "", dept: "" });
+  const locs = DF_TANKS.map((t) => ({ ...t, inScope: (!scope.bld || t.bld === scope.bld) && (!scope.dept || t.deptId === scope.dept) }));
   const register = () => {
     njToast(`Registered ${total} mortalities across ${locCount} location${locCount === 1 ? "" : "s"} · ${valid.length} entr${valid.length === 1 ? "y" : "ies"}.`, "Mortality", onBack);
     onBack && onBack();
@@ -518,7 +468,8 @@ function DeadfishForm({ onBack }) {
       </div>
 
       <div className="card dfx-card">
-        <DeadfishTable rows={rows} upd={upd} addRow={addRow} removeRow={removeRow} rowN={rowN} rowReady={rowReady} rowIncomplete={rowIncomplete} locOptions={DF_TANKS} />
+        <DfScopeBar scope={scope} setScope={setScope} options={DF_TANKS} />
+        <DeadfishTable rows={rows} upd={upd} addRow={addRow} removeRow={removeRow} rowN={rowN} rowReady={rowReady} rowIncomplete={rowIncomplete} locOptions={locs} />
       </div>
 
       <div className="dfx-foot">
