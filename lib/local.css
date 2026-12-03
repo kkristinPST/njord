@@ -126,3 +126,56 @@
 .ft-errlist { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--critical-text); }
 @media (max-width: 900px) { .ftc-body { grid-template-columns: minmax(0, 1fr); } }
 .ftbl-edit .ftbl-wcell { font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+
+/* Trends window raised above an open dialog (see trendWin.front) */
+.twin.twin-front { z-index: 2950; }
+
+/* tank card: O2 · level · density in one row */
+.tank-readouts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tank-readouts.three .ro-hero { padding: 10px 10px; }
+.tank-readouts.three .ro-hero .ro-val { font-size: 20px; }
+
+/* dashboard Tank Vitals & Levels: level gauges beside the pump sump, and the process-sheet popup */
+.tv-levels { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.tv-lvl { cursor: pointer; max-width: 112px; }
+.tv-lvl:hover { border-color: var(--primary); }
+.tv-lname { text-align: center; line-height: 15px; }
+.tv-lvl.tv-w-high { border-color: var(--warning); background: var(--warning-bg); }
+.tv-grp-static { cursor: default; }
+.tv-sheet-dlg { max-width: calc(100vw - 48px); padding: 0; }
+.tv-sheet-dlg .tv-sheet { margin: 0; border: none; box-shadow: none; }
+
+/* mortality: tank picker, recent causes, report comparison */
+.dfx-locbtn .dfx-cause-1 { font-weight: 700; }
+.dfx-lp { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.dfx-lp-row { display: flex; gap: 8px; align-items: center; }
+.dfx-lp-seg .seg { padding: 4px 10px; font-size: 12px; }
+.dfx-lp-q { flex: 1; min-width: 0; height: 32px; }
+.dfx-lp-q input { width: 100%; }
+.dfx-lp-depts { display: flex; flex-wrap: wrap; gap: 6px; }
+.dfx-lp-depts .oc-area { padding: 4px 10px; font-size: 12px; }
+.dfx-lp-b { margin-left: 4px; font-size: 11px; color: var(--slate-500); }
+.dfx-lp-list { overflow: hidden auto; border-top: 1px solid var(--slate-100); padding-top: 6px; }
+.dfx-lp-grp + .dfx-lp-grp { margin-top: 8px; }
+.dfx-lp-gh { display: block; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--slate-500); margin-bottom: 4px; }
+.dfx-lp-tanks { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
+.dfx-lp-tank { height: 40px; border: 1px solid var(--slate-200); border-radius: var(--r-md); background: var(--surface); font-family: var(--font-mono); font-weight: 700; font-size: 14px; color: var(--fg); cursor: pointer; }
+.dfx-lp-tank:hover { border-color: var(--primary); background: var(--primary-bg); }
+.dfx-lp-tank.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.dfx-cp-quick { background: var(--slate-50, #F8FAFC); border-bottom: 1px solid var(--slate-200); }
+.dfx-cp-qh { cursor: default; }
+.dfx-cp-qc { color: var(--slate-500); font-size: 12px; }
+.mr-chg { font-family: var(--font-mono); font-size: 12px; font-weight: 700; margin-left: 6px; padding: 1px 6px; border-radius: var(--r-sm); }
+.mr-chg.worse { color: var(--critical-text); background: var(--critical-bg); }
+.mr-chg.better { color: var(--success-text); background: var(--success-bg); }
+.mr-chg.same { color: var(--slate-600); background: var(--slate-100); }
+.mr-leg-n { margin-left: 6px; font-weight: 700; }
+.mr-legend { flex-wrap: wrap; row-gap: 6px; }
+.mr-dash { display: inline-block; width: 18px; border-top: 2px dashed var(--slate-400); vertical-align: middle; margin-right: 4px; }
+.mr-leg-prev { color: var(--slate-600); }
+.mr-prev-t { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--slate-600); cursor: pointer; }
+/* a department row never runs past the card: the tank gauges stay together, the pump sump and
+   level gauges wrap onto the next line when the row is too long */
+.tv-flow .tv-grp { max-width: 100%; min-width: 0; }
+.tv-flow .tv-rail { flex-wrap: wrap; row-gap: 10px; }
+.tv-levels { min-width: 0; }

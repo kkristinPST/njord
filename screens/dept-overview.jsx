@@ -173,6 +173,7 @@ function doLastAction(building, dept) {
 // open a stage in ITS OWN department: the Dashboard card can show a department that is not the
 // current context, so the context moves with the click (same contract as the Site Plan's nodes).
 function doOpenStage(building, dept, label) {
+  if (window.closeAllDialogs) closeAllDialogs();   // opened from the dashboard's popup preview
   setCtx(building.id, dept.id);
   if (label === "Feeding" || label === "Fish Feeding") { if (window.__njNavigate) window.__njNavigate("feeding"); return; }
   window.__njNavSub = label;

@@ -9,7 +9,8 @@ const dlgStore = {
   subscribe(f) { dlgStore.subs.add(f); return () => dlgStore.subs.delete(f); },
   snapshot() { return dlgStore.state; },
 };
-function openDialog(node) { dlgStore.set({ stack: [...dlgStore.state.stack, node] }); }
+// a dialog opened now goes on top of a Trends window that was raised above an earlier one
+function openDialog(node) { if (window.trendWin) window.trendWin.lower(); dlgStore.set({ stack: [...dlgStore.state.stack, node] }); }
 function closeDialog() { dlgStore.set({ stack: dlgStore.state.stack.slice(0, -1) }); }
 function closeAllDialogs() { dlgStore.set({ stack: [] }); }
 

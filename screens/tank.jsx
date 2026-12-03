@@ -74,7 +74,7 @@ function fmtMass(kg) {
   return Math.round(kg) + " kg";
 }
 
-// ── design-capacity utilization: biomass vs the max planned for this tank ──
+// ── capacity used: biomass against the tank's total capacity ──
 function TankCapacity({ t }) {
   const max = t.maxBiomass || 0;
   const pct = max > 0 ? (t.biomass / max) * 100 : 0;
@@ -82,15 +82,15 @@ function TankCapacity({ t }) {
   return (
     <div className="tank-cap">
       <div className="tank-cap-head">
-        <span className="tstat-l">Planned capacity</span>
+        <span className="tstat-l">Used capacity</span>
         <span className="data tank-cap-pct" style={over ? { color: "var(--warning-text)" } : null}>{pct.toFixed(0)}<span className="u"> %</span></span>
       </div>
       <div className="tank-cap-bar">
         <span className={"tank-cap-fill" + (over ? " over" : "")} style={{ width: Math.min(100, pct) + "%" }} />
       </div>
-      <div className="tank-cap-sub">{fmtMass(t.biomass)} of {fmtMass(max)} planned max</div>
+      <div className="tank-cap-sub">{fmtMass(t.biomass)} of {fmtMass(max)} total capacity</div>
       {over && (
-        <div className="tank-cap-note"><Icon name="info" size={12} /> Over planned capacity: may add O₂ &amp; MBBR load.</div>
+        <div className="tank-cap-note"><Icon name="info" size={12} /> Over total capacity: may add O₂ &amp; MBBR load.</div>
       )}
     </div>
   );
@@ -120,9 +120,15 @@ function TankPanel({ t, onParams }) {
         </span>
       </div>
 
-      <div className="tank-readouts">
+      {/* Density is primary: operators read it against the licence limit, and it used to mean
+          dividing biomass by volume in their heads. Calculated, not a sensor, so it is not a button. */}
+      <div className="tank-readouts three">
         <ReadoutBtn label="O₂ SAT" value={t.o2.toFixed(1)} unit="%" accent={o2col} name={"O₂ in Tank " + t.n} tag={t.tag + "-QT1"} spec={tankO2Equip(t)} />
         <ReadoutBtn label="LEVEL" value={t.level} unit="cm" name={"Level in Tank " + t.n} tag={t.tag + "-LT1"} spec={tankLevelEquip(t)} />
+        <div className="ro ro-hero" title={"Biomass " + t.biomass + " kg in " + t.volume + " m³"}>
+          <span className="ro-lbl">Density</span>
+          <span className="data ro-val">{t.density ? t.density.toFixed(1) : "—"} <span className="u">kg/m³</span></span>
+        </div>
       </div>
 
       <div className="tank-stats">

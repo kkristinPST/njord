@@ -14,12 +14,18 @@ const trendWin = {
   pos: null,            // {x,y} or null → default top-right
   size: { w: 980, h: 600 },
   panel: true,          // signals side panel open
+  // front: stack ABOVE open dialogs. Set when Trends is opened while a dialog is up (Open Trends
+  // in the toast after sending from an equipment popup used to leave the window hidden behind
+  // that popup), and when the window is clicked. A dialog opened afterwards drops it back.
+  front: false,
   subs: new Set(),
   init() { const s = twinLoad(); if (s.pos) this.pos = s.pos; if (s.size) this.size = s.size; if (typeof s.panel === "boolean") this.panel = s.panel; },
   sub(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
   emit() { this.subs.forEach((f) => f()); },
   persist() { try { localStorage.setItem(TWIN_LS, JSON.stringify({ pos: this.pos, size: this.size, panel: this.panel })); } catch (e) {} },
-  show() { this.open = true; this.min = false; this.emit(); },
+  show() { this.open = true; this.min = false; this.front = !!document.querySelector(".modal-scrim"); this.emit(); },
+  raise() { if (!this.front && document.querySelector(".modal-scrim")) { this.front = true; this.emit(); } },
+  lower() { if (this.front) { this.front = false; this.emit(); } },
   close() { this.open = false; this.emit(); },
   toggleMin() { this.min = !this.min; this.emit(); },
 };
@@ -213,7 +219,7 @@ function TrendWindow() {
           action={!pens.length && window.openTrendSignalPicker ? <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendSignalPicker()}><Icon name="folder-tree" size={14} /> Browse signals</button> : null} />;
 
   return (
-    <div className={"twin" + (win.min ? " min" : "") + (narrow ? " narrow" : "")} style={{ left: pos.x, top: pos.y, width: size.w, height: win.min ? "auto" : size.h }} role="dialog" aria-label="Trends">
+    <div className={"twin" + (win.min ? " min" : "") + (narrow ? " narrow" : "") + (win.front ? " twin-front" : "")} onPointerDownCapture={() => win.raise()} style={{ left: pos.x, top: pos.y, width: size.w, height: win.min ? "auto" : size.h }} role="dialog" aria-label="Trends">
       <header className="twin-bar" onPointerDown={startDrag}>
         <span className="twin-title">
           <Icon name="line-chart" size={16} /> Trends

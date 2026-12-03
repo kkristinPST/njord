@@ -78,7 +78,83 @@ function njGoTankScreen(buildingId, deptId) {
   if (window.__njNavigate) window.__njNavigate("navigation");
 }
 
-function TankVitalsRail({ buildingId, deptId, onOpen }) {
+// ---- every level sensor, per department (support systems included) ----
+// Which level transmitters a SYSTEM carries, as its process mimic draws them. RAS / MBBR /
+// Energy Plant / Overview sensors are department-scoped (tag prefix = department), the shared
+// support systems carry fixed plant tags. The pump sump is NOT listed: the rail already draws it.
+// `v` is the value the mimic shows; other departments get a deterministic spread inside the band.
+const TV_LEVEL_DEFS = {
+  "RAS":  [{ k: "FIL0-LT1", name: "Before filter", v: 55, u: "cm", lo: 15, hi: 78, min: 0, max: 100 },
+           { k: "AEB0-LT1", name: "Bioreactor", v: 250, u: "cm", lo: 210, hi: 295, min: 180, max: 320 }],
+  "MBBR": [{ k: "AEB0-LT1", name: "Bioreactor", v: 256, u: "cm", lo: 210, hi: 295, min: 180, max: 320 }],
+  "Energy Plant": [{ k: "STR1-LT1", name: "Vacuum degasser 1", v: 58, u: "cm", lo: 20, hi: 90, min: 0, max: 120 },
+                   { k: "STR2-LT1", name: "Vacuum degasser 2", v: 61, u: "cm", lo: 20, hi: 90, min: 0, max: 120 },
+                   { k: "SMP2-LT1", name: "Energy plant sump", v: 48, u: "cm", lo: 15, hi: 100, min: 0, max: 120 }],
+  "Overview": [{ k: "STR0-LT1", name: "CO₂ degasser", v: 89.8, u: "cm", lo: 60, hi: 110, min: 40, max: 130 },
+               { k: "SMP1-LT1", name: "Sump pre-filter", v: 52.8, u: "cm", lo: 20, hi: 100, min: 0, max: 120 },
+               { k: "SMP2-LT1", name: "Sump post-filter", v: 42.4, u: "cm", lo: 20, hi: 100, min: 0, max: 120 }],
+  "Sludge Treatment": [{ tag: "WWT0-INN0-LT1", name: "Sludge drain sump", v: 42, u: "cm", lo: 10, hi: 100, min: 0, max: 120 },
+                       { tag: "DPT1-EFL0-LT1", name: "Fish barrier sump RAS 1", v: 12, u: "cm", lo: 5, hi: 40, min: 0, max: 60 },
+                       { tag: "DPT2-EFL0-LT1", name: "Fish barrier sump RAS 2", v: 12, u: "cm", lo: 5, hi: 40, min: 0, max: 60 }],
+  "Lye Dosing": [{ tag: "CHM0-DNA0-LT1", name: "Lye tank", v: 65.8, u: "%", lo: 20, hi: 95, min: 0, max: 100 }],
+  "Fish Barrier": [{ tag: "OTL0-LEV0-LT1", name: "Delivery room weir", v: 48, u: "cm", lo: 20, hi: 70, min: 0, max: 90 },
+                   { tag: "OTL0-FHA0-LT1", name: "Fish barrier sump", v: 21, u: "cm", lo: 10, hi: 60, min: 0, max: 80 },
+                   { tag: "OTL2-FHA1-LT1", name: "Return sump DPT3", v: 140, u: "cm", lo: 40, hi: 180, min: 0, max: 200 },
+                   { tag: "OTL2-FHA2-LT1", name: "Return sump DPT4", v: 187, u: "cm", lo: 40, hi: 180, min: 0, max: 200 }],
+  "Technical": [{ tag: "WIN0-EFL0-LT1", name: "Fish barrier sump", v: 9.1, u: "cm", lo: 3, hi: 40, min: 0, max: 60 }],
+  "Hatchery": [{ tag: "HAT0-VAC2-LT2", name: "Vacuum aerator 2", v: 34, u: "cm", lo: 15, hi: 55, min: 0, max: 70, only: "b3-d1" }],
+};
+// HyFlow feed hoppers (one level transmitter per line) come from the HyFlow register itself
+function tvHyflowLevels() {
+  return (window.HF_LINES || (typeof HF_LINES !== "undefined" ? HF_LINES : [])).map((L) => ({
+    tag: L.tag + "-LT1", name: "Feed hopper · Tank " + L.n, v: +L.cm, u: "cm", lo: 10, hi: 45, min: 0, max: 60, sys: "HyFlow Feeding" }));
+}
+function njDeptLevels(b, d) {
+  const out = [];
+  d.systems.forEach((sys) => {
+    const defs = sys.label === "HyFlow Feeding" ? tvHyflowLevels() : (TV_LEVEL_DEFS[sys.label] || []);
+    defs.forEach((x, i) => {
+      if (x.only && x.only !== d.id) return;
+      const tag = x.tag || d.name + "-" + x.k;
+      if (out.some((o) => o.tag === tag)) return;           // MBBR + RAS share the bioreactor
+      // the mimic's own value for the department it was drawn from; a spread elsewhere
+      const own = x.tag || d.id === "b1-d1" || (sys.label === "Overview");
+      const h = tvSeed(b.id + d.id + tag);
+      const v = own ? x.v : +(x.lo + (x.hi - x.lo) * (0.25 + (h % 50) / 100)).toFixed(x.v % 1 ? 1 : 0);
+      out.push({ ...x, tag, v, sys: x.sys || sys.label, seed: h + i });
+    });
+  });
+  return out;
+}
+function tvLvlOut(s, v) { return v < s.lo || v > s.hi; }
+function TvLevelGauge({ s, k, b, d }) {
+  const v = +(s.v + Math.sin((s.seed + k) * 1.3) * (s.max - s.min) * 0.004).toFixed(s.v % 1 ? 1 : 0);
+  const out = tvLvlOut(s, v);
+  const go = () => (window.njGoSystem ? njGoSystem(b.id, d.id, s.sys) : null);
+  return (
+    <div className={"tv-sump tv-lvl" + (out ? " tv-w-high" : "")} role="button" onClick={go} {...njActivate(go)}
+      title={s.name + " · " + v + " " + s.u + " · band " + s.lo + "–" + s.hi + " " + s.u + " · open " + s.sys}
+      aria-label={s.name + ": " + v + " " + s.u + (out ? ", outside its band" : "")}>
+      <div className="tv-gauges">
+        <div className="tv-g">
+          <TvGauge value={v} scale={{ min: s.min, max: s.max }} state={out ? "high" : "ok"} band={s.lo} />
+          <span className={"tv-val data" + (out ? " tv-high" : "")}>{v}</span>
+          <span className="tv-cap">{s.u}</span>
+        </div>
+      </div>
+      <span className="tv-tname tv-lname">{s.name}</span>
+      <span className="tag tv-tag">{s.tag}</span>
+    </div>
+  );
+}
+function TvLevels({ b, d }) {
+  const k = useVitalsTick();
+  const lv = njDeptLevels(b, d);
+  if (!lv.length) return null;
+  return <div className="tv-levels">{lv.map((s) => <TvLevelGauge key={s.tag} s={s} k={k} b={b} d={d} />)}</div>;
+}
+
+function TankVitalsRail({ buildingId, deptId, onOpen, withLevels }) {
   const k = useVitalsTick();
   const tanks = njVitalTanks(buildingId, deptId);
   const sump = njSumpVital(buildingId, deptId);
@@ -127,6 +203,7 @@ function TankVitalsRail({ buildingId, deptId, onOpen }) {
           <Dot level={sump.running ? "ok" : "low"} size={6} /> <span className="data">{sump.hz}</span> <span className="u">Hz</span>
         </span>
       </div>
+      {withLevels && (() => { const b = FACILITY.find((x) => x.id === buildingId), d = b && b.depts.find((x) => x.id === deptId); return b && d ? <TvLevels b={b} d={d} /> : null; })()}
     </div>
   );
 }
@@ -138,16 +215,17 @@ function TankVitalsRail({ buildingId, deptId, onOpen }) {
 // to the front so the fold can never push an alarm out of view.
 //
 // The card ALSO owns the combined process sheet: clicking a department's name opens its
-// Overview in a drawer below the rail. That is why there is no department dropdown anywhere on
-// the Dashboard — the rail the operator is already scanning IS the selector, and the all-
-// department view above the drawer never goes away. A separate Overview card with its own
-// picker existed for one iteration and rendered the selected department's rail a second time,
-// a scroll below the first.
+// Overview as a popup preview (it used to open as a drawer under the rail, which pushed the
+// rest of the dashboard down). That is why there is no department dropdown anywhere on the
+// Dashboard — the rail the operator is already scanning IS the selector. Clicking a stage in
+// the preview closes it and opens that system.
+//
+// Every level sensor is on the card too: next to each department's pump sump, and as a row of
+// its own for support systems, the hatchery and common technical (TV_LEVEL_DEFS).
 const TV_EXP_LS = "nj_dash_vitals_open_v1";
-const TV_SHEET_LS = "nj_dash_vitals_sheet_v1";
 
-// Departments with no tanks still have a process sheet worth reading, and they own no row in
-// the rail — they get a chip row under it rather than being unreachable.
+// Departments with no tanks and no level sensors still have a process sheet worth reading; they
+// get a chip row under the rail rather than being unreachable.
 function tvSheetOpts() {
   const out = [];
   FACILITY.forEach((b) => b.depts.forEach((d) => { if (d.systems.length > 1) out.push({ b, d }); }));
@@ -169,17 +247,17 @@ function DashTankVitals() {
   const opts = tvDeptOpts();
   const [open, setOpen] = React.useState(() => { try { return localStorage.getItem(TV_EXP_LS) === "1"; } catch (e) { return false; } });
   const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem(TV_EXP_LS, v ? "1" : "0"); } catch (e) {} };
+  // departments WITHOUT tanks but with level sensors (support systems, hatchery, common) get a
+  // row of their own after the tank departments
+  const lvlOnly = [];
+  FACILITY.forEach((b) => b.depts.forEach((d) => { if (!opts.some((o) => o.d.id === d.id) && njDeptLevels(b, d).length) lvlOnly.push({ b, d, levelsOnly: true }); }));
   const sheetOpts = tvSheetOpts();
-  const noTank = sheetOpts.filter((o) => !o.d.systems.some((s) => s.label === "Fish Tank"));
-  const [sheet, setSheet] = React.useState(() => { try { const v = localStorage.getItem(TV_SHEET_LS); return v && sheetOpts.some((o) => o.d.id === v) ? v : null; } catch (e) { return null; } });
-  const pickSheet = (id) => {
-    const v = sheet === id ? null : id;
-    setSheet(v);
-    try { v ? localStorage.setItem(TV_SHEET_LS, v) : localStorage.removeItem(TV_SHEET_LS); } catch (e) {}
-  };
-  const cur = sheet ? sheetOpts.find((o) => o.d.id === sheet) : null;
+  const noTank = sheetOpts.filter((o) => !o.d.systems.some((s) => s.label === "Fish Tank") && !lvlOnly.some((x) => x.d.id === o.d.id));
+  // the simplified process sheet opens as a popup preview: the rail stays where it was
+  const openSheet = (o) => openDialog(<Dialog width={1240} className="tv-sheet-dlg"><TvSheet o={o} onClose={closeDialog} /></Dialog>);
+  const hasSheet = (o) => sheetOpts.some((x) => x.d.id === o.d.id);
   const crit = new Map(opts.map((o) => [o.d.id, tvDeptCritical(o)]));
-  const shown = opts.slice().sort((a, b) => (crit.get(b.d.id) ? 1 : 0) - (crit.get(a.d.id) ? 1 : 0));
+  const shown = opts.slice().sort((a, b) => (crit.get(b.d.id) ? 1 : 0) - (crit.get(a.d.id) ? 1 : 0)).concat(lvlOnly);
   // The groups always wrap the same way, open or closed — as many departments per line as fit.
   // Collapsed just CLIPS to the first line's height, so nothing reflows on toggle and no
   // horizontal scroller appears. Measured from the live layout (every group stays laid out, the
@@ -214,8 +292,8 @@ function DashTankVitals() {
       <div className="card-head">
         <div className="card-head-l">
           <Icon name="gauge" size={16} color="var(--slate-600)" />
-          <span className="card-title">Tank Vitals</span>
-          <span className="caption">Every department · O₂ saturation · water level · pump sump</span>
+          <span className="card-title">Tank Vitals &amp; Levels</span>
+          <span className="caption">Every department and support system · O₂ saturation · tank level · every level sensor</span>
         </div>
       </div>
       <div className="card-body tv-body">
@@ -224,19 +302,21 @@ function DashTankVitals() {
             const off = hiddenSet && hiddenSet.has(o.d.id);
             return (
             <div key={o.d.id} data-dept={o.d.id} className="tv-grp" inert={off ? "" : undefined} aria-hidden={off ? "true" : undefined}>
-              <div className={"tv-grp-head" + (sheet === o.d.id ? " on" : "")}>
-                <button className="tv-grp-pick" aria-expanded={sheet === o.d.id} onClick={() => pickSheet(o.d.id)}
-                  title={sheet === o.d.id ? "Close the " + o.d.name + " process sheet" : "Show every process in " + o.d.name + " on one sheet"}>
-                  <Icon name={sheet === o.d.id ? "chevron-down" : "chevron-right"} size={14} />
-                  <span className="tv-grp-name">{o.d.name}</span>
-                  <span className="tv-grp-do">Overview</span>
-                </button>
+              <div className="tv-grp-head">
+                {hasSheet(o) ? (
+                  <button className="tv-grp-pick" aria-haspopup="dialog" onClick={() => openSheet(o)}
+                    title={"Preview every process in " + o.d.name + " on one sheet"}>
+                    <Icon name="workflow" size={14} />
+                    <span className="tv-grp-name">{o.d.name}</span>
+                    <span className="tv-grp-do">Overview</span>
+                  </button>
+                ) : <span className="tv-grp-pick tv-grp-static"><span className="tv-grp-name">{o.d.name}</span></span>}
                 <span className="tv-grp-sub">{o.b.name} · {o.d.sub}</span>
                 {crit.get(o.d.id) && <Badge level="critical">O₂ CRITICAL</Badge>}
-                <button className="linkbtn tv-grp-link" onClick={() => njGoTankScreen(o.b.id, o.d.id)}
-                  title={"Open the Fish Tank screen for " + o.d.name}>Fish Tank <Icon name="arrow-up-right" size={14} /></button>
+                {!o.levelsOnly && <button className="linkbtn tv-grp-link" onClick={() => njGoTankScreen(o.b.id, o.d.id)}
+                  title={"Open the Fish Tank screen for " + o.d.name}>Fish Tank <Icon name="arrow-up-right" size={14} /></button>}
               </div>
-              <TankVitalsRail buildingId={o.b.id} deptId={o.d.id} />
+              {o.levelsOnly ? <div className="tv-rail"><TvLevels b={o.b} d={o.d} /></div> : <TankVitalsRail buildingId={o.b.id} deptId={o.d.id} withLevels />}
             </div>
             );
           })}
@@ -251,21 +331,20 @@ function DashTankVitals() {
           <div className="tv-nt">
             <span className="tv-nt-l">No tanks</span>
             {noTank.map((o) => (
-              <button key={o.d.id} className={"tv-nt-chip" + (sheet === o.d.id ? " on" : "")} aria-expanded={sheet === o.d.id}
-                onClick={() => pickSheet(o.d.id)} title={"Show every process in " + o.d.name + " on one sheet"}>
-                <Icon name={sheet === o.d.id ? "chevron-down" : "chevron-right"} size={14} />
+              <button key={o.d.id} className="tv-nt-chip" aria-haspopup="dialog"
+                onClick={() => openSheet(o)} title={"Preview every process in " + o.d.name + " on one sheet"}>
+                <Icon name="workflow" size={14} />
                 {o.d.name} <span className="tv-nt-b">{o.b.name}</span>
               </button>
             ))}
           </div>
         )}
       </div>
-      {cur && <TvSheet o={cur} onClose={() => pickSheet(cur.d.id)} />}
     </div>
   );
 }
 
-// ---- the process sheet drawer ----
+// ---- the process sheet (shown as a popup preview from the dashboard) ----
 // No SCADA/fullscreen affordance here, unlike the process screens: their mimics are dense and
 // genuinely need zoom, this sheet is deliberately low-density and readable whole at card size.
 // Clicking a stage opens that system's real diagram — that is the drill-down.
@@ -337,4 +416,4 @@ function TvSheet({ o, onClose }) {
   );
 }
 
-Object.assign(window, { TankVitalsRail, DashTankVitals, TvSheet, njVitalTanks, njSumpVital, njGoTankScreen, tvDeptOpts, tvO2State });
+Object.assign(window, { TankVitalsRail, DashTankVitals, TvSheet, TvLevels, njDeptLevels, njVitalTanks, njSumpVital, njGoTankScreen, tvDeptOpts, tvO2State });

@@ -99,53 +99,121 @@ function RegistrationsCard({ rows, action }) {
 const DAYS14 = Array.from({ length: 14 }, (_, i) => `${17 + i > 28 ? 17 + i - 28 : 17 + i}`);
 const MORT_A = [310, 280, 350, 540, 420, 380, 460, 700, 520, 480, 600, 858, 1091, 754];
 const MORT_B = [180, 210, 160, 240, 300, 280, 220, 360, 410, 300, 280, 200, 320, 260];
-function MortalityTimeline() {
-  const W = 720, H = 210, max = 1200;
-  const ticks = [1200, 900, 600, 300, 0];
-  const xs = (i) => (i / (DAYS14.length - 1)) * W;
+// ---- the report's period and what it is compared with ----
+// Daily = the last 14 days against the 14 before them; Weekly = the last 8 weeks against the 8
+// before them. The previous period is drawn dashed in the same colour, and every figure says
+// whether mortality went up or down — on the Dashboard only the 7-day KPI did that.
+const MR_END = new Date(2026, 2, 2);                        // report end: 02 Mar 2026
+function mrRand(seed) { let x = seed; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280; }; }
+function mrHistory(cur, seed, n) {
+  const r = mrRand(seed), base = cur.slice(0, 7).reduce((a, v) => a + v, 0) / 7;
+  return Array.from({ length: n }, (_, i) => Math.round(base * (0.82 + 0.22 * Math.sin(i / 9)) * (0.75 + 0.5 * r())));
+}
+const MR_SERIES = [
+  { name: "Building 3", color: "var(--critical)", daily: mrHistory(MORT_A, 11, 98).concat(MORT_A) },
+  { name: "DPT2", color: "var(--primary)", daily: mrHistory(MORT_B, 23, 98).concat(MORT_B) },
+];
+const MR_N = MR_SERIES[0].daily.length;                     // 112 days
+function mrDate(i) { const d = new Date(MR_END); d.setDate(d.getDate() - (MR_N - 1 - i)); return d; }
+const mrFmt = (d) => d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
+function mrPeriod(mode) {
+  const days = mode === "weekly" ? 56 : 14, step = mode === "weekly" ? 7 : 1, n = days / step;
+  const curFrom = MR_N - days, prevFrom = MR_N - 2 * days;
+  const bucket = (arr, from) => Array.from({ length: n }, (_, i) => arr.slice(from + i * step, from + (i + 1) * step).reduce((a, v) => a + v, 0));
+  return {
+    mode, days, n, unitLbl: mode === "weekly" ? "8 weeks" : "14 days",
+    labels: Array.from({ length: n }, (_, i) => mrFmt(mrDate(curFrom + i * step))),
+    curRange: mrFmt(mrDate(curFrom)) + " – " + mrFmt(mrDate(MR_N - 1)) + " 2026",
+    prevRange: mrFmt(mrDate(prevFrom)) + " – " + mrFmt(mrDate(curFrom - 1)),
+    series: MR_SERIES.map((sr) => ({ ...sr, cur: bucket(sr.daily, curFrom), prev: bucket(sr.daily, prevFrom) })),
+    peakOf: (i) => mrDate(curFrom + i * step),
+  };
+}
+const mrSum = (a) => a.reduce((x, v) => x + v, 0);
+// change against the previous period: more dead fish is worse, so ▲ is red and ▼ is green
+function mrDelta(cur, prev) {
+  if (!prev) return { pct: null, txt: "no previous data", dir: "flat" };
+  const pct = (cur - prev) / prev * 100, r = Math.round(pct);
+  if (r === 0) return { pct, txt: "same as previous", dir: "flat" };
+  return { pct, txt: (r > 0 ? "▲ " : "▼ ") + Math.abs(r) + " %", dir: r > 0 ? "down" : "up" };
+}
+function MrChange({ cur, prev, vs }) {
+  const d = mrDelta(cur, prev);
+  return <span className={"mr-chg " + (d.dir === "down" ? "worse" : d.dir === "up" ? "better" : "same")} title={"Previous: " + prev.toLocaleString("nb-NO") + (vs ? " · " + vs : "")}>{d.txt}</span>;
+}
+
+function MortalityTimeline({ per, showPrev }) {
+  const W = 720, H = 210;
+  const all = per.series.flatMap((s) => s.cur.concat(showPrev ? s.prev : []));
+  const top = Math.max(1, ...all), step = Math.pow(10, Math.floor(Math.log10(top))) / 2;
+  const max = Math.ceil(top * 1.08 / step) * step;
+  const ticks = [1, 0.75, 0.5, 0.25, 0].map((f) => Math.round(max * f));
+  const xs = (i) => (per.n > 1 ? (i / (per.n - 1)) * W : W / 2);
   const ys = (v) => H - (v / max) * H;
   const path = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"}${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(" ");
+  const every = per.n > 10 ? 2 : 1;
   return (
     <div className="lc">
       <div className="lc-plot">
-        {ticks.map((t) => <div className="lc-grid" key={t} style={{ bottom: (t / max) * 100 + "%" }}><span className="gl">{t}</span></div>)}
+        {ticks.map((t) => <div className="lc-grid" key={t} style={{ bottom: (t / max) * 100 + "%" }}><span className="gl">{t.toLocaleString("nb-NO")}</span></div>)}
         <svg className="lc-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-          <path d={path(MORT_A)} fill="none" stroke="var(--critical)" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-          <path d={path(MORT_B)} fill="none" stroke="var(--primary)" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          {showPrev && per.series.map((s) => <path key={"p" + s.name} d={path(s.prev)} fill="none" stroke={s.color} strokeWidth="1.5" strokeDasharray="4 4" opacity=".55" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />)}
+          {per.series.map((s) => <path key={s.name} d={path(s.cur)} fill="none" stroke={s.color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />)}
         </svg>
       </div>
-      <div className="lc-x">{DAYS14.map((d, i) => <span key={i}>{i % 2 === 0 ? d : ""}</span>)}</div>
-      <div className="chart-legend" style={{ marginTop: 10 }}>
-        <span className="ci"><span className="legend-dot" style={{ background: "var(--critical)" }} /> Building 3</span>
-        <span className="ci"><span className="legend-dot" style={{ background: "var(--primary)" }} /> DPT2</span>
+      <div className="lc-x">{per.labels.map((d, i) => <span key={i}>{i % every === 0 ? d : ""}</span>)}</div>
+      <div className="chart-legend mr-legend" style={{ marginTop: 10 }}>
+        {per.series.map((s) => (
+          <span className="ci" key={s.name}><span className="legend-dot" style={{ background: s.color }} /> {s.name}
+            <span className="data mr-leg-n">{mrSum(s.cur).toLocaleString("nb-NO")}</span>
+            <MrChange cur={mrSum(s.cur)} prev={mrSum(s.prev)} vs={"previous " + per.unitLbl} /></span>
+        ))}
+        {showPrev && <span className="ci mr-leg-prev"><span className="mr-dash" /> Previous {per.unitLbl} ({per.prevRange})</span>}
       </div>
     </div>
   );
 }
 function MortalityReport({ onBack }) {
+  const [mode, setMode] = React.useState("daily");
+  const [showPrev, setShowPrev] = React.useState(true);
+  const per = mrPeriod(mode);
+  const tot = mrSum(per.series.map((s) => mrSum(s.cur))), ptot = mrSum(per.series.map((s) => mrSum(s.prev)));
+  const dT = mrDelta(tot, ptot);
+  const sumBy = (k) => per.series[0][k].map((_, i) => per.series.reduce((a, s) => a + s[k][i], 0));
+  const curTot = sumBy("cur"), prevTot = sumBy("prev");
+  const pi = curTot.indexOf(Math.max(...curTot)), pk = Math.max(...curTot), ppk = Math.max(...prevTot);
+  const peakSeries = per.series.reduce((m, s) => (s.cur[pi] > m.cur[pi] ? s : m), per.series[0]);
+  const vs = " vs previous " + per.unitLbl;
   return (
     <React.Fragment>
       <button className="bio-back" onClick={onBack}><Icon name="arrow-left" size={16} /> Back to Mortality</button>
       <div className="bio-actionbar">
         <div className="bio-actionbar-l">
           <span className="ttl">Mortality Report</span>
-          <span className="sub">Generate mortality report · 17 Feb – 02 Mar 2026</span>
+          <span className="sub">{per.curRange} · compared with {per.prevRange}</span>
         </div>
         <div className="bio-actions">
+          <div className="segmented" role="group" aria-label="Period">
+            <button className={"seg" + (mode === "daily" ? " active" : "")} onClick={() => setMode("daily")}>Days · 14</button>
+            <button className={"seg" + (mode === "weekly" ? " active" : "")} onClick={() => setMode("weekly")}>Weeks · 8</button>
+          </div>
           <span className="select">Group by tank <Icon name="chevron-down" size={14} color="var(--slate-400)" /></span>
           <ExportMenu describe={(fmt) => "Download started: mortality report will download as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
         </div>
       </div>
       <div className="kpi-row" style={{ marginBottom: 16 }}>
-        <KpiCard label="Total Dead" value="22.6" unit="k" delta="11.77% of stock" deltaDir="down" icon="fish" />
-        <KpiCard label="Avg Daily" value="754" delta="across 8 tanks" deltaDir="flat" icon="trending-down" />
-        <KpiCard label="Peak Day" value="1091" delta="01 Mar · B3 Tank 1" deltaDir="down" icon="calendar" />
+        <KpiCard label={"Total Dead · " + per.unitLbl} value={tot.toLocaleString("nb-NO")} delta={dT.txt + vs} deltaDir={dT.dir} icon="fish" />
+        <KpiCard label="Avg Daily" value={Math.round(tot / per.days).toLocaleString("nb-NO")} delta={mrDelta(tot / per.days, ptot / per.days).txt + " · was " + Math.round(ptot / per.days)} deltaDir={dT.dir} icon="trending-down" />
+        <KpiCard label={mode === "weekly" ? "Peak Week" : "Peak Day"} value={pk.toLocaleString("nb-NO")} delta={(mode === "weekly" ? "w/c " : "") + mrFmt(per.peakOf(pi)) + " · " + peakSeries.name + " · previous peak " + ppk.toLocaleString("nb-NO")} deltaDir={mrDelta(pk, ppk).dir} icon="calendar" />
         <KpiCard label="Dominant Cause" value="63.5" unit="%" delta="Unknown (F→C)" deltaDir="flat" icon="chart-pie" />
       </div>
       <div className="bio-grid2">
         <div className="card">
-          <div className="card-head"><div className="card-head-l"><Icon name="activity" size={16} color="var(--slate-600)" /><span className="card-title">Mortality Timeline · daily</span></div></div>
-          <div className="card-body"><MortalityTimeline /></div>
+          <div className="card-head">
+            <div className="card-head-l"><Icon name="activity" size={16} color="var(--slate-600)" /><span className="card-title">Mortality Timeline · {mode === "weekly" ? "weekly" : "daily"}</span></div>
+            <label className="mr-prev-t"><input type="checkbox" checked={showPrev} onChange={(e) => setShowPrev(e.target.checked)} /> Show previous {per.unitLbl}</label>
+          </div>
+          <div className="card-body"><MortalityTimeline per={per} showPrev={showPrev} /></div>
         </div>
         <CauseCard />
       </div>
@@ -157,11 +225,107 @@ function MortalityReport({ onBack }) {
 // Locations come from the shared tank register (lib/facility.jsx): a hand-written list drifted
 // into claiming DPT2 owned Tank 3, so the same tank number named a different department here
 // than in the welfare register. **Never re-type a tank list.**
-const DF_TANKS = njAllTanks().map((t) => ({ id: t.tag, label: t.bld + " · " + t.dept.split(" · ")[0] + " · Tank " + t.n, deptId: t.deptId, n: t.n }));
+const DF_TANKS = njAllTanks().map((t) => ({ id: t.tag, label: t.bld + " · " + t.dept.split(" · ")[0] + " · Tank " + t.n, deptId: t.deptId, n: t.n, bld: t.bld, dept: t.dept.split(" · ")[0] }));
 // Cause of death is a two-level register (cause → subcause): several countries report at the
 // subcause level, so the list grows past what a <select> can serve. Hence a searchable picker
 // — typing filters causes AND subcauses; a cause can still be logged on its own.
 // DF_CAUSE_TREE + dfCauseLabel now live in lib/mortality-causes.jsx (shared with mobile).
+
+// Fixed-position popover under (or above) a trigger, clamped to the viewport. The registration
+// lines live in a clipped, scrolling card, so an absolutely positioned list would be cut off.
+function useDfPopover(minW) {
+  const [open, setOpen] = React.useState(false);
+  const [pos, setPos] = React.useState(null);
+  const ref = React.useRef(null), btnRef = React.useRef(null);
+  const place = () => {
+    const r = btnRef.current && btnRef.current.getBoundingClientRect();
+    if (!r) return;
+    const w = Math.max(minW, r.width), M = 12;
+    const below = window.innerHeight - r.bottom - M, above = r.top - M;
+    const drop = below >= 240 || below >= above;
+    const avail = Math.max(180, (drop ? below : above) - 56);
+    setPos({ left: Math.max(M, Math.min(r.left, window.innerWidth - w - M)), width: w, maxList: Math.min(320, avail),
+      top: drop ? Math.min(r.bottom + 4, window.innerHeight - M - 120) : null,
+      bottom: drop ? null : Math.min(window.innerHeight - r.top + 4, window.innerHeight - M - 120) });
+  };
+  const close = (refocus) => { setOpen(false); if (refocus && btnRef.current) btnRef.current.focus(); };
+  React.useEffect(() => {
+    if (!open) return;
+    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(true); } };
+    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc, true);
+    window.addEventListener("resize", place); window.addEventListener("scroll", place, true);
+    return () => {
+      document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc, true);
+      window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true);
+    };
+  }, [open]);
+  return { open, pos, ref, btnRef, toggle: () => (open ? setOpen(false) : (place(), setOpen(true))), close,
+    style: pos ? { left: pos.left, width: pos.width, top: pos.top == null ? "auto" : pos.top, bottom: pos.bottom == null ? "auto" : pos.bottom } : null };
+}
+
+// ---- location: building → department → tank, instead of one long "Building · DPT · Tank" list ----
+// The select truncated the label to "Building 2 · DPT4 · Tank…" so the tank number — the one
+// thing that tells two lines apart — was cut off. The button now leads with the tank, and the
+// picker narrows by building and department chips (as Analytics does) before showing tanks.
+function DfLocPicker({ id, value, options, line, onPick }) {
+  const pop = useDfPopover(340);
+  const cur = options.find((t) => t.label === value) || null;
+  const blds = [...new Set(options.map((t) => t.bld))];
+  const [bld, setBld] = React.useState(cur ? cur.bld : "");
+  const [dept, setDept] = React.useState(cur ? cur.deptId : "");
+  const [q, setQ] = React.useState("");
+  React.useEffect(() => { if (pop.open) { setBld(cur ? cur.bld : ""); setDept(cur ? cur.deptId : ""); setQ(""); } }, [pop.open]);
+  const depts = []; options.filter((t) => !bld || t.bld === bld).forEach((t) => { if (!depts.some((d) => d.id === t.deptId)) depts.push({ id: t.deptId, name: t.dept, bld: t.bld }); });
+  const tanks = options.filter((t) => (!bld || t.bld === bld) && (!dept || t.deptId === dept) && (!q.trim() || String(t.n).startsWith(q.trim())));
+  const groups = []; tanks.forEach((t) => { let g = groups.find((x) => x.id === t.deptId); if (!g) groups.push(g = { id: t.deptId, name: t.bld + " · " + t.dept, list: [] }); g.list.push(t); });
+  const pick = (t) => { onPick(t.label); pop.close(true); };
+  return (
+    <div className="dfx-cp-wrap" ref={pop.ref}>
+      <button type="button" id={id} ref={pop.btnRef} className={"form-input sel dfx-causebtn dfx-locbtn" + (cur ? "" : " dfx-ph")} aria-haspopup="listbox" aria-expanded={pop.open}
+        aria-label={"Location, line " + line + (cur ? ": " + cur.label : "")} title={cur ? cur.label : "Select location"} onClick={pop.toggle}>
+        <span className="dfx-causetxt">{cur ? <React.Fragment><span className="dfx-cause-1">Tank {cur.n}</span><span className="dfx-cause-2">{cur.bld} · {cur.dept}</span></React.Fragment> : "Select tank…"}</span>
+        <Icon name="chevron-down" size={14} color="var(--slate-400)" />
+      </button>
+      {pop.open && pop.pos && (
+        <div className="dfx-cp dfx-lp" role="dialog" aria-label="Pick a tank" style={pop.style}>
+          <div className="dfx-lp-row">
+            <div className="segmented dfx-lp-seg" role="group" aria-label="Building">
+              <button type="button" className={"seg" + (!bld ? " active" : "")} onClick={() => { setBld(""); setDept(""); }}>All</button>
+              {blds.map((b) => <button type="button" key={b} className={"seg" + (bld === b ? " active" : "")} onClick={() => { setBld(b); setDept(""); }}>{b.replace("Building ", "B")}</button>)}
+            </div>
+            <div className="field dfx-lp-q"><Icon name="search" size={14} color="var(--slate-400)" />
+              <input value={q} onChange={(e) => setQ(e.target.value.replace(/\D/g, ""))} placeholder="Tank no." aria-label="Tank number" inputMode="numeric" autoFocus /></div>
+          </div>
+          <div className="dfx-lp-depts" role="group" aria-label="Department">
+            <button type="button" className={"oc-area" + (!dept ? " sel" : "")} onClick={() => setDept("")}>All departments</button>
+            {depts.map((d) => <button type="button" key={d.id} className={"oc-area" + (dept === d.id ? " sel" : "")} onClick={() => setDept(d.id)}>{d.name}{!bld && <span className="dfx-lp-b">{d.bld.replace("Building ", "B")}</span>}</button>)}
+          </div>
+          <div className="dfx-cp-list dfx-lp-list" style={{ maxHeight: pop.pos.maxList }}>
+            {groups.length === 0 && <NjInline icon="search-x">No tank {q.trim()} here</NjInline>}
+            {groups.map((g) => (
+              <div className="dfx-lp-grp" key={g.id}>
+                <span className="dfx-lp-gh">{g.name}</span>
+                <div className="dfx-lp-tanks">
+                  {g.list.map((t) => <button type="button" key={t.id} className={"dfx-lp-tank" + (cur && cur.id === t.id ? " on" : "")} onClick={() => pick(t)} aria-label={t.label}>{t.n}</button>)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---- recently used causes, per user; a short "most used" set until there are any ----
+const DF_RECENT_LS = "nj_df_cause_recent_v1";
+const DF_MOST_USED = [{ cause: "Unknown", sub: "" }, { cause: "Mechanical damage", sub: "Handling injury" }, { cause: "Runt / poor growth", sub: "Non-feeder" }, { cause: "Handling / grading", sub: "Grading" }];
+function dfRecentLoad() { try { const v = JSON.parse(localStorage.getItem(njUserKey(DF_RECENT_LS))); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function dfRecentPush(c) {
+  const list = [c].concat(dfRecentLoad().filter((x) => !(x.cause === c.cause && x.sub === c.sub))).slice(0, 5);
+  try { localStorage.setItem(njUserKey(DF_RECENT_LS), JSON.stringify(list)); } catch (e) {}
+}
 
 function DfCausePicker({ row, line, onPick }) {
   const [open, setOpen] = React.useState(false);
@@ -206,8 +370,12 @@ function DfCausePicker({ row, line, onPick }) {
     const subs = (g.subs || []).filter((s) => !ql || hit || s.toLowerCase().includes(ql));
     return (!ql || hit || subs.length) ? { cause: g.cause, subs } : null;
   }).filter(Boolean);
-  const pick = (cause, sub) => { onPick({ cause, sub: sub || "" }); close(true); };
+  const pick = (cause, sub) => { dfRecentPush({ cause, sub: sub || "" }); onPick({ cause, sub: sub || "" }); close(true); };
   const label = dfCauseLabel(row);
+  const recent = dfRecentLoad();
+  // your recent picks first, topped up with the most-used set so the shortcut list is never thin
+  const quick = recent.concat(DF_MOST_USED.filter((m) => !recent.some((r) => r.cause === m.cause && r.sub === m.sub)))
+    .filter((c) => DF_CAUSE_TREE.some((g) => g.cause === c.cause && (!c.sub || (g.subs || []).includes(c.sub)))).slice(0, Math.max(4, recent.length));
   return (
     <div className="dfx-cp-wrap" ref={ref}>
       <button type="button" ref={btnRef} className={"form-input sel dfx-causebtn" + (label ? "" : " dfx-ph")} aria-haspopup="listbox" aria-expanded={open}
@@ -223,6 +391,16 @@ function DfCausePicker({ row, line, onPick }) {
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search cause or subcause…" aria-label="Search causes" />
           </div>
           <div className="dfx-cp-list" style={{ maxHeight: pos.maxList }}>
+            {!ql && quick.length > 0 && (
+              <div className="dfx-cp-grp dfx-cp-quick">
+                <div className="dfx-cp-cause dfx-cp-qh">{recent.length ? "Recently & most used" : "Most used"}<span className="dfx-cp-n">{quick.length}</span></div>
+                {quick.map((c) => (
+                  <button type="button" key={"q" + c.cause + c.sub} className={"dfx-cp-sub" + (row.cause === c.cause && row.sub === c.sub ? " on" : "")} onClick={() => pick(c.cause, c.sub)}>
+                    {c.sub || c.cause}{c.sub && <span className="dfx-cp-qc"> · {c.cause}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
             {groups.length === 0 && <NjInline icon="search-x">No cause matches “{q.trim()}”</NjInline>}
             {groups.map((g) => (
               <div className="dfx-cp-grp" key={g.cause}>
@@ -285,10 +463,7 @@ function DeadfishTable({ rows, upd, addRow, removeRow, rowN, rowReady, rowIncomp
             {!lockedLoc && (
               <div className="form-row">
                 <label htmlFor={`dfl-loc-${r.key}`}>Location</label>
-                <select id={`dfl-loc-${r.key}`} className={"form-input" + (r.loc ? "" : " dfx-ph")} value={r.loc} onChange={(ev) => upd(r.key, { loc: ev.target.value })}>
-                  <option value="">Select location…</option>
-                  {locOptions.map((t) => <option key={t.id} value={t.label}>{t.label}</option>)}
-                </select>
+                <DfLocPicker id={`dfl-loc-${r.key}`} value={r.loc} options={locOptions} line={i + 1} onPick={(v) => upd(r.key, { loc: v })} />
               </div>
             )}
             <div className="form-row">
