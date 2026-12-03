@@ -188,13 +188,15 @@ function WfDistributionCard({ reg }) {
 // tanks follow the chosen department, from the shared register (lib/facility.jsx)
 const wfTanks = (deptId) => njDeptTanks(deptId).map((t) => "Tank " + t.n);
 
-function WfSetup({ onStart, onCancel }) {
+function WfSetup({ onStart, onCancel, onDirty }) {
   // Nothing is pre-selected: batch/department/tank identify WHICH fish were inspected, so a
   // silent default would attribute a registration to the wrong tank. The operator picks.
   const [f, setF] = React.useState({ batch: "", dept: "", tank: "", fish: 200, note: "" });
   const [sel, setSel] = React.useState(() => new Set(WF_INDICATORS));
   const [meas, setMeas] = React.useState(() => new Set(WF_MEASURES));
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+  // tells the section whether Back / Cancel would lose anything
+  React.useEffect(() => { onDirty && onDirty(!!(f.batch.trim() || f.dept || f.tank || f.note.trim())); }, [f.batch, f.dept, f.tank, f.note]);
   // f.dept holds the department ID: two departments are named DPT2 (Building 1 · Post-Smolt and
   // Building 3 · Start-Feeding), so a name-keyed select would make one of them unreachable.
   const setDept = (e) => { const v = e.target.value; setF((o) => ({ ...o, dept: v, tank: "" })); };
@@ -299,15 +301,22 @@ function WfScoring({ reg, onDone }) {
   const groups = WF_GROUPS.map((g) => ({ group: g.group, items: g.items.filter((i) => inds.includes(i)) })).filter((g) => g.items.length);
   const [fish, setFish] = React.useState(Math.max(1, reg.done));
   const [scores, setScores] = React.useState(() => wfSeedScores(reg, Math.max(1, reg.done), inds));
-  const go = (d) => { const n = Math.min(reg.fish, Math.max(1, fish + d)); setFish(n); setScores(wfSeedScores(reg, n, inds)); };
+  // Every move between fish SAVES the current fish first: the chevrons and Previous used to
+  // re-seed the scores and silently throw away what had just been entered.
+  const saved = React.useRef({});
+  const go = (d) => {
+    const n = Math.min(reg.fish, Math.max(1, fish + d));
+    saved.current[fish] = scores;
+    setFish(n); setScores(saved.current[n] || wfSeedScores(reg, n, inds));
+  };
   return (
     <div className="card">
       <div className="bio-scorehead">
         <span className="bio-batch"><span className="tag">{reg.batch}</span> {reg.loc} · {reg.period}</span>
         <div className="fish-nav">
-          <button className="nav-btn" onClick={() => go(-1)} title="Previous fish"><Icon name="chevron-left" size={16} /></button>
+          <button className="nav-btn" onClick={() => go(-1)} title="Save and go to the previous fish" aria-label="Save and go to the previous fish"><Icon name="chevron-left" size={16} /></button>
           <span className="lbl">Fish {fish} / {reg.fish}</span>
-          <button className="nav-btn" onClick={() => go(1)} title="Next fish"><Icon name="chevron-right" size={16} /></button>
+          <button className="nav-btn" onClick={() => go(1)} title="Save and go to the next fish" aria-label="Save and go to the next fish"><Icon name="chevron-right" size={16} /></button>
         </div>
       </div>
       {groups.map((g) => (
@@ -330,7 +339,7 @@ function WfScoring({ reg, onDone }) {
           <input placeholder="Note for this fish…" />
         </div>
         <button className="btn btn-ghost" onClick={onDone}>Save &amp; close</button>
-        <button className="btn btn-secondary" onClick={() => go(-1)}>Previous</button>
+        <button className="btn btn-secondary" onClick={() => go(-1)}>Save &amp; previous</button>
         <button className="btn btn-primary" onClick={() => go(1)}>Save &amp; next <Icon name="arrow-right" size={16} /></button>
       </div>
     </div>
@@ -584,13 +593,14 @@ function WfReport({ onBack }) {
 function WelfareSection() {
   const [view, setView] = React.useState("summary"); // summary | report | new | score
   const [reg, setReg] = React.useState(null);
+  const setupDirty = React.useRef(false);
   const ongoing = WF_REGS.filter((r) => r.state === "ongoing");
   const latest = WF_REGS.find((r) => r.state === "complete");
   if (view === "report") return <WfReport onBack={() => setView("summary")} />;
   if (view === "new") return (
     <React.Fragment>
-      <button className="bio-back" onClick={() => setView("summary")}><Icon name="arrow-left" size={16} /> Back to Welfare</button>
-      <WfSetup onCancel={() => setView("summary")} onStart={(r) => { setReg(r); setView("score"); }} />
+      <button className="bio-back" onClick={() => njLeaveGuard(setupDirty.current, () => setView("summary"), "This registration")}><Icon name="arrow-left" size={16} /> Back to Welfare</button>
+      <WfSetup onDirty={(v) => { setupDirty.current = v; }} onCancel={() => njLeaveGuard(setupDirty.current, () => setView("summary"), "This registration")} onStart={(r) => { setReg(r); setView("score"); }} />
     </React.Fragment>
   );
   if (view === "score" && reg) return (

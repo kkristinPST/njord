@@ -55,8 +55,14 @@ function OcWinBadge({ st }) {
 function ocMkDrawer() {
   return { open: false, arg: null, seq: 0, subs: new Set(),
     sub(f) { this.subs.add(f); return () => this.subs.delete(f); }, emit() { this.subs.forEach((f) => f()); },
-    show(arg) { this.arg = arg || null; this.open = true; this.seq++; this.emit(); },
-    close() { this.open = false; this.emit(); } };
+    show(arg) { this.arg = arg || null; this.open = true; this.seq++; this.guard = null; this.emit(); },
+    close() { this.open = false; this.guard = null; this.emit(); },
+    // Esc, the scrim, the close button and Cancel come here: a body with unsaved edits sets
+    // `guard` (returns true when dirty) and the close asks first instead of discarding them
+    requestClose() {
+      if (!(this.guard && this.guard())) { this.close(); return; }
+      openDialog(<ConfirmDialog title="Discard changes?" message="Your edits in this panel have not been saved." confirmLabel="Discard changes" tone="danger" onConfirm={() => this.close()} />);
+    } };
 }
 const ocGDrawer = ocMkDrawer(), ocDDrawer = ocMkDrawer();
 function useOcDrawer(d) {
@@ -64,7 +70,7 @@ function useOcDrawer(d) {
   React.useEffect(() => d.sub(f), []);
   React.useEffect(() => {
     if (!d.open) return;
-    const k = (e) => { if (e.key === "Escape" && !document.querySelector(".modal-scrim")) d.close(); };
+    const k = (e) => { if (e.key === "Escape" && !document.querySelector(".modal-scrim")) d.requestClose(); };
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
   }, [d.open]);
@@ -73,7 +79,7 @@ function useOcDrawer(d) {
 function OcDrawerShell({ d, label, wide, children }) {
   return (
     <React.Fragment>
-      {d.open && <div className="ad-scrim ocd-scrim" onClick={() => d.close()} />}
+      {d.open && <div className="ad-scrim ocd-scrim" onClick={() => d.requestClose()} />}
       <aside className={"ad-drawer ocd-drawer" + (wide ? " wide" : "") + (d.open ? " open" : "")} aria-hidden={!d.open} role="dialog" aria-label={label}>
         {d.seq > 0 && children}
       </aside>
@@ -88,8 +94,11 @@ function ocTogglePause(gid) {
   const store = window.oncallStore, g = store.groups.find((x) => x.id === gid);
   if (!g || !ocCanPause()) return;
   const gap = g.enabled && window.njOcGapDelta ? window.njOcGapDelta(store.groups.map((x) => (x.id === gid ? Object.assign({}, x, { enabled: false }) : x))) : [];
+  const was = g.enabled;
   store.toggle(gid);
-  njToast(gap.length ? g.name + " paused. All alarms now uncovered: " + window.njOcGapText(gap) + "." : g.name + (g.enabled ? " paused." : " resumed."));
+  // takes effect at once, so it offers Undo (pausing can leave alarms unpaged)
+  njToast(gap.length ? g.name + " paused. All alarms now uncovered: " + window.njOcGapText(gap) + "." : g.name + (was ? " paused." : " resumed."), "Undo",
+    () => { const cur = store.groups.find((x) => x.id === gid); if (cur && cur.enabled !== was) { store.toggle(gid); njToast(g.name + (was ? " resumed." : " paused again.")); } });
 }
 
 // ── group drawer ──
@@ -104,6 +113,9 @@ function OcGroupDrawerBody({ group }) {
   const [g, setG] = React.useState(() => (editing ? ocClone(ocNormalize(group)) : ocNewGroup()));
   const saved = editing ? store.groups.find((x) => x.id === g.id) : null;
   const close = () => ocGDrawer.close();
+  const start = React.useRef(JSON.stringify(g));
+  ocGDrawer.guard = () => JSON.stringify(g) !== start.current;
+  const ask = () => ocGDrawer.requestClose();
   if (editing && !saved) {
     return (
       <React.Fragment>
@@ -137,7 +149,7 @@ function OcGroupDrawerBody({ group }) {
           <div className="ad-alarm">{g.name.trim() || (editing ? saved.name : "New on-call group")}</div>
           <div className="ad-sub">{ocPrio(g.minPriority).covers} · {(g.areas || []).length ? ocAreaSummary(g) + " · " : ""}{ocSchedLines(g).join(" · ")}</div>
         </div>
-        <button className="ad-x" title="Close" aria-label="Close" onClick={close}><Icon name="x" size={20} /></button>
+        <button className="ad-x" title="Close" aria-label="Close" onClick={ask}><Icon name="x" size={20} /></button>
       </div>
       <div className="ad-body">
         {editing && (
@@ -159,7 +171,7 @@ function OcGroupDrawerBody({ group }) {
           </div>
         )}
         <div className="ocd-foot-r">
-          <button className="btn btn-secondary" onClick={close}>Cancel</button>
+          <button className="btn btn-secondary" onClick={ask}>Cancel</button>
           <button className="btn btn-primary" disabled={!canSave} onClick={save}><Icon name="check" size={16} /> {editing ? "Save changes" : "Create group"}</button>
         </div>
       </div>
@@ -182,6 +194,7 @@ function OcDispatchDrawer() {
 function OcSettingsDrawerBody({ tab0 }) {
   const [tab, setTab] = React.useState(tab0);
   const f = window.useOcSettingsForm(() => ocDDrawer.close());
+  ocDDrawer.guard = () => !!f.dirty;
   return (
     <React.Fragment>
       <div className="ad-head ocd-head-tabs">
@@ -189,18 +202,19 @@ function OcSettingsDrawerBody({ tab0 }) {
           <div className="ad-alarm">On-call settings</div>
           <div className="ad-sub">Applies to the whole site</div>
           <div className="segmented ocd-tabs">
-            {[["settings", "Settings"], ["dispatch", "Dispatch"]].map(([id, l]) => <button key={id} className={"seg" + (tab === id ? " active" : "")} aria-pressed={tab === id} onClick={() => setTab(id)}>{l}</button>)}
+            {[["settings", "Settings"], ["dispatch", "Dispatch"]].map(([id, l]) => <button key={id} className={"seg" + (tab === id ? " active" : "")} aria-pressed={tab === id} onClick={() => setTab(id)}
+              title={id === "settings" && f.dirty ? "Settings has unsaved changes" : undefined}>{l}{id === "settings" && f.dirty && <span className="ocd-unsaved" aria-label="unsaved changes"> ●</span>}</button>)}
           </div>
         </div>
-        <button className="ad-x" title="Close" aria-label="Close" onClick={() => ocDDrawer.close()}><Icon name="x" size={20} /></button>
+        <button className="ad-x" title="Close" aria-label="Close" onClick={() => ocDDrawer.requestClose()}><Icon name="x" size={20} /></button>
       </div>
       {/* both stay mounted: switching tab must not drop unsaved settings */}
       <div className="ad-body" hidden={tab !== "settings"}>{f.body}</div>
       <div className="ad-body" hidden={tab !== "dispatch"}><OcDispatchBody /></div>
       <div className="ocd-foot">
         {tab === "settings"
-          ? <div className="ocd-foot-r"><button className="btn btn-secondary" onClick={() => ocDDrawer.close()}>Cancel</button><button className="btn btn-primary" disabled={f.bad} onClick={f.save}><Icon name="check" size={16} /> Save changes</button></div>
-          : <React.Fragment><span className="ocd-foot-note">A test pages the real recipients. You pick the group before it is sent.</span><div className="ocd-foot-r"><button className="btn btn-secondary" onClick={() => ocDDrawer.close()}>Close</button><button className="btn btn-primary" onClick={() => window.njOpenTestDispatch && window.njOpenTestDispatch(null)}><Icon name="send" size={16} /> Send test alarm</button></div></React.Fragment>}
+          ? <div className="ocd-foot-r"><button className="btn btn-secondary" onClick={() => ocDDrawer.requestClose()}>Cancel</button><button className="btn btn-primary" disabled={f.bad} onClick={f.save}><Icon name="check" size={16} /> Save changes</button></div>
+          : <React.Fragment>{f.dirty && <button className="btn btn-secondary" onClick={() => setTab("settings")} title="Settings has unsaved changes"><Icon name="pencil" size={14} /> Unsaved settings</button>}<span className="ocd-foot-note">A test pages the real recipients. You pick the group before it is sent.</span><div className="ocd-foot-r"><button className="btn btn-secondary" onClick={() => ocDDrawer.close()}>Close</button><button className="btn btn-primary" onClick={() => window.njOpenTestDispatch && window.njOpenTestDispatch(null)}><Icon name="send" size={16} /> Send test alarm</button></div></React.Fragment>}
       </div>
     </React.Fragment>
   );

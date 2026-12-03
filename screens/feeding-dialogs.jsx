@@ -253,7 +253,13 @@ function FeederDialog({ n, s = 1, hyflow }) {
           <Icon name={more ? "chevron-down" : "chevron-right"} size={16} /> More readings
           <span className="fd-more-count">{extra.length}</span>
         </button>
-        <button className="btn btn-ghost btn-sm fd-dist-link" onClick={() => { closeDialog(); openFeedDistribution(n); }}>
+        {/* leaving for Feed distribution must not silently drop this dialog's unsaved changes */}
+        <button className="btn btn-ghost btn-sm fd-dist-link" onClick={() => {
+          const go = () => { closeDialog(); openFeedDistribution(n); };
+          if (!chg.length) return go();
+          openDialog(<ConfirmDialog title="Discard unsaved changes?" message={chg.length + " unsaved " + (chg.length === 1 ? "change" : "changes") + " to Tank " + n + "'s feeder will be lost if you open Feed distribution now."}
+            confirmLabel="Discard and open" tone="danger" onConfirm={() => { closeDialog(); setTimeout(() => openFeedDistribution(n), 0); }} />);
+        }}>
           <Icon name="bar-chart-2" size={14} /> Feed distribution
         </button>
         {more && (
@@ -382,6 +388,16 @@ function FeedDistributionDialog({ n, todayTarget }) {
   const [selId, setSelId] = React.useState(null);
   const svgRef = React.useRef(null);
   const dragging = React.useRef(false);
+  // unsaved-work guard: compare with what the tank runs now (Close / Esc / × ask before discarding)
+  const init = React.useRef({ custom: feedCustom(n), vals: feedDist(n).slice() });
+  const dirty = custom !== init.current.custom || vals.some((v, i) => v !== init.current.vals[i]);
+  React.useEffect(() => { if (window.njDialogDirty) njDialogDirty(dirty); }, [dirty]);
+  // typed entry in the Value row: the keyboard/precise alternative to dragging the bars
+  const setAt = (i, raw) => {
+    const v = Math.max(0, Math.min(100, Math.round(Number(raw))));
+    if (isNaN(v)) return;
+    pushHist(); setCustom(true); setVals((prev) => { const nx = prev.slice(); nx[i] = v; return nx; });
+  };
 
   const sum = vals.reduce((a, b) => a + b, 0) || 1;
   const W = 560, H = 220, padL = 6, padR = 6, padT = 8, padB = 4;
@@ -426,11 +442,13 @@ function FeedDistributionDialog({ n, todayTarget }) {
   if (sel && !shown.some((c) => c.id === sel.id)) shown = [sel].concat(curves.slice(0, SHOW_CURVES - 1));
   const extra = curves.length - shown.length;
 
-  const commit = (activate) => {
+  // ONE commit: the Enabled / Disabled switch above already decides whether the custom curve is
+  // active. "Commit" and "Commit & activate" used to run the same code.
+  const commit = () => {
     feedSetDist(n, vals, custom);
     closeDialog();
     if (window.njToast) window.njToast(
-      "Feed distribution " + (activate ? "committed & activated" : "committed") + " for Tank " + n + (custom ? "" : " (even 24 h)"),
+      "Feed distribution committed for Tank " + n + (custom ? " · custom curve active" : " · even 24 h"),
       "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
   };
 
@@ -505,10 +523,6 @@ function FeedDistributionDialog({ n, todayTarget }) {
             <button className="btn btn-secondary btn-sm" onClick={undo} disabled={!hist.length}><Icon name="undo-2" size={14} /> Undo</button>
             <button className="btn btn-secondary btn-sm" onClick={reset}><Icon name="rotate-ccw" size={14} /> Reset (even)</button>
           </div>
-          <div className="fdist-actions-r">
-            <button className="btn btn-secondary btn-sm" onClick={() => commit(false)}>Commit</button>
-            <button className="btn btn-primary btn-sm" onClick={() => commit(true)}><Icon name="check" size={14} /> Commit &amp; activate</button>
-          </div>
         </div>
 
         {/* hour table */}
@@ -516,7 +530,8 @@ function FeedDistributionDialog({ n, todayTarget }) {
           <table className="fdist-tbl">
             <tbody>
               <tr><th>Hour</th>{hours.map((h, i) => <td key={i}>{String(i).padStart(2, "0")}</td>)}</tr>
-              <tr><th>Value</th>{vals.map((v, i) => <td key={i} className="data">{v}</td>)}</tr>
+              <tr><th>Value</th>{vals.map((v, i) => <td key={i} className="data"><input className="fdist-vin data" type="number" min="0" max="100" step="1" value={v}
+                aria-label={"Value for " + String(i).padStart(2, "0") + ":00, 0 to 100"} onChange={(e) => setAt(i, e.target.value)} /></td>)}</tr>
               <tr><th>%</th>{vals.map((v, i) => <td key={i} className="data">{(v / sum * 100).toFixed(1)}</td>)}</tr>
               <tr><th>kg</th>{vals.map((v, i) => <td key={i} className="data td-strong">{(v / sum * dailyTarget).toFixed(2)}</td>)}</tr>
             </tbody>
@@ -525,7 +540,8 @@ function FeedDistributionDialog({ n, todayTarget }) {
       </div>
       <div className="dlg-foot dlg-foot-split">
         <span className="dlg-foot-meta"><Icon name="info" size={14} /> {custom ? "Custom curve: normalised to 100 % across 24 h" : "Even distribution, 4.17 % per hour"}</span>
-        <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
+        <button className="btn btn-secondary" onClick={requestCloseDialog}>{dirty ? "Cancel" : "Close"}</button>
+        <button className="btn btn-primary" onClick={commit} disabled={!dirty} title={dirty ? undefined : "Nothing changed yet"}><Icon name="check" size={16} /> Commit</button>
       </div>
     </Dialog>
   );

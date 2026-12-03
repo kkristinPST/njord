@@ -311,6 +311,9 @@ function useOcSettingsForm(onDone) {
   const [s, setS] = React.useState(() => JSON.parse(JSON.stringify(s0)));
   const p0 = oncallStore.policy || {};
   const [pol, setPol] = React.useState(() => ({ resendMin: p0.resendMin, upscaleAfter: p0.upscaleAfter, personalShifts: !!p0.personalShifts }));
+  // what the form opened with, so callers can tell whether there is anything to lose
+  const start = React.useRef(JSON.stringify([s, pol]));
+  const dirty = JSON.stringify([s, pol]) !== start.current;
   const setP = (k, v) => setPol((x) => Object.assign({}, x, { [k]: v }));
   const numBad = (v, lo, hi) => !(Number.isInteger(+v) && +v >= lo && +v <= hi);
   const polBad = numBad(pol.resendMin, 1, 60) || numBad(pol.upscaleAfter, 1, 10);
@@ -377,7 +380,7 @@ function useOcSettingsForm(onDone) {
         </div>
       </div>
   );
-  return { body, save, bad: polBad };
+  return { body, save, bad: polBad, dirty };
 }
 // dialog form kept for pages without oncall-page.jsx; the Settings page opens the drawer
 function OcSiteDialog() {

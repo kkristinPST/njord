@@ -1193,7 +1193,8 @@ function GeneralTab() {
           </button>
           <div className="set-row">
             <div className="set-row-l"><span className="set-row-name">Empty site</span><span className="set-row-desc">Demo only · no buildings, departments or data anywhere, to review empty states. Demo data is kept</span></div>
-            <button type="button" className={"oc-switch" + (empty ? " on" : "")} role="switch" aria-checked={empty} aria-label="Empty site" onClick={toggleEmpty}><span className="oc-switch-knob"></span></button>
+            {/* a button, not a switch: it restarts NJORD after a confirmation, it does not flip in place */}
+            <button type="button" className="btn btn-secondary btn-sm" onClick={toggleEmpty}><Icon name={empty ? "rotate-ccw" : "eye-off"} size={14} /> {empty ? "Restore demo data" : "Show empty site"}</button>
           </div>
         </div>
         {!canEdit && <p className="caption" style={{ margin: 0, padding: "0 20px 16px" }}>Changing project settings needs the Change Project Settings permission (Settings · Roles).</p>}

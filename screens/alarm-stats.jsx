@@ -721,10 +721,13 @@ function AlarmStatisticsScreen() {
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
             <ExportMenu describe={(fmt) => "Download started: alarm statistics will download as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
               <button className="btn btn-secondary" disabled={!dirty} onClick={() => setF(applied)}>Reset</button>
-            <button className="btn btn-primary" disabled={!dirty || rangeBad} onClick={() => setApplied({ ...f })}><Icon name="search" size={16} /> Search</button>
+            {/* presets apply on click; only a typed custom range waits for this button, and says so beside it */}
+            {dirty && !rangeBad && <span className="as-pend" role="status">Not applied yet</span>}
+            <button className="btn btn-primary" disabled={!dirty || rangeBad} title={rangeBad ? "End date is before the start date" : dirty ? undefined : "Presets apply at once; type a custom range to use this"} onClick={() => setApplied({ ...f })}><Icon name="search" size={16} /> Apply range</button>
           </div>
         </div>
         <div className="filterbar as-fbar2">
+          <span className="as-refine">Refine · applies at once</span>
           <span className="fbar-group">
             <span className="lbl"><Icon name="alert-triangle" size={16} color="var(--slate-500)" /> Priority</span>
             <div className="as-chips">
@@ -757,7 +760,7 @@ function AlarmStatisticsScreen() {
         <div className="as-range">
           <Icon name="info" size={14} color="var(--slate-400)" />
           <span>{data.total.toLocaleString("nb-NO")} activation{data.total === 1 ? "" : "s"} · {asDate(new Date(applied.from))} → {asDate(new Date(applied.to))} · {span} days · {tod === "night" ? "nights " : tod === "day" ? "daytime " : ""}{applied.t0}–{applied.t1}{data.bucketDays > 1 ? " · grouped by " + data.bucket.toLowerCase() : ""}{asSelOn(sel) ? " · filtered" : ""}</span>
-          {dirty && <span className="as-dirty">{rangeBad ? "End date is before the start date" : "Filter changed: press Search to apply"}</span>}
+          {dirty && rangeBad && <span className="as-dirty">End date is before the start date</span>}
         </div>
       </div>
 

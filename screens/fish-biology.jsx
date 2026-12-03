@@ -445,6 +445,8 @@ function DeadfishTable({ rows, upd, addRow, removeRow, rowN, rowReady, rowIncomp
 function DeadfishForm({ onBack }) {
   const { rows, upd, addRow, removeRow, rowN, rowReady, rowIncomplete, total, dropped, valid, locCount } = useDeadfishRows();
   const [scope, setScope] = React.useState({ bld: "", dept: "" });
+  const typed = rows.some((r) => r.loc || r.batch.trim() || r.cause || r.n || (r.comment || "").trim());
+  const leave = () => njLeaveGuard(typed, onBack, "This registration");
   const locs = DF_TANKS.map((t) => ({ ...t, inScope: (!scope.bld || t.bld === scope.bld) && (!scope.dept || t.deptId === scope.dept) }));
   const register = () => {
     njToast(`Registered ${total} mortalities across ${locCount} location${locCount === 1 ? "" : "s"} · ${valid.length} entr${valid.length === 1 ? "y" : "ies"}.`, "Mortality", onBack);
@@ -453,7 +455,7 @@ function DeadfishForm({ onBack }) {
 
   return (
     <React.Fragment>
-      <button className="bio-back" onClick={onBack}><Icon name="arrow-left" size={16} /> Back to Mortality</button>
+      <button className="bio-back" onClick={leave}><Icon name="arrow-left" size={16} /> Back to Mortality</button>
       <div className="bio-actionbar">
         <div className="bio-actionbar-l">
           <span className="ttl">Mortality Registration</span>
@@ -480,7 +482,7 @@ function DeadfishForm({ onBack }) {
           {dropped > 0 && <span className="dfx-foot-warn"><Icon name="alert-triangle" size={14} /> <span>{dropped} on incomplete lines will not be registered</span></span>}
         </div>
         <div className="dfx-foot-r">
-          <button className="btn btn-secondary" onClick={onBack}>Cancel</button>
+          <button className="btn btn-secondary" onClick={leave}>Cancel</button>
           <button className="btn btn-primary" disabled={valid.length === 0} onClick={register}><Icon name="check" size={16} /> Register</button>
         </div>
       </div>

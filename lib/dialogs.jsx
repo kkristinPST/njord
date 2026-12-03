@@ -10,9 +10,34 @@ const dlgStore = {
   snapshot() { return dlgStore.state; },
 };
 // a dialog opened now goes on top of a Trends window that was raised above an earlier one
-function openDialog(node) { if (window.trendWin) window.trendWin.lower(); dlgStore.set({ stack: [...dlgStore.state.stack, node] }); }
-function closeDialog() { dlgStore.set({ stack: dlgStore.state.stack.slice(0, -1) }); }
-function closeAllDialogs() { dlgStore.set({ stack: [] }); }
+function openDialog(node) { if (window.trendWin) window.trendWin.lower(); dlgDirty[dlgStore.state.stack.length] = false; dlgStore.set({ stack: [...dlgStore.state.stack, node] }); }
+function closeDialog() { dlgDirty.length = Math.min(dlgDirty.length, dlgStore.state.stack.length - 1); dlgStore.set({ stack: dlgStore.state.stack.slice(0, -1) }); }
+function closeAllDialogs() { dlgDirty.length = 0; dlgStore.set({ stack: [] }); }
+
+// ── unsaved-work guard ──
+// A dialog counts as dirty once the user types or changes a value in it (search/filter fields
+// excluded). Esc, a click on the scrim and the header × then ask before discarding; an explicit
+// Cancel button still closes at once (that is a deliberate choice). Dialogs with custom editors
+// (drag handles, grids) mark themselves with njDialogDirty(true/false).
+const dlgDirty = [];
+function njDialogDirty(v) { const i = dlgStore.state.stack.length - 1; if (i >= 0) dlgDirty[i] = !!v; }
+function dlgIsWorkInput(el) {
+  if (!el || !el.closest) return false;
+  if (el.closest("[data-nodirty], .field, [role=search]")) return false;   // search & filter boxes
+  if (el.type === "search") return false;
+  return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+}
+// leaving a page-level form: go at once when nothing was entered, otherwise ask first
+function njLeaveGuard(dirty, go, what) {
+  if (!dirty) { go(); return; }
+  openDialog(<ConfirmDialog title="Discard changes?" message={(what || "What you entered") + " has not been saved."} confirmLabel="Discard changes" tone="danger" onConfirm={() => setTimeout(go, 0)} />);
+}
+function requestCloseDialog() {
+  const i = dlgStore.state.stack.length - 1;
+  if (i < 0) return;
+  if (!dlgDirty[i]) { closeDialog(); return; }
+  openDialog(<ConfirmDialog title="Discard changes?" message="What you entered in this window has not been saved." confirmLabel="Discard changes" tone="danger" onConfirm={closeDialog} />);
+}
 
 function DialogHost() {
   const s = React.useSyncExternalStore(dlgStore.subscribe, dlgStore.snapshot);
@@ -28,7 +53,7 @@ function DialogHost() {
   React.useEffect(() => {
     if (!n) return;
     const onKey = (e) => {
-      if (e.key === "Escape") { closeDialog(); return; }
+      if (e.key === "Escape") { if (e.defaultPrevented) return; requestCloseDialog(); return; }
       if (e.key !== "Tab") return;
       const list = focusables();
       if (!list.length) return;
@@ -49,8 +74,10 @@ function DialogHost() {
   return (
     <div ref={hostRef}>
       {s.stack.map((node, i) => (
-        <div key={i} className="modal-scrim" style={{ zIndex: 2900 + i * 10 }} onMouseDown={closeDialog}>
-          <div className="modal-host" tabIndex={-1} onMouseDown={(e) => e.stopPropagation()}>{node}</div>
+        <div key={i} className="modal-scrim" style={{ zIndex: 2900 + i * 10 }} onMouseDown={(e) => { if (e.target === e.currentTarget) requestCloseDialog(); }}>
+          <div className="modal-host" tabIndex={-1} onMouseDown={(e) => e.stopPropagation()}
+            onInput={(e) => { if (dlgIsWorkInput(e.target)) dlgDirty[i] = true; }}
+            onChange={(e) => { if (dlgIsWorkInput(e.target)) dlgDirty[i] = true; }}>{node}</div>
         </div>
       ))}
     </div>
@@ -58,8 +85,8 @@ function DialogHost() {
 }
 
 /* ── dialog panel chrome ── */
-function Dialog({ width = 560, className = "", children }) {
-  return <div className={"dlg" + (className ? " " + className : "")} style={{ width }} role="dialog" aria-modal="true">{children}</div>;
+function Dialog({ width = 560, className = "", children, nodirty }) {
+  return <div className={"dlg" + (className ? " " + className : "")} style={{ width }} role="dialog" aria-modal="true" {...(nodirty ? { "data-nodirty": "" } : {})}>{children}</div>;
 }
 function DlgHeader({ icon, name, tag, status, onClose }) {
   const sev = status ? (SEV[status] || SEV.ok) : null;
@@ -74,7 +101,7 @@ function DlgHeader({ icon, name, tag, status, onClose }) {
       </div>
       <div className="dlg-head-r">
         {sev && <span className="badge" style={{ background: sev.bg, color: sev.text }}>{sev.label}</span>}
-        <button className="dlg-x" onClick={onClose} aria-label="Close"><Icon name="x" size={20} /></button>
+        <button className="dlg-x" onClick={onClose === closeDialog ? requestCloseDialog : onClose} aria-label="Close" title="Close"><Icon name="x" size={20} /></button>
       </div>
     </div>
   );
@@ -160,6 +187,42 @@ function NjNumIn({ value, onChange, disabled, allowEmpty, unit, w = 120, bad, la
         onChange={(e) => { setTxt(e.target.value); if (e.nativeEvent && e.nativeEvent.inputType == null) commit(e.target.value); }} onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
       {unit ? <span className="nj-num-u">{unit}</span> : null}
     </span>
+  );
+}
+
+/* ── ONE confirmation for every write to the plant ──
+   Setpoints, alarm limits and sensor configuration edited in a popup are committed through this:
+   each change as "label: old → new unit" with its allowed range, an optional comment that goes to
+   Maneuver History, and one Apply. (The equipment popup used to write on Save with no
+   confirmation, the docks confirmed, the sensor dialog did neither: three rules for one action.) */
+function njCanDo(perm) { return window.njCan ? njCan("NJORD", perm) : true; }
+function WriteConfirmDialog({ title, tag, rows, onConfirm, note }) {
+  const [cm, setCm] = React.useState("");
+  const fmt = (v) => (v == null || v === "" ? "Off" : String(v));
+  return (
+    <Dialog width={560}>
+      <DlgHeader icon="shield-check" name={title || "Confirm changes"} tag={tag} onClose={closeDialog} />
+      <div className="dlg-body">
+        <p className="wc-lead">Check each change before it is written to the plant.</p>
+        <table className="wc-tbl">
+          <thead><tr><th>Setting</th><th>Change</th><th>Allowed</th></tr></thead>
+          <tbody>{rows.map((r, i) => (
+            <tr key={i}>
+              <td>{r.label}</td>
+              <td className="data wc-chg"><span className="wc-old">{fmt(r.from)}</span> <Icon name="arrow-right" size={12} /> <b>{fmt(r.to)}</b>{r.unit ? " " + r.unit : ""}</td>
+              <td className="data wc-rng">{r.min != null && r.max != null ? r.min + "–" + r.max + (r.unit ? " " + r.unit : "") : "—"}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {note && <p className="wc-note"><Icon name="alert-triangle" size={14} /> {note}</p>}
+        <label className="de-field wc-cm"><span className="de-field-l">Comment <span className="note-opt">(optional, saved in Maneuver History)</span></span>
+          <textarea className="oos-input" rows={2} value={cm} onChange={(e) => setCm(e.target.value)} placeholder="Why the change, for the next shift" /></label>
+      </div>
+      <div className="dlg-foot">
+        <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
+        <button className="btn btn-primary" onClick={() => { closeDialog(); onConfirm && onConfirm(cm.trim()); }}><Icon name="check" size={16} /> Apply {rows.length === 1 ? "change" : rows.length + " changes"}</button>
+      </div>
+    </Dialog>
   );
 }
 
@@ -490,7 +553,16 @@ function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options
     </Dialog>
   );
 }
-function njEditParam(spec) { openDialog(<ParamEditDialog {...spec} />); }
+// every write through the parameter editor is permission-checked here, whatever screen calls it:
+// alarm limits need Change Alarm Limits, everything else Change Parameters
+function njEditParam(spec) {
+  const perm = spec.group === "alarm limit" ? "Change Alarm Limits" : "Change Parameters";
+  if (!njCanDo(perm)) {
+    openDialog(<ConfirmDialog title="Not permitted" icon="lock" message={"Changing " + (spec.label || "this value") + " needs the " + perm + " permission."} detail="Ask a supervisor, or see Settings · Roles." confirmLabel="OK" />);
+    return;
+  }
+  openDialog(<ParamEditDialog {...spec} />);
+}
 
 /* ── Profile & account ── */
 function ProfileDialog() {
@@ -569,7 +641,7 @@ function PreferencesDialog() {
   const setTempU = (v) => { setTemp(v); try { localStorage.setItem("nj_units_temp", v); } catch (e) {} };
   const setWtU = (v) => { setWt(v); try { localStorage.setItem("nj_units_weight", v); } catch (e) {} };
   return (
-    <Dialog width={600}>
+    <Dialog nodirty width={600}>
       <DlgHeader icon="sliders-horizontal" name="Preferences" onClose={closeDialog} />
       <div className="dlg-body">
         <div className="pref-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Applies to you on this device — nobody else's console changes. Theme, density and text size take effect instantly; language and default screen at next sign-in.</span></div>
@@ -577,31 +649,31 @@ function PreferencesDialog() {
         <PrefSeg label="Table density" options={[["comfortable", "Comfortable"], ["compact", "Compact"]]} value={compact ? "compact" : "comfortable"} onChange={(v) => window.densityStore && window.densityStore.set(v === "compact")} />
         <PrefSeg label="Text size" options={[["normal", "Normal"], ["large", "Large"], ["xlarge", "Extra large"]]} value={tsize} onChange={(v) => window.textSizeStore && window.textSizeStore.set(v)} />
         <div className="pref-row">
-          <span className="pref-lbl">Interface language</span>
-          <select className="de-input pref-select" value={lang} onChange={(e) => setLangV(e.target.value)}><option value="en">English</option><option value="nb">Norsk bokmål</option></select>
+          <label className="pref-lbl" htmlFor="pref-lang">Interface language</label>
+          <select id="pref-lang" className="de-input pref-select" value={lang} onChange={(e) => setLangV(e.target.value)}><option value="en">English</option><option value="nb">Norsk bokmål</option></select>
         </div>
         <div className="pref-row">
-          <span className="pref-lbl">Equipment labels</span>
-          <select className="de-input pref-select" value={lbl} onChange={(e) => setLblV(e.target.value)}><option value="both">Tag / description</option><option value="tag">Tag only</option><option value="desc">Description only</option></select>
+          <label className="pref-lbl" htmlFor="pref-lbls">Equipment labels</label>
+          <select id="pref-lbls" className="de-input pref-select" value={lbl} onChange={(e) => setLblV(e.target.value)}><option value="both">Tag / description</option><option value="tag">Tag only</option><option value="desc">Description only</option></select>
         </div>
         {window.quickTrendStore && <PrefSeg label="Quick trending" options={[["on", "On"], ["off", "Off"]]} value={window.useQuickTrend() ? "on" : "off"} onChange={(v) => window.quickTrendStore.set(v === "on")} />}
         <div className="pref-row">
-          <span className="pref-lbl">Default screen</span>
-          <select className="de-input pref-select" value={scr} onChange={(e) => setDefScreen(e.target.value)}>{PREF_SCREENS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <label className="pref-lbl" htmlFor="pref-scr">Default screen</label>
+          <select id="pref-scr" className="de-input pref-select" value={scr} onChange={(e) => setDefScreen(e.target.value)}>{PREF_SCREENS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
         <div className="pref-divider" />
         <PrefSeg label="Temperature" options={[["C", "°C"], ["F", "°F"]]} value={temp} onChange={setTempU} />
         <PrefSeg label="Weight" options={[["kg", "kg"], ["lb", "lb"]]} value={wt} onChange={setWtU} />
       </div>
       <div className="dlg-foot">
-        <button className="btn btn-secondary" onClick={() => { closeDialog(); if (window.njToast) window.njToast("Preferences saved."); }}>Close</button>
+        <button className="btn btn-primary" onClick={closeDialog} title="Every preference applies as soon as you change it">Done</button>
       </div>
     </Dialog>
   );
 }
 function openPreferences() { openDialog(<PreferencesDialog />); }
 
-Object.assign(window, {
+Object.assign(window, { requestCloseDialog, njDialogDirty, njLeaveGuard, njCanDo, WriteConfirmDialog,
   dlgStore, openDialog, closeDialog, closeAllDialogs, DialogHost,
   Dialog, DlgHeader, TrendChart, genTrend, Stepper, SetpointDialog, ConfirmDialog, HelpDialog, openHelp,
   CreateTicketDialog, openCreateTicket,

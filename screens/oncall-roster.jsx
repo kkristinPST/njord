@@ -592,7 +592,13 @@ function OcRosterBoard({ layout }) {
                       <td key={d} className={"ocr-g-cell" + (s ? " on" : "") + (chg ? " chg" : "") + (dated && flCell(m.id, d) ? " flash" : "")}>
                         <select className="ocr-g-sel" value={val} disabled={past} aria-label={m.name + " · " + (dated ? shDayLong(k) : store.colLabel(d))} onFocus={() => fl && setFl(null)}
                           title={s ? s.name + " " + shTimeL(s) + (chg ? " · changed for this date" : "") : chg ? "Off · changed for this date" : "Off"}
-                          onChange={(e) => { const v = e.target.value; if (!dated) store.setCell(d, m.id, v === "off" ? null : v); else if (v === "") store.resetOne(k, m.id); else store.setDate(k, m.id, v === "off" ? null : v); }}>
+                          onChange={(e) => {
+                            // applies at once, so it offers Undo back to what the cell held before
+                            const v = e.target.value, prev = val;
+                            const apply = (x) => { if (!dated) store.setCell(d, m.id, x === "off" ? null : x); else if (x === "") store.resetOne(k, m.id); else store.setDate(k, m.id, x === "off" ? null : x); };
+                            apply(v);
+                            njToast(m.name + " · " + (dated ? shDayLong(k) : store.colLabel(d)) + " changed", "Undo", () => apply(prev));
+                          }}>
                           {dated && <option value="">{"As " + asLbl(k) + ": " + (store.byId(base) ? store.byId(base).name : "Off")}</option>}
                           {store.shifts.map((x) => <option key={x.id} value={x.id}>{x.name + " · " + shTimeL(x)}</option>)}
                           <option value="off">Off</option>

@@ -381,10 +381,15 @@ function TrendRangeBar() {
   React.useEffect(() => {
     if (!store.customRange) { const v = viewFromStore(store); setStart(toInput(v.xMin)); setEnd(toInput(v.xMax)); }
   }, [store.range, store.customRange, store.centerTs]);
+  // what the chart currently shows vs what is typed: a pending edit is said next to Apply
+  const appliedRef = React.useRef(null);
+  if (appliedRef.current == null) appliedRef.current = JSON.stringify([start, end, iv, dyn]);
+  const pending = JSON.stringify([start, end, iv, dyn]) !== appliedRef.current;
   const apply = () => {
     const s = new Date(start).getTime(), e = new Date(end).getTime();
     if (isNaN(s) || isNaN(e)) return;
     store.setCustomRange(s, e, iv, dyn);
+    appliedRef.current = JSON.stringify([start, end, iv, dyn]);
     if (window.njToast) window.njToast("Trend range applied: " + INTERVALS.find((x) => x.k === iv).label + " interval" + (dyn ? ", dynamic" : "") + ".");
   };
   return (
@@ -414,7 +419,8 @@ function TrendRangeBar() {
       </div>
       <div className="an-rb-actions">
         {store.customRange && <button className="btn btn-ghost btn-sm" onClick={() => store.setRange(store.range)} title="Back to quick range"><Icon name="rotate-ccw" size={14} /> Reset</button>}
-        <button className="btn btn-primary btn-sm an-rb-apply" onClick={apply}><Icon name="check" size={14} /> Apply</button>
+        {pending && <span className="as-pend" role="status">Not applied yet</span>}
+        <button className="btn btn-primary btn-sm an-rb-apply" onClick={apply} title={pending ? "Apply the typed range to the chart" : "The chart already shows this range"}><Icon name="check" size={14} /> Apply</button>
       </div>
       <div className="an-rb-res" aria-live="polite">
         <span className="an-rb-res-v">{view.n.toLocaleString("nb-NO")} points</span>

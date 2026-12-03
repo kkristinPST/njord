@@ -236,8 +236,8 @@ function FeedTablesView({ onBack }) {
       const t = { ...ftClone(table), id: "ft" + Date.now(), name, sgr: fromDraft ? draftNumbers() : ftClone(table).sgr };
       store.put(t); if (fromDraft) setDraft(mkDraft(table)); setSel(t.id); njToast((fromDraft ? "Saved as new table · " : "Table duplicated · ") + name);
     }} />);
-  const del = () => openDialog(<ConfirmDialog title="Delete feed table" message={"Delete the feed table “" + table.name + "”?"} detail="Tanks fed from it need another table before their next feed calculation." confirmLabel="Delete" tone="danger"
-    onConfirm={() => { const gone = ftClone(table); store.remove(gone.id); setSel((store.tables[0] || {}).id || ""); njToast("Feed table deleted · " + gone.name, "Undo", () => { store.put(gone); setSel(gone.id); }); }} />);
+  // one protection, not two: Undo restores the table exactly, so no confirmation in front of it
+  const del = () => { const gone = ftClone(table); store.remove(gone.id); setSel((store.tables[0] || {}).id || ""); njToast("Feed table deleted · " + gone.name + " · tanks fed from it need another table before their next feed calculation", "Undo", () => { store.put(gone); setSel(gone.id); }); };
 
   const onImportFile = (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = "";
