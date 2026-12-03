@@ -186,3 +186,26 @@
 .twin-edge-ne { top: 0; right: 0; cursor: nesw-resize; } .twin-edge-sw { bottom: 0; left: 0; cursor: nesw-resize; }
 .twin-edge-nw { top: 0; left: 0; cursor: nwse-resize; } .twin-edge-se { bottom: 0; right: 0; cursor: nwse-resize; }
 .twin.twin-max .twin-bar { cursor: default; }
+
+/* feed distribution: typed hourly values */
+.fdist-vin { width: 44px; height: 28px; border: 1px solid var(--slate-200); border-radius: var(--r-sm); text-align: center; font-size: 12px; background: var(--surface); color: var(--fg); padding: 0 2px; -moz-appearance: textfield; }
+.fdist-vin::-webkit-inner-spin-button, .fdist-vin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.fdist-vin:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-bg); }
+.ocd-unsaved { color: var(--warning-text); }
+
+/* shared write confirmation (WriteConfirmDialog) */
+.wc-lead { margin: 0 0 10px; color: var(--slate-600); font-size: 14px; }
+.wc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.wc-tbl th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--slate-500); padding: 6px 8px; border-bottom: 1px solid var(--slate-200); }
+.wc-tbl td { padding: 8px; border-bottom: 1px solid var(--slate-100); vertical-align: middle; }
+.wc-chg { white-space: nowrap; }
+.wc-old { color: var(--slate-500); text-decoration: line-through; }
+.wc-rng { color: var(--slate-500); white-space: nowrap; }
+.wc-note { display: flex; gap: 6px; align-items: center; margin: 10px 0 0; color: var(--warning-text); font-size: 13px; }
+.wc-cm { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.wc-cm textarea { width: 100%; resize: vertical; }
+.eq-mode-ro { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--slate-600); padding: 0 8px; }
+
+/* alarm statistics: which controls wait for Apply and which apply at once */
+.as-pend { align-self: center; font-size: 13px; font-weight: 600; color: var(--warning-text); }
+.as-refine { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--slate-500); margin-right: 4px; }

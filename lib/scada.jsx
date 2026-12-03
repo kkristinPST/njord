@@ -135,6 +135,19 @@ function ParamRow({ r, tag, group, override, onApply }) {
       </div>
     );
   }
+  // a COMMAND (start a flush, start filling) is an action with a consequence, not a value:
+  // a button with a confirmation, never an Off/On option list
+  if (r.cmd) {
+    const run = () => openDialog(<ConfirmDialog title={r.cmd.title || r.cmd.label + "?"} message={r.cmd.message} detail={rowTag} confirmLabel={r.cmd.label}
+      tone={r.cmd.danger ? "danger" : "primary"} onConfirm={() => { r.cmd.onRun && r.cmd.onRun(); njToast(r.cmd.done || r.l + " started", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
+    return (
+      <div className="param-row">
+        <span className="pl">{r.l}</span>
+        <span className="param-row-r">{r.v && <span className="pv">{r.v}</span>}
+          <button className="btn btn-secondary btn-sm" onClick={run} disabled={!njCanDo("Control Equipment")} title={njCanDo("Control Equipment") ? undefined : "Needs the Control Equipment permission"}>{r.cmd.label}</button></span>
+      </div>
+    );
+  }
   if (r.edit || r.box) {
     const edit = () => njEditParam({
       tag: rowTag, label: r.l, value: curVal, unit: sv.unit,
@@ -146,7 +159,9 @@ function ParamRow({ r, tag, group, override, onApply }) {
         <span className="pl">{r.l}</span>
         <span className="param-row-r">
           {trend}
-          <button className="pv box pv-edit" onClick={edit} title="Edit value">{disp}<Icon name="pencil" size={12} /></button>
+          {njCanDo("Change Parameters")
+            ? <button className="pv box pv-edit" onClick={edit} title="Edit value" aria-label={"Edit " + r.l + ", currently " + disp}>{disp}<Icon name="pencil" size={12} /></button>
+            : <span className="pv box" title="Needs the Change Parameters permission">{disp} <Icon name="lock" size={12} /></span>}
         </span>
       </div>
     );

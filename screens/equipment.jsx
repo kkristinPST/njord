@@ -48,7 +48,19 @@ function EquipmentDialog({ equip: equip0 }) {
   const spErr = (equip.setpoints || []).filter(spBad).map((s) => s.l + ": allowed " + s.min + "–" + s.max + " " + s.u + ".")[0] || null;
   const limErr = (equip.limits || []).map((l, i) => (lim["lo" + i] != null && lim["hi" + i] != null && !(lim["lo" + i] < lim["hi" + i]) ? l.l.split(" · ")[0] + ": LO must be below HI." : null)).find(Boolean) || null;
   const err = dirty ? spErr || limErr : null;
-  const saveAll = () => { if (err) return; setSpSaved(sp); setLimSaved(lim); const n = nSp + nLim; njToast(n + (n === 1 ? " change" : " changes") + " saved on " + equip.tag + "."); };
+  // permissions, the same ones the sensor dialog checks
+  const canSp = njCanDo("Change Parameters"), canLim = njCanDo("Change Alarm Limits"), canCtl = njCanDo("Control Equipment");
+  const noPerm = (p) => "Needs the " + p + " permission (Settings · Roles)";
+  React.useEffect(() => { if (window.njDialogDirty) njDialogDirty(dirty); }, [dirty]);
+  // Save opens the shared write confirmation (old -> new, range, comment) before anything is written
+  const saveAll = () => {
+    if (err) return;
+    const rows = [];
+    (equip.setpoints || []).forEach((s) => { if (sp[s.key] !== spSaved[s.key]) rows.push({ label: s.l, from: spSaved[s.key], to: sp[s.key], unit: s.u, min: s.min, max: s.max }); });
+    (equip.limits || []).forEach((l, i) => ["hi", "lo"].forEach((w) => { const k = w + i; if (lim[k] !== limSaved[k]) rows.push({ label: l.l.split(" · ")[0] + " · " + (w === "hi" ? "high" : "low") + " alarm", from: limSaved[k], to: lim[k], unit: l.u }); }));
+    openDialog(<WriteConfirmDialog title={"Apply changes to " + equip.name + "?"} tag={equip.tag} rows={rows}
+      onConfirm={(cm) => { setSpSaved(sp); setLimSaved(lim); njToast(rows.length + (rows.length === 1 ? " change" : " changes") + " applied on " + equip.tag + (cm ? " · comment saved" : "") + ".", "Maneuver History", () => { closeAllDialogs(); window.__njNavigate && window.__njNavigate("maneuver"); }); }} />);
+  };
   const editable = (equip.setpoints || []).length + (equip.limits || []).length > 0;
   const kind = EQ_KIND[equip.kind] || EQ_KIND.sensor;
   const tabDefs = [{ id: "Overview", icon: "monitor" }];
@@ -95,9 +107,9 @@ function EquipmentDialog({ equip: equip0 }) {
         </div>
         {!(equip.noMode && equip.canStartStop === false) && (
           <div className="eq-control-r">
-            {!equip.noMode && <EqModeToggle mode={mode} onChange={requestMode} />}
+            {!equip.noMode && (canCtl ? <EqModeToggle mode={mode} onChange={requestMode} /> : <span className="eq-mode-ro" title={noPerm("Control Equipment")}><Icon name="lock" size={12} /> {mode}</span>)}
             {equip.canStartStop !== false && (
-              <button className={"btn " + (running ? "btn-danger" : "btn-primary")} onClick={requestStartStop}>
+              <button className={"btn " + (running ? "btn-danger" : "btn-primary")} onClick={requestStartStop} disabled={!canCtl} title={canCtl ? undefined : noPerm("Control Equipment")}>
                 <Icon name={running ? "square" : "play"} size={14} /> {running ? "Stop" : "Start"}
               </button>
             )}
@@ -133,7 +145,7 @@ function EquipmentDialog({ equip: equip0 }) {
                     <span className="eq-sp-l">{s.l}{s.min != null && <span className="eq-sp-rng data">{s.min}–{s.max} {s.u}</span>}</span>
                     <span className="eq-sp-r">
                       {sp[s.key] !== spSaved[s.key] && <span className="eq-sp-was data">was {dec(spSaved[s.key])}</span>}
-                      <NjNumIn value={sp[s.key]} unit={s.u} bad={spBad(s)} label={s.l} onChange={(v) => setSp((p) => ({ ...p, [s.key]: v }))} />
+                      <span title={canSp ? undefined : noPerm("Change Parameters")}><NjNumIn value={sp[s.key]} unit={s.u} bad={spBad(s)} label={s.l} disabled={!canSp} onChange={(v) => setSp((p) => ({ ...p, [s.key]: v }))} /></span>
                     </span>
                   </div>
                 ))}
@@ -177,7 +189,7 @@ function EquipmentDialog({ equip: equip0 }) {
                         {["hi", "lo"].map((w) => (
                           <label key={w} className="eq-lim-f">
                             <span className={"sn-lim-k " + (w === "hi" ? "warn" : "crit")}>{w === "hi" ? "H" : "L"}</span>
-                            <NjNumIn value={lim[w + i]} w={84} unit={l.u} allowEmpty label={l.l + " " + (w === "hi" ? "high" : "low") + " limit"} onChange={(v) => setLim((p) => ({ ...p, [w + i]: v }))} />
+                            <span title={canLim ? undefined : noPerm("Change Alarm Limits")}><NjNumIn value={lim[w + i]} w={84} unit={l.u} allowEmpty disabled={!canLim} label={l.l + " " + (w === "hi" ? "high" : "low") + " limit"} onChange={(v) => setLim((p) => ({ ...p, [w + i]: v }))} /></span>
                           </label>
                         ))}
                       </div>
@@ -202,8 +214,8 @@ function EquipmentDialog({ equip: equip0 }) {
             shows Cancel + Save (Save disabled until a change); one with nothing to edit shows Close */}
         {editable ? (
           <div className="sn-foot-r">
-            <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-            <button className="btn btn-primary" disabled={!dirty || !!err} title={!dirty ? "No changes to save" : undefined} onClick={saveAll}>Save</button>
+            <button className="btn btn-secondary" onClick={requestCloseDialog}>Cancel</button>
+            <button className="btn btn-primary" disabled={!dirty || !!err} title={!dirty ? "No changes to save" : err || undefined} onClick={saveAll}>Save…</button>
           </div>
         ) : <button className="btn btn-secondary" onClick={closeDialog}>Close</button>}
       </div>

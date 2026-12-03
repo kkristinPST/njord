@@ -111,16 +111,30 @@ const RAS_LIMITS = {
     { name: "pH 2 in pump sump", tag: "DPT1-SMP0-QT4", meas: "7.3", u: "pH", hi: 7.8, lo: 6.8, step: 0.1 },
     { name: "Level in pump sump", tag: "DPT1-SMP0-LT1", meas: "297", u: "cm", hi: 315, lo: 285, lolo: 120 },
     { name: "Temperature pump sump", tag: "DPT1-SMP0-TT1", meas: "11.6", u: "°C", hi: 13.0, lo: 9.0, step: 0.1 },
-    { name: "Pressure to fish tank", tag: "DPT1-SMP-PT1", meas: "2.4", u: "mVs", hi: 0.0, lo: 1.0, step: 0.1 },
+    { name: "Pressure to fish tank", tag: "DPT1-SMP-PT1", meas: "2.4", u: "mVs", hi: 3.0, lo: 1.0, step: 0.1 },
   ] },
 };
-function LimitRow({ label, kind, value, unit, step, tag, name, onApply }) {
+// the range a signal can physically report, by unit (the docks carry no per-signal range)
+function limRange(u, b) {
+  if (u === "pH") return [0, 14];
+  if (u === "%") return [0, 200];
+  if (u === "°C") return [-10, 50];
+  const top = Math.max(b.hi || 0, parseFloat(b.meas) || 0);
+  return [0, Math.ceil(top * 1.5 / 10) * 10 || 100];
+}
+// Limits are validated against their NEIGHBOURS: high stays above low, low above low-low. The
+// editor used to accept anything from -50 to 1000, which is how a limit pair got inverted.
+function LimitRow({ label, kind, value, unit, step, tag, name, onApply, min, max }) {
   const dec = step && step < 1 ? 1 : 0;
+  if (!njCanDo("Change Alarm Limits")) return (
+    <div className="lim-edit-row"><span className="lim-edit-l">{label}</span>
+      <span className="pv" title="Needs the Change Alarm Limits permission">{value.toFixed(dec)}<span className="pst-u"> {unit}</span> <Icon name="lock" size={12} /></span></div>
+  );
   return (
     <div className="lim-edit-row">
       <span className="lim-edit-l">{label}</span>
-      <button className="pv box pv-edit" title="Edit limit"
-        onClick={() => njEditParam({ tag, label: name + " · " + label, value, unit, step: step || 1, min: -50, max: 1000, group: kind,
+      <button className="pv box pv-edit" title="Edit limit" aria-label={"Edit " + name + " " + label.toLowerCase() + ", currently " + value.toFixed(dec) + " " + unit}
+        onClick={() => njEditParam({ tag, label: name + " · " + label, value, unit, step: step || 1, min, max, group: kind,
           onApply })}>
         {value.toFixed(dec)}<span className="pst-u"> {unit}</span><Icon name="pencil" size={12} />
       </button>
@@ -131,6 +145,7 @@ function LimitBlock({ b }) {
   const [hi, setHi] = React.useState(b.hi);
   const [lo, setLo] = React.useState(b.lo);
   const [lolo, setLolo] = React.useState(b.lolo);
+  const st = b.step || 1, rng = limRange(b.u, b);
   return (
     <div className="lim-block">
       <div className="lim-block-h">
@@ -138,9 +153,9 @@ function LimitBlock({ b }) {
         <span className="tag">{b.tag}</span>
       </div>
       <div className="lim-meas-row"><span className="lim-edit-l">Measured value</span><span className="pv">{b.meas} {b.u}</span></div>
-      <LimitRow label="High alarm" name={b.name} kind="alarm limit" value={hi} unit={b.u} step={b.step} tag={b.tag} onApply={setHi} />
-      <LimitRow label="Low alarm" name={b.name} kind="alarm limit" value={lo} unit={b.u} step={b.step} tag={b.tag} onApply={setLo} />
-      {b.lolo != null && <LimitRow label="Low-Low alarm" name={b.name} kind="alarm limit" value={lolo} unit={b.u} step={b.step} tag={b.tag} onApply={setLolo} />}
+      <LimitRow label="High alarm" name={b.name} kind="alarm limit" value={hi} unit={b.u} step={b.step} tag={b.tag} onApply={setHi} min={+(lo + st).toFixed(2)} max={rng[1]} />
+      <LimitRow label="Low alarm" name={b.name} kind="alarm limit" value={lo} unit={b.u} step={b.step} tag={b.tag} onApply={setLo} min={b.lolo != null ? +(lolo + st).toFixed(2) : rng[0]} max={+(hi - st).toFixed(2)} />
+      {b.lolo != null && <LimitRow label="Low-Low alarm" name={b.name} kind="alarm limit" value={lolo} unit={b.u} step={b.step} tag={b.tag} onApply={setLolo} min={rng[0]} max={+(lo - st).toFixed(2)} />}
     </div>
   );
 }

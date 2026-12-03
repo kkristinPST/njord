@@ -257,8 +257,10 @@ const HF_PARAMS = {
 HF_LINES.forEach((L) => {
   HF_PARAMS["Tank " + L.n] = [
     { h: "Line" },
-    { l: "Run HyFlow", v: L.run ? "In operation" : "Stopped", edit: true, options: ["In operation", "Stopped"], tag: L.tag },
-    { l: "Manual flush", v: "Off", edit: true, options: ["Off", "On"], tag: L.tag },
+    // status, not an editable value: start / stop is the line card's Start / Stop button
+    { l: "Line status", v: L.run ? "In operation" : "Stopped", tag: L.tag },
+    { l: "Manual flush", tag: L.tag, cmd: { label: "Start flush", title: "Start a manual flush on Tank " + L.n + "?",
+      message: "The line is flushed before the feed valve closes. Feeding on this line pauses until the flush ends.", done: "Manual flush started on Tank " + L.n } },
     { l: "Time since last flush", v: hfFlush(L.flush) },
     { l: "Line pressure", v: L.bar + " bar", trend: true, trendTag: L.tag + "-PT1" },
     { l: "Regulating valve opening", v: L.rv + " %", edit: true, min: 0, max: 100, step: 1, trend: true, trendTag: L.tag + "-RV1" },

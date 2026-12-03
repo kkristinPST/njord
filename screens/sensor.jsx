@@ -276,7 +276,16 @@ function SensorDialog({ s }) {
   // re-sync after a save (cfg object changes identity); keeps unsaved edits otherwise
   React.useEffect(() => { if (!dirty) setDraft(cfg); }, [JSON.stringify(cfg)]);
   const doSave = () => { const n = sensorStore.save(s.tag, draft, cfg); njToast(n + (n === 1 ? " change" : " changes") + " saved on " + s.tag + "."); };
-  const save = () => { if (!err) doSave(); };
+  // Save goes through the shared write confirmation; a range change is called out because it
+  // rescales every reading of this sensor
+  const save = () => {
+    if (err) return;
+    const rows = snDiff(cfg, draft, "").map((r) => ({ label: r.what, from: r.from, to: r.to, unit: (/limit|Range/.test(r.what) ? cfg.unit || s.unit || "" : "") }));
+    openDialog(<WriteConfirmDialog title={"Apply changes to " + (s.name || s.tag) + "?"} tag={s.tag} rows={rows}
+      note={draft.min !== cfg.min || draft.max !== cfg.max ? "Changing the measuring range rescales every reading of this sensor." : null}
+      onConfirm={() => doSave()} />);
+  };
+  React.useEffect(() => { if (window.njDialogDirty) njDialogDirty(dirty); }, [dirty]);
   const rangeCh = draft.min !== cfg.min || draft.max !== cfg.max;
   // fixed per dialog: anything this user may edit → Cancel + Save; nothing → Close
   const editable = can || (canLim && SN_KINDS.some(([k]) => cfg.limits[k].access === "edit" && cfg.limits[k].v != null));
@@ -307,8 +316,8 @@ function SensorDialog({ s }) {
           : (qt ? "Quick trending on · trend icon beside each value" : "Quick trending off · Trend is in this dialog")}</span>
         {editable ? (
           <div className="sn-foot-r">
-            <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-            <button className="btn btn-primary" disabled={!dirty || !!err} title={!dirty ? "No changes to save" : undefined} onClick={save}>Save</button>
+            <button className="btn btn-secondary" onClick={requestCloseDialog}>Cancel</button>
+            <button className="btn btn-primary" disabled={!dirty || !!err} title={!dirty ? "No changes to save" : err || undefined} onClick={save}>Save…</button>
           </div>
         ) : <button className="btn btn-secondary" onClick={closeDialog}>Close</button>}
       </div>

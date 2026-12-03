@@ -197,7 +197,8 @@ const DF_PARAMS = {
     { l: "Pump output (potentiometer pump)", v: "100 %", edit: true, min: 0, max: 100, step: 1 },
     { l: "Remaining fill time", v: "2 min 23 sec" },
     { l: "Desired acid batch volume", v: "1.0 L", edit: true, min: 0, max: 10, step: 0.1 },
-    { l: "Start acid batch filling", v: "Off", edit: true, options: ["Off", "On"] },
+    { l: "Acid batch filling", cmd: { label: "Start filling", title: "Start acid batch filling?",
+      message: "The acid pump fills the batch to the desired volume, then stops.", done: "Acid batch filling started" } },
   ],
   "Grinder": [
     { h: "Dead-fish grinder · DFS0-FHA0-GR1" },
