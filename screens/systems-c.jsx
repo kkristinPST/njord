@@ -240,11 +240,13 @@ function FbMimic() {
           readouts: [{ l: "Speed", v: "8", u: "Hz", tag: "OTL2-FHA1-PU1" }], setpoints: [{ key: "s", l: "Speed setpoint", v: 8, u: "Hz", step: 0.5, min: 0, max: 60 }],
           trend: { label: "Pump speed", base: 8, amp: 2, seed: 2.2, unit: "Hz", hi: 60 } })} />
 
-      <Eq tag="OTL2-FHA2-LT1" title="Return-water sump DPT4" onClick={scEq("OTL2-FHA2-LT1", "Return-water sump DPT4", "vessel", { primary: { l: "Level", v: "187", u: "cm" }, canStartStop: false, noMode: true, status: "high",
-        readouts: [{ l: "Level", v: "187", u: "cm", tag: "OTL2-FHA2-LT1" }], trend: { label: "Return sump level", base: 187, amp: 8, seed: 3.1, unit: "cm", hi: 200, lo: 0 } })}>
+      {/* value and state follow the alarm register (AL19: measured ~122 cm, high-high at 180 cm,
+          returned to normal). It was drawn at 187 cm in warning colour with no alarm standing. */}
+      <Eq tag="OTL2-FHA2-LT1" title="Return-water sump DPT4" onClick={scEq("OTL2-FHA2-LT1", "Return-water sump DPT4", "vessel", { primary: { l: "Level", v: "122", u: "cm" }, canStartStop: false, noMode: true,
+        readouts: [{ l: "Level", v: "122", u: "cm", tag: "OTL2-FHA2-LT1" }], trend: { label: "Return sump level", base: 122, amp: 8, seed: 3.1, unit: "cm", hi: 180, lo: 0 } })}>
         <SumpBasin x={470} y={500} w={140} h={120} />
       </Eq>
-      <RD x={507} y={462} w={66} value="187" unit="cm" tag="OTL2-FHA2-LT1" name="Return sump DPT4 level" group="Fish Barrier" accent="var(--warning-text)" />
+      <RD x={507} y={462} w={66} value="122" unit="cm" tag="OTL2-FHA2-LT1" name="Return sump DPT4 level" group="Fish Barrier" />
       <ScPump cx={540} cy={560} tag="OTL2-FHA2-PU1" name="Return pump DPT4" group="Fish Barrier" value="0" unit="Hz" running={false}
         onClick={scEq("OTL2-FHA2-PU1", "Return-water Pump DPT4", "pump", { primary: { l: "Speed", v: "0", u: "Hz" }, status: "low",
           readouts: [{ l: "Speed", v: "0", u: "Hz", tag: "OTL2-FHA2-PU1" }], setpoints: [{ key: "s", l: "Speed setpoint", v: 0, u: "Hz", step: 0.5, min: 0, max: 60 }] })} />

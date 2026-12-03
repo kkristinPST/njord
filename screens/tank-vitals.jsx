@@ -121,24 +121,34 @@ function njDeptLevels(b, d) {
       const own = x.tag || d.id === "b1-d1" || (sys.label === "Overview");
       const h = tvSeed(b.id + d.id + tag);
       const v = own ? x.v : +(x.lo + (x.hi - x.lo) * (0.25 + (h % 50) / 100)).toFixed(x.v % 1 ? 1 : 0);
-      out.push({ ...x, tag, v, sys: x.sys || sys.label, seed: h + i });
+      // the alarm register is the source of truth: where it measures this tag, use its value and
+      // its limit, so the dashboard, the process screen and the alarm list tell the same story
+      const reg = (window.alarmHub ? alarmHub.rows : []).find((a) => a.tag === tag && a.meas);
+      const thr = reg && reg.meas.thr;
+      out.push({ ...x, tag, sys: x.sys || sys.label, seed: h + i,
+        v: reg ? reg.meas.base : v,
+        hi: thr && /hi/.test(thr.kind) ? thr.value : x.hi, lo: thr && /lo/.test(thr.kind) ? thr.value : x.lo });
     });
   });
   return out;
 }
-function tvLvlOut(s, v) { return v < s.lo || v > s.hi; }
+// Colour comes ONLY from a standing alarm on the tag (njTagAlarm, the same lookup the process
+// mimics use). An estimated band used to tint Return sump DPT4 orange while the alarm list and its
+// screen showed nothing; the band is still drawn on the gauge, but it never raises a colour alone.
 function TvLevelGauge({ s, k, b, d }) {
   const v = +(s.v + Math.sin((s.seed + k) * 1.3) * (s.max - s.min) * 0.004).toFixed(s.v % 1 ? 1 : 0);
-  const out = tvLvlOut(s, v);
+  const al = window.njTagAlarm ? njTagAlarm(s.tag) : null;
+  const lvl = al ? (al.level === "critical" ? "critical" : "high") : null;
+  const out = !!lvl;
   const go = () => (window.njGoSystem ? njGoSystem(b.id, d.id, s.sys) : null);
   return (
-    <div className={"tv-sump tv-lvl" + (out ? " tv-w-high" : "")} role="button" onClick={go} {...njActivate(go)}
-      title={s.name + " · " + v + " " + s.u + " · band " + s.lo + "–" + s.hi + " " + s.u + " · open " + s.sys}
-      aria-label={s.name + ": " + v + " " + s.u + (out ? ", outside its band" : "")}>
+    <div className={"tv-sump tv-lvl" + (lvl ? " tv-w-" + lvl : "")} role="button" onClick={go} {...njActivate(go)}
+      title={s.name + " · " + v + " " + s.u + (al ? " · " + al.alarm : "") + " · open " + s.sys}
+      aria-label={s.name + ": " + v + " " + s.u + (al ? ", " + al.level + " alarm: " + al.alarm : "")}>
       <div className="tv-gauges">
         <div className="tv-g">
-          <TvGauge value={v} scale={{ min: s.min, max: s.max }} state={out ? "high" : "ok"} band={s.lo} />
-          <span className={"tv-val data" + (out ? " tv-high" : "")}>{v}</span>
+          <TvGauge value={v} scale={{ min: s.min, max: s.max }} state={lvl || "ok"} band={s.lo} />
+          <span className={"tv-val data" + (lvl ? " tv-" + lvl : "")}>{v}</span>
           <span className="tv-cap">{s.u}</span>
         </div>
       </div>
@@ -149,6 +159,7 @@ function TvLevelGauge({ s, k, b, d }) {
 }
 function TvLevels({ b, d }) {
   const k = useVitalsTick();
+  if (window.useAlarmHub) window.useAlarmHub();   // re-colour the moment an alarm stands or clears
   const lv = njDeptLevels(b, d);
   if (!lv.length) return null;
   return <div className="tv-levels">{lv.map((s) => <TvLevelGauge key={s.tag} s={s} k={k} b={b} d={d} />)}</div>;

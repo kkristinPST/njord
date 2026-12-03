@@ -179,3 +179,4 @@
 .tv-flow .tv-grp { max-width: 100%; min-width: 0; }
 .tv-flow .tv-rail { flex-wrap: wrap; row-gap: 10px; }
 .tv-levels { min-width: 0; }
+.tv-lvl.tv-w-critical { border-color: var(--critical); background: var(--critical-bg); }
