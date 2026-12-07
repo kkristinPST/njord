@@ -35,10 +35,10 @@ function FsKpiRow({ tanks }) {
   const avgDens = tanks.reduce((s, t) => s + fsDensity(t), 0) / tanks.length;
   return (
     <div className="kpi-row" style={{ marginBottom: 16 }}>
-      <KpiCard label="Total Biomass" value={(totBio / 1000).toFixed(1)} unit="t" delta="+1.2 24h" deltaDir="up" icon="fish" />
-      <KpiCard label="Population" value={totPop.toLocaleString("nb-NO")} delta="−312 24h" deltaDir="down" icon="hash" />
-      <KpiCard label="Avg Weight" value={avgW.toFixed(2)} unit="g" delta="+0.06 24h" deltaDir="up" icon="scale" />
-      <KpiCard label="Avg Density" value={avgDens.toFixed(2)} unit="kg/m³" delta="+0.04 24h" deltaDir="up" icon="layers" />
+      <KpiCard label="Total Biomass" value={(totBio / 1000).toFixed(1)} unit="t" delta="+1.2 24h" deltaDir="flat" icon="fish" />
+      <KpiCard label="Population" value={totPop.toLocaleString("nb-NO")} delta="−312 24h" deltaDir="flat" icon="hash" />
+      <KpiCard label="Avg Weight" value={avgW.toFixed(2)} unit="g" delta="+0.06 24h" deltaDir="flat" icon="scale" />
+      <KpiCard label="Avg Density" value={avgDens.toFixed(2)} unit="kg/m³" delta="+0.04 24h" deltaDir="flat" icon="layers" />
     </div>
   );
 }

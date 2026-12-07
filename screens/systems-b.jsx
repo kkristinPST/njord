@@ -79,12 +79,12 @@ function SortingScreen() {
 function HxCheck({ cx, cy, s = 1 }) {
   return <path d={`M${cx - 9 * s},${cy - 9 * s} L${cx + 9 * s},${cy} L${cx - 9 * s},${cy + 9 * s} Z`} fill="#2b3647" />;
 }
-// small rotameter / flow sight glass with a red float — on the flush-water inlet
+// small rotameter / flow sight glass (float in line colour: red is for alarms) — on the flush-water inlet
 function HxRota({ cx, cy }) {
   return (
     <g aria-hidden="true">
       <circle cx={cx} cy={cy} r={16} fill="var(--sc-fill-lite)" stroke="var(--sc-edge)" strokeWidth="1.6" />
-      <circle cx={cx} cy={cy} r={4.5} fill="var(--critical)" />
+      <circle cx={cx} cy={cy} r={4.5} fill="var(--sc-edge)" />
     </g>
   );
 }

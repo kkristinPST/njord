@@ -166,7 +166,7 @@ function DeadFishMimic() {
       </Eq>
       <ModeChip x={1078} y={692} mode="M" />
       <Tag2 x={1120} y={645} tag="DFS0-FHA0-PU2" desc={["Acid pump"]} />
-      <RD x={1160} y={688} w={64} value="100" unit="%" tag="DFS0-FHA0-PU2" name="Acid pump output" group="Dead Fish" accent="var(--success-text)" />
+      <RD x={1160} y={688} w={64} value="100" unit="%" tag="DFS0-FHA0-PU2" name="Acid pump output" group="Dead Fish" />
       <DfTote x={1250} y={790} w={140} h={114} />
       <text className="slm-cap" x={1320} y={926} textAnchor="middle">Acid IBC · 1.0 L batch</text>
     </svg>

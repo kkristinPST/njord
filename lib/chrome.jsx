@@ -56,8 +56,10 @@ function Check({ on, onClick, indeterminate, label }) {
 }
 
 function KpiCard({ label, value, unit, delta, deltaDir, icon, onClick }) {
-  // delta text is 12px — use the AA-safe -text ramp, not the loud status hues
-  const dc = deltaDir === "down" ? "var(--critical-text)" : deltaDir === "flat" ? "var(--fg-muted)" : "var(--success-text)";
+  // Colour only for an abnormal situation (ISA-101): deltaDir "alarm" = red, "warn" = amber, anything
+  // else neutral. Up/down used to paint every trend red or green (red at 0 alarms, green for mortality);
+  // the text already carries the direction (▲ ▼ + −). 12px text: the AA-safe -text ramp.
+  const dc = deltaDir === "alarm" ? "var(--critical-text)" : deltaDir === "warn" ? "var(--warning-text)" : "var(--fg-muted)";
   return (
     <div className={"kpi" + (onClick ? " kpi-link" : "")} onClick={onClick} role={onClick ? "button" : undefined} {...(onClick ? njActivate(onClick) : null)}>
       <div className="kpi-top">
@@ -515,7 +517,7 @@ function Sidebar({ active }) {
     document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
   }, [uMenu]);
-  const signOut = () => openDialog(<ConfirmDialog title="Sign out" message="Sign out of NJORD?" detail="Any unsaved changes in open dialogs will be lost. Active alarms keep annunciating for the next operator." confirmLabel="Sign out" tone="danger" onConfirm={() => njSignOut()} />);
+  const signOut = () => openDialog(<ConfirmDialog title="Sign out" message="Sign out of NJORD?" detail="Any unsaved changes in open dialogs will be lost. Active alarms keep annunciating for the next operator." confirmLabel="Sign out" onConfirm={() => njSignOut()} />);
   return (
     <aside ref={sbRef} id="nj-sidebar" className={"sidebar" + (collapsed ? " collapsed" : "") + (overlay ? " overlay" : "")}
       {...(overlay ? { role: "dialog", "aria-modal": "true", "aria-label": "Main menu" } : {})}>
@@ -642,10 +644,10 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
             the set in the same word as the tab it opens. */}
         <span className="tb-annun">
           <button className="tb-pill" title={`${ac.critical} active critical alarms · opens the Active list filtered to Critical`} aria-label={`${ac.critical} active critical alarms`} onClick={() => window.__njGoAlarms("Active", "critical")} style={ac.critical ? { background: "var(--critical-solid)", color: "#fff" } : { background: "var(--slate-100)", color: "var(--slate-500)" }}>
-            <span className="d" style={{ background: ac.critical ? "#fff" : "var(--slate-400)" }} /> {ac.critical}
+            <Icon name="alert-octagon" size={13} color={ac.critical ? "#fff" : "var(--slate-400)"} /> {ac.critical}
           </button>
           <button className="tb-pill" title={`${ac.high} active high alarms · opens the Active list filtered to High`} aria-label={`${ac.high} active high alarms`} onClick={() => window.__njGoAlarms("Active", "high")} style={ac.high ? { background: "var(--warning-bg)", color: "var(--warning-text)" } : { background: "var(--slate-100)", color: "var(--slate-500)" }}>
-            <span className="d" style={{ background: ac.high ? "var(--warning)" : "var(--slate-400)" }} /> {ac.high}
+            <Icon name="alert-triangle" size={13} color={ac.high ? "var(--warning-text)" : "var(--slate-400)"} /> {ac.high}
           </button>
         </span>
         <button className="tb-bell" title={ac.unack > 0 ? `${ac.unack} alarms await acknowledgement · opens the full register` : "Opens the full alarm register"} aria-label={ac.unack > 0 ? `Alarm register · ${ac.unack} unacknowledged` : "Alarm register"} onClick={() => window.__njGoAlarms("All Alarms")}>

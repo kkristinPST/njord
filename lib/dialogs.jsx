@@ -269,7 +269,7 @@ function SetpointDialog({ title, tag, label, value, unit, step = 1, min, max, cu
         <Stepper value={v} step={step} unit={unit} onChange={setV} min={min} max={max} />
         <div className="sp-meta">
           <div className="sp-meta-row"><span>Current</span><span className="data">{(current != null ? current : value).toFixed(dec)} {unit}</span></div>
-          <div className="sp-meta-row"><span>Change</span><span className="data" style={{ color: delta === 0 ? "var(--slate-500)" : delta > 0 ? "var(--success-text)" : "var(--critical-text)" }}>{delta > 0 ? "+" : ""}{delta.toFixed(dec)} {unit}</span></div>
+          <div className="sp-meta-row"><span>Change</span><span className="data" style={{ color: delta === 0 ? "var(--slate-500)" : "var(--fg)" }}>{delta > 0 ? "+" : ""}{delta.toFixed(dec)} {unit}</span></div>
         </div>
         {(min != null || max != null) && <div className="sp-range">Allowed range {min != null ? min : "—"} … {max != null ? max : "—"} {unit}</div>}
       </div>
@@ -565,7 +565,7 @@ function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options
         <div className="pe-meta">
           {numeric && (
             <React.Fragment>
-              <div className="pe-meta-row"><span>Change</span><span className="data" style={{ color: delta === 0 ? "var(--slate-500)" : delta > 0 ? "var(--success-text)" : "var(--critical-text)" }}>{!isNaN(num) ? (delta > 0 ? "+" : "") + fmt(delta) + u : "—"}</span></div>
+              <div className="pe-meta-row"><span>Change</span><span className="data" style={{ color: delta === 0 ? "var(--slate-500)" : "var(--fg)" }}>{!isNaN(num) ? (delta > 0 ? "+" : "") + fmt(delta) + u : "—"}</span></div>
               <div className="pe-meta-row"><span>Max</span><span className="data">{max != null ? fmt(max) + u : "—"}</span></div>
               <div className="pe-meta-row"><span>Min</span><span className="data">{min != null ? fmt(min) + u : "—"}</span></div>
             </React.Fragment>

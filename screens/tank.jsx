@@ -21,7 +21,7 @@ function o2Status(o2, t) {
 }
 function o2Color(o2, t) {
   const st = o2Status(o2, t);
-  return st === "critical" ? "var(--critical-text)" : st === "high" ? "var(--warning-text)" : "var(--success-text)";
+  return st === "critical" ? "var(--critical-text)" : st === "high" ? "var(--warning-text)" : undefined;   // normal is not green
 }
 
 // ── sensor equipment specs (opened from the card's O₂ / Level readouts) ──
@@ -117,7 +117,7 @@ function TankPanel({ t, onParams }) {
           <span className="tag tank-tag">{t.tag}</span>
         </div>
         <span className={"tank-state " + (t.active ? "on" : "off")}>
-          <Dot level={t.active ? "ok" : "high"} size={7} /> {t.active ? "Active" : "Deactivated"}
+          <span className={"st-mark" + (t.active ? " on" : "")} aria-hidden="true" /> {t.active ? "Active" : "Deactivated"}
         </span>
       </div>
 
@@ -141,7 +141,7 @@ function TankPanel({ t, onParams }) {
           <span className={"tstat-chip " + (t.emgO2 ? "open" : "closed")}>{t.emgO2 ? "Open" : "Closed"}</span>
         </TankStat>
         <TankStat label="Feeding">
-          <span className={"tstat-chip " + (t.feeding ? "on" : "idle")}><Dot level={t.feeding ? "ok" : "low"} size={6} /> {t.feeding ? "On" : "Idle"}</span>
+          <span className={"tstat-chip " + (t.feeding ? "on" : "idle")}><span className={"st-mark" + (t.feeding ? " on" : "")} aria-hidden="true" /> {t.feeding ? "On" : "Idle"}</span>
         </TankStat>
       </div>
 

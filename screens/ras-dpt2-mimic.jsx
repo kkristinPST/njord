@@ -193,7 +193,7 @@ function Dpt2RasMimic() {
       {/* sensor stack (right of sump) */}
       {[
         { v: "5", u: "mg/L", tag: "DPT2-SMP0-QT1", d: "CO₂ in pump sump" },
-        { v: "97.0", u: "%", tag: "DPT2-SMP0-OT1", d: "O₂ in pump sump", accent: "var(--success-text)" },
+        { v: "97.0", u: "%", tag: "DPT2-SMP0-OT1", d: "O₂ in pump sump" },
         { v: "7.4", u: "pH", tag: "DPT2-SMP0-QT3", d: "pH 1 in pump sump" },
         { v: "7.4", u: "pH", tag: "DPT2-SMP0-QT4", d: "pH 2 in pump sump" },
         { v: "302", u: "cm", tag: "DPT2-SMP0-LT1", d: "Level in pump sump" },

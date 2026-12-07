@@ -612,7 +612,7 @@ function AsSummary({ data, prev }) {
     <div className="kpi-row" style={{ marginBottom: 16 }}>
       <KpiCard label="Total Activations" value={data.total.toLocaleString("nb-NO")}
         delta={diff == null ? "selected range" : `${diff >= 0 ? "+" : "−"}${Math.abs(diff)} vs previous period`}
-        deltaDir={diff == null ? "flat" : diff > 0 ? "down" : "up"} icon="bell-ring" />
+        deltaDir="flat" icon="bell-ring" />
       <KpiCard label="Critical" value={String(critN)} delta={((critN / (data.total || 1)) * 100).toFixed(1) + " % of total"} deltaDir="flat" icon="alert-octagon" />
       <KpiCard label="High" value={String(highN)} delta={((highN / (data.total || 1)) * 100).toFixed(1) + " % of total"} deltaDir="flat" icon="alert-triangle" />
       <KpiCard label={"Busiest " + data.bucket} value={data.busiest ? data.busiest.day : "—"} delta={busiestTot + " activations"} deltaDir="flat" icon="calendar" />

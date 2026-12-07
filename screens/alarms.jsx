@@ -625,7 +625,6 @@ function ActiveAlarmsScreen({ filter = null }) {
               onClick={() => {
                 const ids = rows.filter((r) => r.state === "unack").map((r) => r.id);
                 openDialog(<ConfirmDialog title={"Acknowledge all " + ids.length + " alarms?"}
-                  danger
                   message={"This accepts every standing unacknowledged alarm at once."}
                   detail="Alarms whose condition has not returned to normal stay active in the list. Undo is offered for a few seconds afterwards."
                   confirmLabel={"Acknowledge " + ids.length} onConfirm={() => njAckUndo(ids)} />);

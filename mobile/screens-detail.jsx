@@ -220,7 +220,7 @@ function ParamEditSheet({ label, value, unit, min, max, step, tag, onApply }) {
           <button onClick={() => bump(st)} aria-label="Increase"><MIcon name="plus" size={20} /></button>
         </div>
         <div className="m-pe-meta">
-          <span>Change <b className="data" style={{ color: changed ? (num > value ? "var(--success-text)" : "var(--critical-text)") : "var(--slate-500)" }}>{changed ? (num > value ? "+" : "") + parseFloat((num - value).toFixed(4)) : "—"}</b></span>
+          <span>Change <b className="data" style={{ color: changed ? "var(--fg)" : "var(--slate-500)" }}>{changed ? (num > value ? "+" : "") + parseFloat((num - value).toFixed(4)) : "—"}</b></span>
           {(min != null || max != null) && <span>Range <b className="data">{min != null ? min : "—"}–{max != null ? max : "—"}{unit ? " " + unit : ""}</b></span>}
         </div>
         {reason && <div className="m-pe-reason" data-err={!isNaN(num) && !inRange ? "1" : undefined}>{reason}</div>}
@@ -926,7 +926,7 @@ function BiologyScreen() {
                   <div className="m-lrow-t" style={{ fontSize: 14 }}>{r.batch} · {r.tank}</div>
                   <div className="m-lrow-s">{r.dept} · {r.period} · {r.by}</div>
                 </div>
-                <span className="data" style={{ fontSize: 12, fontWeight: 700, color: r.state === "ongoing" ? "var(--warning-text)" : "var(--success-text)" }}>{r.done}/{r.of}</span>
+                <span className="data" style={{ fontSize: 12, fontWeight: 700, color: "var(--slate-600)" }}>{r.done}/{r.of}</span>
               </button>
             ))}
           </div>

@@ -217,7 +217,7 @@ function WaterTreatmentMimic() {
       <RD x={425} y={581} w={66} value="0.0" unit="m³/h" tag="DPT2-ENS0-FT2" name="Drain water flow to exchanger: growth" group="Heat Control" />
 
       {/* row B: circulation pump (growth, running) */}
-      <RD x={140} y={688} value="60" unit="Hz" tag="DPT2-ENS0-PU1" name="Energy circ pump speed: growth" group="Heat Control" accent="var(--success-text)" />
+      <RD x={140} y={688} value="60" unit="Hz" tag="DPT2-ENS0-PU1" name="Energy circ pump speed: growth" group="Heat Control" />
       <Eq tag="DPT2-ENS0-PU1" title="Energy system circulation pump: growth" onClick={open("DPT2-ENS0-PU1")}><SymPump cx={250} cy={700} running={true} /></Eq>
       <ModeChip tag="DPT2-ENS0-PU1" x={210} y={692} mode="M" />
       <SymTrend cx={280} cy={700} tag="DPT2-ENS0-PU1" name="Energy system circ pump: growth" group="Heat Control" running={true} />
@@ -231,7 +231,7 @@ function WaterTreatmentMimic() {
       <Flag x={1300} y={683} label="RAS DPT2" dir="r" />
 
       {/* row C: circulation pump (start feeding, running) */}
-      <RD x={140} y={793} value="50" unit="Hz" tag="DPT1-ENS0-PU1" name="Energy circ pump speed: start feeding" group="Heat Control" accent="var(--success-text)" />
+      <RD x={140} y={793} value="50" unit="Hz" tag="DPT1-ENS0-PU1" name="Energy circ pump speed: start feeding" group="Heat Control" />
       <Eq tag="DPT1-ENS0-PU1" title="Energy system circulation pump: start feeding" onClick={open("DPT1-ENS0-PU1")}><SymPump cx={250} cy={805} running={true} /></Eq>
       <ModeChip tag="DPT1-ENS0-PU1" x={210} y={797} mode="M" />
       <SymTrend cx={280} cy={805} tag="DPT1-ENS0-PU1" name="Energy system circ pump: start feeding" group="Heat Control" running={true} />

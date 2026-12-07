@@ -8,8 +8,12 @@
 
 /* ───────────── pump-sump-specific helpers ───────────── */
 // colored alarm/forced status square with an X glyph (analysis cabinet)
-function PsStatusMark({ x, y, level }) {
-  const c = level === "critical" ? "#F53E39" : "var(--warning)";
+function PsStatusMark({ x, y, tag }) {
+  // shown only while an alarm stands on the analyser (they used to be hard-coded red/amber)
+  useMimicAlarms();
+  const al = njTagAlarm(tag);
+  if (!al) return null;
+  const c = al.level === "critical" ? "#F53E39" : "var(--warning)";
   return (
     <g aria-hidden="true">
       <rect x={x} y={y} width="17" height="17" rx="3" fill={c} />
@@ -23,7 +27,7 @@ function PsOxyPump({ cx, n, kw, hz, running }) {
     { primary: { l: "Power", v: kw, u: "kW" }, running, readouts: [{ l: "Power", v: kw, u: "kW", tag: "DPT3-DOX0-PU" + n }, { l: "Speed", v: hz, u: "Hz" }] }));
   return (
     <g>
-      <RD x={cx - 30} y={282} w={60} value={kw} unit="kW" tag={"DPT3-DOX0-PU" + n + "-PWR"} name={"Oxygenation pump " + n + " power"} group="Oxygenation" accent={running ? "var(--success-text)" : undefined} />
+      <RD x={cx - 30} y={282} w={60} value={kw} unit="kW" tag={"DPT3-DOX0-PU" + n + "-PWR"} name={"Oxygenation pump " + n + " power"} group="Oxygenation" />
       <RD x={cx - 30} y={309} w={60} value={hz} unit="Hz" tag={"DPT3-DOX0-PU" + n} name={"Oxygenation pump " + n + " speed"} group="Oxygenation" />
       <Eq tag={"DPT3-DOX0-PU" + n} title={"Oxygenation pump " + n} onClick={open}><SymPump cx={cx} cy={358} running={running} /></Eq>
       <ModeChip tag={"DPT3-DOX0-PU" + n} x={cx - 40} y={350} mode="A" />
@@ -50,7 +54,7 @@ function PsLiftPump({ cy, n, hz, running }) {
   return (
     <g>
       <Tag2 x={904} y={cy - 6} anchor="end" tag={"DPT3-SMP0-PU" + n} desc={["Lift pump " + n]} />
-      <RD x={920} y={cy - 12} w={58} value={hz} unit="Hz" tag={"DPT3-SMP0-PU" + n} name={"Lift pump " + n + " speed"} group="Pump Sump" accent={running ? "var(--success-text)" : undefined} />
+      <RD x={920} y={cy - 12} w={58} value={hz} unit="Hz" tag={"DPT3-SMP0-PU" + n} name={"Lift pump " + n + " speed"} group="Pump Sump" />
       <SymValve cx={1058} cy={cy} s={0.74} running={running} />
       <Eq tag={"DPT3-SMP0-PU" + n} title={"Lift pump " + n} onClick={() => openEquipment("DPT3-SMP0-PU" + n)}><SymPump cx={1095} cy={cy} running={running} /></Eq>
       <ModeChip tag={"DPT3-SMP0-PU" + n} x={1010} y={cy - 8} mode="A" />
@@ -144,13 +148,13 @@ function PumpSumpMimic2() {
       <SlFlag x={8} y={678} w={96} label="Lye" />
 
       {/* ───── analysis cabinet (sensor cluster) ───── */}
-      <PsStatusMark x={455} y={437} level="critical" />
+      <PsStatusMark x={455} y={437} tag="DPT3-SMP0-QT1" />
       <RD x={481} y={435} w={70} value="2" unit="mg/L" tag="DPT3-SMP0-QT1" name="CO₂ in pump sump" group="Analysis" />
-      <PsStatusMark x={455} y={461} level="warning" />
-      <RD x={481} y={459} w={70} value="99.0" unit="%" tag="DPT3-SMP0-QT2" name="O₂ saturation in pump sump" group="Analysis" accent="var(--success-text)" />
-      <PsStatusMark x={455} y={485} level="warning" />
+      <PsStatusMark x={455} y={461} tag="DPT3-SMP0-QT2" />
+      <RD x={481} y={459} w={70} value="99.0" unit="%" tag="DPT3-SMP0-QT2" name="O₂ saturation in pump sump" group="Analysis" />
+      <PsStatusMark x={455} y={485} tag="DPT3-SMP0-QT3" />
       <RD x={481} y={483} w={70} value="7.4" unit="pH" tag="DPT3-SMP0-QT3" name="pH 1 in pump sump" group="Analysis" />
-      <PsStatusMark x={455} y={509} level="warning" />
+      <PsStatusMark x={455} y={509} tag="DPT3-SMP0-QT4" />
       <RD x={481} y={507} w={70} value="7.4" unit="pH" tag="DPT3-SMP0-QT4" name="pH 2 in pump sump" group="Analysis" />
 
       {/* header / degasser box + analysis pump */}
@@ -172,7 +176,7 @@ function PumpSumpMimic2() {
       <RD x={672} y={608} w={72} value="259" unit="cm" tag="DPT3-SMP0-LT1" name="Level in pump sump" group="Pump Sump" />
 
       {/* sump internal pumps */}
-      <RD x={348} y={702} w={58} value="42" unit="Hz" tag="DPT3-ENS0-PU1" name="Top exchanger pump speed" group="Pump Sump" accent="var(--success-text)" />
+      <RD x={348} y={702} w={58} value="42" unit="Hz" tag="DPT3-ENS0-PU1" name="Top exchanger pump speed" group="Pump Sump" />
       <Eq tag="DPT3-ENS0-PU1" title="Top exchanger pump" onClick={open("DPT3-ENS0-PU1")}><SymPump cx={378} cy={755} running={true} /></Eq>
       <ModeChip tag="DPT3-ENS0-PU1" x={338} y={747} mode="A" />
       <SymTrend cx={408} cy={755} tag="DPT3-ENS0-PU1" name="Top exchanger pump" group="Pump Sump" running={true} />
@@ -199,7 +203,7 @@ function PumpSumpMimic2() {
       <RD x={1238} y={562} w={64} value="12.6" unit="°C" tag="DPT3-SMP0-TT1" name="Temperature in pump sump" group="Pump Sump" />
 
       {/* ───── sorting water pump ───── */}
-      <RD x={920} y={823} w={58} value="35" unit="Hz" tag="DPT3-FHA0-PU1" name="Sorting water pump speed" group="Sorting" accent="var(--success-text)" />
+      <RD x={920} y={823} w={58} value="35" unit="Hz" tag="DPT3-FHA0-PU1" name="Sorting water pump speed" group="Sorting" />
       <SymValve cx={1058} cy={835} s={0.74} running={true} />
       <Eq tag="DPT3-FHA0-PU1" title="Sorting water pump" onClick={open(njBuildEquip("DPT3-FHA0-PU1", "Sorting water pump", "pump", { primary: { l: "Speed", v: "35", u: "Hz" }, running: true, readouts: [{ l: "Speed", v: "35", u: "Hz", tag: "DPT3-FHA0-PU1" }, { l: "Sorting water pressure", v: "1.3", u: "bar", tag: "DPT3-FHA0-PT1" }] }))}>
         <SymPump cx={1095} cy={835} running={true} />

@@ -432,7 +432,7 @@ function RasMimic() {
       {/* sensor cluster (right of sump) */}
       {[
         { v: "4", u: "mg/L", tag: "DPT1-SMP0-QT1", d: "DPT1-SMP0-QT1 · CO₂ in pump sump" },
-        { v: "95.3", u: "%", tag: "DPT1-SMP0-QT2", d: "DPT1-SMP0-QT2 · O₂ in pump sump", accent: "var(--success-text)" },
+        { v: "95.3", u: "%", tag: "DPT1-SMP0-QT2", d: "DPT1-SMP0-QT2 · O₂ in pump sump" },
         { v: "6.9", u: "pH", tag: "DPT1-SMP0-QT3", d: "DPT1-SMP0-QT3 · pH 1 in pump sump" },
         { v: "6.7", u: "pH", tag: "DPT1-SMP0-QT4", d: "DPT1-SMP0-QT4 · pH 2 in pump sump" },
         { v: "193", u: "cm", tag: "DPT1-SMP0-LT1", d: "DPT1-SMP0-LT1 · Level in pump sump" },

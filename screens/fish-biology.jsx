@@ -135,7 +135,7 @@ function mrDelta(cur, prev) {
   if (!prev) return { pct: null, txt: "no previous data", dir: "flat" };
   const pct = (cur - prev) / prev * 100, r = Math.round(pct);
   if (r === 0) return { pct, txt: "same as previous", dir: "flat" };
-  return { pct, txt: (r > 0 ? "▲ " : "▼ ") + Math.abs(r) + " %", dir: r > 0 ? "down" : "up" };
+  return { pct, txt: (r > 0 ? "▲ " : "▼ ") + Math.abs(r) + " %", dir: "flat" };   // the arrow carries the direction; colour is for alarms
 }
 function MrChange({ cur, prev, vs }) {
   const d = mrDelta(cur, prev);
@@ -587,7 +587,7 @@ function OverviewTab({ onGoto }) {
   return (
     <React.Fragment>
       <div className="kpi-row" style={{ marginBottom: 16 }}>
-        <KpiCard label="Mortality · 30d" value="22.6" unit="k" delta="11.77 % of stock" deltaDir="down" icon="fish" />
+        <KpiCard label="Mortality · 30d" value="22.6" unit="k" delta="11.77 % of stock" deltaDir="flat" icon="fish" />
         <KpiCard label="Open Registrations" value={String(openReg.length)} delta={openReg.length ? openReg[0].loc + " · " + openReg[0].done + "/" + openReg[0].fish : "none in progress"} deltaDir="flat" icon="clipboard-list" onClick={() => onGoto("Welfare")} />
         <KpiCard label="Fish Scored · 30d" value={scored.toLocaleString("nb-NO")} delta={regs.length + " registrations logged"} deltaDir="flat" icon="clipboard-check" onClick={() => onGoto("Welfare")} />
       </div>

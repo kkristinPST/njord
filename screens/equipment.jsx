@@ -285,7 +285,7 @@ const EQUIP = {
     mode: "Auto", running: true, canStartStop: false,
     primary: { l: "O₂ saturation", v: "87.9", u: "%" },
     readouts: [
-      { l: "O₂ saturation", v: "87.9", u: "%", accent: "var(--success-text)" },
+      { l: "O₂ saturation", v: "87.9", u: "%" },
       { l: "Cone pressure", v: "2.0", u: "bar" },
       { l: "Valve opening to tank", v: "33.4", u: "%" },
       { l: "O₂ supply pressure", v: "4.8", u: "bar" },

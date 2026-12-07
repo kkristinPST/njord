@@ -21,7 +21,7 @@ function DockToggleRow({ label, on, onLabel, offLabel, onConfirm, tank }) {
     <div className="param-row">
       <span className="pl">{label}</span>
       <button className={"ftd-toggle " + (on ? "on" : "off")} onClick={click}>
-        <Dot level={on ? "ok" : "high"} size={7} /> {on ? onLabel : offLabel}
+        <span className={"st-mark" + (on ? " on" : "")} aria-hidden="true" /> {on ? onLabel : offLabel}
       </button>
     </div>
   );

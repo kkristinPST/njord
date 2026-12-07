@@ -171,6 +171,8 @@ function TankVitalsRail({ buildingId, deptId, onOpen, withLevels }) {
   const sump = njSumpVital(buildingId, deptId);
   const open = onOpen || (() => njGoTankScreen(buildingId, deptId));
   const sumpLvl = Math.round(sump.level + Math.sin((sump.level + k) * 0.9) * 2);
+  const sumpAl = window.njTagAlarm ? njTagAlarm(sump.tag) : null;
+  const sumpSt = sumpAl ? (sumpAl.level === "critical" ? "critical" : "high") : "ok";
   return (
     <div className="tv-rail">
       <div className="tv-tanks">
@@ -203,8 +205,8 @@ function TankVitalsRail({ buildingId, deptId, onOpen, withLevels }) {
       <div className="tv-sump">
         <div className="tv-gauges">
           <div className="tv-g">
-            <TvGauge value={sumpLvl} scale={TV_SUMP} state="ok" title={"Pump sump level " + sumpLvl + " cm"} />
-            <span className="tv-val data">{sumpLvl}</span>
+            <TvGauge value={sumpLvl} scale={TV_SUMP} state={sumpSt} title={"Pump sump level " + sumpLvl + " cm" + (sumpAl ? " · " + sumpAl.alarm : "")} />
+            <span className={"tv-val data" + (sumpAl ? " tv-" + sumpSt : "")}>{sumpLvl}</span>
             <span className="tv-cap">cm</span>
           </div>
         </div>

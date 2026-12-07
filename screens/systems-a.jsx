@@ -26,12 +26,12 @@ function PumpSumpMimic() {
       <Port x={560} y={336} label="Sorting" w={84} />
       <MNode x={116} y={80} w={130} h={240} title="Pump Sump" sub="DPT3-SMP0" value="258" unit="cm" emphasis onClick={() => openEquipment(njBuildEquip("DPT3-SMP0", "Pump Sump", "vessel", { canStartStop: false, primary: { l: "Level", v: "258", u: "cm" }, trend: { label: "Level", base: 254, amp: 12, seed: 6.2, unit: "cm", hi: 399, lo: 180 } }))} />
       <MNode x={300} y={96} w={140} h={70} title="Lift pumps ×5" sub="DPT3-SMP0-PU1…5" value="41" unit="Hz" onClick={() => openEquipment("DPT1-SMP0-PU1")} />
-      <MNode x={300} y={200} w={140} h={70} title="Oxygenation" sub="O₂ cones ×2" value="99.0" unit="%" accent="var(--success-text)" onClick={() => openEquipment("DPT1-DOX0")} />
+      <MNode x={300} y={200} w={140} h={70} title="Oxygenation" sub="O₂ cones ×2" value="99.0" unit="%" onClick={() => openEquipment("DPT1-DOX0")} />
       <MPump x={420} y={347} label="Sorting" onClick={() => openEquipment(njBuildEquip("DPT3-FHA0-PU1", "Sorting water pump", "pump", { primary: { l: "Speed", v: "0", u: "Hz" }, running: false, readouts: [{ l: "Speed", v: "0", u: "Hz" }, { l: "Sorting water pressure", v: "1.3", u: "bar" }], setpoints: [{ key: "p", l: "Sorting water pressure setpoint", v: 1.5, u: "bar", step: 0.1, min: 0, max: 4 }] }))} />
       <SensorBox x={480} y={70} w={266} title="Analysis cabinet" sub="DPT3-SMP0 · QT/PT"
         rows={[
           { l: "Total pressure", v: "2.0", u: "bar" },
-          { l: "O₂ saturation", v: "99.0", u: "%", accent: "var(--success-text)" },
+          { l: "O₂ saturation", v: "99.0", u: "%" },
           { l: "CO₂", v: "2", u: "mg/l" },
           { l: "pH 1", v: "7.4", u: "pH" },
           { l: "pH 2", v: "7.4", u: "pH" },

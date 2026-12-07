@@ -147,7 +147,7 @@ function StartScreen() {
             <div className="kpi-row kpi-vitals">
               <KpiCard label="Min O₂ Sat" value={o2MinTank ? o2MinTank.o2.toFixed(1) : "—"} unit="%"
                 delta={o2MinTank ? `Tank ${o2MinTank.n} · emergency O₂ limit ${o2MinTank.emgLimit} %` : "no active tanks"}
-                deltaDir={o2St === "ok" ? "up" : "down"} icon="droplet" onClick={goFishTank} />
+                deltaDir={o2St === "critical" ? "alarm" : o2St === "high" ? "warn" : "flat"} icon="droplet" onClick={goFishTank} />
               {/* Facility-scoped page: the TOTAL comes from the tank REGISTER (26 tanks across five
                   departments), never from TANK_PANELS — that is the DPT1 instrumented fixture, and
                   reading it here reported "3 of 4" on a page headed Facility overview. Deactivation is
@@ -157,10 +157,10 @@ function StartScreen() {
                 deltaDir="flat" icon="waves" onClick={goFishTank} />
               <KpiCard label="Max TAN" value={tan ? tan.base.toFixed(2) : "0.62"} unit="mg/L"
                 delta={`Biofilter · alarm limit ${tan ? tan.thr.value.toFixed(2) : "1.50"} mg/L`}
-                deltaDir="up" icon="flask-conical" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("RAS") : window.__njNavigate && window.__njNavigate("navigation"); }} />
+                deltaDir={tan && tan.base > tan.thr.value ? "alarm" : "flat"} icon="flask-conical" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("RAS") : window.__njNavigate && window.__njNavigate("navigation"); }} />
               <KpiCard label="Max Turbidity" value={turb ? turb.base.toFixed(2) : "0.45"} unit="NTU"
                 delta={`Drum filter out · alarm limit ${turb ? turb.thr.value.toFixed(1) : "1.0"} NTU`}
-                deltaDir="up" icon="waves" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("Water Treatment") : window.__njNavigate && window.__njNavigate("navigation"); }} />
+                deltaDir={turb && turb.base > turb.thr.value ? "alarm" : "flat"} icon="waves" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("Water Treatment") : window.__njNavigate && window.__njNavigate("navigation"); }} />
             </div>
           </React.Fragment>
         ),
@@ -169,14 +169,14 @@ function StartScreen() {
             {/* Secondary: operational / administrative counts */}
             <div className="kpi-eyebrow">Operations</div>
             <div className="kpi-row">
-              <KpiCard label="Active Alarms" value={String(ac.total)} delta={`${ac.critical} critical · ${ac.high} high · ${newActive} new ${since.chip}`} deltaDir="down" icon="bell-ring" onClick={() => window.__njGoAlarms ? window.__njGoAlarms("Active", null) : window.__njNavigate && window.__njNavigate("alarms")} />
+              <KpiCard label="Active Alarms" value={String(ac.total)} delta={`${ac.critical} critical · ${ac.high} high · ${newActive} new ${since.chip}`} deltaDir={ac.critical ? "alarm" : ac.high ? "warn" : "flat"} icon="bell-ring" onClick={() => window.__njGoAlarms ? window.__njGoAlarms("Active", null) : window.__njNavigate && window.__njNavigate("alarms")} />
               <KpiCard label="Over Capacity" value={String(overCap.length)}
                 delta={overCap.length ? `Tank ${worstCap.n} · ${Math.round(worstCap.biomass / worstCap.maxBiomass * 100)} % of max` : "all within limits"}
-                deltaDir={overCap.length ? "down" : "up"} icon="gauge" onClick={goFishTank} />
-              <KpiCard label="Mortality 7d" value="5.0" unit="k" delta="1.9 % of stock · ↓ vs prev week" deltaDir="up" icon="fish" onClick={() => window.__njNavigate && window.__njNavigate("biology")} />
+                deltaDir={overCap.length ? "warn" : "flat"} icon="gauge" onClick={goFishTank} />
+              <KpiCard label="Mortality 7d" value="5.0" unit="k" delta="1.9 % of stock · ↓ vs prev week" deltaDir="flat" icon="fish" onClick={() => window.__njNavigate && window.__njNavigate("biology")} />
               <KpiCard label="Deactivated" value={String(ac.deactivated)}
                 delta={`${recentDeact} new ${since.chip} · ${ac.blocked} blocked · ${ac.oos} out of service`}
-                deltaDir={ac.deactivated ? "down" : "flat"} icon="bell-off" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Deactivated", null)} />
+                deltaDir="flat" icon="bell-off" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Deactivated", null)} />
             </div>
           </React.Fragment>
         ),
