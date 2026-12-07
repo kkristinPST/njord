@@ -278,7 +278,7 @@ button.rep-calc-row { width: 100%; border-left: none; border-right: none; border
   padding: 4px; display: flex; flex-direction: column; }
 .nj-tab-menu-item { appearance: none; border: 0; background: none; font: inherit; font-size: 14px; color: var(--fg); text-align: left;
   display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
-.nj-tab-menu-item > span:first-of-type { flex: 1 1 auto; }
+.nj-tab-menu-l { flex: 1 1 auto; text-align: left; }
 .nj-tab-menu-item:hover, .nj-tab-menu-item:focus-visible { background: var(--slate-50); outline: none; }
 /* page tabs: their own full-width row under the page head */
 .pagehead-right:has(> .nj-tabs-page), .pagehead-right:has(> .deptnav > .nj-tabs-page), .pagehead-right:has(.deptnav .nj-tabs-page) {
@@ -462,4 +462,11 @@ body { overflow-wrap: break-word; }
 @media (max-width: 720px) {
   .rep-pkrow { flex-wrap: wrap; }
   .rep-pkrow-r { margin-left: 0; width: 100%; }
+}
+
+/* the dashboard's Customize button stays in place while customizing: pressed, not clickable */
+.pagehead-right .btn[aria-pressed="true"]:disabled { opacity: 1; background: var(--slate-100); color: var(--slate-500); border-color: var(--slate-200); }
+/* touch screens have no hover: value trend buttons are always shown there */
+@media (hover: none) {
+  .eq-ro .trend-btn, .eqx-stat .trend-btn, .ro.ro-trend .trend-btn, .ro-trendwrap { opacity: 1; }
 }

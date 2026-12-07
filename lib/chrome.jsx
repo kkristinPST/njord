@@ -145,7 +145,7 @@ function NjTabs({ items, value, onChange, label, variant, fill, className, after
             <div className="nj-tab-menu" role="menu" aria-label={"More " + (label || "tabs").toLowerCase()}>
               {hidden.map((t) => (
                 <button key={t.id} type="button" role="menuitem" className="nj-tab-menu-item" onClick={() => { setMenu(false); pick(t.id); }}>
-                  {t.icon && <Icon name={t.icon} size={15} />}<span>{t.label}</span>{t.count != null && <span className="nj-tab-n">{t.count}</span>}
+                  {t.icon && <Icon name={t.icon} size={16} />}<span className="nj-tab-menu-l">{t.label}</span>{t.count != null && <span className="nj-tab-n">{t.count}</span>}
                 </button>
               ))}
             </div>

@@ -133,7 +133,9 @@ function StartScreen() {
           <div className="pagehead-right">
             <button className="btn btn-secondary" onClick={() => window.__njNavigate && window.__njNavigate("maneuver")}><Icon name="history" size={16} /> Maneuver History</button>
             <button className="btn btn-secondary" onClick={() => window.__njGoPlan ? window.__njGoPlan() : window.__njNavigate && window.__njNavigate("navigation")}><Icon name="map" size={16} /> Site Plan</button>
-            {!edit && <button className="btn btn-secondary" onClick={() => setEdit(true)} title="Choose, reorder and resize the dashboard blocks"><Icon name="layout-dashboard" size={16} /> Customize</button>}
+            {/* stays in place while customizing (pressed, inactive); Done in the edit bar ends it */}
+            <button className="btn btn-secondary" disabled={edit} aria-pressed={edit} onClick={() => setEdit(true)}
+              title={edit ? "Customizing: press Done to finish" : "Choose, reorder and resize the dashboard blocks"}><Icon name="layout-dashboard" size={16} /> Customize</button>
           </div>
         </div>
       </div>
