@@ -484,11 +484,19 @@ function MbChart({ rows, series, unit, title, sub, pick }) {
   return (
     <div className="card cm-chartcard">
       <div className="cm-chart-head">
-        <div className="cm-chart-id">
-          <span className="eyebrow">{title}</span>
-          <div className="cm-chart-t">{sub}{unit ? <span className="cm-unit"> {unit}</span> : null}</div>
-        </div>
-        {pick}
+        {pick ? (
+          // with a picker the switch already names the chart: a fixed title, then the switch, then
+          // the unit AFTER it, so changing chart never moves the switch
+          <React.Fragment>
+            <div className="cm-chart-id"><div className="cm-chart-t">{title}</div></div>
+            <div className="mb-pickrow">{pick}{unit ? <span className="cm-unit mb-pickunit">{unit}</span> : null}</div>
+          </React.Fragment>
+        ) : (
+          <div className="cm-chart-id">
+            <span className="eyebrow">{title}</span>
+            <div className="cm-chart-t">{sub}{unit ? <span className="cm-unit"> {unit}</span> : null}</div>
+          </div>
+        )}
         <div className="cm-legend">
           {series.map((s) => (
             <button key={s.id} className={"cm-lg" + (hidden.has(s.id) ? " off" : "")} aria-pressed={!hidden.has(s.id)}

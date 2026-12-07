@@ -16,19 +16,21 @@ function eqStats(equip) {
   const power = running ? +(current * 0.11).toFixed(1) : 0;
   return {
     motor: { freq: freq.toFixed(1), current: current.toFixed(1), power: power.toFixed(1) },
-    runtime: { today: running ? 4 + (h % 900) : (h % 6), yest: (h >> 3) % 1440, total: 20000 + (h % 20000) },
-    starts: { today: h % 7, yest: (h >> 5) % 300, total: 500 + (h % 52000) },
+    runtime: { today: running ? 4 + (h % 900) : (h % 6), yest: (h >>> 3) % 1440, total: 20000 + (h % 20000) },
+    starts: { today: h % 7, yest: (h >>> 5) % 300, total: 500 + (h % 52000) },
   };
 }
-function EqStatGrid({ title, rows }) {
+function EqStatGrid({ title, rows, equip }) {
+  const grp = equip ? (equip.name || equip.tag) : undefined;
   return (
     <div className="eq-section">
       <div className="eq-section-h">{title}</div>
-      <div className="eqx-stats">
+      <div className="eqx-stats nj-fillgrid" style={{ "--cols": njFillCols(rows.length) }}>
         {rows.map((r, i) => (
           <div className="eqx-stat" key={i}>
             <span className="eqx-stat-l">{r.l}</span>
             <span className="data eqx-stat-v">{r.v}<span className="u"> {r.u}</span></span>
+            {equip && r.k && <TrendBtn id={(equip.tag || "EQ") + "-" + r.k} name={title + " · " + r.l} unit={r.u} value={r.v} group={grp} />}
           </div>
         ))}
       </div>
@@ -40,9 +42,9 @@ function EqOverviewExtras({ equip }) {
   const s = eqStats(equip);
   return (
     <React.Fragment>
-      <EqStatGrid title="Motor data" rows={[{ l: "Frequency", v: s.motor.freq, u: "Hz" }, { l: "Current", v: s.motor.current, u: "A" }, { l: "Power", v: s.motor.power, u: "kW" }]} />
-      <EqStatGrid title="Runtime" rows={[{ l: "Today", v: s.runtime.today, u: "min" }, { l: "Yesterday", v: s.runtime.yest, u: "min" }, { l: "Total", v: s.runtime.total, u: "hours" }]} />
-      <EqStatGrid title="Start time" rows={[{ l: "Today", v: s.starts.today, u: "times" }, { l: "Yesterday", v: s.starts.yest, u: "times" }, { l: "Total", v: s.starts.total, u: "times" }]} />
+      <EqStatGrid equip={equip} title="Motor data" rows={[{ k: "FREQ", l: "Frequency", v: s.motor.freq, u: "Hz" }, { k: "CURR", l: "Current", v: s.motor.current, u: "A" }, { k: "PWR", l: "Power", v: s.motor.power, u: "kW" }]} />
+      <EqStatGrid equip={equip} title="Runtime" rows={[{ k: "RT-TODAY", l: "Today", v: s.runtime.today, u: "min" }, { k: "RT-YEST", l: "Yesterday", v: s.runtime.yest, u: "min" }, { k: "RT-TOTAL", l: "Total", v: s.runtime.total, u: "hours" }]} />
+      <EqStatGrid equip={equip} title="Start time" rows={[{ k: "ST-TODAY", l: "Today", v: s.starts.today, u: "times" }, { k: "ST-YEST", l: "Yesterday", v: s.starts.yest, u: "times" }, { k: "ST-TOTAL", l: "Total", v: s.starts.total, u: "times" }]} />
     </React.Fragment>
   );
 }

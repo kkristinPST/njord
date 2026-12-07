@@ -369,3 +369,26 @@ button.rep-calc-row { width: 100%; border-left: none; border-right: none; border
 .dw-grip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; color: var(--fg); }
 /* notes inside the equipment popup: the same 16px between the tabs and what they show as the Notes dialog */
 .eqx-tab > .notes-tabrow { margin-bottom: 16px; }
+
+/* tabs keep their width when they turn bold: each label reserves the bold width with an
+   invisible bold copy stacked under it, so the tabs beside it never shift */
+.nj-tab-l { display: inline-grid; }
+.nj-tab-l::after { content: attr(data-label) / ""; font-weight: 700; visibility: hidden; height: 0; overflow: hidden; pointer-events: none; user-select: none; }
+
+/* value tiles that fill their box (njFillCols): the last row stretches, no empty grey cell */
+.nj-fillgrid { display: flex !important; flex-wrap: wrap; }
+.nj-fillgrid > * { flex: 1 1 max(150px, calc(100% / var(--cols, 3) - 2px)); min-width: 0; }
+.eqx-stat { position: relative; }
+.eqx-stat .trend-btn { position: absolute; top: 9px; right: 9px; opacity: 0; }
+.eqx-stat:hover .trend-btn, .eqx-stat:focus-within .trend-btn, .eqx-stat .trend-btn.on { opacity: 1; }
+.eq-ro .trend-btn.on { opacity: 1; }
+
+/* Biofilter chart head: title, then the switch, then the unit after it */
+.mb-pickrow { display: flex; align-items: center; gap: 10px; }
+.mb-pickunit { font-size: 13px; color: var(--slate-500); }
+
+/* Pages with tabs show no description line. Re-read in Dec 2026: every line repeated what the tab
+   name, the top bar or the content already says (counts are on the filter chips, the system name
+   is the tab, "live" is the default). Delete this rule to bring them back; the text is still in
+   each screen. */
+.pagehead-row:has(.nj-tabs-page) > div:first-child:not(.pagehead-right):has(> .pagehead-sub:only-child) { display: none; }

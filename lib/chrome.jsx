@@ -60,6 +60,10 @@ function Check({ on, onClick, indeterminate, label }) {
 // A segmented control picks a VALUE for the same view (period, unit, layout) and stays .segmented.
 // items: strings or { id, label, icon, count, title }. variant "page" puts the strip on its own
 // full-width row under the page head; fill spreads the tabs over the width (popups).
+// Value tiles fill their box: 4 tiles are 2 x 2, 5 are 3 + 2 (the last row stretches), never an
+// empty grey cell. Used with the .nj-fillgrid class and the --cols custom property.
+function njFillCols(n) { return n <= 3 ? Math.max(1, n) : n === 4 ? 2 : 3; }
+
 // Tabs that never overflow: whatever does not fit the width moves into a "More" menu at the
 // end (the selected tab always stays visible). Measured from a hidden copy of the strip.
 function NjTabs({ items, value, onChange, label, variant, fill, className, after }) {
@@ -120,7 +124,7 @@ function NjTabs({ items, value, onChange, label, variant, fill, className, after
       <button key={t.id} type="button" role={live ? "tab" : undefined} className="nj-tab" aria-selected={live ? on : undefined} data-on={on ? "1" : undefined}
         data-id={t.id} tabIndex={live ? (on ? 0 : -1) : -1} title={t.title}
         onClick={live ? () => onChange(t.id) : undefined} onKeyDown={live ? (e) => key(e, t.id) : undefined}>
-        {t.icon && <Icon name={t.icon} size={15} />}{t.label}
+        {t.icon && <Icon name={t.icon} size={15} />}<span className="nj-tab-l" data-label={t.label}>{t.label}</span>
         {t.count != null && <span className="nj-tab-n">{t.count}</span>}
       </button>
     );
@@ -384,7 +388,7 @@ const textSizeStore = {
 };
 textSizeStore.apply();
 function useTextSize() { return React.useSyncExternalStore(textSizeStore.subscribe, textSizeStore.snapshot); }
-Object.assign(window, { textSizeStore, useTextSize, TEXT_SIZES });
+Object.assign(window, { njFillCols, textSizeStore, useTextSize, TEXT_SIZES });
 
 // ---- Alarm "area" → process screen resolver ----
 // Maps a free-text area ("DPT2 Drum filter", "Building 2 Dead Fish") to a building + department

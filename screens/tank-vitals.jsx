@@ -340,18 +340,21 @@ function DashTankVitals() {
             {open ? "Show less" : "Show " + fold.below.length + " more department" + (fold.below.length === 1 ? "" : "s")}
           </button>
         )}
-        {noTank.length > 0 && (
-          <div className="tv-nt">
-            <span className="tv-nt-l">No tanks</span>
-            {noTank.map((o) => (
-              <button key={o.d.id} className="tv-nt-chip" aria-haspopup="dialog"
-                onClick={() => openSheet(o)} title={"Preview every process in " + o.d.name + " on one sheet"}>
+        {/* Departments with neither tanks nor level sensors (none on this site today; other plants
+            have them). Same head as every department above, so "Overview" looks and works the same. */}
+        {noTank.map((o) => (
+          <div key={o.d.id} className="tv-grp tv-grp-bare">
+            <div className="tv-grp-head">
+              <button className="tv-grp-pick" aria-haspopup="dialog" onClick={() => openSheet(o)}
+                title={"Preview every process in " + o.d.name + " on one sheet"}>
                 <Icon name="workflow" size={14} />
-                {o.d.name} <span className="tv-nt-b">{o.b.name}</span>
+                <span className="tv-grp-name">{o.d.name}</span>
+                <span className="tv-grp-do">Overview</span>
               </button>
-            ))}
+              <span className="tv-grp-sub">{o.b.name} · {o.d.sub} · no tanks or level sensors</span>
+            </div>
           </div>
-        )}
+        ))}
       </div>
     </div>
   );

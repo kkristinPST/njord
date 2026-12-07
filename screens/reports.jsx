@@ -662,12 +662,12 @@ function ReportsScreen() {
           <div className="rep-strip" ref={stripRef}>
             <div className="nj-tabs rep-seg" role="tablist" aria-label="Starred reports">
               {shown.map((t) => <button key={t} role="tab" aria-selected={t === report} tabIndex={t === report ? 0 : -1} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}
-                title={temp(t) ? "Not starred · star it to keep it here" : undefined} onClick={() => setReport(t)}>{t}</button>)}
+                title={temp(t) ? "Not starred · star it to keep it here" : undefined} onClick={() => setReport(t)}><span className="nj-tab-l" data-label={t}>{t}</span></button>)}
               {more.length > 0 && <RepTabMore items={more} current={report} onPick={setReport} />}
             </div>
             {/* invisible copy of every tab, measured to decide how many fit */}
             <div className="nj-tabs rep-seg rep-measure" aria-hidden="true">
-              {strip.map((t) => <span key={t} data-current={t === report ? "1" : undefined} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}>{t}</span>)}
+              {strip.map((t) => <span key={t} data-current={t === report ? "1" : undefined} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}><span className="nj-tab-l" data-label={t}>{t}</span></span>)}
               <span className="nj-tab rep-measure-more">More <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
               <span className="nj-tab rep-measure-more">{report} <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
             </div>

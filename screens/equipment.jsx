@@ -126,7 +126,7 @@ function EquipmentDialog({ equip: equip0 }) {
         {tab === "Overview" && (
           <React.Fragment>
             {equip.readouts && (
-              <div className="eq-readouts">
+              <div className="eq-readouts nj-fillgrid" style={{ "--cols": njFillCols(equip.readouts.length) }}>
                 {equip.readouts.map((r, i) => (
                   <div className="eq-ro" key={i}>
                     <span className="eq-ro-lbl">{r.l}</span>
