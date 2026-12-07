@@ -268,9 +268,8 @@ function TagDialog({ tag, existingPaths, seedPath }) {
     <Dialog width={560}>
       <DlgHeader icon={editing ? "pencil" : "plus"} name={editing ? "Edit tag" : "New tag"} onClose={closeDialog} />
       <div className="dlg-body de-form">
-        <DeField label="Folder path" hint="Type a new path to create a folder, or pick an existing one">
-          <input className="de-input" list="de-paths" placeholder="Manual Measurements / DPT 1" value={f.path} onChange={(e) => set("path", e.target.value)} />
-          <datalist id="de-paths">{existingPaths.map((p) => <option key={p} value={p} />)}</datalist>
+        <DeField label="Folder">
+          <DeFolderPicker value={f.path} onChange={(v) => set("path", v)} paths={existingPaths} />
         </DeField>
         <div className="de-form-2col">
           <DeField label="Name"><input className="de-input" placeholder="Enter tag name" value={f.name} onChange={(e) => set("name", e.target.value)} /></DeField>
@@ -522,9 +521,59 @@ function TagDetailDialog({ tagId, existingPaths }) {
   );
 }
 
+/* ── folder picking ──
+   "Move to", "New tag" and "New folder" took free text with suggestions, so a typo quietly made a
+   new folder. Existing folders are now picked from a list (indented by depth); a NEW folder is an
+   explicit choice: its parent from the list plus one name. */
+function deSortPaths(paths) { return Array.from(new Set(paths)).sort((a, b) => a.localeCompare(b, "nb")); }
+function DeParentSelect({ value, onChange, paths, topLabel = "Top level", label }) {
+  return (
+    <select className="nj-select de-input" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+      {topLabel && <option value="">{topLabel}</option>}
+      {deSortPaths(paths).map((p) => { const parts = p.split(" / "); return <option key={p} value={p}>{"   ".repeat(parts.length - 1) + parts[parts.length - 1]}</option>; })}
+    </select>
+  );
+}
+function deJoin(parent, name) { const n = name.trim().replace(/\s*\/\s*/g, " "); return parent ? parent + " / " + n : n; }
+// value: the chosen path. New-folder mode is local; the path it builds is reported through onChange.
+function DeFolderPicker({ value, onChange, paths, allowNew = true }) {
+  const known = paths.includes(value);
+  const [mode, setMode] = React.useState(known || !value ? "pick" : "new");
+  const [parent, setParent] = React.useState(() => (known ? value : value.split(" / ").slice(0, -1).join(" / ")));
+  const [name, setName] = React.useState(() => (known ? "" : value.split(" / ").pop() || ""));
+  const pickNew = (pa, nm) => { setParent(pa); setName(nm); onChange(nm.trim() ? deJoin(pa, nm) : ""); };
+  if (mode === "pick") {
+    return (
+      <span className="de-fpick">
+        <select className="nj-select de-input" value={known ? value : ""} onChange={(e) => { if (e.target.value === "__new") { setMode("new"); pickNew(known ? value : "", ""); } else onChange(e.target.value); }} aria-label="Folder">
+          {!known && <option value="" disabled>Choose a folder…</option>}
+          {deSortPaths(paths).map((p) => { const parts = p.split(" / "); return <option key={p} value={p}>{"   ".repeat(parts.length - 1) + parts[parts.length - 1]}</option>; })}
+          {allowNew && <option value="__new">+ New folder…</option>}
+        </select>
+      </span>
+    );
+  }
+  const dup = name.trim() && paths.includes(deJoin(parent, name));
+  return (
+    <span className="de-fpick de-fpick-new">
+      <span className="de-fpick-row">
+        <DeParentSelect value={parent} onChange={(pa) => pickNew(pa, name)} paths={paths} label="Inside" />
+        <span className="de-fpick-sep">/</span>
+        <input className="de-input" autoFocus placeholder="New folder name" value={name} onChange={(e) => pickNew(parent, e.target.value)} aria-label="New folder name" />
+      </span>
+      <span className="de-fpick-foot">
+        {dup ? <span className="de-field-hint" style={{ color: "var(--warning-text)" }}>That folder exists: it will be used.</span>
+          : <span className="de-field-hint">Creates <b>{name.trim() ? deJoin(parent, name) : "…"}</b></span>}
+        <button type="button" className="linkbtn" onClick={() => { setMode("pick"); onChange(paths.includes(parent) ? parent : ""); }}>Pick an existing folder</button>
+      </span>
+    </span>
+  );
+}
+
 function FolderDialog({ existingPaths, seedParent }) {
-  const [path, setPath] = React.useState(seedParent ? seedParent + " / " : "");
-  const trimmed = path.trim();
+  const [parent, setParent] = React.useState(seedParent || "");
+  const [name, setName] = React.useState("");
+  const trimmed = name.trim() ? deJoin(parent, name) : "";
   const exists = existingPaths.includes(trimmed);
   const valid = trimmed && !exists;
   const save = () => { deStore.addFolder(trimmed); njToast(`Folder "${trimmed}" created.`); closeDialog(); };
@@ -532,9 +581,9 @@ function FolderDialog({ existingPaths, seedParent }) {
     <Dialog width={480}>
       <DlgHeader icon="folder-plus" name="New folder" onClose={closeDialog} />
       <div className="dlg-body de-form">
-        <DeField label="Folder path" hint="Use “/” to nest, e.g. Manual Measurements / DPT 1 / Tank 1">
-          <input className="de-input" autoFocus list="de-paths-f" placeholder="Manual Measurements / DPT 1" value={path} onChange={(e) => setPath(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
-          <datalist id="de-paths-f">{existingPaths.map((p) => <option key={p} value={p} />)}</datalist>
+        <DeField label="Inside"><DeParentSelect value={parent} onChange={setParent} paths={existingPaths} label="Parent folder" /></DeField>
+        <DeField label="Name" hint={trimmed ? "Creates " + trimmed : "One folder name; pick where it goes above"}>
+          <input className="de-input" autoFocus placeholder="e.g. Tank 1" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
         {exists && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>That folder already exists.</div>}
       </div>
@@ -589,8 +638,9 @@ function RenameFolderDialog({ src, existingPaths }) {
 }
 
 function DuplicateFolderDialog({ src, existingPaths }) {
-  const [dest, setDest] = React.useState(src + " (copy)");
-  const trimmed = dest.trim();
+  const [parent, setParent] = React.useState(src.split(" / ").slice(0, -1).join(" / "));
+  const [name, setName] = React.useState(src.split(" / ").pop() + " (copy)");
+  const trimmed = name.trim() ? deJoin(parent, name) : "";
   const exists = existingPaths.includes(trimmed);
   const valid = trimmed && trimmed !== src && !exists;
   const save = () => { deStore.duplicateFolder(src, trimmed); njToast(`Folder duplicated to "${trimmed}".`); closeDialog(); };
@@ -599,8 +649,9 @@ function DuplicateFolderDialog({ src, existingPaths }) {
       <DlgHeader icon="copy" name="Duplicate folder" onClose={closeDialog} />
       <div className="dlg-body de-form">
         <div className="de-dup-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Copies every tag in <strong>{src}</strong> (and its subfolders) with the same settings and current values: ready to adjust for another department or building.</span></div>
-        <DeField label="New folder path" hint="Where the copy should live">
-          <input className="de-input" autoFocus value={dest} onChange={(e) => setDest(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
+        <DeField label="Inside"><DeParentSelect value={parent} onChange={setParent} paths={existingPaths.filter((p) => p !== src && !p.startsWith(src + " / "))} label="Parent folder" /></DeField>
+        <DeField label="Name" hint={trimmed ? "Copy goes to " + trimmed : "Name of the copy"}>
+          <input className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
         {exists && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>That folder already exists, pick another path.</div>}
       </div>
@@ -621,9 +672,8 @@ function MoveTagDialog({ tag, existingPaths }) {
     <Dialog width={480}>
       <DlgHeader icon="folder-input" name={"Move · " + tag.name} onClose={closeDialog} />
       <div className="dlg-body de-form">
-        <DeField label="Destination folder" hint="Pick an existing folder or type a new path">
-          <input className="de-input" autoFocus list="de-move-paths" value={path} onChange={(e) => setPath(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
-          <datalist id="de-move-paths">{existingPaths.map((p) => <option key={p} value={p} />)}</datalist>
+        <DeField label="Move to">
+          <DeFolderPicker value={path} onChange={setPath} paths={existingPaths} />
         </DeField>
       </div>
       <div className="dlg-foot">

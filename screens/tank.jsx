@@ -247,11 +247,9 @@ function TankScreen() {
       </div>
 
       {/* per-tank parameter drawer: same dock pattern as process screens */}
-      {dockTank != null && <div className="dock-drawer-scrim" onClick={() => setDockTank(null)} />}
-      <div className={"dock-drawer" + (dockTank != null ? " open" : "")} aria-hidden={dockTank == null}>
-        <button className="dock-drawer-x" title="Close" onClick={() => setDockTank(null)}><Icon name="x" size={20} /></button>
+      <ParamDrawer open={dockTank != null} onClose={() => setDockTank(null)}>
         {tank && Dock && <Dock tank={tank} tanks={TANK_PANELS} onSwitch={setDockTank} />}
-      </div>
+      </ParamDrawer>
     </AppShell>
   );
 }

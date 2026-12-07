@@ -549,7 +549,7 @@ function AlarmRationalizationScreen() {
   const [q, setQ] = React.useState("");
   const [statusF, setStatusF] = React.useState("all");
   const [revF, setRevF] = React.useState("all");
-  const [prioF, setPrioF] = React.useState(null);
+  const [prioF, setPrioF] = React.useState([]);
   const [sort, setSort] = React.useState({ key: "tag", dir: 1 });
   const [page, setPage] = React.useState(1);
   const ratnWrap = React.useRef(null);
@@ -593,7 +593,7 @@ function AlarmRationalizationScreen() {
       if (statusF !== "all" && r.status !== statusF) return false;
       if (revF === "due" && !njReviewDue(r)) return false;
       if (revF === "indate" && (njReviewDue(r) || !njReviewRequired(r))) return false;
-      if (prioF && r.priority !== prioF) return false;
+      if (prioF.length && !prioF.includes(r.priority)) return false;
       if (ql && ![r.tag, r.alarm, r.area, r.equipment, r.consequence, r.response, r.cause, r.cls, r.justification].filter(Boolean).join(" ").toLowerCase().includes(ql)) return false;
       return true;
     });
@@ -821,12 +821,8 @@ function AlarmRationalizationScreen() {
           <span className="fbar-div" />
           <span className="fbar-group">
             <span className="lbl"><Icon name="sliders-horizontal" size={16} color="var(--slate-500)" /> Priority</span>
-            <span className="chips">
-              {RATN_PRIOS.map(([lvl, lbl]) => {
-                const on = prioF === lvl;
-                return <button key={lvl} className={"chip chip-btn" + (on ? " chip-on" : "")} onClick={() => setPrioF(on ? null : lvl)}><span className="cdot" style={{ background: SEV[lvl].dot }} /> {lbl}{on && <span className="x"><Icon name="x" size={12} /></span>}</button>;
-              })}
-            </span>
+            <PriorityChips value={prioF} onChange={setPrioF} levels={RATN_PRIOS.map(([level, label]) => ({ level, label }))}
+              counts={all.reduce((m, r) => { m[r.priority] = (m[r.priority] || 0) + 1; return m; }, {})} />
           </span>
           <span className="fbar-div" />
           <span className="fbar-group">
@@ -908,8 +904,8 @@ function AlarmRationalizationScreen() {
                 <NjEmptyRow colSpan={visibleCols.length + 1} reason={q.trim() ? "search" : "filtered"}
                 title={q.trim() ? "No alarms match \u201c" + q.trim() + "\u201d" : "No alarms match the current filter"}
                 action={<button className="btn btn-secondary btn-sm"
-                  onClick={() => { setQ(""); setStatusF("all"); setRevF("all"); setPrioF(null); }}>
-                  {q.trim() && statusF === "all" && revF === "all" && !prioF ? "Clear search" : "Clear filters"}</button>} />
+                  onClick={() => { setQ(""); setStatusF("all"); setRevF("all"); setPrioF([]); }}>
+                  {q.trim() && statusF === "all" && revF === "all" && !prioF.length ? "Clear search" : "Clear filters"}</button>} />
               )}
             </tbody>
           </table>

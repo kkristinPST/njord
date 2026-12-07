@@ -262,12 +262,6 @@ const PS2_PARAMS = {
 function PumpSumpScreen2() {
   const [dock, setDock] = React.useState(false);
   const [full, setFull] = React.useState(false);
-  React.useEffect(() => {
-    if (!full) return;
-    const onKey = (e) => { if (e.key === "Escape") setFull(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [full]);
   return (
     <AppShell active="navigation" title="Pump Sump" systemLabel="Pump Sump">
       <div className="pagehead">
@@ -293,24 +287,11 @@ function PumpSumpScreen2() {
         <ScadaLegend fluids={["proc","o2"]} />
       </div>
 
-      {dock && <div className="dock-drawer-scrim" onClick={() => setDock(false)} />}
-      <div className={"dock-drawer" + (dock ? " open" : "")} aria-hidden={!dock}>
-        <button className="dock-drawer-x" title="Close" onClick={() => setDock(false)}><Icon name="x" size={20} /></button>
+      <ParamDrawer open={dock} onClose={() => setDock(false)}>
         <ParamTabs dock tabs={PS2_TABS} params={PS2_PARAMS} title="Pump Sump · parameters" />
-      </div>
+      </ParamDrawer>
 
-      {full && (
-        <div className="rasm-full" role="dialog" aria-label="SCADA view">
-          <div className="rasm-full-bar">
-            <span className="rasm-full-title"><Icon name="arrow-down-to-line" size={16} /> Pump Sump · DPT3-SMP0 · SCADA view</span>
-            <div className="rasm-full-bar-r">
-              <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={14} /> Trends</button>
-              <button className="rasm-full-x" title="Close (Esc)" onClick={() => setFull(false)}><Icon name="x" size={20} /></button>
-            </div>
-          </div>
-          <div className="rasm-full-inner"><PumpSumpMimic2 /></div>
-        </div>
-      )}
+      <ScadaFull open={full} onClose={() => setFull(false)} icon="arrow-down-to-line" title="Pump Sump · DPT3-SMP0"><PumpSumpMimic2 /></ScadaFull>
     </AppShell>
   );
 }

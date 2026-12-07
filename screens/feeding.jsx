@@ -263,7 +263,9 @@ function FfFeedBlock({ t, vis, hyflow, showScrews = true }) {
           <div className="ff-row"><span>Hand feed</span><button className="btn btn-secondary btn-sm" onClick={() => window.ffRegisterHand(n)}>Register</button></div>
         )}
         {vis.has("boost") && (
-          <div className="ff-row"><span>Boost feed</span><button className="btn btn-secondary btn-sm" onClick={() => njToast("Feed boost started on Tank " + n + " · 1 min.", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"))}>Start</button></div>
+          <div className="ff-row"><span>Boost feed</span><button className="btn btn-secondary btn-sm" onClick={() => openDialog(<ConfirmDialog title={"Start a feed boost on Tank " + n + "?"} icon="utensils"
+            message="The feed screw runs one extra minute of feed now, on top of the plan." detail="Logged to Maneuver History." confirmLabel="Start boost"
+            onConfirm={() => njToast("Feed boost started on Tank " + n + " · 1 min.", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"))} />)}>Start</button></div>
         )}
       </div>
 

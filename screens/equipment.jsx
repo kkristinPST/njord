@@ -109,7 +109,7 @@ function EquipmentDialog({ equip: equip0 }) {
           <div className="eq-control-r">
             {!equip.noMode && (canCtl ? <EqModeToggle mode={mode} onChange={requestMode} /> : <span className="eq-mode-ro" title={noPerm("Control Equipment")}><Icon name="lock" size={12} /> {mode}</span>)}
             {equip.canStartStop !== false && (
-              <button className={"btn " + (running ? "btn-danger" : "btn-primary")} onClick={requestStartStop} disabled={!canCtl} title={canCtl ? undefined : noPerm("Control Equipment")}>
+              <button className={"btn " + (running ? "btn-secondary btn-stop" : "btn-primary")} onClick={requestStartStop} disabled={!canCtl} title={canCtl ? undefined : noPerm("Control Equipment")}>
                 <Icon name={running ? "square" : "play"} size={14} /> {running ? "Stop" : "Start"}
               </button>
             )}
@@ -118,9 +118,8 @@ function EquipmentDialog({ equip: equip0 }) {
       </div>
 
       <div className="eq-tabs">
-        <div className="segmented eq-tabstrip">
-          {tabDefs.map((t) => <button key={t.id} className={"seg" + (t.id === tab ? " active" : "")} onClick={() => setTab(t.id)}><Icon name={t.icon} size={14} /> {t.id}{t.id === "Alarms" && equip.liveAlarms && equip.liveAlarms.length > 0 && <span className="eq-tab-n data">{equip.liveAlarms.length}</span>}</button>)}
-        </div>
+        <NjTabs fill className="eq-tabstrip" label="Equipment sections" value={tab} onChange={setTab}
+          items={tabDefs.map((t) => ({ id: t.id, label: t.id, icon: t.icon, count: t.id === "Alarms" && equip.liveAlarms && equip.liveAlarms.length > 0 ? equip.liveAlarms.length : null }))} />
       </div>
 
       <div className="dlg-body eq-body">

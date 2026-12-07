@@ -251,3 +251,95 @@ button.rep-calc-row { width: 100%; border-left: none; border-right: none; border
 .tv-mark { background: var(--slate-700); }
 /* feeding on/idle is a normal state, not a colour (emergency O₂ "Open" stays amber: that one is abnormal) */
 .tstat-chip.on { color: var(--slate-700); background: var(--slate-100); }
+
+/* ── Tabs (NjTabs): an underlined strip. Switch buttons (.segmented) are for values, not sections ── */
+.nj-tabs { display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--border); min-width: 0; max-width: 100%;
+  overflow-x: auto; scrollbar-width: none; }
+.nj-tabs::-webkit-scrollbar { display: none; }
+.nj-tab { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 9px 14px;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--slate-600); cursor: pointer; display: inline-flex; align-items: center;
+  justify-content: center; gap: 7px; white-space: nowrap; border-radius: 6px 6px 0 0; }
+.nj-tab:hover { color: var(--fg); background: var(--slate-50); }
+.nj-tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--primary); }
+.nj-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.nj-tab-n { font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--slate-100);
+  color: var(--slate-600); display: inline-flex; align-items: center; justify-content: center; }
+.nj-tabs-fill .nj-tab { flex: 1 1 0; }
+/* page tabs: their own full-width row under the page head */
+.pagehead-right:has(> .nj-tabs-page), .pagehead-right:has(> .deptnav > .nj-tabs-page), .pagehead-right:has(.deptnav .nj-tabs-page) {
+  flex: 1 0 100%; justify-content: flex-start; }
+.pagehead-right > .nj-tabs-page { flex: 1 1 auto; }
+.deptnav:has(.nj-tabs-page) { flex-direction: row; align-items: flex-end; width: 100%; }
+.deptnav .segmented-wrap:has(.nj-tabs-page) { display: flex; width: 100%; align-items: flex-end; flex-wrap: nowrap; }
+.deptnav .nj-tabs-page { flex: 1 1 auto; }
+.deptnav .dtab-more-wrap { margin-bottom: 4px; }
+
+/* popups: section tabs fill the width */
+.eq-tabs { padding: 10px 16px 0; }
+.eq-tabstrip.nj-tabs .nj-tab { font-size: 13px; padding: 9px 6px; }
+.notes-tabrow { display: flex; align-items: center; gap: 12px; flex: 1 1 auto; min-width: 0; }
+.notes-tabrow .nj-tabs { flex: 1 1 auto; }
+.notes-newbtn { flex: none; }
+.notes-bar:has(.notes-tabrow) { flex-wrap: wrap; }
+.notes-bar .notes-tabrow { flex: 1 1 100%; }
+.tsp-bar .nj-tabs { flex: 1 1 auto; }
+/* report tabs: real tabs, kept on the right beside star / Browse / New report */
+.rep-strip .nj-tabs { border-bottom: 0; overflow: visible; }
+.rep-strip .rep-seg > .nj-tab, .rep-strip .rep-seg .rep-more-tab { white-space: nowrap; }
+.rep-more { display: inline-flex; }
+
+/* process commands: their own labelled group, left of the view buttons (Parameters / Trends / SCADA view) */
+.tb-cmds { display: flex; align-items: center; gap: 10px; margin-right: auto; padding-right: 16px; border-right: 1px solid var(--border); }
+.tb-cmds-l { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--slate-500); }
+/* Stop: one style everywhere. Outlined with red text; the confirmation that follows is the red one */
+.btn.btn-stop { color: var(--critical-text); border-color: color-mix(in srgb, var(--critical) 45%, var(--border)); }
+.btn.btn-stop:hover:not(:disabled) { background: var(--critical-bg); }
+
+/* paging windows: time pickers, not typed HH:MM text */
+.oc-wins { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.oc-win { display: inline-flex; align-items: center; gap: 6px; }
+.oc-time { width: 110px; height: 34px; font-size: 14px; }
+.oc-win-dash { color: var(--slate-400); }
+.oc-win-x { width: 28px; height: 28px; }
+.oc-wins-none { font-size: 13px; color: var(--slate-500); }
+.oc-win-add { font-size: 13px; }
+/* pen swatch carries the pen's shape as well as its colour */
+.an-pen-swatch.an-pen-swatch-shape { background: none !important; display: inline-flex; align-items: center; justify-content: center; }
+
+/* data entry folder picker: existing folders from a list, a new folder as parent + name */
+.de-fpick { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.de-fpick-row { display: flex; align-items: center; gap: 8px; }
+.de-fpick-row > select { flex: 1 1 50%; min-width: 0; }
+.de-fpick-row > input { flex: 1 1 50%; min-width: 0; }
+.de-fpick-sep { color: var(--slate-400); }
+.de-fpick-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* notes: the 'link to equipment' tick uses the app checkbox */
+.note-attach { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+.note-attach:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
+.note-eq-q { margin-bottom: 6px; }
+/* dashboard alarm rows: the alarm text opens that alarm (highlighted) */
+.dash-al { cursor: pointer; }
+.dash-al-open { appearance: none; background: none; border: 0; padding: 0; font-family: inherit; line-height: inherit; text-align: left; cursor: pointer; display: block; width: 100%; }
+.dash-al-open:hover { text-decoration: underline; text-underline-offset: 2px; }
+.dash-al-open:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 3px; }
+
+/* dashboard: thirds. 6-column grid; a third is 2 columns, a half 3, full all 6 */
+.dash-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.dw-sthird { grid-column: span 2; }
+.dw-shalf { grid-column: span 3; }
+.dw-sthird .kpi-row, .dw-sthird .kpi-row:has(> :nth-child(4)):not(:has(> :nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1500px) { .dw-sthird { grid-column: span 3; } }
+@media (max-width: 1180px) { .dash-grid { grid-template-columns: minmax(0, 1fr); } .dw-sthird, .dw-shalf { grid-column: 1 / -1; } .dw-sizes { display: none; } }
+/* width picker: three squares, each filled to the share it stands for */
+.dw-sizes { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--slate-200); border-radius: var(--r-md); background: var(--surface); flex: none; }
+.dw-sz { width: 28px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: none; cursor: pointer; padding: 0; }
+.dw-sz i { position: relative; width: 16px; height: 14px; border: 1.5px solid var(--slate-400); border-radius: 2px; overflow: hidden; display: block; }
+.dw-sz i::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; background: var(--slate-400); }
+.dw-sz-third i::after { width: 33.4%; }
+.dw-sz-half i::after { width: 50%; }
+.dw-sz-full i::after { width: 100%; }
+.dw-sz:hover { background: var(--slate-100); }
+.dw-sz.on { background: var(--primary-bg); }
+.dw-sz.on i { border-color: var(--primary); }
+.dw-sz.on i::after { background: var(--primary); }
+.dw-sz:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }

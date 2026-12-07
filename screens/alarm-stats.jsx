@@ -732,15 +732,8 @@ function AlarmStatisticsScreen() {
           <span className="as-refine">Refine · applies at once</span>
           <span className="fbar-group">
             <span className="lbl"><Icon name="alert-triangle" size={16} color="var(--slate-500)" /> Priority</span>
-            <div className="as-chips">
-              {STAT_LEGEND.map((l) => (
-                <button key={l.level} className={"as-chip" + (sel.levels.includes(l.level) ? " on" : "")} aria-pressed={sel.levels.includes(l.level)}
-                  onClick={() => toggleLevel(l.level)} title={"Show " + l.label.toLowerCase() + " only"}>
-                  <span className="legend-dot" style={{ background: statColor(l.level) }} /> {l.label}
-                  <span className="as-chip-n data">{(lvlCounts[l.level] || 0).toLocaleString("nb-NO")}</span>
-                </button>
-              ))}
-            </div>
+            <PriorityChips value={sel.levels} onChange={(lv) => setSel((x) => ({ ...x, levels: lv }))} counts={lvlCounts}
+              levels={STAT_LEGEND.map((l) => ({ level: l.level, label: l.label }))} />
           </span>
           <span className="fbar-div" />
           <span className="fbar-group">

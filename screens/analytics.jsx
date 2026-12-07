@@ -232,7 +232,7 @@ function PenRow({ pen, current, stats, focused, onFocus, onToggle, onRemove }) {
       {/* the row is not a button: the name is, and Hide / Remove are its siblings */}
       <div className="an-pen-main" onClick={onFocus}>
         <button type="button" className="an-pen-focusbtn" aria-pressed={!!focused} title="Focus this signal" onClick={(e) => { e.stopPropagation(); onFocus(); }}>
-          <span className="an-pen-swatch" style={{ background: pen.hidden ? "var(--slate-300)" : pen.color }}></span>
+          <span className="an-pen-swatch an-pen-swatch-shape"><NjPenSwatch pen={pen} color={pen.hidden ? "var(--slate-300)" : pen.color} size={14} /></span>
           <span className="an-pen-meta">
             <span className="an-pen-name">{pen.name}</span>
             <span className="an-pen-tag">{pen.group}{pen.accum ? <span className="an-pen-flag">Σ m³</span> : null}{pen.estimate ? <span className="an-pen-flag">est</span> : null}</span>
@@ -437,11 +437,7 @@ function TrendRangeBar() {
 
 function AnalyticsTabs({ active, onChange }) {
   const tabs = ["Trends", "Data Entry", "Biofilter Maturation", "Trial Period"];
-  return (
-    <div className="segmented">
-      {tabs.map((t) => <button key={t} className={"seg" + (t === active ? " active" : "")} onClick={() => onChange(t)}>{t}</button>)}
-    </div>
-  );
+  return <NjTabs variant="page" label="Analytics sections" items={tabs} value={active} onChange={onChange} />;
 }
 
 function TrendsWorkspace({ tab, onTab }) {

@@ -2,11 +2,7 @@
 
 function SetTabs({ active, onChange }) {
   const tabs = ["General", "Users", "Roles", "On-call"];
-  return (
-    <div className="segmented">
-      {tabs.map((t) => <button key={t} className={"seg" + (t === active ? " active" : "")} onClick={() => onChange(t)}>{t}</button>)}
-    </div>
-  );
+  return <NjTabs variant="page" label="Settings sections" items={tabs} value={active} onChange={onChange} />;
 }
 
 // ---- Users ----
@@ -341,9 +337,7 @@ function RolesTab() {
         </div>
         {perms.session && <div className="role-sess-bar"><Icon name="user-cog" size={14} /> Demo session: you act as <b>{perms.session}</b> on every screen.<button className="linkbtn" onClick={() => perms.setSession(null)}>Reset</button></div>}
         <div style={{ padding: "14px 20px 0" }}>
-          <div className="segmented">
-            {mods.map((m) => <button key={m} className={"seg" + (m === mod ? " active" : "")} onClick={() => setMod(m)}>{m}</button>)}
-          </div>
+          <NjTabs label="Module" items={mods} value={mod} onChange={setMod} />
         </div>
         <div style={{ paddingTop: 8 }}>
           {PERM_MODULES[mod].map((p) => (
@@ -425,6 +419,28 @@ function ocPrio(id) { return OC_PRIOS.find((p) => p.id === id) || OC_PRIOS[3]; }
 // reaches them. Keep every label in this file on that side of the line.
 const OC_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const OC_DAY_LABEL = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
+// Paging windows as time pickers (they were typed "HH:MM-HH:MM" text). Stored the same way:
+// "07:00-15:00, 22:00-24:00". An end at 00:00 is saved as 24:00 (midnight at the end of the day).
+function ocIvsOf(v) { return String(v || "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const p = x.split("-"); return [p[0] || "", (p[1] || "") === "24:00" ? "00:00" : (p[1] || "")]; }); }
+function ocIvsStr(list) { return list.map(([f, t]) => f + "-" + (t === "00:00" ? "24:00" : t)).join(", "); }
+function NjTimeWindows({ value, onChange, label, emptyLabel = "Not paged" }) {
+  const list = ocIvsOf(value);
+  const set = (i, k, v) => onChange(ocIvsStr(list.map((w, j) => (j === i ? (k === 0 ? [v, w[1]] : [w[0], v]) : w))));
+  return (
+    <span className="oc-wins" role="group" aria-label={label}>
+      {list.length === 0 && <span className="oc-wins-none">{emptyLabel}</span>}
+      {list.map(([f, t], i) => (
+        <span className="oc-win" key={i}>
+          <input type="time" className="oos-input data oc-time" value={f} aria-label={label + " window " + (i + 1) + " from"} onChange={(e) => set(i, 0, e.target.value)} />
+          <span className="oc-win-dash">–</span>
+          <input type="time" className="oos-input data oc-time" value={t} aria-label={label + " window " + (i + 1) + " to"} onChange={(e) => set(i, 1, e.target.value)} />
+          <button type="button" className="icon-btn oc-win-x" title="Remove this window" aria-label={"Remove " + label + " window " + (i + 1)} onClick={() => onChange(ocIvsStr(list.filter((_, j) => j !== i)))}><Icon name="x" size={14} /></button>
+        </span>
+      ))}
+      {list.length < 3 && <button type="button" className="linkbtn oc-win-add" onClick={() => onChange(ocIvsStr(list.concat([list.length ? ["15:00", "00:00"] : ["07:00", "15:00"]])))}><Icon name="plus" size={14} /> {list.length ? "Add window" : "Add a window"}</button>}
+    </span>
+  );
+}
 function ocWin(all, we) { return { mon: all, tue: all, wed: all, thu: all, fri: all, sat: we != null ? we : all, sun: we != null ? we : all }; }
 // PAGING-WINDOW PRESETS. Renamed off "shift": a shift is now a real, separate concept (a
 // person's duty window, oncall-roster.jsx) and one word for two unrelated things is how a
@@ -702,7 +718,7 @@ window.addEventListener("storage", (e) => { if (e.key === OC_LS) setTimeout(ocPu
 function ocTierLabel(t) { return t === "b247" ? "24/7" : "Priority " + t.slice(1); }
 function njOcFmtAt(ms) { const d = new Date(ms); return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
 // delivery verification (screens/oncall-delivery.jsx) reads the same groups/channels — never fork them
-Object.assign(window, { ocAreaSummary, ocPhoneVias, ocPhoneContacts, ocMinRec, OC_PRIOS, OC_CONTACTS, ocContactMeta, ocContactOfId, ocUserContact, ocSite, ocRosterAll, njPerms, usePerms, njCan, ocCanPause, oncallStore, useOncall, OC_CHANNELS, ocRoster, ocMember, njOcShiftsOn, ocRequired, ocCanEdit, ocLockReason, ocEscIds, ocTierLabel, njOcFmtAt, ocSchedLines, ocAreaSummary, ocPrio, ocPrioColor });
+Object.assign(window, { ocAreaSummary, ocPhoneVias, ocPhoneContacts, ocMinRec, OC_PRIOS, OC_CONTACTS, ocContactMeta, ocContactOfId, ocUserContact, ocSite, ocRosterAll, njPerms, usePerms, njCan, ocCanPause, oncallStore, useOncall, OC_CHANNELS, ocRoster, ocMember, njOcShiftsOn, ocRequired, ocCanEdit, ocLockReason, ocEscIds, ocTierLabel, njOcFmtAt, ocSchedLines, ocPrio, ocPrioColor });
 
 // severity dot color
 function ocPrioColor(id) { const s = (window.SEV && window.SEV[id]) || {}; return s.dot || s.color || "var(--slate-400)"; }
@@ -818,22 +834,22 @@ function OcGroupFields({ g, setG }) {
           </div>
           {ocPresetOf(g) === "split" && (
             <div className="oc-split">
-              <label className="oc-field"><span className="oc-min-l">Monday–Friday</span><input className="oos-input oc-day-in" value={g.win.mon} onChange={(e) => setSplit("wd", e.target.value)} placeholder="not paged" /></label>
-              <label className="oc-field"><span className="oc-min-l">Saturday–Sunday</span><input className="oos-input oc-day-in" value={g.win.sat} onChange={(e) => setSplit("we", e.target.value)} placeholder="not paged" /></label>
-              <p className="oc-days-hint">Format <code>HH:MM-HH:MM</code>. An end earlier than the start runs past midnight into the next day. Leave blank where the group is not paged.</p>
+              <div className="oc-field"><span className="oc-min-l">Monday–Friday</span><NjTimeWindows label="Monday–Friday" value={g.win.mon} onChange={(v) => setSplit("wd", v)} /></div>
+              <div className="oc-field"><span className="oc-min-l">Saturday–Sunday</span><NjTimeWindows label="Saturday–Sunday" value={g.win.sat} onChange={(v) => setSplit("we", v)} /></div>
+              <p className="oc-days-hint">An end earlier than the start runs past midnight into the next day.</p>
             </div>
           )}
-          {winBad.length > 0 && <p className="oc-chan-rule"><Icon name="alert-triangle" size={14} color="var(--warning-text)" /> <span>Not a valid window on {winBad.map((d) => OC_DAY_LABEL[d].slice(0, 3)).join(", ")}. Use HH:MM-HH:MM.</span></p>}
+          {winBad.length > 0 && <p className="oc-chan-rule"><Icon name="alert-triangle" size={14} color="var(--warning-text)" /> <span>Not a valid window on {winBad.map((d) => OC_DAY_LABEL[d].slice(0, 3)).join(", ")}. Set both times of each window.</span></p>}
           {ocPresetOf(g) === "split" ? null : ocPresetOf(g) === "custom"
             ? <div className="oc-days">{OC_DAYS.map((d) => (
                 <div className="oc-day" key={d}><span className="oc-day-l">{OC_DAY_LABEL[d]}</span>
-                  <input className="oos-input oc-day-in" value={g.win[d]} onChange={(e) => setWin(d, e.target.value)} placeholder="off" /></div>
-              ))}<p className="oc-days-hint">Format <code>HH:MM-HH:MM</code>. Leave blank for a day this group is not paged. Two windows in one day: <code>00:00-07:00, 15:00-24:00</code>.</p></div>
+                  <NjTimeWindows label={OC_DAY_LABEL[d]} value={g.win[d]} onChange={(v) => setWin(d, v)} emptyLabel="Not paged" /></div>
+              ))}<p className="oc-days-hint">Up to three windows a day, e.g. 00:00–07:00 and 15:00–24:00. An end earlier than the start runs past midnight.</p></div>
             : ocWinPreset(ocPresetOf(g)).hours
               ? <div className="oc-esc-row">
-                  <label className="oc-field"><span className="oc-min-l">From</span><input className="oos-input data oc-hhmm" value={ocWinHours(g).f} maxLength={5} placeholder="07:00" onChange={(e) => setHours("f", e.target.value)} aria-label="Paging window from" /></label>
-                  <label className="oc-field"><span className="oc-min-l">To</span><input className="oos-input data oc-hhmm" value={ocWinHours(g).t} maxLength={5} placeholder="15:00" onChange={(e) => setHours("t", e.target.value)} aria-label="Paging window to" /></label>
-                  <p className="oc-days-hint">24-hour, HH:MM. A To earlier than From runs past midnight.</p>
+                  <label className="oc-field"><span className="oc-min-l">From</span><input type="time" className="oos-input data oc-time" value={ocWinHours(g).f} onChange={(e) => setHours("f", e.target.value)} aria-label="Paging window from" /></label>
+                  <label className="oc-field"><span className="oc-min-l">To</span><input type="time" className="oos-input data oc-time" value={ocWinHours(g).t === "24:00" ? "00:00" : ocWinHours(g).t} onChange={(e) => setHours("t", e.target.value === "00:00" ? "24:00" : e.target.value)} aria-label="Paging window to" /></label>
+                  <p className="oc-days-hint">A To earlier than From runs past midnight.</p>
                 </div>
               : <p className="oc-sched-note"><Icon name="clock" size={14} color="var(--slate-400)" /> {ocSchedSummary(g)}</p>}
         </div>
@@ -927,7 +943,7 @@ function ModemStatusDialog() {
       <div className="dlg-foot dlg-foot-split">
         <span className="dlg-foot-meta"><Icon name="info" size={14} /> −60 dBm strong · −85 dBm marginal · below −95 dBm unreliable</span>
         <div className="dlg-foot-btns">
-          <button className="linkbtn" onClick={() => { closeDialog(); window.njOpenDeliveryLog && window.njOpenDeliveryLog(); }}>Delivery log <Icon name="arrow-up-right" size={14} /></button>
+          <button className="linkbtn" onClick={() => { closeDialog(); window.njOpenDeliveryLog && window.njOpenDeliveryLog(); }}>Delivery log <Icon name="chevron-right" size={14} /></button>
           <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
         </div>
       </div>

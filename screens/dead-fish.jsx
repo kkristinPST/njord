@@ -215,12 +215,6 @@ const DF_PARAMS = {
 function DeadFishScreen() {
   const [dock, setDock] = React.useState(false);
   const [full, setFull] = React.useState(false);
-  React.useEffect(() => {
-    if (!full) return;
-    const onKey = (e) => { if (e.key === "Escape") setFull(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [full]);
   const maneuver = (msg) => njToast(msg, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
   const emptyCyclone = () => openDialog(<ConfirmDialog
     title="Empty the vacuum cyclone?"
@@ -245,8 +239,11 @@ function DeadFishScreen() {
         </div>
       </div>
       <div className="tank-toolbar">
-        <button className="btn btn-secondary" onClick={emptyCyclone}><Icon name="arrow-down-to-line" size={16} /> Empty cyclone</button>
-        <button className="btn btn-secondary" onClick={startGrinding}><Icon name="cog" size={16} /> Start grinding</button>
+        <div className="tb-cmds" role="group" aria-label="Process commands">
+          <span className="tb-cmds-l">Commands</span>
+          <button className="btn btn-secondary" onClick={emptyCyclone}><Icon name="arrow-down-to-line" size={16} /> Empty cyclone</button>
+          <button className="btn btn-secondary" onClick={startGrinding}><Icon name="cog" size={16} /> Start grinding</button>
+        </div>
         <button className={"btn btn-secondary" + (dock ? " btn-active" : "")} onClick={() => setDock((d) => !d)}><Icon name="sliders-horizontal" size={16} /> Parameters</button>
         <button className="btn btn-secondary" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={16} /> Trends</button>
         <button className="btn btn-secondary" onClick={() => setFull(true)}><Icon name="maximize-2" size={16} /> SCADA view</button>
@@ -261,24 +258,11 @@ function DeadFishScreen() {
         <ScadaLegend fluids={["sludge", "raw", "gas", "drain", "chem"]} />
       </div>
 
-      {dock && <div className="dock-drawer-scrim" onClick={() => setDock(false)} />}
-      <div className={"dock-drawer" + (dock ? " open" : "")} aria-hidden={!dock}>
-        <button className="dock-drawer-x" title="Close" onClick={() => setDock(false)}><Icon name="x" size={20} /></button>
+      <ParamDrawer open={dock} onClose={() => setDock(false)}>
         <ParamTabs dock tabs={DF_TABS} params={DF_PARAMS} title="Dead Fish · parameters" />
-      </div>
+      </ParamDrawer>
 
-      {full && (
-        <div className="rasm-full" role="dialog" aria-label="SCADA view">
-          <div className="rasm-full-bar">
-            <span className="rasm-full-title"><Icon name="fish-off" size={16} /> Dead Fish · DFS0-FHA0 · SCADA view</span>
-            <div className="rasm-full-bar-r">
-              <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={14} /> Trends</button>
-              <button className="rasm-full-x" title="Close (Esc)" onClick={() => setFull(false)}><Icon name="x" size={20} /></button>
-            </div>
-          </div>
-          <div className="rasm-full-inner"><DeadFishMimic /></div>
-        </div>
-      )}
+      <ScadaFull open={full} onClose={() => setFull(false)} icon="fish-off" title="Dead Fish · DFS0-FHA0"><DeadFishMimic /></ScadaFull>
     </AppShell>
   );
 }

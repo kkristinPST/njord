@@ -30,9 +30,9 @@ function bldWorst(b) {
 function DashAlarmRow({ a }) {
   const sev = SEV[a.level] || SEV.ok;
   return (
-    <div className="dash-al" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Active", null)} role="button"
-      {...njActivate(() => window.__njGoAlarms && window.__njGoAlarms("Active", null))}
-      title="Open in Active Alarms">
+    // Opens THIS alarm, highlighted in its list (it used to open the whole list). The row is not a
+    // button that holds buttons: the alarm text is the button; area and Trend are their own.
+    <div className="dash-al" onClick={() => njGoAlarm(a)} title="Open this alarm in the list">
       <span className="dash-al-rail" style={{ background: sev.dot }} />
       <div className="dash-al-main">
         <div className="dash-al-top">
@@ -41,7 +41,7 @@ function DashAlarmRow({ a }) {
           {isStale(a) && <span className="dash-al-stale" title={`Standing ${Math.round(a.since)}h`}><Icon name="clock" size={12} /> stale</span>}
           <span className="dash-al-time data">{dashAgo(a.since)}</span>
         </div>
-        <div className="dash-al-txt">{a.alarm} <span className="tag">· {a.tag}</span></div>
+        <button type="button" className="dash-al-txt dash-al-open" onClick={(e) => { e.stopPropagation(); njGoAlarm(a); }}>{a.alarm} <span className="tag">· {a.tag}</span></button>
       </div>
       <button className="dash-al-inv" title="Investigate: open the trend at this alarm"
         onClick={(e) => { e.stopPropagation(); njInvestigateAlarm(a); }}><Icon name="line-chart" size={14} /></button>
@@ -201,7 +201,7 @@ function StartScreen() {
             </div>
             <div className="tbl-foot" style={{ justifyContent: "space-between" }}>
               <span className="caption">Tip: click an area to jump to its process screen</span>
-              <button className="linkbtn" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Active", null)}>View all active <Icon name="arrow-up-right" size={14} /></button>
+              <button className="linkbtn" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Active", null)}>View all active <Icon name="chevron-right" size={14} /></button>
             </div>
           </div>
         ),
@@ -209,7 +209,7 @@ function StartScreen() {
           <div className="card dash-facility">
             <div className="card-head">
               <div className="card-head-l"><Icon name="map" size={16} color="var(--slate-600)" /><span className="card-title">Facility Status</span></div>
-              <button className="linkbtn" onClick={() => window.__njGoPlan && window.__njGoPlan()}>Site Plan <Icon name="arrow-up-right" size={14} /></button>
+              <button className="linkbtn" onClick={() => window.__njGoPlan && window.__njGoPlan()}>Site Plan <Icon name="chevron-right" size={14} /></button>
             </div>
             <div className="dash-bld-list">
               {FACILITY.map((b) => <DashBuilding key={b.id} b={b} />)}
@@ -223,7 +223,7 @@ function StartScreen() {
             <div className="card-head">
               <div className="card-head-l"><Icon name="sticky-note" size={16} color="var(--slate-600)" /><span className="card-title">Notes</span>
                 {newNoteIds.length > 0 && <span className="dash-al-count">{newNoteIds.length} new</span>}</div>
-              <button className="linkbtn" onClick={() => window.openNotes && window.openNotes()}>All notes <Icon name="arrow-up-right" size={14} /></button>
+              <button className="linkbtn" onClick={() => window.openNotes && window.openNotes()}>All notes <Icon name="chevron-right" size={14} /></button>
             </div>
             <div className="dnote-list">
               {recentNotes.length ? recentNotes.map((n) => (
@@ -248,7 +248,7 @@ function StartScreen() {
           <div className="card maneuver-panel dash-maneuver">
             <div className="card-head">
               <div className="card-head-l"><Icon name="history" size={16} color="var(--slate-600)" /><span className="card-title">Maneuver History</span></div>
-              <button className="linkbtn" onClick={() => window.__njNavigate && window.__njNavigate("maneuver")}>View all <Icon name="arrow-up-right" size={14} /></button>
+              <button className="linkbtn" onClick={() => window.__njNavigate && window.__njNavigate("maneuver")}>View all <Icon name="chevron-right" size={14} /></button>
             </div>
             <table className="tbl dash-mvr-tbl">
               <thead>

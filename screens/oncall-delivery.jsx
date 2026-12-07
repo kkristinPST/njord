@@ -171,7 +171,7 @@ function TestDispatchDialog({ groupId }) {
         </div>
       </div>
       <div className="dlg-foot dlg-foot-split">
-        <button className="linkbtn" onClick={() => { closeDialog(); njOpenDeliveryLog(); }}>Delivery log <Icon name="arrow-up-right" size={14} /></button>
+        <button className="linkbtn" onClick={() => { closeDialog(); njOpenDeliveryLog(); }}>Delivery log <Icon name="chevron-right" size={14} /></button>
         <div className="dlg-foot-btns">
           <button className="btn btn-secondary" onClick={closeDialog}>{done ? "Close" : "Cancel"}</button>
           <button className="btn btn-primary" onClick={send} disabled={sending || !targets.length}><Icon name="send" size={16} /> {sending ? "Sending…" : done ? "Send again" : "Send test"}</button>
@@ -318,7 +318,7 @@ function DeliveryVerificationCard() {
         </div>
         <div className="dv-head-act">
           <button className="btn btn-secondary btn-sm" onClick={() => njOpenTestDispatch(null)}><Icon name="send" size={14} /> Send test alarm</button>
-          <button className="linkbtn" onClick={() => njOpenDeliveryLog()}>Delivery log <Icon name="arrow-up-right" size={14} /></button>
+          <button className="linkbtn" onClick={() => njOpenDeliveryLog()}>Delivery log <Icon name="chevron-right" size={14} /></button>
         </div>
       </div>
       <div className="card-body dv-body">

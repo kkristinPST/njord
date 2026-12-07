@@ -192,6 +192,31 @@ function njExportTable(table, base, fmt) {
   return name + (fmt === "csv" ? ".csv" : ".xlsx");
 }
 
+// ── a shape per pen, so lines are told apart without colour (colour-blind safe) ──
+// Dotted already means manual readings and dashed means estimate / limit, so pens differ by a
+// marker shape instead: drawn a few times along the line, at its end, and in the pen list.
+const NJ_PEN_SHAPES = ["circle", "square", "triangle", "diamond", "tri-down", "plus"];
+function njPenShape(pen) {
+  const list = (window.trendStore && trendStore.pens) || [];
+  let i = list.findIndex((p) => p.id === pen.id);
+  if (i < 0) { i = 0; for (const ch of String(pen.id || pen.tag || "")) i = (i * 31 + ch.charCodeAt(0)) >>> 0; }
+  return NJ_PEN_SHAPES[i % NJ_PEN_SHAPES.length];
+}
+function NjPenMark({ shape, cx, cy, r = 3.6, color, fill }) {
+  const f = fill || color, k = r * 1.1;
+  if (shape === "square") return <rect x={cx - k} y={cy - k} width={k * 2} height={k * 2} fill={f} stroke={color} strokeWidth="1.2" />;
+  if (shape === "triangle") return <path d={`M${cx},${cy - k * 1.2} L${cx + k * 1.15},${cy + k * 0.9} L${cx - k * 1.15},${cy + k * 0.9} Z`} fill={f} stroke={color} strokeWidth="1.2" strokeLinejoin="round" />;
+  if (shape === "tri-down") return <path d={`M${cx},${cy + k * 1.2} L${cx + k * 1.15},${cy - k * 0.9} L${cx - k * 1.15},${cy - k * 0.9} Z`} fill={f} stroke={color} strokeWidth="1.2" strokeLinejoin="round" />;
+  if (shape === "diamond") return <path d={`M${cx},${cy - k * 1.3} L${cx + k * 1.3},${cy} L${cx},${cy + k * 1.3} L${cx - k * 1.3},${cy} Z`} fill={f} stroke={color} strokeWidth="1.2" />;
+  if (shape === "plus") return <path d={`M${cx - k * 1.2},${cy} H${cx + k * 1.2} M${cx},${cy - k * 1.2} V${cy + k * 1.2}`} stroke={color} strokeWidth="2.2" strokeLinecap="round" />;
+  return <circle cx={cx} cy={cy} r={r} fill={f} stroke={color} strokeWidth="1.2" />;
+}
+// the pen's swatch in lists and legends: its colour AND its shape
+function NjPenSwatch({ pen, color, size = 12 }) {
+  const c = color || pen.color;
+  return <svg className="nj-pen-sw" width={size} height={size} viewBox="0 0 12 12" aria-hidden="true"><NjPenMark shape={njPenShape(pen)} cx={6} cy={6} r={3.4} color={c} /></svg>;
+}
+
 function trendXLabels(range) {
   return ({
     "1h": ["−60m", "−40m", "−20m", "now"],
@@ -1173,7 +1198,9 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
               <path d={`M${x(view.xMin).toFixed(1)},${yOf(fit.at(view.xMin), mn, mx).toFixed(1)}L${x(view.xMax).toFixed(1)},${yOf(fit.at(view.xMax), mn, mx).toFixed(1)}`}
                 fill="none" stroke={s.pen.color} strokeWidth="1.4" strokeDasharray="6 5" opacity=".75" />
             )}
-            <circle cx={x(last.t)} cy={yOf(last.v, mn, mx)} r="3.2" fill={s.pen.color} />
+            {!man && (() => { const step = Math.max(1, Math.ceil(s.pts.length / 6)), sh = njPenShape(s.pen);
+              return s.pts.filter((_, i) => i > 0 && i % step === 0 && i < s.pts.length - 1).map((p, i) => <NjPenMark key={"m" + i} shape={sh} cx={x(p.t)} cy={yOf(p.v, mn, mx)} r={2.8} color={s.pen.color} fill="var(--surface)" />); })()}
+            <NjPenMark shape={njPenShape(s.pen)} cx={x(last.t)} cy={yOf(last.v, mn, mx)} r={3.6} color={s.pen.color} />
           </g>
         );
       })}
@@ -1714,7 +1741,7 @@ function trendTree() {
 // "axes 1/5" with no user action at all — the bug survived its own fix.
 trendStore.syncAxisSel();
 
-Object.assign(window, {
+Object.assign(window, { NJ_PEN_SHAPES, njPenShape, NjPenMark, NjPenSwatch,
   trendEquip, trendTree,
   TREND_CATALOG, TREND_BY_TAG, TREND_PALETTE, TREND_RANGES, RANGE_HOURS, FOCUS_WINDOWS, INTERVALS, INTERVAL_MS, trendPointCount,
   TREND_ACCUM, TREND_AGG, TREND_COLORS, njTagLimits,

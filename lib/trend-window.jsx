@@ -265,7 +265,7 @@ function TrendWindow() {
         </span>
         <div className="twin-bar-r">
           {!win.min && <button className={"twin-ic" + (panel ? " on" : "")} title={panel ? "Hide signal list" : "Show signal list"} aria-pressed={panel} onClick={togglePanel}><Icon name={panel ? "panel-right-close" : "panel-right-open"} size={16} /></button>}
-          <button className="twin-ic" title="Open in the Analytics workspace" onClick={() => { trendWin.close(); if (window.__njNavigate) window.__njNavigate("analytics"); }}><Icon name="arrow-up-right" size={16} /></button>
+          <button className="twin-ic" title="Open in the Analytics workspace" onClick={() => { trendWin.close(); if (window.__njNavigate) window.__njNavigate("analytics"); }}><Icon name="chevron-right" size={16} /></button>
           <button className="twin-ic" title={maxed ? "Restore size" : "Maximize"} aria-pressed={maxed} onClick={toggleMax}><Icon name={maxed ? "minimize-2" : "maximize-2"} size={16} /></button>
           <button className="twin-ic" title={win.min ? "Expand" : "Minimize"} onClick={() => { if (maxed && !win.min) toggleMax(); win.toggleMin(); }}><Icon name={win.min ? "chevron-up" : "minus"} size={16} /></button>
           <button className="twin-ic" title="Close" onClick={() => win.close()}><Icon name="x" size={16} /></button>

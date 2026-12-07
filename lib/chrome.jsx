@@ -55,6 +55,42 @@ function Check({ on, onClick, indeterminate, label }) {
   );
 }
 
+// ── Tabs: ONE component for switching between pages or sections ──
+// Tabs swap what the area SHOWS (Alarms › Active / Historical, the equipment popup's sections).
+// A segmented control picks a VALUE for the same view (period, unit, layout) and stays .segmented.
+// items: strings or { id, label, icon, count, title }. variant "page" puts the strip on its own
+// full-width row under the page head; fill spreads the tabs over the width (popups).
+function NjTabs({ items, value, onChange, label, variant, fill, className, after }) {
+  const list = items.map((it) => (typeof it === "string" ? { id: it, label: it } : it));
+  const ref = React.useRef(null);
+  const key = (e, i) => {
+    let j = null;
+    if (e.key === "ArrowRight") j = (i + 1) % list.length;
+    else if (e.key === "ArrowLeft") j = (i - 1 + list.length) % list.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = list.length - 1;
+    if (j == null) return;
+    e.preventDefault();
+    onChange(list[j].id);
+    const b = ref.current && ref.current.querySelectorAll("[role=tab]")[j]; b && b.focus();
+  };
+  return (
+    <div ref={ref} className={"nj-tabs" + (variant === "page" ? " nj-tabs-page" : "") + (fill ? " nj-tabs-fill" : "") + (className ? " " + className : "")} role="tablist" aria-label={label}>
+      {list.map((t, i) => {
+        const on = t.id === value;
+        return (
+          <button key={t.id} type="button" role="tab" className="nj-tab" aria-selected={on} tabIndex={on ? 0 : -1} title={t.title}
+            onClick={() => onChange(t.id)} onKeyDown={(e) => key(e, i)}>
+            {t.icon && <Icon name={t.icon} size={15} />}{t.label}
+            {t.count != null && <span className="nj-tab-n">{t.count}</span>}
+          </button>
+        );
+      })}
+      {after}
+    </div>
+  );
+}
+
 function KpiCard({ label, value, unit, delta, deltaDir, icon, onClick }) {
   // Colour only for an abnormal situation (ISA-101): deltaDir "alarm" = red, "warn" = amber, anything
   // else neutral. Up/down used to paint every trend red or green (red at 0 alarms, green for mortality);
@@ -64,7 +100,7 @@ function KpiCard({ label, value, unit, delta, deltaDir, icon, onClick }) {
     <div className={"kpi" + (onClick ? " kpi-link" : "")} onClick={onClick} role={onClick ? "button" : undefined} {...(onClick ? njActivate(onClick) : null)}>
       <div className="kpi-top">
         <span className="eyebrow">{label}</span>
-        <Icon name={onClick ? "arrow-up-right" : icon} size={16} color="var(--slate-400)" />
+        <Icon name={onClick ? "chevron-right" : icon} size={16} color="var(--slate-400)" />
       </div>
       <div className="kpi-val">
         <span className="metric">{value}</span>
@@ -84,7 +120,7 @@ function Card({ title, icon, action, children, style, bodyStyle, headRight }) {
             {icon && <Icon name={icon} size={16} color="var(--slate-600)" />}
             {title && <span className="card-title">{title}</span>}
           </div>
-          {headRight || (action && <button className="linkbtn">{action} <Icon name="arrow-up-right" size={14} /></button>)}
+          {headRight || (action && <button className="linkbtn">{action} <Icon name="chevron-right" size={14} /></button>)}
         </div>
       )}
       <div className="card-body" style={bodyStyle}>{children}</div>
@@ -401,7 +437,7 @@ function AreaLink({ area, strong }) {
     <button className="area-link" title={"Open process screen · " + area}
       onClick={(e) => { e.stopPropagation(); njGoArea(area); }}>
       <span className="area-link-txt">{area}</span>
-      <Icon name="arrow-up-right" size={14} />
+      <Icon name="chevron-right" size={14} />
     </button>
   );
 }
@@ -568,7 +604,7 @@ function Sidebar({ active }) {
             <div className="sb-um-head"><span className="sb-avatar sb-avatar-sm">{njSessionUser().split(/[\s.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span><div><div className="sb-user-name">{njSessionUser()}</div><div className="sb-user-role">Shift Supervisor · on shift</div></div></div>
             <button className="sb-um-item" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openProfile) window.openProfile(); }}><Icon name="user" size={16} /> Profile & account</button>
             <button className="sb-um-item" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openPreferences) window.openPreferences(); }}><Icon name="sliders-horizontal" size={16} /> Preferences</button>
-            <button className="sb-um-item" role="menuitem" aria-pressed={compact} onClick={() => densityStore.toggle()}><Icon name="rows-3" size={16} /> Compact density <span className={"sb-um-tog" + (compact ? " on" : "")}>{compact ? "On" : "Off"}</span></button>
+            <button className="sb-um-item" role="menuitemcheckbox" aria-checked={compact} onClick={() => densityStore.toggle()}><Icon name="rows-3" size={16} /> Compact density <span className={"sb-um-tog" + (compact ? " on" : "")} aria-hidden="true">{compact ? <Icon name="check" size={14} /> : null}</span></button>
             <button className="sb-um-item" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openHelp) window.openHelp(); }}><Icon name="help-circle" size={16} /> Help & manuals</button>
             <button className="sb-um-item sb-um-narrow" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openNotes) window.openNotes(); }}><Icon name="notebook-pen" size={16} /> Notes</button>
             <div className="sb-um-div" />
@@ -667,7 +703,7 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
 //   1. per-browser, no code change:  localStorage.setItem("nj_flag_annun_v2", "0"); location.reload()
 //   2. for everyone: flip the default to false below. The pre-flag code path is kept intact
 //      behind each flag — do not delete it until a flag is settled.
-const NJ_FLAG_DEFAULTS = { annun_v2: true, trend_custom_range: true, oc_plan: false };
+const NJ_FLAG_DEFAULTS = { annun_v2: true, trend_custom_range: true, oc_plan: false, notes_new_button: true };
 function njFlag(k) {
   try { const v = localStorage.getItem("nj_flag_" + k); return v === null ? !!NJ_FLAG_DEFAULTS[k] : v === "1"; }
   catch (e) { return !!NJ_FLAG_DEFAULTS[k]; }
@@ -709,7 +745,11 @@ function AlarmAnnunciator() {
   const compact = v2 && top.level !== "critical";
   const goTo = () => { if (window.njGoAlarm) window.njGoAlarm(top); else window.__njGoAlarms && window.__njGoAlarms("Active", null); };
   return (
-    <div className={"annun annun-" + top.level + (compact ? " annun-compact" : "") + (isNew ? " annun-new" : "")} role="alert" aria-live="assertive" data-lvl={top.level}>
+    <div className={"annun annun-" + top.level + (compact ? " annun-compact" : "") + (isNew ? " annun-new" : "")} data-lvl={top.level}>
+      {/* Screen readers: only Critical interrupts (assertive); other priorities wait (polite). The
+          announced text has no age, so it speaks when the top alarm changes, not every minute. */}
+      <span className="sr-only" role="alert" aria-live="assertive">{top.level === "critical" ? "Critical alarm: " + top.alarm + ", " + top.tag : ""}</span>
+      <span className="sr-only" role="status" aria-live="polite">{top.level !== "critical" ? sev.label + " alarm: " + top.alarm + ", " + top.tag : ""}</span>
       <span className="annun-sev" style={{ background: sev.dot }}>{(SEV[top.level] || {}).label || top.level}</span>
       <button className="annun-main" onClick={goTo} title="Open this alarm in the list">
         <span className="annun-txt">{top.alarm}</span>
@@ -723,7 +763,7 @@ function AlarmAnnunciator() {
       <div className="annun-actions">
         <button className="annun-ack" onClick={(e) => { e.stopPropagation(); ackAlarms(top.id); }} title="Acknowledge this alarm"><Icon name="check" size={16} /> Acknowledge</button>
         <button className="annun-more" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Active", null)} title="View all active alarms">
-          {rest > 0 ? "+" + rest + " more unacknowledged" : "View active"} <Icon name="arrow-up-right" size={14} />
+          {rest > 0 ? "+" + rest + " more unacknowledged" : "View active"} <Icon name="chevron-right" size={14} />
         </button>
       </div>
     </div>
@@ -905,4 +945,4 @@ function njActivate(fn) {
   };
 }
 
-Object.assign(window, { njFlag, NJ_FLAG_DEFAULTS, njActivate, njCheckable, SEV, Dot, Badge, Check, KpiCard, Card, Sidebar, TopBar, AppShell, AlarmAnnunciator, NjClock, njFmtTs, njClockNow, NAV, FACILITY, FACILITY_OTHER, useCtx, setCtx, ctxStore, njPickContext, njDeptSystemFallback, njDeptHasSystem, njResolveArea, njDeptOffers, njGoArea, njGoSystem, AreaLink, njSev, njSystemStatus, themeStore, useTheme, njSetTheme, densityStore, useDensity, collapseStore, useCollapsed, useNarrow, useMobile, usePaged, useFitRows, NJ_FIT_ROWS, NjPager, RowsSelect, PageFoot });
+Object.assign(window, { NjTabs, njFlag, NJ_FLAG_DEFAULTS, njActivate, njCheckable, SEV, Dot, Badge, Check, KpiCard, Card, Sidebar, TopBar, AppShell, AlarmAnnunciator, NjClock, njFmtTs, njClockNow, NAV, FACILITY, FACILITY_OTHER, useCtx, setCtx, ctxStore, njPickContext, njDeptSystemFallback, njDeptHasSystem, njResolveArea, njDeptOffers, njGoArea, njGoSystem, AreaLink, njSev, njSystemStatus, themeStore, useTheme, njSetTheme, densityStore, useDensity, collapseStore, useCollapsed, useNarrow, useMobile, usePaged, useFitRows, NJ_FIT_ROWS, NjPager, RowsSelect, PageFoot });

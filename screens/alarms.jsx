@@ -117,11 +117,7 @@ function AlarmTabs({ active }) {
   // Deactivated sits second: the start-of-shift check is "what is new, and what was recently
   // turned off" (operator feedback, Nov 2026), so it moved up from fifth.
   const tabs = ["Active", "Deactivated", "All Alarms", "Historical", "Statistics", "Rationalization"];
-  return (
-    <div className="segmented">
-      {tabs.map((t) => <button key={t} className={"seg" + (t === active ? " active" : "")} onClick={() => window.__njAlarmTab && window.__njAlarmTab(t)}>{t}</button>)}
-    </div>
-  );
+  return <NjTabs variant="page" label="Alarm pages" items={tabs} value={active} onChange={(t) => window.__njAlarmTab && window.__njAlarmTab(t)} />;
 }
 
 // Renders the event it is GIVEN — the old two-way branch printed "Returned" for anything that
@@ -221,25 +217,30 @@ const PRIO_FILTERS = [
   { label: "Diagnostic", level: "diagnostic" },
 ];
 
-// clickable priority filter chips, reused by Active + All Alarms
-function PriorityChips({ value, onChange, counts }) {
+// THE priority filter (Active, All Alarms, Statistics, Rationalization). Multi-select: pick one or
+// more priorities; none picked = all. value is an array of levels. levels/labels can be overridden.
+function njPrioList(v) { return v == null ? [] : [].concat(v); }
+function PriorityChips({ value, onChange, counts, levels }) {
+  const list = njPrioList(value);
+  const opts = levels || PRIO_FILTERS;
+  const toggle = (l) => onChange(list.includes(l) ? list.filter((x) => x !== l) : opts.map((o) => o.level).filter((x) => x === l || list.includes(x)));
   return (
-    <span className="chips">
-      {PRIO_FILTERS.map((p) => {
-        const on = value === p.level;
+    <span className="chips" role="group" aria-label="Priority">
+      {opts.map((p) => {
+        const on = list.includes(p.level);
         return (
-          <button key={p.label} className={"chip chip-btn" + (on ? " chip-on" : "")}
-            onClick={() => onChange(on ? null : p.level)} title={on ? "Clear filter" : "Show only " + p.label}>
-            <span className="cdot" style={{ background: SEV[p.level].dot }} /> {p.label}
-            {counts && <span className="chip-n data">{counts[p.level] || 0}</span>}
-            {on && <span className="x"><Icon name="x" size={12} /></span>}
+          <button key={p.level} className={"chip chip-btn" + (on ? " chip-on" : "")} aria-pressed={on}
+            onClick={() => toggle(p.level)} title={on ? "Remove " + p.label + " from the filter" : "Include " + p.label}>
+            <span className="cdot" style={{ background: (SEV[p.level] || SEV.low).dot }} /> {p.label}
+            {counts && <span className="chip-n data">{(counts[p.level] || 0).toLocaleString("nb-NO")}</span>}
           </button>
         );
       })}
-      {value && <button className="linkbtn" style={{ marginLeft: 2 }} onClick={() => onChange(null)}>Clear</button>}
+      {list.length > 0 && <button className="linkbtn" style={{ marginLeft: 2 }} onClick={() => onChange([])}>Clear</button>}
     </span>
   );
 }
+function njPrioLabel(v) { return njPrioList(v).map((l) => (PRIO_FILTERS.find((p) => p.level === l) || { label: l }).label).join(" + "); }
 
 // row-selection model shared by the interactive alarm tables
 function useRowSelection() {
@@ -530,16 +531,17 @@ function ActiveAlarmsScreen({ filter = null }) {
   const sel = useRowSelection();
   const hl = useAlarmHighlight();
   const [q, setQ] = React.useState("");
-  const setFilter = (lvl) => window.__njAlarmTab && window.__njAlarmTab("Active", lvl);
+  const prios = njPrioList(filter);
+  const setFilter = (lv) => window.__njAlarmTab && window.__njAlarmTab("Active", lv && lv.length ? lv : null);
   const [st, setSt] = React.useState(null);
   const counts = alarmCounts();
   const active = hub.rows.filter(isActiveAlarm);
-  const fLabel = filter ? (PRIO_FILTERS.find((p) => p.level === filter) || {}).label : null;
+  const fLabel = prios.length ? njPrioLabel(prios) : null;
   // STATE filter. A returned-to-normal alarm was already in this table (isActiveAlarm keeps
   // anything not "normal"), but the only way to find one was to read the STATE column row by
   // row — so the philosophy's "returned but unacknowledged" had no door. Counts are read from
   // the set the OTHER filters allow, so a count can never contradict the click.
-  const base = (filter ? active.filter((r) => r.level === filter) : active).filter((r) => alarmMatch(r, q));
+  const base = (prios.length ? active.filter((r) => prios.includes(r.level)) : active).filter((r) => alarmMatch(r, q));
   const stCounts = { unack: 0, returned: 0, ack: 0 };
   base.forEach((r) => { if (stCounts[r.state] != null) stCounts[r.state]++; });
   const rows = (st ? base.filter((r) => r.state === st) : base).slice()
@@ -554,7 +556,7 @@ function ActiveAlarmsScreen({ filter = null }) {
   const allOn = visibleIds.length > 0 && selVisible.length === visibleIds.length;
 
   return (
-    <AppShell active="alarms" title="Alarms" crumbs={filter ? ["Active", fLabel] : ["Active"]} statusLevel={counts.critical ? "critical" : counts.high ? "high" : "ok"} scope="facility">
+    <AppShell active="alarms" title="Alarms" crumbs={prios.length ? ["Active", fLabel] : ["Active"]} statusLevel={counts.critical ? "critical" : counts.high ? "high" : "ok"} scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
@@ -615,7 +617,7 @@ function ActiveAlarmsScreen({ filter = null }) {
                   <span className="al-rate-sep" />
                   <span className="al-rate-v data">{inHr}</span><span className="al-rate-u">/ 1 h</span>
                   {flood && <span className="al-rate-flood">FLOOD</span>}
-                  <Icon name="arrow-up-right" size={14} />
+                  <Icon name="chevron-right" size={14} />
                 </button>
               </React.Fragment>
             );
@@ -625,6 +627,7 @@ function ActiveAlarmsScreen({ filter = null }) {
               onClick={() => {
                 const ids = rows.filter((r) => r.state === "unack").map((r) => r.id);
                 openDialog(<ConfirmDialog title={"Acknowledge all " + ids.length + " alarms?"}
+                  danger
                   message={"This accepts every standing unacknowledged alarm at once."}
                   detail="Alarms whose condition has not returned to normal stay active in the list. Undo is offered for a few seconds afterwards."
                   confirmLabel={"Acknowledge " + ids.length} onConfirm={() => njAckUndo(ids)} />);
@@ -672,12 +675,12 @@ function ActiveAlarmsScreen({ filter = null }) {
                  the plant has no standing alarms while 18 are filtered out is the single most
                  dangerous thing this component could say. */
               <NjEmptyRow colSpan={8}
-                reason={q.trim() ? "search" : (filter || st) ? "filtered" : "resolved"}
+                reason={q.trim() ? "search" : (prios.length || st) ? "filtered" : "resolved"}
                 title={(st && base.length > 0) ? "No " + (fLabel ? fLabel + " alarms " : "standing alarms ") + stWord + " \u2014 " + base.length + " standing on other states"
                   : q.trim() ? "No standing alarms match \u201c" + q.trim() + "\u201d"
-                  : filter ? "No standing " + fLabel + " alarms \u2014 " + counts.total + " standing on other priorities"
+                  : prios.length ? "No standing " + fLabel + " alarms \u2014 " + counts.total + " standing on other priorities"
                   : "No standing alarms."}
-                action={(q.trim() || filter || st) ? <button className="btn btn-secondary btn-sm" onClick={() => { setQ(""); setSt(null); setFilter(null); }}>Clear filters</button> : null} />
+                action={(q.trim() || prios.length || st) ? <button className="btn btn-secondary btn-sm" onClick={() => { setQ(""); setSt(null); setFilter([]); }}>Clear filters</button> : null} />
             )}
           </tbody>
         </table>
@@ -701,13 +704,13 @@ function AllAlarmsScreen() {
   const hub = useAlarmHub();
   const sel = useRowSelection();
   const hl = useAlarmHighlight();
-  const [prio, setPrio] = React.useState(null);
+  const [prio, setPrio] = React.useState([]);
   const [q, setQ] = React.useState("");
   const counts = alarmCounts();
   // configured register = every annunciated alarm (active + normal); deactivated alarms live on their own tab
   const register = hub.rows.filter((a) => a.supp === "none");
   const regCounts = register.reduce((m, a) => { m[a.level] = (m[a.level] || 0) + 1; return m; }, {});
-  const rows = (prio ? register.filter((r) => r.level === prio) : register).filter((r) => alarmMatch(r, q));
+  const rows = (prio.length ? register.filter((r) => prio.includes(r.level)) : register).filter((r) => alarmMatch(r, q));
   const pgAll = window.usePaged(rows, 100, { key: "nj_alm_all_rows_v1" });
   const visibleIds = rows.map((r) => r.id);
   const selVisible = visibleIds.filter((id) => sel.has(id));
@@ -763,7 +766,7 @@ function AllAlarmsScreen() {
             {rows.length === 0 && (
               <NjEmptyRow colSpan={7} reason={q.trim() ? "search" : "filtered"}
                 title={q.trim() ? "No alarms match “" + q.trim() + "”" : "No alarms match this filter"}
-                action={<button className="btn btn-secondary btn-sm" onClick={() => { setQ(""); setPrio(null); }}>{q.trim() && prio ? "Clear filters" : q.trim() ? "Clear search" : "Clear filters"}</button>} />
+                action={<button className="btn btn-secondary btn-sm" onClick={() => { setQ(""); setPrio([]); }}>{q.trim() && prio.length ? "Clear filters" : q.trim() ? "Clear search" : "Clear filters"}</button>} />
             )}
           </tbody>
         </table>
@@ -893,5 +896,5 @@ function Th({ children }) {
   return <th className="sortable"><span className="th-in">{children} <Icon name="chevrons-up-down" size={12} color="var(--slate-400)" /></span></th>;
 }
 
-Object.assign(window, { AlarmHistoricalScreen, AllAlarmsScreen, ActiveAlarmsScreen, DeactivatedAlarmsScreen, SuppressedAlarmsScreen,
+Object.assign(window, { PriorityChips, njPrioList, njPrioLabel, AlarmHistoricalScreen, AllAlarmsScreen, ActiveAlarmsScreen, DeactivatedAlarmsScreen, SuppressedAlarmsScreen,
   AlarmTabs, useRowSelection, BulkBar, Th, AlarmDrawer, openAlarmDrawer });

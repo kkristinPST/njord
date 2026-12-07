@@ -732,7 +732,7 @@ function OcLogDialog() {
 function openOcLog() { openDialog(<OcLogDialog />); }
 
 // ── shift editor ── a shift is a name and a time of day. Which days, and who, is the grid.
-// Times are typed (HH:MM, 24-hour), like every other time field in NJORD.
+// Times use native time pickers, like the paging windows.
 const SH_TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 function ShiftEditorDialog({ shift }) {
   const editing = !!shift;
@@ -753,8 +753,8 @@ function ShiftEditorDialog({ shift }) {
       <div className="dlg-body oc-editor">
         <DeField label="Name"><input className="de-input" autoFocus value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder="Day 07–15" /></DeField>
         <div className="de-form-2col">
-          <DeField label="From"><input className={"de-input data" + (fOk ? "" : " de-bad")} value={s.f} maxLength={5} inputMode="numeric" placeholder="07:00" onChange={(e) => set({ f: e.target.value })} /></DeField>
-          <DeField label="To"><input className={"de-input data" + (tOk ? "" : " de-bad")} value={s.t} maxLength={5} inputMode="numeric" placeholder="15:00" onChange={(e) => set({ t: e.target.value })} /></DeField>
+          <DeField label="From"><input type="time" className={"de-input data" + (fOk ? "" : " de-bad")} value={s.f} onChange={(e) => set({ f: e.target.value })} /></DeField>
+          <DeField label="To"><input type="time" className={"de-input data" + (tOk ? "" : " de-bad")} value={s.t === "24:00" ? "00:00" : s.t} onChange={(e) => set({ t: e.target.value === "00:00" ? "24:00" : e.target.value })} /></DeField>
         </div>
         <p className="oc-mininfo">{hint} The days are set on the roster, per person.</p>
         <DeField label="Description (optional)"><input className="de-input" value={s.desc || ""} onChange={(e) => set({ desc: e.target.value })} placeholder="Working hours" /></DeField>

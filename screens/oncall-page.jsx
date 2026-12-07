@@ -201,10 +201,8 @@ function OcSettingsDrawerBody({ tab0 }) {
         <div className="ad-head-l">
           <div className="ad-alarm">On-call settings</div>
           <div className="ad-sub">Applies to the whole site</div>
-          <div className="segmented ocd-tabs">
-            {[["settings", "Settings"], ["dispatch", "Dispatch"]].map(([id, l]) => <button key={id} className={"seg" + (tab === id ? " active" : "")} aria-pressed={tab === id} onClick={() => setTab(id)}
-              title={id === "settings" && f.dirty ? "Settings has unsaved changes" : undefined}>{l}{id === "settings" && f.dirty && <span className="ocd-unsaved" aria-label="unsaved changes"> ●</span>}</button>)}
-          </div>
+          <NjTabs className="ocd-tabs" label="On-call settings" value={tab} onChange={setTab}
+            items={[{ id: "settings", label: f.dirty ? "Settings ●" : "Settings", title: f.dirty ? "Settings has unsaved changes" : undefined }, { id: "dispatch", label: "Dispatch" }]} />
         </div>
         <button className="ad-x" title="Close" aria-label="Close" onClick={() => ocDDrawer.requestClose()}><Icon name="x" size={20} /></button>
       </div>
@@ -232,7 +230,7 @@ function OcDispatchBody() {
   return (
     <React.Fragment>
       <p className="oc-mininfo">Remote alarms leave the facility on two independent paths: the GSM dispatcher and the UHF sender.</p>
-      <div className="ocd-sec-h"><span className="eyebrow">Paths</span><button className="linkbtn" onClick={() => window.openModemStatus && window.openModemStatus()}>Signal history <Icon name="arrow-up-right" size={14} /></button></div>
+      <div className="ocd-sec-h"><span className="eyebrow">Paths</span><button className="linkbtn" onClick={() => window.openModemStatus && window.openModemStatus()}>Signal history <Icon name="chevron-right" size={14} /></button></div>
       <div className="ocd-paths">
         {paths.map((p) => (
           <div className="ocd-path" key={p.n}>
@@ -314,9 +312,8 @@ function OnCallTab() {
     <div className="oc-stack">
       <div className="oc-toolbar">
         {shiftsOn && (
-          <div className="segmented oc-viewseg">
-            {[["duty", "Paging groups", "Who is paged for which alarms, and in what order"], ["roster", "Personal shifts", "When each person can be reached"]].map(([id, l, t]) => <button key={id} className={"seg" + (view === id ? " active" : "")} title={t} onClick={() => setView(id)}>{l}</button>)}
-          </div>
+          <NjTabs className="oc-viewseg" label="On-call view" value={view} onChange={setView}
+            items={[{ id: "duty", label: "Paging groups", title: "Who is paged for which alarms, and in what order" }, { id: "roster", label: "Personal shifts", title: "When each person can be reached" }]} />
         )}
         {view === "duty" && (
           <div className="field oc-find">

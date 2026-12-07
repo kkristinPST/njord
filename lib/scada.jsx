@@ -271,16 +271,60 @@ function ScadaLegend({ note = "Tap a value's trend icon → send to Trends", flu
   );
 }
 
+// Esc belongs to the topmost layer: a dialog (.dlg) open above the drawer / full view handles it.
+function njTopLayerIsDialog() { return !!document.querySelector(".dlg"); }
+
+// ── the parameter drawer every process screen uses ──
+// Was copied into seven screens: no Esc, still in the tab order when closed (hidden only by a
+// transform), focus never moved in or back. Now: Esc closes, inert when closed, focus in and out.
+function ParamDrawer({ open, onClose, children, label = "Parameters" }) {
+  const ref = React.useRef(null), back = React.useRef(null);
+  React.useEffect(() => {
+    if (!open) return;
+    back.current = document.activeElement;
+    const t = setTimeout(() => { const x = ref.current && ref.current.querySelector(".dock-drawer-x"); x && x.focus(); }, 60);
+    const onKey = (e) => { if (e.key === "Escape" && !njTopLayerIsDialog()) { e.stopPropagation(); onClose(); } };
+    document.addEventListener("keydown", onKey);
+    return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); const b = back.current; if (b && b.focus && document.contains(b)) b.focus(); };
+  }, [open]);
+  return (
+    <React.Fragment>
+      {open && <div className="dock-drawer-scrim" onClick={onClose} />}
+      <div ref={ref} className={"dock-drawer" + (open ? " open" : "")} role="dialog" aria-label={label} aria-hidden={!open} {...(open ? {} : { inert: "" })}>
+        <button className="dock-drawer-x" title="Close (Esc)" aria-label="Close parameters" onClick={onClose}><Icon name="x" size={20} /></button>
+        {children}
+      </div>
+    </React.Fragment>
+  );
+}
+
+// ── the full-screen SCADA view: one bar, Trends, Esc, and zoom / pan on every screen ──
+function ScadaFull({ open, onClose, icon = "git-merge", title, children }) {
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => { if (e.key === "Escape" && !njTopLayerIsDialog()) onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+  if (!open) return null;
+  return (
+    <div className="rasm-full" role="dialog" aria-label={title + " · SCADA view"}>
+      <div className="rasm-full-bar">
+        <span className="rasm-full-title"><Icon name={icon} size={16} /> {title} · SCADA view</span>
+        <div className="rasm-full-bar-r">
+          <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={14} /> Trends</button>
+          <button className="rasm-full-x" title="Close (Esc)" aria-label="Close SCADA view" onClick={onClose}><Icon name="x" size={20} /></button>
+        </div>
+      </div>
+      <div className="rasm-full-inner"><ScadaZoom>{children}</ScadaZoom></div>
+    </div>
+  );
+}
+
 function SystemShell({ title, active, statusLevel = "ok", metaIcon = "git-merge", metaLabel,
                        mimicIcon = "git-merge", mimicTitle, mimicCaption, legend, mimic, param, paramTitle, actions }) {
   const [full, setFull] = React.useState(false);
   const [dock, setDock] = React.useState(false);
-  React.useEffect(() => {
-    if (!full) return;
-    const onKey = (e) => { if (e.key === "Escape") setFull(false); };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [full]);
   return (
     <AppShell active="navigation" title={title} systemLabel={active} statusLevel={statusLevel}>
       <div className="pagehead">
@@ -292,7 +336,7 @@ function SystemShell({ title, active, statusLevel = "ok", metaIcon = "git-merge"
         </div>
       </div>
       <div className="tank-toolbar">
-        {actions}
+        {actions && <div className="tb-cmds" role="group" aria-label="Process commands"><span className="tb-cmds-l">Commands</span>{actions}</div>}
         {param && <button className={"btn btn-secondary" + (dock ? " btn-active" : "")} onClick={() => setDock((d) => !d)}><Icon name="sliders-horizontal" size={16} /> Parameters</button>}
         <button className="btn btn-secondary" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={16} /> Trends</button>
         <button className="btn btn-secondary" onClick={() => setFull(true)}><Icon name="maximize-2" size={16} /> SCADA view</button>
@@ -307,31 +351,18 @@ function SystemShell({ title, active, statusLevel = "ok", metaIcon = "git-merge"
         {legend}
       </div>
 
-      {param && dock && <div className="dock-drawer-scrim" onClick={() => setDock(false)} />}
       {param && (
-        <div className={"dock-drawer" + (dock ? " open" : "")} aria-hidden={!dock}>
-          <button className="dock-drawer-x" title="Close" onClick={() => setDock(false)}><Icon name="x" size={20} /></button>
+        <ParamDrawer open={dock} onClose={() => setDock(false)}>
           {React.isValidElement(param) ? React.cloneElement(param, { dock: true, title: param.props.title || paramTitle || (title + " · parameters") }) : param}
-        </div>
+        </ParamDrawer>
       )}
 
-      {full && (
-        <div className="rasm-full" role="dialog" aria-label="SCADA view">
-          <div className="rasm-full-bar">
-            <span className="rasm-full-title"><Icon name={mimicIcon} size={16} /> {mimicTitle || title} · SCADA view</span>
-            <div className="rasm-full-bar-r">
-              <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={14} /> Trends</button>
-              <button className="rasm-full-x" title="Close (Esc)" onClick={() => setFull(false)}><Icon name="x" size={20} /></button>
-            </div>
-          </div>
-          <div className="rasm-full-inner"><ScadaZoom>{mimic}</ScadaZoom></div>
-        </div>
-      )}
+      <ScadaFull open={full} onClose={() => setFull(false)} icon={mimicIcon} title={mimicTitle || title}>{mimic}</ScadaFull>
     </AppShell>
   );
 }
 
-Object.assign(window, { MNode, MPump, VTag, Port, SensorBox, FlowPipes, FlowLegend, ScadaLegend, NJ_FLUIDS, FluidLegend, njFluidStroke, ParamTabs, ParamRow, ParamList, njParamSplit, SystemShell });
+Object.assign(window, { MNode, MPump, VTag, Port, SensorBox, FlowPipes, FlowLegend, ScadaLegend, NJ_FLUIDS, FluidLegend, njFluidStroke, ParamTabs, ParamRow, ParamList, njParamSplit, SystemShell, ParamDrawer, ScadaFull });
 
 // ── ScadaZoom: pinch / wheel / drag zoom+pan wrapper for the SCADA mimic ──
 // Wraps a mimic SVG so it can be zoomed (buttons, mouse wheel, trackpad pinch,

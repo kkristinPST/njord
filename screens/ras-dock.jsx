@@ -210,13 +210,20 @@ function DockTrendChart({ chart }) {
           if (!vis[si]) return null;
           const data = genTrend(s.seed, s.base, s.amp, n);
           const d = data.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-          return <path key={si} d={d} fill="none" stroke={TR(si)} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />;
+          const sh = NJ_PEN_SHAPES[si % NJ_PEN_SHAPES.length], step = Math.max(1, Math.ceil(data.length / 6));
+          return (
+            <g key={si}>
+              <path d={d} fill="none" stroke={TR(si)} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+              {data.map((v, i) => (i % step === 0 || i === data.length - 1) ? <NjPenMark key={i} shape={sh} cx={x(i)} cy={y(v)} r={2.6} color={TR(si)} fill={i === data.length - 1 ? undefined : "var(--surface)"} /> : null)}
+            </g>
+          );
         })}
       </svg>
       <div className="dtc-legend">
         {chart.series.map((s, si) => (
-          <button key={si} className={"dtc-leg" + (vis[si] ? "" : " off")} onClick={() => setVis((p) => p.map((x, i) => (i === si ? !x : x)))}>
+          <button key={si} className={"dtc-leg" + (vis[si] ? "" : " off")} aria-pressed={!!vis[si]} onClick={() => setVis((p) => p.map((x, i) => (i === si ? !x : x)))}>
             <span className="dtc-chk" style={{ background: vis[si] ? TR(si) : "transparent", borderColor: TR(si) }}>{vis[si] && <Icon name="check" size={12} color="#fff" />}</span>
+            <svg className="nj-pen-sw" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><NjPenMark shape={NJ_PEN_SHAPES[si % NJ_PEN_SHAPES.length]} cx={6} cy={6} r={3.4} color={TR(si)} /></svg>
             {s.name} <span className="dtc-u">({s.unit})</span>
           </button>
         ))}

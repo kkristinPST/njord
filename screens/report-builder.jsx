@@ -288,7 +288,7 @@ function RbdAddDialog({ getCols, onAdd, onRemove }) {
     <Dialog width={620}>
       <DlgHeader icon="columns-3" name="Add columns" onClose={closeDialog} />
       <div className="tsp-bar">
-        <div className="segmented">{TABS.map(([k, l]) => <button key={k} className={"seg" + (tab === k ? " active" : "")} onClick={() => setTab(k)}>{l}</button>)}</div>
+        <NjTabs fill label="Column source" items={TABS.map(([k, l]) => ({ id: k, label: l }))} value={tab} onChange={setTab} />
       </div>
       {tab === "calc" ? (
         <div className="dlg-body rbd-calc">

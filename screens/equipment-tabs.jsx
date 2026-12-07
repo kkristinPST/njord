@@ -264,14 +264,8 @@ function EqNotesTab({ equip }) {
   const list = sub === "archived" ? archived : active;
   return (
     <div className="eqx-tab">
-      <div className="segmented eqx-notetabs">
-        {subs.map((s) => (
-          <button key={s.id} className={"seg" + (s.id === sub ? " active" : "")} onClick={() => setSub(s.id)}>
-            <Icon name={s.icon} size={14} /> {s.label}{s.n != null && s.n > 0 ? <span className="eqx-note-badge">{s.n}</span> : null}
-          </button>
-        ))}
-        <button className="eqx-allnotes" title="See notes for all equipment" onClick={() => { closeDialog(); openNotes(); }}>All system notes <Icon name="arrow-up-right" size={14} /></button>
-      </div>
+      <NotesTabs tabs={subs} sub={sub} onPick={setSub}
+        after={<button className="eqx-allnotes" title="See notes for all equipment" onClick={() => { closeDialog(); openNotes(); }}>All system notes <Icon name="chevron-right" size={14} /></button>} />
       {sub === "new"
         ? <div className="eqx-newnote"><NoteComposer fixedEquip={{ tag: equip.tag, name: equip.name, area: equip.area || "" }} onSaved={() => setSub("active")} /></div>
         : (list.length === 0

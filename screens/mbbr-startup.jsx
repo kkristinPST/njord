@@ -494,7 +494,7 @@ function MbChart({ rows, series, unit, title, sub, pick }) {
             <button key={s.id} className={"cm-lg" + (hidden.has(s.id) ? " off" : "")} aria-pressed={!hidden.has(s.id)}
               onClick={() => setHidden((h) => { const n = new Set(h); n.has(s.id) ? n.delete(s.id) : n.add(s.id); return n; })}
               title={(hidden.has(s.id) ? "Show " : "Hide ") + s.label}>
-              <span className="cm-lg-sw" style={{ background: color(s.id) }} />{s.label}
+              <svg className="nj-pen-sw" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><NjPenMark shape={NJ_PEN_SHAPES[series.indexOf(s) % NJ_PEN_SHAPES.length]} cx={6} cy={6} r={3.4} color={color(s.id)} /></svg>{s.label}
             </button>
           ))}
         </div>
@@ -515,9 +515,10 @@ function MbChart({ rows, series, unit, title, sub, pick }) {
                 <g key={s.id}>
                   <path d={pts[s.id].map((o, i) => `${i ? "L" : "M"}${X(o.day)} ${Y(o.v)}`).join(" ")} fill="none" stroke={color(s.id)} strokeWidth="1.8" strokeLinejoin="round" />
                   {pts[s.id].map((o) => (
-                    <circle key={o.date} className="cmc-pt" cx={X(o.day)} cy={Y(o.v)} r={2.2} fill={color(s.id)}>
+                    <g key={o.date} className="cmc-pt">
+                      <NjPenMark shape={NJ_PEN_SHAPES[series.indexOf(s) % NJ_PEN_SHAPES.length]} cx={X(o.day)} cy={Y(o.v)} r={2.6} color={color(s.id)} />
                       <title>{`Day ${o.day} · ${cmFmt(o.date)} · ${s.label} · ${o.v.toFixed(2)}${unit ? " " + unit : ""}`}</title>
-                    </circle>
+                    </g>
                   ))}
                 </g>
               ))}
@@ -679,9 +680,7 @@ function MbbrStartupScreen({ tab, onTab }) {
           )}
           <div className="rep-field">
             <span className="rep-lbl">Range</span>
-            <select className="nj-select" value={range} onChange={(e) => { setRange(Number(e.target.value)); setEdit(null); }} aria-label="Range">
-              <option value={14}>Last 14 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={0}>Whole startup</option>
-            </select>
+            <div className="segmented" role="group" aria-label="Range">{[[14, "14 d"], [30, "30 d"], [90, "90 d"], [0, "All"]].map(([v, l]) => <button key={v} className={"seg" + (range === v ? " active" : "")} aria-pressed={range === v} title={v ? "Last " + v + " days" : "Whole startup"} onClick={() => { setRange(v); setEdit(null); }}>{l}</button>)}</div>
           </div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
             <button className="btn btn-secondary" onClick={() => openDialog(<MbProcedureDialog circ={circ} />)}><Icon name="list-checks" size={16} /> Startup procedure</button>

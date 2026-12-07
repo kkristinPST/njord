@@ -323,7 +323,7 @@ function HelpDialog() {
               <span className="help-link-l">{l.label}</span>
               <span className="help-link-sub">{l.sub}</span>
             </span>
-            <Icon name="arrow-up-right" size={16} color="var(--slate-400)" />
+            <Icon name="chevron-right" size={16} color="var(--slate-400)" />
           </button>
         ))}
       </div>

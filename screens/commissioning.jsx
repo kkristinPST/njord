@@ -1192,9 +1192,7 @@ function CommissioningScreen({ tab, onTab }) {
           </div>
           <div className="rep-field">
             <span className="rep-lbl">Range</span>
-            <select className="nj-select" value={range} onChange={(e) => { setRange(Number(e.target.value)); setEdit(null); }} aria-label="Range">
-              <option value={14}>Last 14 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={0}>Whole period</option>
-            </select>
+            <div className="segmented" role="group" aria-label="Range">{[[14, "14 d"], [30, "30 d"], [90, "90 d"], [0, "All"]].map(([v, l]) => <button key={v} className={"seg" + (range === v ? " active" : "")} aria-pressed={range === v} title={v ? "Last " + v + " days" : "Whole period"} onClick={() => { setRange(v); setEdit(null); }}>{l}</button>)}</div>
           </div>
           <div className="de-viewseg" role="group" aria-label="View" style={{ alignSelf: "flex-end" }}>
               {[{ k: "table", icon: "table-2", label: "Table" }, { k: "chart", icon: "line-chart", label: "Chart" }].map((v) => (

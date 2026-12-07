@@ -61,9 +61,7 @@ function DeptTabs({ active }) {
   return (
     <div className="deptnav">
       <div className="segmented-wrap" ref={wrap}>
-        <div className="segmented">
-          {head.map((t) => <button key={t} className={"seg" + (t === active ? " active" : "")} onClick={() => njDeptNav(t)}>{t}</button>)}
-        </div>
+        <NjTabs variant="page" label={"Systems in " + dept.name} items={head} value={active} onChange={njDeptNav} />
         {folded && (
           <div className="dtab-more-wrap">
             <button ref={btn} className="btn btn-secondary btn-sm" aria-expanded={menu} onClick={openMenu}
@@ -97,12 +95,6 @@ function RASScreen({ active = "RAS" }) {
   const dptName = dept.name || "DPT1";
   const [dock, setDock] = React.useState(false);
   const [full, setFull] = React.useState(false);
-  React.useEffect(() => {
-    if (!full) return;
-    const onKey = (e) => { if (e.key === "Escape") setFull(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [full]);
   return (
     <AppShell active="navigation" title={active} statusLevel="ok">
       <div className="pagehead">
@@ -129,25 +121,12 @@ function RASScreen({ active = "RAS" }) {
       </div>
 
       {/* parameter dock: slide-in drawer */}
-      {dock && <div className="dock-drawer-scrim" onClick={() => setDock(false)} />}
-      <div className={"dock-drawer" + (dock ? " open" : "")} aria-hidden={!dock}>
-        <button className="dock-drawer-x" title="Close" onClick={() => setDock(false)}><Icon name="x" size={20} /></button>
+      <ParamDrawer open={dock} onClose={() => setDock(false)}>
         <RasDock />
-      </div>
+      </ParamDrawer>
 
       {/* full-screen SCADA view */}
-      {full && (
-        <div className="rasm-full" role="dialog" aria-label="SCADA view">
-          <div className="rasm-full-bar">
-            <span className="rasm-full-title"><Icon name="git-merge" size={16} /> RAS Process · {dptName} · SCADA view</span>
-            <div className="rasm-full-bar-r">
-              <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={14} /> Trends</button>
-              <button className="rasm-full-x" title="Close (Esc)" onClick={() => setFull(false)}><Icon name="x" size={20} /></button>
-            </div>
-          </div>
-          <div className="rasm-full-inner"><ScadaZoom><Mimic /></ScadaZoom></div>
-        </div>
-      )}
+      <ScadaFull open={full} onClose={() => setFull(false)} icon="git-merge" title={"RAS Process · " + dptName}><Mimic /></ScadaFull>
     </AppShell>
   );
 }

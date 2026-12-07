@@ -5,11 +5,7 @@
 
 function BioTabs({ active, onChange }) {
   const tabs = ["Overview", "Mortality", "Welfare"];
-  return (
-    <div className="segmented">
-      {tabs.map((t) => <button key={t} className={"seg" + (t === active ? " active" : "")} onClick={() => onChange(t)}>{t}</button>)}
-    </div>
-  );
+  return <NjTabs variant="page" label="Fish Biology sections" items={tabs} value={active} onChange={onChange} />;
 }
 
 // ───────────────────────── shared data ─────────────────────────
@@ -539,7 +535,7 @@ function DeadfishRegisterDialog({ tank }) {
           <span className="dfx-tot-wrap"><span className="dfx-tot data">{total.toLocaleString("nb-NO")}</span><span className="dfx-tot-l">total mortalities</span></span>
           <span className="dfx-foot-sep" aria-hidden="true">·</span>
           {dropped > 0 && <span className="dfx-foot-warn"><Icon name="alert-triangle" size={14} /> <span>{dropped} on incomplete lines will not be registered</span></span>}
-          <button className="linkbtn" onClick={() => { closeDialog(); window.__njDeadfishPending = true; window.__njNavigate && window.__njNavigate("biology"); }}>Register several locations <Icon name="arrow-up-right" size={14} /></button>
+          <button className="linkbtn" onClick={() => { closeDialog(); window.__njDeadfishPending = true; window.__njNavigate && window.__njNavigate("biology"); }}>Register several locations <Icon name="chevron-right" size={14} /></button>
         </span>
         <span style={{ display: "flex", gap: 10 }}>
           <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -571,7 +567,7 @@ function MortalitySection() {
         </div>
       </div>
       <div className="bio-grid2">
-        <CauseCard action={<button className="linkbtn" onClick={() => setView("report")}>Full report <Icon name="arrow-up-right" size={14} /></button>} />
+        <CauseCard action={<button className="linkbtn" onClick={() => setView("report")}>Full report <Icon name="chevron-right" size={14} /></button>} />
         <RegistrationsCard action={<button className="linkbtn" onClick={() => setView("new")}><Icon name="plus" size={14} /> Register</button>} />
       </div>
     </React.Fragment>
@@ -592,7 +588,7 @@ function OverviewTab({ onGoto }) {
         <KpiCard label="Fish Scored · 30d" value={scored.toLocaleString("nb-NO")} delta={regs.length + " registrations logged"} deltaDir="flat" icon="clipboard-check" onClick={() => onGoto("Welfare")} />
       </div>
       <div style={{ marginBottom: 16 }}>
-        <CauseCard action={<button className="linkbtn" onClick={() => onGoto("Mortality")}>Mortality <Icon name="arrow-up-right" size={14} /></button>} />
+        <CauseCard action={<button className="linkbtn" onClick={() => onGoto("Mortality")}>Mortality <Icon name="chevron-right" size={14} /></button>} />
       </div>
       <div style={{ marginBottom: 16 }}>
         <window.WfRegistrationsCard limit={4} onOpen={() => onGoto("Welfare")} />

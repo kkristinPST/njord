@@ -133,12 +133,6 @@ const SL_PARAMS = {
 function SludgeTreatmentScreen() {
   const [dock, setDock] = React.useState(false);
   const [full, setFull] = React.useState(false);
-  React.useEffect(() => {
-    if (!full) return;
-    const onKey = (e) => { if (e.key === "Escape") setFull(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [full]);
   return (
     <AppShell active="navigation" title="Sludge Treatment" statusLevel="ok">
       <div className="pagehead">
@@ -172,24 +166,11 @@ function SludgeTreatmentScreen() {
         </div>
       </div>
 
-      {dock && <div className="dock-drawer-scrim" onClick={() => setDock(false)} />}
-      <div className={"dock-drawer" + (dock ? " open" : "")} aria-hidden={!dock}>
-        <button className="dock-drawer-x" title="Close" onClick={() => setDock(false)}><Icon name="x" size={20} /></button>
+      <ParamDrawer open={dock} onClose={() => setDock(false)}>
         <ParamTabs dock tabs={SL_TABS} params={SL_PARAMS} title="Sludge Treatment · parameters" />
-      </div>
+      </ParamDrawer>
 
-      {full && (
-        <div className="rasm-full" role="dialog" aria-label="SCADA view">
-          <div className="rasm-full-bar">
-            <span className="rasm-full-title"><Icon name="recycle" size={16} /> Sludge Treatment · WWT0 · SCADA view</span>
-            <div className="rasm-full-bar-r">
-              <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={14} /> Trends</button>
-              <button className="rasm-full-x" title="Close (Esc)" onClick={() => setFull(false)}><Icon name="x" size={20} /></button>
-            </div>
-          </div>
-          <div className="rasm-full-inner"><ScadaZoom><SludgeMimic /></ScadaZoom></div>
-        </div>
-      )}
+      <ScadaFull open={full} onClose={() => setFull(false)} icon="recycle" title="Sludge Treatment · WWT0"><SludgeMimic /></ScadaFull>
     </AppShell>
   );
 }

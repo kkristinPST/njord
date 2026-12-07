@@ -424,9 +424,9 @@ function RepTabMore({ items, current, onPick }) {
   const on = items.includes(current);
   return (
     <span className="exp-menu rep-more">
-      <button className={"seg" + (on ? " active" : "")} onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}
+      <button className="nj-tab rep-more-tab" aria-selected={on} onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}
         title={items.length + " more starred report" + (items.length === 1 ? "" : "s")}>
-        {on ? current : "More"} <span className="seg-n">{items.length}</span> <Icon name="chevron-down" size={14} />
+        {on ? current : "More"} <span className="nj-tab-n">{items.length}</span> <Icon name="chevron-down" size={14} />
       </button>
       {open && (
         <React.Fragment>
@@ -660,16 +660,16 @@ function ReportsScreen() {
       <div className="pagehead">
         <div className="pagehead-row rep-headrow">
           <div className="rep-strip" ref={stripRef}>
-            <div className="segmented rep-seg">
-              {shown.map((t) => <button key={t} className={"seg" + (t === report ? " active" : "") + (temp(t) ? " rep-seg-temp" : "")}
+            <div className="nj-tabs rep-seg" role="tablist" aria-label="Starred reports">
+              {shown.map((t) => <button key={t} role="tab" aria-selected={t === report} tabIndex={t === report ? 0 : -1} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}
                 title={temp(t) ? "Not starred · star it to keep it here" : undefined} onClick={() => setReport(t)}>{t}</button>)}
               {more.length > 0 && <RepTabMore items={more} current={report} onPick={setReport} />}
             </div>
             {/* invisible copy of every tab, measured to decide how many fit */}
-            <div className="segmented rep-seg rep-measure" aria-hidden="true">
-              {strip.map((t) => <span key={t} data-current={t === report ? "1" : undefined} className={"seg" + (temp(t) ? " rep-seg-temp" : "")}>{t}</span>)}
-              <span className="seg rep-measure-more">More 99 <Icon name="chevron-down" size={14} /></span>
-              <span className="seg rep-measure-more">{report} 99 <Icon name="chevron-down" size={14} /></span>
+            <div className="nj-tabs rep-seg rep-measure" aria-hidden="true">
+              {strip.map((t) => <span key={t} data-current={t === report ? "1" : undefined} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}>{t}</span>)}
+              <span className="nj-tab rep-measure-more">More <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
+              <span className="nj-tab rep-measure-more">{report} <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
             </div>
           </div>
           <div className="pagehead-right rep-tabs">

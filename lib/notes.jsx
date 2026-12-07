@@ -88,16 +88,23 @@ function NoteCard({ n, onArchive, onRestore, showEquip }) {
 function NoteComposer({ fixedEquip, onSaved }) {
   const store = notesStore;
   const equipList = React.useMemo(() => {
+    // One entry per piece of equipment. Older notes carry a short tag ("STR0-FAN", area "RAS · DPT1")
+    // for the same unit the register knows as "DPT1-STR0-FAN": the list showed both.
     const seen = {}; const out = [];
-    store.rows.forEach((n) => { if (n.tag && !seen[n.tag]) { seen[n.tag] = 1; out.push({ tag: n.tag, name: n.name, area: n.area }); } });
-    (window.EQUIP ? Object.keys(window.EQUIP) : []).forEach((t) => { if (!seen[t]) { seen[t] = 1; const e = window.EQUIP[t]; out.push({ tag: t, name: e.name || t, area: e.area || "" }); } });
-    return out.sort((a, b) => a.name.localeCompare(b.name));
+    const reg = window.EQUIP || {};
+    const full = (tag, area) => { if (reg[tag]) return tag; const d = /DPT\d+/.exec(area || ""); return d && reg[d[0] + "-" + tag] ? d[0] + "-" + tag : tag; };
+    Object.keys(reg).forEach((t) => { seen[t] = 1; const e = reg[t]; out.push({ tag: t, name: e.name || t, area: e.area || "" }); });
+    store.rows.forEach((n) => { if (!n.tag) return; const t = full(n.tag, n.area); if (!seen[t]) { seen[t] = 1; out.push({ tag: n.tag, name: n.name, area: n.area }); } });
+    return out.sort((a, b) => a.name.localeCompare(b.name, "nb", { sensitivity: "base" }) || a.tag.localeCompare(b.tag));
   }, [store.rows.length]);
   const [header, setHeader] = React.useState("");
   const [text, setText] = React.useState("");
   const [attach, setAttach] = React.useState(!!fixedEquip);
   const [tag, setTag] = React.useState(fixedEquip ? fixedEquip.tag : (equipList[0] ? equipList[0].tag : ""));
   const needsEquip = attach && !fixedEquip;
+  const [eq, setEq] = React.useState("");
+  const eqTerm = eq.trim().toLowerCase();
+  const eqShown = eqTerm ? equipList.filter((e) => (e.name + " " + e.tag + " " + (e.area || "")).toLowerCase().includes(eqTerm)) : equipList;
   const canSave = text.trim() && (!needsEquip || tag);
   const save = () => {
     if (!canSave) return;
@@ -117,16 +124,19 @@ function NoteComposer({ fixedEquip, onSaved }) {
   return (
     <div className="note-form">
       {!fixedEquip && (
-        <label className="note-attach">
-          <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
+        <div className="note-attach" {...njCheckable(() => setAttach((a) => !a), { on: attach, label: "Link this note to a piece of equipment" })}>
+          <Check on={attach} />
           <span>Link this note to a piece of equipment</span>
-        </label>
+        </div>
       )}
       {needsEquip && (
         <label className="note-field">
           <span className="note-field-l">Equipment</span>
-          <select className="nj-select" value={tag} onChange={(e) => setTag(e.target.value)}>
-            {equipList.map((e) => <option key={e.tag} value={e.tag}>{e.name} · {e.tag}{e.area ? " · " + e.area : ""}</option>)}
+          {/* a filter appears once the list is long enough to need one (a real site has hundreds) */}
+          {equipList.length > 12 && <input className="oos-input note-eq-q" value={eq} onChange={(e) => setEq(e.target.value)} placeholder={"Filter " + equipList.length + " pieces of equipment by name, tag or area…"} aria-label="Filter equipment" />}
+          <select className="nj-select" value={tag} onChange={(e) => setTag(e.target.value)} aria-label="Equipment">
+            {!eqShown.some((e) => e.tag === tag) && <option value={tag} disabled>{eqShown.length ? "Choose…" : "No match"}</option>}
+            {eqShown.map((e) => <option key={e.tag} value={e.tag}>{e.name} · {e.tag}{e.area ? " · " + e.area : ""}</option>)}
           </select>
         </label>
       )}
@@ -194,6 +204,21 @@ function NoteDetail({ n, onBack }) {
 }
 
 // ── system-wide Notes dialog (top-bar) ──
+// Active / Archived are views (tabs). "New note" is an action: a button, not a tab (flag
+// notes_new_button; localStorage nj_flag_notes_new_button = "0" puts it back among the tabs).
+function NotesTabs({ tabs, sub, onPick, after }) {
+  const asButton = njFlag("notes_new_button");
+  const views = (asButton ? tabs.filter((t) => t.id !== "new") : tabs).map((t) => ({ id: t.id, label: t.label, icon: t.icon, count: t.n != null && t.n > 0 ? t.n : null }));
+  const newBtn = tabs.find((t) => t.id === "new");
+  return (
+    <div className="notes-tabrow">
+      <NjTabs fill label="Notes" items={views} value={asButton && sub === "new" ? null : sub} onChange={onPick} />
+      {asButton && newBtn && <button className={"btn btn-sm " + (sub === "new" ? "btn-primary" : "btn-secondary") + " notes-newbtn"} aria-pressed={sub === "new"} onClick={() => onPick("new")}><Icon name="plus" size={14} /> New note</button>}
+      {after}
+    </div>
+  );
+}
+
 function NotesDialog() {
   const store = useNotes();
   const [sub, setSub] = React.useState("active");
@@ -222,13 +247,7 @@ function NotesDialog() {
         ) : (
           <React.Fragment>
             <div className="notes-bar">
-              <div className="segmented notes-tabs">
-                {tabs.map((t) => (
-                  <button key={t.id} className={"seg" + (t.id === sub ? " active" : "")} onClick={() => goSub(t.id)}>
-                    <Icon name={t.icon} size={14} /> {t.label}{t.n != null && t.n > 0 ? <span className="note-badge">{t.n}</span> : null}
-                  </button>
-                ))}
-              </div>
+              <NotesTabs tabs={tabs} sub={sub} onPick={goSub} />
               {sub !== "new" && (
                 <div className="notes-search">
                   <Icon name="search" size={14} color="var(--slate-400)" />
@@ -257,4 +276,4 @@ function NotesDialog() {
 }
 function openNotes() { openDialog(<NotesDialog />); }
 
-Object.assign(window, { notesStore, useNotes, NoteCard, NoteRow, NoteDetail, NoteComposer, NotesDialog, openNotes });
+Object.assign(window, { NotesTabs, notesStore, useNotes, NoteCard, NoteRow, NoteDetail, NoteComposer, NotesDialog, openNotes });

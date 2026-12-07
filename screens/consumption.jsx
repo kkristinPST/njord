@@ -177,7 +177,7 @@ function ConsumptionScreen() {
         <div className="card-body">
           <ConsChart input={selInput} period={period} />
           <p className="cons-note"><Icon name="info" size={14} color="var(--slate-400)" /> {selInput.methodLong}
-            {selInput.route && <button className="linkbtn cons-route" onClick={() => window.__njNavigate && window.__njNavigate(selInput.route)}>{selInput.routeLabel} <Icon name="arrow-up-right" size={14} /></button>}
+            {selInput.route && <button className="linkbtn cons-route" onClick={() => window.__njNavigate && window.__njNavigate(selInput.route)}>{selInput.routeLabel} <Icon name="chevron-right" size={14} /></button>}
           </p>
         </div>
       </div>
@@ -245,7 +245,7 @@ function DashConsumption() {
       <div className="card-head">
         <div className="card-head-l"><Icon name="package" size={16} color="var(--slate-600)" /><span className="card-title">Consumption</span>
           <span className="caption cons-dash-per">Last 7 days</span></div>
-        <button className="linkbtn" onClick={() => window.__njNavigate && window.__njNavigate("consumption")}>Full sheet <Icon name="arrow-up-right" size={14} /></button>
+        <button className="linkbtn" onClick={() => window.__njNavigate && window.__njNavigate("consumption")}>Full sheet <Icon name="chevron-right" size={14} /></button>
       </div>
       <div className="cons-dash-row">
         {CONS_INPUTS.map((i) => {

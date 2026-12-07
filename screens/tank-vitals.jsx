@@ -327,7 +327,7 @@ function DashTankVitals() {
                 <span className="tv-grp-sub">{o.b.name} · {o.d.sub}</span>
                 {crit.get(o.d.id) && <Badge level="critical">O₂ CRITICAL</Badge>}
                 {!o.levelsOnly && <button className="linkbtn tv-grp-link" onClick={() => njGoTankScreen(o.b.id, o.d.id)}
-                  title={"Open the Fish Tank screen for " + o.d.name}>Fish Tank <Icon name="arrow-up-right" size={14} /></button>}
+                  title={"Open the Fish Tank screen for " + o.d.name}>Fish Tank <Icon name="chevron-right" size={14} /></button>}
               </div>
               {o.levelsOnly ? <div className="tv-rail"><TvLevels b={o.b} d={o.d} /></div> : <TankVitalsRail buildingId={o.b.id} deptId={o.d.id} withLevels />}
             </div>
@@ -394,7 +394,7 @@ function TvSheetAlarms({ dept }) {
       {parts.map((p, i) => (
         <span key={p.k} className="tva-part">{i > 0 && <span className="tva-sep" aria-hidden="true">·</span>}<TvaShape level={p.k} /><span className="data">{p.n}</span> {p.l}</span>
       ))}
-      <Icon name="arrow-up-right" size={14} />
+      <Icon name="chevron-right" size={14} />
     </button>
   );
 }
@@ -415,7 +415,7 @@ function TvSheet({ o, onClose }) {
         {main && (
           <button className="btn btn-secondary btn-sm tv-sheet-full" style={{ marginLeft: "auto" }} onClick={() => doOpenStage(building, dept, main)}
             title={detailed ? "Open this department's detailed combined diagram" : "Open the " + main + " process screen for " + dept.name}>
-            <Icon name="workflow" size={14} /> Full process{main !== "Overview" ? " · " + main : ""} <Icon name="arrow-up-right" size={14} /></button>
+            <Icon name="workflow" size={14} /> Full process{main !== "Overview" ? " · " + main : ""} <Icon name="chevron-right" size={14} /></button>
         )}
         <button className="linkbtn tv-sheet-x tv-sheet-x2" onClick={onClose}><Icon name="x" size={14} /> Close</button>
       </div>

@@ -7,8 +7,9 @@
 //
 // start.jsx builds each widget's content and hands it to <DashGrid>; this file owns layout.
 
-// Registry. Array order = the default order. Every block is Half or Full width on a 2-column
-// grid, so any two half blocks can sit side by side (e.g. Notes next to On-call). Default rows:
+// Registry. Array order = the default order. Every block is a third, half or full width of a
+// 6-column grid (third = 2, half = 3, full = 6), so three thirds or two halves share a row. Below
+// 1500px a third is shown as a half (too narrow to read), below 1180px everything is full. Default rows:
 // alarms | facility, deactivated | on-call, then notes and the full-width blocks.
 // `locked`: may be moved and resized but not hidden. Both halves of the start-of-shift check are
 // locked: a layout without them would read as "nothing new, nothing turned off" to the next
@@ -25,9 +26,9 @@ const DASH_WIDGETS = [
   { id: "consumption",name: "Consumption",          icon: "zap",         size: "full" },
   { id: "maneuver",   name: "Recent maneuvers",     icon: "history",     size: "full" },
 ];
-const DASH_SIZES = ["half", "full"];
+const DASH_SIZES = ["third", "half", "full"];
 const DASH_BY_ID = Object.fromEntries(DASH_WIDGETS.map((w) => [w.id, w]));
-const DASH_SIZE_LBL = { half: "Half", full: "Full" };
+const DASH_SIZE_LBL = { third: "One third", half: "Half", full: "Full width" };
 const DASH_LOCK_WHY = "Always shown: part of the start-of-shift check";
 
 // ---- layout store, per user (njUserKey) ----
@@ -42,9 +43,9 @@ function dashNormalize(l) {
   d.order.forEach((id, i) => { if (!order.includes(id)) order.splice(Math.min(i, order.length), 0, id); });
   const hidden = (l.hidden || []).filter((id) => DASH_BY_ID[id] && !DASH_BY_ID[id].locked);
   const size = {};
-  // older layouts stored 1 / 2 / 3 thirds: full stays full, anything narrower becomes half
+  // older layouts stored 1 / 2 / 3 thirds
   Object.keys(l.size || {}).forEach((id) => {
-    let v = l.size[id]; if (typeof v === "number") v = v >= 3 ? "full" : "half";
+    let v = l.size[id]; if (typeof v === "number") v = v >= 3 ? "full" : v === 2 ? "half" : "third";
     if (DASH_BY_ID[id] && DASH_SIZES.includes(v)) size[id] = v;
   });
   return { order, hidden, size };
@@ -187,7 +188,7 @@ function DashRecentDeact() {
       </div>
       <div className="dash-al-list">
         {recent.length ? recent.map(({ a, ago }) => (
-          <div key={a.id} className="dash-al" role="button" title="Open in the Deactivated tab" onClick={goDeact} {...njActivate(goDeact)}>
+          <div key={a.id} className="dash-al" title="Open this alarm in the Deactivated list" onClick={() => njGoAlarm(a)}>
             <span className="dash-al-rail" style={{ background: (SEV[a.level] || SEV.ok).dot }} />
             <div className="dash-al-main">
               <div className="dash-al-top">
@@ -195,7 +196,7 @@ function DashRecentDeact() {
                 <AreaLink area={a.area} strong />
                 <span className="dash-al-time data" title={"Deactivated " + (a.supp === "oos" ? a.oosAt : a.blockedAt)}>{dashAgo(ago)} ago</span>
               </div>
-              <div className="dash-al-txt">{a.alarm} <span className="tag">· {a.tag}</span></div>
+              <button type="button" className="dash-al-txt dash-al-open" onClick={(e) => { e.stopPropagation(); njGoAlarm(a); }}>{a.alarm} <span className="tag">· {a.tag}</span></button>
               <div className="dash-dd-meta">{[who(a), why(a), until(a)].filter(Boolean).join(" · ")}</div>
             </div>
             <Badge level={a.level} />
@@ -204,7 +205,7 @@ function DashRecentDeact() {
       </div>
       <div className="tbl-foot" style={{ justifyContent: "space-between" }}>
         <span className="caption">{ac.deactivated} deactivated in total · {ac.blocked} blocked · {ac.oos} out of service</span>
-        <button className="linkbtn" onClick={goDeact}>View all deactivated <Icon name="arrow-up-right" size={14} /></button>
+        <button className="linkbtn" onClick={goDeact}>View all deactivated <Icon name="chevron-right" size={14} /></button>
       </div>
     </div>
   );
@@ -231,7 +232,7 @@ function DashOnCall() {
       <div className="card-head">
         <div className="card-head-l"><Icon name="phone-call" size={16} color="var(--slate-600)" /><span className="card-title">On-call</span>
           <span className="dash-al-count" title="Groups paging now">{live} paging</span></div>
-        <button className="linkbtn" onClick={openSettings}>On-call <Icon name="arrow-up-right" size={14} /></button>
+        <button className="linkbtn" onClick={openSettings} title="On-call settings">Settings <Icon name="chevron-right" size={14} /></button>
       </div>
       <div className="doc-list">
         {groups.length ? groups.map(({ g, st }) => {
@@ -253,7 +254,7 @@ function DashOnCall() {
       </div>
       <div className="tbl-foot" style={{ justifyContent: "space-between" }}>
         <span className="caption">First-level recipients · alarms escalate as set in On-call</span>
-        {window.openDutyList && <button className="linkbtn" onClick={() => openDutyList()}>Duty list <Icon name="arrow-up-right" size={14} /></button>}
+        {window.openDutyList && <button className="linkbtn" onClick={() => openDutyList()}>Duty list <Icon name="chevron-right" size={14} /></button>}
       </div>
     </div>
   );
@@ -294,6 +295,25 @@ function DashEditBar({ onDone }) {
   );
 }
 
+// ---- width: three small squares, each a picture of the share of the row it takes ----
+function DashSizePick({ value, onChange, name }) {
+  const keys = (e) => {
+    const i = DASH_SIZES.indexOf(value), d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!d) return; e.preventDefault(); e.stopPropagation();
+    onChange(DASH_SIZES[(i + d + DASH_SIZES.length) % DASH_SIZES.length]);
+    const g = e.currentTarget.parentNode; setTimeout(() => { const b = g.querySelector('[aria-checked="true"]'); b && b.focus(); }, 0);
+  };
+  return (
+    <span className="dw-sizes" role="radiogroup" aria-label={name + " width"} draggable={false} onDragStart={(e) => e.preventDefault()}>
+      {DASH_SIZES.map((s) => (
+        <button key={s} type="button" role="radio" aria-checked={value === s} tabIndex={value === s ? 0 : -1}
+          className={"dw-sz dw-sz-" + s + (value === s ? " on" : "")} title={DASH_SIZE_LBL[s]} aria-label={DASH_SIZE_LBL[s]}
+          onClick={() => onChange(s)} onKeyDown={keys}><i /></button>
+      ))}
+    </span>
+  );
+}
+
 // ---- the grid ----
 // `content` maps widget id → element (or null when its screen module is absent).
 function DashGrid({ edit, content }) {
@@ -306,7 +326,7 @@ function DashGrid({ edit, content }) {
     if (!drag || drag === id) return;
     e.preventDefault(); e.dataTransfer.dropEffect = "move";
     const r = e.currentTarget.getBoundingClientRect();
-    const horiz = L.sizeOf(id) === "half" && !single();
+    const horiz = L.sizeOf(id) !== "full" && !single();
     const after = horiz ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
     if (!over || over.id !== id || over.after !== after) setOver({ id, after, horiz });
   };
@@ -328,10 +348,7 @@ function DashGrid({ edit, content }) {
                 <Icon name="grip-vertical" size={16} color="var(--slate-400)" />
                 <Icon name={w.icon} size={14} color="var(--slate-500)" />
                 <span className="dw-name">{w.name}</span>
-                <button className="dw-ic dw-size" title={size === "half" ? "Make full width" : "Make half width"} aria-label={w.name + " width: " + DASH_SIZE_LBL[size] + ". Change width"}
-                  onClick={() => L.resize(id, size === "half" ? "full" : "half")}>
-                  <Icon name="move-horizontal" size={14} /> {DASH_SIZE_LBL[size]}
-                </button>
+                <DashSizePick value={size} onChange={(v) => L.resize(id, v)} name={w.name} />
                 <button className="dw-ic" disabled={i === 0} onClick={() => L.step(id, -1)} title="Move earlier" aria-label={"Move " + w.name + " earlier"}><Icon name="arrow-up" size={15} /></button>
                 <button className="dw-ic" disabled={i === ids.length - 1} onClick={() => L.step(id, 1)} title="Move later" aria-label={"Move " + w.name + " later"}><Icon name="arrow-down" size={15} /></button>
                 {w.locked

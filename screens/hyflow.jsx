@@ -220,7 +220,7 @@ function HfTankCard({ L }) {
         )}
       </div>
       <div className="hf-actions">
-        <button className={"btn " + (run ? "btn-secondary" : "btn-primary")} onClick={toggleRun}>
+        <button className={"btn " + (run ? "btn-secondary btn-stop" : "btn-primary")} onClick={toggleRun}>
           <Icon name={run ? "square" : "play"} size={14} /> {run ? "Stop feeding" : "Start feeding"}
         </button>
         <button className="btn btn-secondary" onClick={manualFlush}><Icon name="waves" size={14} /> Manual flush</button>
@@ -281,12 +281,6 @@ HF_LINES.forEach((L) => {
 function HyFlowScreen() {
   const [dock, setDock] = React.useState(false);
   const [full, setFull] = React.useState(false);
-  React.useEffect(() => {
-    if (!full) return;
-    const onKey = (e) => { if (e.key === "Escape") setFull(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [full]);
   return (
     <AppShell active="navigation" title="HyFlow Feeding" systemLabel="HyFlow Feeding">
       <div className="pagehead">
@@ -316,24 +310,11 @@ function HyFlowScreen() {
         {HF_LINES.map((L) => <HfTankCard key={L.n} L={L} />)}
       </div>
 
-      {dock && <div className="dock-drawer-scrim" onClick={() => setDock(false)} />}
-      <div className={"dock-drawer" + (dock ? " open" : "")} aria-hidden={!dock}>
-        <button className="dock-drawer-x" title="Close" onClick={() => setDock(false)}><Icon name="x" size={20} /></button>
+      <ParamDrawer open={dock} onClose={() => setDock(false)}>
         <ParamTabs dock tabs={HF_TABS} params={HF_PARAMS} title="HyFlow · parameters" />
-      </div>
+      </ParamDrawer>
 
-      {full && (
-        <div className="rasm-full" role="dialog" aria-label="SCADA view">
-          <div className="rasm-full-bar">
-            <span className="rasm-full-title"><Icon name="utensils" size={16} /> HyFlow Feeding · FED10 · SCADA view</span>
-            <div className="rasm-full-bar-r">
-              <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={14} /> Trends</button>
-              <button className="rasm-full-x" title="Close (Esc)" onClick={() => setFull(false)}><Icon name="x" size={20} /></button>
-            </div>
-          </div>
-          <div className="rasm-full-inner"><HyFlowMimic /></div>
-        </div>
-      )}
+      <ScadaFull open={full} onClose={() => setFull(false)} icon="utensils" title="HyFlow Feeding · FED10"><HyFlowMimic /></ScadaFull>
     </AppShell>
   );
 }

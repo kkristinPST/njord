@@ -299,9 +299,8 @@ function SensorDialog({ s }) {
         </div>
       </div>
       <div className="eq-tabs">
-        <div className="segmented eq-tabstrip">
-          {tabs.map(([id, ic]) => <button key={id} className={"seg" + (id === tab ? " active" : "")} onClick={() => setTab(id)}><Icon name={ic} size={14} /> {id}{id === "Alarms" && live.length > 0 && <span className="eq-tab-n data">{live.length}</span>}</button>)}
-        </div>
+        <NjTabs fill className="eq-tabstrip" label="Sensor sections" value={tab} onChange={setTab}
+          items={tabs.map(([id, ic]) => ({ id, label: id, icon: ic, count: id === "Alarms" && live.length > 0 ? live.length : null }))} />
       </div>
       <div className="dlg-body eq-body">
         {tab === "Overview" && <SensorOverview s={s} cfg={cfg} draft={draft} setDraft={setDraft} alarm={alarm} supp={supp} canLim={canLim} />}
