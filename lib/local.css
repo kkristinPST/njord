@@ -387,8 +387,29 @@ button.rep-calc-row { width: 100%; border-left: none; border-right: none; border
 .mb-pickrow { display: flex; align-items: center; gap: 10px; }
 .mb-pickunit { font-size: 13px; color: var(--slate-500); }
 
-/* Pages with tabs show no description line. Re-read in Dec 2026: every line repeated what the tab
-   name, the top bar or the content already says (counts are on the filter chips, the system name
-   is the tab, "live" is the default). Delete this rule to bring them back; the text is still in
-   each screen. */
-.pagehead-row:has(.nj-tabs-page) > div:first-child:not(.pagehead-right):has(> .pagehead-sub:only-child) { display: none; }
+/* No page shows a description line. Re-read in Dec 2026: every line repeated what the tab name,
+   the breadcrumb, the top bar or the content already says (counts are on the filter chips and the
+   Facility status card, the date is in the top bar, "live" is the default). Delete these rules to
+   bring them back; the text is still in each screen. Notices (.pagehead-note) stay. */
+.pagehead-row > div:first-child:not(.pagehead-right):has(> .pagehead-sub:only-child:not(.pagehead-note)) { display: none; }
+.pagehead-row > .pagehead-right { margin-left: auto; }
+.pagehead-row:has(.nj-tabs-page) > .pagehead-right { margin-left: 0; }
+/* a page head left with nothing visible takes no space */
+.pagehead:not(:has(.pagehead-right, .pagehead-note, .pagehead-row > div:first-child:not(:has(> .pagehead-sub:only-child)))) { display: none; }
+
+/* ── free text never breaks a layout ──
+   Inputs have limits (NJ_MAX, lib/limits.jsx); displays also guard text saved before that. */
+body { overflow-wrap: break-word; }
+.nj-count { align-self: flex-end; font-size: 11px; font-family: var(--font-mono); color: var(--slate-500); margin-top: 2px; }
+.nj-count.full { color: var(--warning-text); }
+/* tab labels: one line, cut with … past ~28 characters (full name in the tooltip / menu) */
+.nj-tab-t { display: block; max-width: 18em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nj-tab-l::after { max-width: 18em; }
+/* report head: title at most 2 lines, description 2 lines, footer line 1 */
+.rep-card-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.rep-card-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.rep-calc-foot { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.card-title, .dlg-title, .exp-item-t, .note-title, .doc-name { overflow-wrap: anywhere; }
+.exp-item-t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* truncating labels must not let tabs shrink: a tab keeps its width; the strip folds into "N more" instead */
+.nj-tab { flex-shrink: 0; }

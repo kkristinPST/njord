@@ -296,7 +296,7 @@ function MbLogDialog({ deptId, deptLabel, entry, strat = "nahco3" }) {
           ))}
         </div>
         <label className="de-field"><span className="de-field-l">Comments / operational notes</span>
-          <textarea className="de-input cm-note-in" rows={3} placeholder="Circulation changes, pH strips, media condition…" value={note} onChange={(e) => setNote(e.target.value)} />
+          <textarea maxLength={NJ_MAX.note} className="de-input cm-note-in" rows={3} placeholder="Circulation changes, pH strips, media condition…" value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
       </div>
       <div className="dlg-foot">
@@ -392,7 +392,7 @@ function MbDoseSheet({ deptId, deptLabel, strat, circ, circVol }) {
             <label className="mbd-inp mbd-inp-w"><span className="mbd-inp-l">Time of sampling</span>
               <input className="de-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
             <label className="mbd-inp mbd-inp-w"><span className="mbd-inp-l">Comments</span>
-              <input className="de-input" placeholder="Circulation changes, media condition…" value={note} onChange={(e) => setNote(e.target.value)} /></label>
+              <input maxLength={NJ_MAX.reason} className="de-input" placeholder="Circulation changes, media condition…" value={note} onChange={(e) => setNote(e.target.value)} /></label>
           </div>
         </div>
         <div className="mbd-col mbd-out">

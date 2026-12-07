@@ -431,7 +431,7 @@ function DeadfishTable({ rows, upd, addRow, removeRow, rowN, rowReady, rowIncomp
             )}
             <div className="form-row">
               <label htmlFor={`dfl-batch-${r.key}`}>Batch <span className="req">required</span></label>
-              <input id={`dfl-batch-${r.key}`} className="form-input dfx-mono" type="text" autoComplete="off" spellCheck={false}
+              <input maxLength={NJ_MAX.value} id={`dfl-batch-${r.key}`} className="form-input dfx-mono" type="text" autoComplete="off" spellCheck={false}
                 value={r.batch} placeholder="e.g. 21-2-11-0-26-26" onChange={(ev) => upd(r.key, { batch: ev.target.value })} />
             </div>
             <div className="form-row dfl-cause">
@@ -444,7 +444,7 @@ function DeadfishTable({ rows, upd, addRow, removeRow, rowN, rowReady, rowIncomp
             </div>
             <div className="form-row dfl-comment">
               <label htmlFor={`dfl-c-${r.key}`}>Comment</label>
-              <input id={`dfl-c-${r.key}`} className="form-input" type="text" placeholder="Optional note…" value={r.comment} onChange={(ev) => upd(r.key, { comment: ev.target.value })} />
+              <input maxLength={NJ_MAX.reason} id={`dfl-c-${r.key}`} className="form-input" type="text" placeholder="Optional note…" value={r.comment} onChange={(ev) => upd(r.key, { comment: ev.target.value })} />
             </div>
           </div>
         </div>

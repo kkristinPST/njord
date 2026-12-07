@@ -426,7 +426,7 @@ function RepTabMore({ items, current, onPick }) {
     <span className="exp-menu rep-more">
       <button className="nj-tab rep-more-tab" aria-selected={on} onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}
         title={items.length + " more starred report" + (items.length === 1 ? "" : "s")}>
-        {on ? current : "More"} <span className="nj-tab-n">{items.length}</span> <Icon name="chevron-down" size={14} />
+        <span className="nj-tab-t">{on ? current : "More"}</span> <span className="nj-tab-n">{items.length}</span> <Icon name="chevron-down" size={14} />
       </button>
       {open && (
         <React.Fragment>
@@ -662,12 +662,12 @@ function ReportsScreen() {
           <div className="rep-strip" ref={stripRef}>
             <div className="nj-tabs rep-seg" role="tablist" aria-label="Starred reports">
               {shown.map((t) => <button key={t} role="tab" aria-selected={t === report} tabIndex={t === report ? 0 : -1} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}
-                title={temp(t) ? "Not starred · star it to keep it here" : undefined} onClick={() => setReport(t)}><span className="nj-tab-l" data-label={t}>{t}</span></button>)}
+                title={temp(t) ? "Not starred · star it to keep it here" : undefined} onClick={() => setReport(t)}><span className="nj-tab-l" data-label={t}><span className="nj-tab-t" title={t.length > 32 ? t : undefined}>{t}</span></span></button>)}
               {more.length > 0 && <RepTabMore items={more} current={report} onPick={setReport} />}
             </div>
             {/* invisible copy of every tab, measured to decide how many fit */}
             <div className="nj-tabs rep-seg rep-measure" aria-hidden="true">
-              {strip.map((t) => <span key={t} data-current={t === report ? "1" : undefined} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}><span className="nj-tab-l" data-label={t}>{t}</span></span>)}
+              {strip.map((t) => <span key={t} data-current={t === report ? "1" : undefined} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}><span className="nj-tab-l" data-label={t}><span className="nj-tab-t">{t}</span></span></span>)}
               <span className="nj-tab rep-measure-more">More <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
               <span className="nj-tab rep-measure-more">{report} <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
             </div>
@@ -688,7 +688,7 @@ function ReportsScreen() {
 
       <div className="card">
         <div className="rep-card-head">
-          <span className="card-title">{report}</span>
+          <span className="card-title rep-card-t" title={report.length > 60 ? report : undefined}>{report}</span>
           <span className="rep-card-sub">{[def.sub, repScopeLabel(eff)].filter(Boolean).join(" · ")}{def.custom ? " · Custom report by " + (mine ? "you" : def.owner) : ""}</span>
         </div>
         <div className="rep-toolbar">
@@ -742,7 +742,7 @@ function ReportsScreen() {
           {showCalc ? "Hide calculation" : "Show calculation"}
         </button>}
         <div className="tbl-foot">
-          <span className="small">{rows.length} days · {report} · {repScopeLabel(eff)} · {repPeriodLabel()}</span>
+          <span className="small rep-calc-foot">{rows.length} days · {report} · {repScopeLabel(eff)} · {repPeriodLabel()}</span>
         </div>
       </div>
     </AppShell>

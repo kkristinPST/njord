@@ -25,7 +25,7 @@ function ComingSoon({ id }) {
   return (
     <AppShell active={id} title={item.label} statusLevel="ok">
       <div className="pagehead">
-        <p className="pagehead-sub">This screen has not been redesigned yet.</p>
+        <p className="pagehead-sub pagehead-note">This screen has not been redesigned yet.</p>
       </div>
       <div className="card" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: "72px 24px", textAlign: "center" }}>
         <span style={{ width: 56, height: 56, borderRadius: "var(--r-lg)", background: "var(--slate-100)", color: "var(--slate-400)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>

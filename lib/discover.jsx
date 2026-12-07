@@ -114,7 +114,7 @@ function DiscoverFeedback() {
       <div className="dsc-fb-t">Couldn't find what you need?</div>
       <p className="dsc-fb-s">Tell us what functionality or capabilities would make NJORD more useful for you.</p>
       <div className="dsc-fb-row">
-        <input className="de-input dsc-fb-in" value={v} placeholder="e.g. oxygen cone efficiency per department" onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} />
+        <input maxLength={NJ_MAX.reason} className="de-input dsc-fb-in" value={v} placeholder="e.g. oxygen cone efficiency per department" onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} />
         <button className="btn btn-secondary" disabled={!v.trim()} onClick={send}><Icon name="send" size={14} /> Send feedback</button>
       </div>
     </div>

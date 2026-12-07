@@ -214,7 +214,7 @@ function WfSetup({ onStart, onCancel, onDirty }) {
       <div className="wf-setup">
         <div className="form-row">
           <label htmlFor="wf-batch">Batch</label>
-          <input id="wf-batch" className="form-input dfx-mono" type="text" autoComplete="off" spellCheck={false}
+          <input maxLength={NJ_MAX.value} id="wf-batch" className="form-input dfx-mono" type="text" autoComplete="off" spellCheck={false}
             value={f.batch} placeholder="e.g. 21-2-11-0-26-26" onChange={set("batch")} />
         </div>
         <div className="form-row">
@@ -267,7 +267,7 @@ function WfSetup({ onStart, onCancel, onDirty }) {
       <div className="filterbar" style={{ borderBottom: "none" }}>
         <div className="field" style={{ flex: 1 }}>
           <Icon name="message-square" size={16} color="var(--slate-400)" />
-          <input placeholder="Comment for this registration…" value={f.note} onChange={set("note")} />
+          <input maxLength={NJ_MAX.reason} placeholder="Comment for this registration…" value={f.note} onChange={set("note")} />
         </div>
         {!ok && <span className="caption" role="status">{!f.batch || !f.dept || !f.tank ? "Select batch, department and tank to start" : sel.size === 0 ? "Select at least one indicator" : "Enter how many fish to inspect"}</span>}
         <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
@@ -336,7 +336,7 @@ function WfScoring({ reg, onDone }) {
       <div className="filterbar" style={{ borderTop: "1px solid var(--slate-200)", borderBottom: "none" }}>
         <div className="field" style={{ flex: 1 }}>
           <Icon name="message-square" size={16} color="var(--slate-400)" />
-          <input placeholder="Note for this fish…" />
+          <input maxLength={NJ_MAX.reason} placeholder="Note for this fish…" />
         </div>
         <button className="btn btn-ghost" onClick={onDone}>Save &amp; close</button>
         <button className="btn btn-secondary" onClick={() => go(-1)}>Save &amp; previous</button>

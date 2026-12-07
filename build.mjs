@@ -28,6 +28,7 @@ const OUT_DIR = path.join(ROOT, "bundle");
 // Load order is load-bearing: later files reference globals the earlier ones define.
 const JS_FILES = [
   "lib/icon.jsx",
+  "lib/limits.jsx",
   "lib/facility.jsx",
   "lib/oncall-config.jsx", // after facility, before mimic-registry (matches Redesign.html)
   "lib/mimic-registry.jsx",

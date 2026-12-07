@@ -163,7 +163,7 @@ function FtNameDialog({ title, icon, initial, lead, confirmLabel, onConfirm, exc
       <div className="dlg-body">
         {lead && <p className="ft-dlg-lead">{lead}</p>}
         <label className="de-field"><span className="de-field-l">Table name</span>
-          <input className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && ok) { closeDialog(); onConfirm(name.trim()); } }} placeholder="e.g. Laks ferskvann 0-300g" />
+          <input maxLength={NJ_MAX.name} className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && ok) { closeDialog(); onConfirm(name.trim()); } }} placeholder="e.g. Laks ferskvann 0-300g" />
           {taken && <span className="rbd-err"><Icon name="alert-triangle" size={14} /> A table with this name already exists.</span>}</label>
       </div>
       <div className="dlg-foot">

@@ -224,7 +224,7 @@ function RbdNewDialog({ current, onStart }) {
       <DlgHeader icon="file-plus" name="New report" onClose={closeDialog} />
       <div className="dlg-body rbd-new">
         <label className="de-field"><span className="de-field-l">Name</span>
-          <input className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") go(); }} placeholder="e.g. Oxygen & Feed Daily" />
+          <input maxLength={NJ_MAX.name} className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") go(); }} placeholder="e.g. Oxygen & Feed Daily" />
           {taken && <span className="rbd-err"><Icon name="alert-triangle" size={14} /> A report with this name already exists.</span>}</label>
         <label className="de-field"><span className="de-field-l">Start from</span>
           <select className="nj-select" value={from} onChange={(e) => setFrom(e.target.value)}>
@@ -293,9 +293,9 @@ function RbdAddDialog({ getCols, onAdd, onRemove }) {
       {tab === "calc" ? (
         <div className="dlg-body rbd-calc">
           <label className="de-field"><span className="de-field-l">Column name</span>
-            <input className="de-input" autoFocus value={cl.label} onChange={(e) => setCl({ ...cl, label: e.target.value })} placeholder="e.g. Feed per tonne (kg/t)" /></label>
+            <input maxLength={NJ_MAX.name} className="de-input" autoFocus value={cl.label} onChange={(e) => setCl({ ...cl, label: e.target.value })} placeholder="e.g. Feed per tonne (kg/t)" /></label>
           <label className="de-field"><span className="de-field-l">Formula</span>
-            <input className={"de-input data" + (cErr && cl.expr ? " rbd-bad" : "")} value={cl.expr} onChange={(e) => { setCl({ ...cl, expr: e.target.value }); if (cErr) setCErr(null); }}
+            <input maxLength={NJ_MAX.expr} className={"de-input data" + (cErr && cl.expr ? " rbd-bad" : "")} value={cl.expr} onChange={(e) => { setCl({ ...cl, expr: e.target.value }); if (cErr) setCErr(null); }}
               onBlur={() => { if (cl.expr.trim()) setCErr(calcCheck(cl)); }} onKeyDown={(e) => { if (e.key === "Enter") addCalc(); }} placeholder="e.g. B / C * 1000" />
             {cErr && <span className="rbd-err"><Icon name="alert-triangle" size={14} /> {cErr}</span>}</label>
           {cols.length > 0 ? (
@@ -444,10 +444,11 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
                 </select>
                 {from && REPORTS[from] && <span className="rbd-hint">Copies its columns and level. The original is not changed.</span>}</label>}
               <label className="de-field"><span className="de-field-l">Name</span>
-                <input className="de-input" autoFocus={!editing && !initial.name} value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Oxygen & Feed Daily" />
+                <input maxLength={NJ_MAX.name} className="de-input" autoFocus={!editing && !initial.name} value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Oxygen & Feed Daily" />
+                <NjCount value={d.name} max={NJ_MAX.name} />
                 {nameTaken && <span className="rbd-err"><Icon name="alert-triangle" size={14} /> A report with this name already exists.</span>}</label>
               <label className="de-field"><span className="de-field-l">Description <span className="note-opt">(optional)</span></span>
-                <input className="de-input" value={d.sub} onChange={(e) => set({ sub: e.target.value })} placeholder="What this report is for" /></label>
+                <input maxLength={NJ_MAX.desc} className="de-input" value={d.sub} onChange={(e) => set({ sub: e.target.value })} placeholder="What this report is for" /><NjCount value={d.sub} max={NJ_MAX.desc} /></label>
               <div className="de-field"><span className="de-field-l">Level</span>
                 <div className="segmented rbd-seg">{["tank", "dept", "facility"].map((k) => <button key={k} className={"seg" + (d.level === k ? " active" : "")} onClick={() => set({ level: k })}>{REP_LEVELS[k].lbl}</button>)}</div></div>
               <div className="de-field"><span className="de-field-l">Summary rows</span>
@@ -466,8 +467,8 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
                     <div className="rbd-col-main">
                       {c.src === "calc" ? (
                         <React.Fragment>
-                          <input className="de-input rbd-in-sm" value={c.label} onChange={(e) => setCol(c.id, { label: e.target.value })} placeholder="Column name, e.g. Feed per tonne (kg/t)" aria-label="Calculated column name" />
-                          <input className={"de-input rbd-in-sm data" + (errs[c.id] ? " rbd-bad" : "")} value={c.expr} onChange={(e) => setCol(c.id, { expr: e.target.value })} onBlur={() => checkCalc(i)} placeholder={i >= 2 ? "e.g. A / B * 100" : i === 1 ? "e.g. A * 1.5" : "Add columns above first"} aria-label="Expression" />
+                          <input maxLength={NJ_MAX.name} className="de-input rbd-in-sm" value={c.label} onChange={(e) => setCol(c.id, { label: e.target.value })} placeholder="Column name, e.g. Feed per tonne (kg/t)" aria-label="Calculated column name" />
+                          <input maxLength={NJ_MAX.expr} className={"de-input rbd-in-sm data" + (errs[c.id] ? " rbd-bad" : "")} value={c.expr} onChange={(e) => setCol(c.id, { expr: e.target.value })} onBlur={() => checkCalc(i)} placeholder={i >= 2 ? "e.g. A / B * 100" : i === 1 ? "e.g. A * 1.5" : "Add columns above first"} aria-label="Expression" />
                           {errs[c.id] && <span className="rbd-err"><Icon name="alert-triangle" size={14} /> {errs[c.id]}</span>}
                         </React.Fragment>
                       ) : (

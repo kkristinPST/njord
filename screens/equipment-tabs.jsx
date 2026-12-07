@@ -110,11 +110,11 @@ function EqMaintTab({ equip }) {
                 <select className="de-input" value={f.tech} onChange={(e) => setk("tech", e.target.value)}>{MAINT_TECHS.map((t) => <option key={t}>{t}</option>)}</select>
               </label>
               <label className="de-field"><span className="de-field-l">Work order (optional)</span>
-                <input className="de-input" placeholder="WO-0000" value={f.wo} onChange={(e) => setk("wo", e.target.value)} />
+                <input maxLength={NJ_MAX.code} className="de-input" placeholder="WO-0000" value={f.wo} onChange={(e) => setk("wo", e.target.value)} />
               </label>
             </div>
             <label className="de-field"><span className="de-field-l">Work performed</span>
-              <textarea className="de-input de-ta mnt-ta" rows={3} placeholder="Describe the work carried out…" value={f.note} onChange={(e) => setk("note", e.target.value)} />
+              <textarea maxLength={NJ_MAX.note} className="de-input de-ta mnt-ta" rows={3} placeholder="Describe the work carried out…" value={f.note} onChange={(e) => setk("note", e.target.value)} />
             </label>
             <div className="mnt-form-foot">
               <button className="btn btn-secondary btn-sm" onClick={() => setAdding(false)}>Cancel</button>

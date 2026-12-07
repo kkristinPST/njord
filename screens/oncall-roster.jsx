@@ -751,13 +751,13 @@ function ShiftEditorDialog({ shift }) {
     <Dialog width={520}>
       <DlgHeader icon={editing ? "pencil" : "calendar-plus"} name={editing ? "Edit shift" : "New shift"} onClose={closeDialog} />
       <div className="dlg-body oc-editor">
-        <DeField label="Name"><input className="de-input" autoFocus value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder="Day 07–15" /></DeField>
+        <DeField label="Name"><input maxLength={NJ_MAX.name} className="de-input" autoFocus value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder="Day 07–15" /></DeField>
         <div className="de-form-2col">
           <DeField label="From"><input type="time" className={"de-input data" + (fOk ? "" : " de-bad")} value={s.f} onChange={(e) => set({ f: e.target.value })} /></DeField>
           <DeField label="To"><input type="time" className={"de-input data" + (tOk ? "" : " de-bad")} value={s.t === "24:00" ? "00:00" : s.t} onChange={(e) => set({ t: e.target.value === "00:00" ? "24:00" : e.target.value })} /></DeField>
         </div>
         <p className="oc-mininfo">{hint} The days are set on the roster, per person.</p>
-        <DeField label="Description (optional)"><input className="de-input" value={s.desc || ""} onChange={(e) => set({ desc: e.target.value })} placeholder="Working hours" /></DeField>
+        <DeField label="Description (optional)"><input maxLength={NJ_MAX.desc} className="de-input" value={s.desc || ""} onChange={(e) => set({ desc: e.target.value })} placeholder="Working hours" /></DeField>
         {dup && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>A shift called “{s.name.trim()}” already exists.</div>}
       </div>
       <div className="dlg-foot dlg-foot-split">

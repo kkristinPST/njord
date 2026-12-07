@@ -350,9 +350,9 @@ function useOcSettingsForm(onDone) {
             {s.phones.map((p, i) => (
               <div className="oc-site-ph" key={p.id}>
                 <Icon name="smartphone" size={16} color="var(--slate-400)" />
-                <input className="oos-input" value={p.name} onChange={(e) => setPhone(i, { name: e.target.value })} aria-label="Phone name" />
-                <input className="oos-input data" value={/@/.test(p.number || "") ? "" : p.number} onChange={(e) => setPhone(i, { number: e.target.value })} placeholder="+47 …" aria-label="Phone number" />
-                <input className="oos-input data" value={p.email != null ? p.email : (/@/.test(p.number || "") ? p.number : "")} onChange={(e) => setPhone(i, { email: e.target.value })} placeholder="Email (optional)" aria-label="Email address" />
+                <input maxLength={NJ_MAX.name} className="oos-input" value={p.name} onChange={(e) => setPhone(i, { name: e.target.value })} aria-label="Phone name" />
+                <input maxLength={NJ_MAX.phone} className="oos-input data" value={/@/.test(p.number || "") ? "" : p.number} onChange={(e) => setPhone(i, { number: e.target.value })} placeholder="+47 …" aria-label="Phone number" />
+                <input maxLength={NJ_MAX.email} className="oos-input data" value={p.email != null ? p.email : (/@/.test(p.number || "") ? p.number : "")} onChange={(e) => setPhone(i, { email: e.target.value })} placeholder="Email (optional)" aria-label="Email address" />
                 <button className="icon-btn" title="Remove phone" onClick={() => delPhone(i)}><Icon name="trash-2" size={16} /></button>
                 <div className="oc-site-vias" role="group" aria-label={"Paged on · " + p.name}>
                   {OC_CONTACTS.map((c) => { const on = ocPhoneVias(p).includes(c.id); const miss = on && !ocPhoneContacts(p).some((x) => x.via === c.id); return <label key={c.id} className="oc-leg" title={miss ? (c.id === "email" ? "Add an email address" : "Add a phone number") : undefined} {...njCheckable(() => togVia(i, c.id), { on: on, label: c.label })}><Check on={on} /> {c.label}{miss && <Icon name="alert-triangle" size={14} color="var(--warning-text)" />}</label>; })}

@@ -94,7 +94,7 @@ function FfManualDialog({ n, s, running }) {
         <label className="ffm-field"><span className="ffm-l">Reason</span>
           <select className="nj-select" value={reason} onChange={(e) => setReason(e.target.value)}>{FF_MAN_REASONS.map((r) => <option key={r}>{r}</option>)}</select></label>
         {reason === "Other" && <label className="ffm-field"><span className="ffm-l">Describe</span>
-          <input className="de-input" value={other} onChange={(e) => setOther(e.target.value)} autoFocus placeholder="Why this screw needs manual control" /></label>}
+          <input maxLength={NJ_MAX.reason} className="de-input" value={other} onChange={(e) => setOther(e.target.value)} autoFocus placeholder="Why this screw needs manual control" /></label>}
         <label className="ffm-field"><span className="ffm-l">Return to Auto after</span>
           <select className="nj-select" value={dur} onChange={(e) => setDur(e.target.value)}>{FF_MAN_FOR.map((x) => <option key={x.id} value={x.id}>{x.l}</option>)}</select></label>
         <p className="caption">Returns to Auto at <span className="data">{ffClock(until)}</span> even if nobody switches it back.</p>
@@ -333,7 +333,7 @@ function CurveSaveAsDialog({ initial = "", onSave }) {
       <div className="dlg-body pe-body">
         <div className="pe-comment">
           <label className="pe-comment-lbl">Curve name</label>
-          <input ref={inputRef} className="oos-input" value={name} placeholder="e.g. Post-smolt AM ramp"
+          <input maxLength={NJ_MAX.name} ref={inputRef} className="oos-input" value={name} placeholder="e.g. Post-smolt AM ramp"
             onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} />
           {dup && <div className="tkt-err" style={{ marginTop: 6 }}>A curve with this name already exists.</div>}
         </div>

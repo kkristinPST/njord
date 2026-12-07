@@ -424,7 +424,7 @@ function OosDialog({ ids, label, onDone }) {
         <div className="shelve-target"><Icon name="wrench" size={16} color="var(--slate-500)" /> <span className="alarm-txt">{label}</span></div>
         <div>
           <span className="shelve-field-lbl">Reason / work order</span>
-          <input className="oos-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Sensor swap: work order WO-4471" autoFocus />
+          <input maxLength={NJ_MAX.reason} className="oos-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Sensor swap: work order WO-4471" autoFocus />
         </div>
         <div className="shelve-note"><Icon name="alert-triangle" size={14} color="var(--warning)" /> <span>Out-of-service alarms stay deactivated under administrative control until manually returned: there is no automatic timeout. Manage via management-of-change.</span></div>
       </div>

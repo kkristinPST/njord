@@ -155,7 +155,7 @@ function PenDetailsDialog({ penId }) {
       <div className="dlg-body pd-body">
         <div className="pd-2">
           <label className="de-field"><span className="de-field-l">Pen name</span>
-            <input className="de-input" value={pen.name} onChange={(e) => set({ name: e.target.value })} /></label>
+            <input maxLength={NJ_MAX.name} className="de-input" value={pen.name} onChange={(e) => set({ name: e.target.value })} /></label>
           <label className="de-field"><span className="de-field-l">Colour</span>
             <span className="pd-colw">
               <span className="pd-sw" style={{ background: pen.color }} />

@@ -70,7 +70,7 @@ function TrendGroupEditor({ group, seedPens }) {
         <div className="tg-ed-row">
           <label className="tg-field">
             <span className="tg-field-l">Name</span>
-            <input className="tg-input" autoFocus value={name} placeholder="e.g. Pump Sump water quality"
+            <input maxLength={NJ_MAX.name} className="tg-input" autoFocus value={name} placeholder="e.g. Pump Sump water quality"
               onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && canSave) onSave(); }} />
           </label>
           <div className="tg-field">

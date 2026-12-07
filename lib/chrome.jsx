@@ -124,7 +124,7 @@ function NjTabs({ items, value, onChange, label, variant, fill, className, after
       <button key={t.id} type="button" role={live ? "tab" : undefined} className="nj-tab" aria-selected={live ? on : undefined} data-on={on ? "1" : undefined}
         data-id={t.id} tabIndex={live ? (on ? 0 : -1) : -1} title={t.title}
         onClick={live ? () => onChange(t.id) : undefined} onKeyDown={live ? (e) => key(e, t.id) : undefined}>
-        {t.icon && <Icon name={t.icon} size={15} />}<span className="nj-tab-l" data-label={t.label}>{t.label}</span>
+        {t.icon && <Icon name={t.icon} size={15} />}<span className="nj-tab-l" data-label={t.label}><span className="nj-tab-t">{t.label}</span></span>
         {t.count != null && <span className="nj-tab-n">{t.count}</span>}
       </button>
     );

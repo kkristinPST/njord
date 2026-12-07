@@ -110,7 +110,7 @@ function RatnImportDialog({ file, plan, onApply }) {
         )}
         {needReason && (
           <label className="de-field wc-cm"><span className="de-field-l">Reason <span className="req">required</span> <span className="note-opt">· controlled fields change; saved in the change history</span></span>
-            <textarea className="oos-input" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Annual alarm review 2026, approved by process engineer" /></label>
+            <textarea maxLength={NJ_MAX.reason} className="oos-input" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Annual alarm review 2026, approved by process engineer" /></label>
         )}
       </div>
       <div className="dlg-foot">
@@ -251,14 +251,14 @@ function RatnCell({ row, col, onCommit }) {
   // it is deliberately absent from bulk edit (one shared message across alarms is wrong).
   if (col.type === "text") {
     return (
-      <input className="ratn-edit-inp" autoFocus defaultValue={raw || ""} aria-label="Alarm text"
+      <input maxLength={NJ_MAX.alarmText} className="ratn-edit-inp" autoFocus defaultValue={raw || ""} aria-label="Alarm text"
         onKeyDown={(e) => { if (e.key === "Enter") commit(e.target.value.trim()); if (e.key === "Escape") setEditing(false); }}
         onBlur={(e) => commit(e.target.value.trim())} />
     );
   }
   // longtext — edit in place (inline textarea), consistent with the other cells
   return (
-    <textarea className="ratn-edit-ta" autoFocus defaultValue={raw || ""} rows={2}
+    <textarea maxLength={NJ_MAX.note} className="ratn-edit-ta" autoFocus defaultValue={raw || ""} rows={2}
       onFocus={(e) => { const v = e.target.value; e.target.value = ""; e.target.value = v; }}
       onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commit(e.target.value); } if (e.key === "Escape") setEditing(false); }}
       onBlur={(e) => commit(e.target.value)} placeholder="Describe…" />
@@ -294,7 +294,7 @@ function RatnChangeNoteDialog({ label, field, from, to, count, onSave }) {
             <button key={r} type="button" className={"ratn-note-chip" + (reason === r ? " on" : "")} onClick={() => setReason(r)}>{r}</button>
           ))}
         </div>
-        <textarea className="ratn-longta" rows={2} autoFocus value={reason} onChange={(e) => setReason(e.target.value)}
+        <textarea maxLength={NJ_MAX.reason} className="ratn-longta" rows={2} autoFocus value={reason} onChange={(e) => setReason(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save(); }} placeholder="Or write your own…" />
         <div className="shelve-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Recorded against the alarm as <b>You · {RATN_TODAY}</b> and reversible from its change history. Changes affecting other disciplines still go through management of change.</span></div>
       </div>
@@ -458,7 +458,7 @@ function RatnBulkEditDialog({ count, onApply }) {
                     </div>
                   ) : (
                     <div className="ratn-bed-textwrap">
-                      <textarea className="ratn-longta" rows={2} value={vals[f.key] ?? ""} placeholder="Enter justification (required)…"
+                      <textarea maxLength={NJ_MAX.note} className="ratn-longta" rows={2} value={vals[f.key] ?? ""} placeholder="Enter justification (required)…"
                         onChange={(e) => setVal(f.key, e.target.value)} />
                       <div className="ratn-bed-sugg">
                         {RATN_JUSTIFY.slice(0, 3).map((s, i) => (
@@ -481,7 +481,7 @@ function RatnBulkEditDialog({ count, onApply }) {
                 <button key={r} type="button" className={"ratn-note-chip" + (reason === r ? " on" : "")} onClick={() => setReason(r)}>{r}</button>
               ))}
             </div>
-            <textarea className="ratn-longta" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Or write your own…" />
+            <textarea maxLength={NJ_MAX.reason} className="ratn-longta" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Or write your own…" />
           </div>
         )}
       </div>

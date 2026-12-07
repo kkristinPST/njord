@@ -343,7 +343,7 @@ function CmAddPoint({ p, locs, onAdd, onCancel }) {
           <option value="__new">New sampling point…</option>
         </select>
       </label>
-      {isNew && <label className="de-field"><span className="de-field-l">Name</span><input className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Tank 5 outlet" /></label>}
+      {isNew && <label className="de-field"><span className="de-field-l">Name</span><input maxLength={NJ_MAX.name} className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Tank 5 outlet" /></label>}
       <div className="de-field"><span className="de-field-l">Measured by</span><CmViaSeg value={via} onChange={setVia} /></div>
       <div className="cm-addf-act">
         {clash && <span className="cm-calc-err"><Icon name="alert-triangle" size={14} /> Already a sampling point. Pick it from the list.</span>}
@@ -379,8 +379,8 @@ function CmAddParam({ locs, taken, onAdd, onCancel }) {
     <div className="cm-reg-p cm-addparam">
       <div className="cm-reg-h"><span className="cm-reg-name">New parameter</span></div>
       <div className="cm-addp-grid">
-        <label className="de-field"><span className="de-field-l">Name</span><input className="de-input" autoFocus value={f.label} onChange={(e) => set("label", e.target.value)} placeholder="Phosphate" /></label>
-        <label className="de-field"><span className="de-field-l">Unit</span><input className="de-input" value={f.unit} onChange={(e) => set("unit", e.target.value)} placeholder="mg/L" /></label>
+        <label className="de-field"><span className="de-field-l">Name</span><input maxLength={NJ_MAX.name} className="de-input" autoFocus value={f.label} onChange={(e) => set("label", e.target.value)} placeholder="Phosphate" /></label>
+        <label className="de-field"><span className="de-field-l">Unit</span><input maxLength={NJ_MAX.unit} className="de-input" value={f.unit} onChange={(e) => set("unit", e.target.value)} placeholder="mg/L" /></label>
         <label className="de-field"><span className="de-field-l">Decimals</span>
           <select className="nj-select" value={f.dec} onChange={(e) => set("dec", Number(e.target.value))}>{[0, 1, 2, 3].map((d) => <option key={d} value={d}>{d}</option>)}</select>
         </label>
@@ -394,7 +394,7 @@ function CmAddParam({ locs, taken, onAdd, onCancel }) {
           {ptName == null
             ? <button type="button" className="cm-tok cm-tok-new" onClick={() => setPtName("")}><Icon name="plus" size={12} /><span className="cm-tok-l">New sampling point</span></button>
             : <span className="cm-newpt">
-                <input className="de-input" autoFocus value={ptName} onChange={(e) => setPtName(e.target.value)} placeholder="Tank 5 outlet" aria-label="New sampling point name"
+                <input maxLength={NJ_MAX.name} className="de-input" autoFocus value={ptName} onChange={(e) => setPtName(e.target.value)} placeholder="Tank 5 outlet" aria-label="New sampling point name"
                   onKeyDown={(e) => { if (e.key === "Enter" && ptName.trim() && !ptClash) { e.preventDefault(); addPt(); } else if (e.key === "Escape") { e.stopPropagation(); setPtName(null); } }} />
                 <button type="button" className="btn btn-secondary btn-sm" disabled={!ptName.trim() || ptClash} onClick={addPt}>Add</button>
                 <button type="button" className="icon-btn" aria-label="Cancel new sampling point" title="Cancel" onClick={() => setPtName(null)}><Icon name="x" size={14} /></button>
@@ -522,7 +522,7 @@ function CmLogDialog({ depts, deptId: dept0, entry }) {
           ))}
         </div>
         <label className="de-field"><span className="de-field-l">Comment and observations</span>
-          <textarea className="de-input cm-note-in" rows={3} placeholder="Anything the numbers don't say: dosing changes, suspected mis-reading, sampling conditions…" value={note} onChange={(e) => setNote(e.target.value)} />
+          <textarea maxLength={NJ_MAX.note} className="de-input cm-note-in" rows={3} placeholder="Anything the numbers don't say: dosing changes, suspected mis-reading, sampling conditions…" value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
       </div>
       <div className="dlg-foot">
@@ -599,7 +599,7 @@ function CmCell({ value, dec, oor, editing, text, onStart, onCommit, onNav, labe
   };
   if (editing) {
     return (
-      <input ref={inputRef} className={"cm-cell-inp" + (text ? " cm-cell-inp-t" : " data")} defaultValue={text ? (value || "") : (value == null ? "" : value)}
+      <input maxLength={NJ_MAX.value} ref={inputRef} className={"cm-cell-inp" + (text ? " cm-cell-inp-t" : " data")} defaultValue={text ? (value || "") : (value == null ? "" : value)}
         inputMode={text ? undefined : "decimal"} aria-label={label}
         onBlur={(e) => commit(e.target.value)}
         onKeyDown={(e) => {
@@ -709,14 +709,14 @@ function CmCalcDialog({ cols, samples, onApply }) {
       {form && (
         <div className="dlg-body cm-calcbody">
           <div className="cm-calc-form">
-            <label className="de-field cm-calc-f-l"><span className="de-field-l">Column name</span><input className="de-input" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="pH sensor deviation" /></label>
-            <label className="de-field"><span className="de-field-l">Unit</span><input className="de-input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="mg/L" /></label>
+            <label className="de-field cm-calc-f-l"><span className="de-field-l">Column name</span><input maxLength={NJ_MAX.name} className="de-input" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="pH sensor deviation" /></label>
+            <label className="de-field"><span className="de-field-l">Unit</span><input maxLength={NJ_MAX.unit} className="de-input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="mg/L" /></label>
             <label className="de-field"><span className="de-field-l">Decimals</span>
               <select className="nj-select" value={form.dec} onChange={(e) => setForm({ ...form, dec: Number(e.target.value) })}>{[0, 1, 2, 3].map((d) => <option key={d} value={d}>{d}</option>)}</select>
             </label>
           </div>
           <label className="de-field"><span className="de-field-l">Expression</span>
-            <textarea className={"de-input data cm-calc-in" + (showErr ? " cm-calc-bad" : "")} rows={1} value={form.expr} spellCheck={false}
+            <textarea maxLength={NJ_MAX.expr} className={"de-input data cm-calc-in" + (showErr ? " cm-calc-bad" : "")} rows={1} value={form.expr} spellCheck={false}
               onBlur={() => setTouched(true)} onChange={(e) => setForm({ ...form, expr: e.target.value })} placeholder="ph.bucket - tag.ph1" />
           </label>
           <div className="cm-calc-status">

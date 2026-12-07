@@ -246,7 +246,7 @@ function WriteConfirmDialog({ title, tag, rows, onConfirm, note }) {
         </table>
         {note && <p className="wc-note"><Icon name="alert-triangle" size={14} /> {note}</p>}
         <label className="de-field wc-cm"><span className="de-field-l">Comment <span className="note-opt">(optional, saved in Maneuver History)</span></span>
-          <textarea className="oos-input" rows={2} value={cm} onChange={(e) => setCm(e.target.value)} placeholder="Why the change, for the next shift" /></label>
+          <textarea maxLength={NJ_MAX.reason} className="oos-input" rows={2} value={cm} onChange={(e) => setCm(e.target.value)} placeholder="Why the change, for the next shift" /></label>
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -378,11 +378,11 @@ function CreateTicketDialog({ preset }) {
         </div>
 
         <div className="tkt-grid2">
-          <TktField label="Your name" required><input className="oos-input" value={f.name} onChange={set("name")} placeholder="Full name" /></TktField>
-          <TktField label="Your email" required hint={f.email && !emailOk ? <span className="tkt-err">Enter a valid email address</span> : null}><input className="oos-input" type="email" value={f.email} onChange={set("email")} placeholder="name@company.com" /></TktField>
+          <TktField label="Your name" required><input maxLength={NJ_MAX.person} className="oos-input" value={f.name} onChange={set("name")} placeholder="Full name" /></TktField>
+          <TktField label="Your email" required hint={f.email && !emailOk ? <span className="tkt-err">Enter a valid email address</span> : null}><input maxLength={NJ_MAX.email} className="oos-input" type="email" value={f.email} onChange={set("email")} placeholder="name@company.com" /></TktField>
         </div>
 
-        <TktField label="Subject" required><input className="oos-input" value={f.subject} onChange={set("subject")} placeholder="Short summary of the request" /></TktField>
+        <TktField label="Subject" required><input maxLength={NJ_MAX.title} className="oos-input" value={f.subject} onChange={set("subject")} placeholder="Short summary of the request" /></TktField>
 
         <div className="tkt-grid2">
           <TktField label="Request type" required>
@@ -397,18 +397,18 @@ function CreateTicketDialog({ preset }) {
           </TktField>
         </div>
 
-        <TktField label="Facility" required hint="Example: Osland · Building 1 · DPT1"><input className="oos-input" value={f.facility} onChange={set("facility")} /></TktField>
+        <TktField label="Facility" required hint="Example: Osland · Building 1 · DPT1"><input maxLength={NJ_MAX.title} className="oos-input" value={f.facility} onChange={set("facility")} /></TktField>
 
         <TktField label="Detailed description of the issue" required hint="Example: A tank overview takes up to 8 s to load. Include relevant alarm names, tags and page names.">
-          <textarea className="oos-input tkt-ta" rows={4} value={f.desc} onChange={set("desc")} placeholder="Describe what happened, what you expected, and how to reproduce it" />
+          <textarea maxLength={NJ_MAX.long} className="oos-input tkt-ta" rows={4} value={f.desc} onChange={set("desc")} placeholder="Describe what happened, what you expected, and how to reproduce it" />
         </TktField>
 
         <div className="tkt-grid2">
-          <TktField label="Type of device used" required hint="Example: Client PC in control room"><input className="oos-input" value={f.device} onChange={set("device")} /></TktField>
-          <TktField label="Connection type" hint="Example: Wired LAN / Wi-Fi / VPN"><input className="oos-input" value={f.conn} onChange={set("conn")} /></TktField>
+          <TktField label="Type of device used" required hint="Example: Client PC in control room"><input maxLength={NJ_MAX.title} className="oos-input" value={f.device} onChange={set("device")} /></TktField>
+          <TktField label="Connection type" hint="Example: Wired LAN / Wi-Fi / VPN"><input maxLength={NJ_MAX.title} className="oos-input" value={f.conn} onChange={set("conn")} /></TktField>
         </div>
 
-        <TktField label="Technical specification of the device" hint="Example: Windows 11, 2.4 GHz CPU, 16 GB RAM"><input className="oos-input" value={f.techspec} onChange={set("techspec")} /></TktField>
+        <TktField label="Technical specification of the device" hint="Example: Windows 11, 2.4 GHz CPU, 16 GB RAM"><input maxLength={NJ_MAX.title} className="oos-input" value={f.techspec} onChange={set("techspec")} /></TktField>
 
         <div className="tkt-grid2">
           <TktField label="Time of occurrence" required><input className="oos-input" type="datetime-local" value={f.time} onChange={set("time")} /></TktField>
@@ -574,7 +574,7 @@ function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options
         {invalidMsg && <div className="pe-warn"><Icon name="alert-triangle" size={14} /> <span>{invalidMsg}</span></div>}
         <div className="pe-comment">
           <label className="pe-comment-lbl">Comment</label>
-          <input className="oos-input" placeholder="Add a note for the audit trail (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
+          <input maxLength={NJ_MAX.reason} className="oos-input" placeholder="Add a note for the audit trail (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
         </div>
       </div>
       <div className="dlg-foot">
@@ -624,15 +624,15 @@ function ProfileDialog() {
         </div>
         <div className="prof-sec">Contact</div>
         <div className="de-form-2col">
-          <label className="de-field"><span className="de-field-l">Email</span><input className="de-input" type="email" value={f.email} onChange={set("email")} /></label>
-          <label className="de-field"><span className="de-field-l">Phone</span><input className="de-input" value={f.phone} onChange={set("phone")} /></label>
+          <label className="de-field"><span className="de-field-l">Email</span><input maxLength={NJ_MAX.email} className="de-input" type="email" value={f.email} onChange={set("email")} /></label>
+          <label className="de-field"><span className="de-field-l">Phone</span><input maxLength={NJ_MAX.phone} className="de-input" value={f.phone} onChange={set("phone")} /></label>
         </div>
         {!emailOk && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>Enter a valid email address.</div>}
         <div className="prof-sec">Change password <span className="prof-sec-opt">optional</span></div>
-        <label className="de-field"><span className="de-field-l">Current password</span><input className="de-input" type="password" value={f.cur} onChange={set("cur")} placeholder="••••••••" /></label>
+        <label className="de-field"><span className="de-field-l">Current password</span><input maxLength={NJ_MAX.pass} className="de-input" type="password" value={f.cur} onChange={set("cur")} placeholder="••••••••" /></label>
         <div className="de-form-2col">
-          <label className="de-field"><span className="de-field-l">New password</span><input className="de-input" type="password" value={f.nw} onChange={set("nw")} placeholder="At least 8 characters" /></label>
-          <label className="de-field"><span className="de-field-l">Confirm new</span><input className="de-input" type="password" value={f.conf} onChange={set("conf")} placeholder="Repeat new password" /></label>
+          <label className="de-field"><span className="de-field-l">New password</span><input maxLength={NJ_MAX.pass} className="de-input" type="password" value={f.nw} onChange={set("nw")} placeholder="At least 8 characters" /></label>
+          <label className="de-field"><span className="de-field-l">Confirm new</span><input maxLength={NJ_MAX.pass} className="de-input" type="password" value={f.conf} onChange={set("conf")} placeholder="Repeat new password" /></label>
         </div>
         {wantsPw && !pwOk && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>{!f.cur ? "Enter your current password." : f.nw.length < 8 ? "New password must be at least 8 characters." : "New passwords don't match."}</div>}
       </div>

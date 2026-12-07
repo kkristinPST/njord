@@ -142,11 +142,11 @@ function NoteComposer({ fixedEquip, onSaved }) {
       )}
       <label className="note-field">
         <span className="note-field-l">Header <span className="note-opt">(optional)</span></span>
-        <input className="oos-input" value={header} onChange={(e) => setHeader(e.target.value)} placeholder="Short title" />
+        <input maxLength={NJ_MAX.noteTitle} className="oos-input" value={header} onChange={(e) => setHeader(e.target.value)} placeholder="Short title" /><NjCount value={header} max={NJ_MAX.noteTitle} />
       </label>
       <label className="note-field">
         <span className="note-field-l">Note</span>
-        <textarea className="oos-input note-ta" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Describe the deviation or information…" />
+        <textarea maxLength={NJ_MAX.text} className="oos-input note-ta" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Describe the deviation or information…" /><NjCount value={text} max={NJ_MAX.text} />
       </label>
       <div className="note-form-foot">
         <button className="btn btn-primary" disabled={!canSave} onClick={save}><Icon name="plus" size={16} /> Save note</button>

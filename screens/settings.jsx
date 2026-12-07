@@ -53,11 +53,11 @@ function UserDialog({ user, existing, onSave }) {
       <DlgHeader icon={editing ? "pencil" : "user-plus"} name={editing ? "Edit user" : "New user"} tag={editing ? user.u : undefined} onClose={closeDialog} />
       <div className="dlg-body de-form">
         <div className="de-form-2col">
-          <DeField label="First name"><input className="de-input" autoFocus placeholder="First name" value={f.first} onChange={(e) => set("first", e.target.value)} /></DeField>
-          <DeField label="Last name"><input className="de-input" placeholder="Last name" value={f.last} onChange={(e) => set("last", e.target.value)} /></DeField>
+          <DeField label="First name"><input maxLength={NJ_MAX.person} className="de-input" autoFocus placeholder="First name" value={f.first} onChange={(e) => set("first", e.target.value)} /></DeField>
+          <DeField label="Last name"><input maxLength={NJ_MAX.person} className="de-input" placeholder="Last name" value={f.last} onChange={(e) => set("last", e.target.value)} /></DeField>
         </div>
         <DeField label="Username" hint={editing ? "Username can't be changed" : "Short login handle, e.g. lmartin"}>
-          <input className="de-input" placeholder="username" value={f.u} disabled={editing} onChange={(e) => set("u", e.target.value)} />
+          <input maxLength={NJ_MAX.user} className="de-input" placeholder="username" value={f.u} disabled={editing} onChange={(e) => set("u", e.target.value)} />
         </DeField>
         {dupU && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>That username is already taken.</div>}
         <DeField label="Roles">
@@ -70,10 +70,10 @@ function UserDialog({ user, existing, onSave }) {
           </div>
         </DeField>
         <DeField label="Email" hint="For email alarms and account recovery">
-          <input className="de-input" type="email" placeholder="name@puresalmontech.com" value={f.email} onChange={(e) => set("email", e.target.value)} />
+          <input maxLength={NJ_MAX.email} className="de-input" type="email" placeholder="name@puresalmontech.com" value={f.email} onChange={(e) => set("email", e.target.value)} />
         </DeField>
         {emailTrim && !emailOk && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>Enter a valid email address.</div>}
-        <DeField label="Phone"><input className="de-input" placeholder="47 xxx xxx" value={f.phone} onChange={(e) => set("phone", e.target.value)} /></DeField>
+        <DeField label="Phone"><input maxLength={NJ_MAX.phone} className="de-input" placeholder="47 xxx xxx" value={f.phone} onChange={(e) => set("phone", e.target.value)} /></DeField>
         <DeField label="On-call contact" hint="How alarms reach this person on every on-call list. Without one they are not listed for on-call.">
           <div className="segmented">
             {OC_CONTACTS.concat([{ id: "", label: "None", icon: "minus" }]).map((c) => <button key={c.id || "none"} type="button" className={"seg" + (f.contact === c.id ? " active" : "")} aria-pressed={f.contact === c.id} onClick={() => set("contact", c.id)}><Icon name={c.icon} size={14} /> {c.label}</button>)}
@@ -249,7 +249,7 @@ function NewRoleDialog({ roleNames, onCreate }) {
       <DlgHeader icon="shield-plus" name="New role" onClose={closeDialog} />
       <div className="dlg-body de-form">
         <DeField label="Role name" hint="e.g. Biologist, Maintenance">
-          <input className="de-input" autoFocus placeholder="Role name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
+          <input maxLength={NJ_MAX.name} className="de-input" autoFocus placeholder="Role name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
         {dup && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>A role with that name already exists.</div>}
         <DeField label="Base permissions on" hint="Copy the permission set from an existing role, then adjust">
@@ -258,7 +258,7 @@ function NewRoleDialog({ roleNames, onCreate }) {
             {roleNames.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </DeField>
-        <DeField label="Description (optional)"><input className="de-input" placeholder="What this role is for…" value={desc} onChange={(e) => setDesc(e.target.value)} /></DeField>
+        <DeField label="Description (optional)"><input maxLength={NJ_MAX.desc} className="de-input" placeholder="What this role is for…" value={desc} onChange={(e) => setDesc(e.target.value)} /></DeField>
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -804,14 +804,14 @@ function OcGroupFields({ g, setG }) {
       <div className="oc-editor">
         <div className="oc-ed-row">
           <label className="oc-field oc-grow"><span className="oc-field-l">Name</span>
-            <input className="oos-input" autoFocus value={g.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Night shift" /></label>
+            <input maxLength={NJ_MAX.name} className="oos-input" autoFocus value={g.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Night shift" /></label>
           <label className="oc-field"><span className="oc-field-l">Covers</span>
             <select className="nj-select" value={g.minPriority} onChange={(e) => set({ minPriority: e.target.value })}>
               {OC_PRIOS.map((p) => <option key={p.id} value={p.id}>{p.label}+ · {p.covers}</option>)}
             </select></label>
         </div>
         <label className="oc-field"><span className="oc-field-l">Description <span className="note-opt">(optional)</span></span>
-          <input className="oos-input" value={g.desc} onChange={(e) => set({ desc: e.target.value })} placeholder="What this coverage is for" /></label>
+          <input maxLength={NJ_MAX.desc} className="oos-input" value={g.desc} onChange={(e) => set({ desc: e.target.value })} placeholder="What this coverage is for" /></label>
 
         <div className="oc-ed-sec">
           <span className="oc-field-l">Area coverage</span>

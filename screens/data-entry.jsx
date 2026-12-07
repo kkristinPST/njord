@@ -272,16 +272,16 @@ function TagDialog({ tag, existingPaths, seedPath }) {
           <DeFolderPicker value={f.path} onChange={(v) => set("path", v)} paths={existingPaths} />
         </DeField>
         <div className="de-form-2col">
-          <DeField label="Name"><input className="de-input" placeholder="Enter tag name" value={f.name} onChange={(e) => set("name", e.target.value)} /></DeField>
-          <DeField label={editing ? "Current value" : "Initial value"}><input className="de-input data" placeholder="Enter value" value={f.value} onChange={(e) => set("value", e.target.value)} /></DeField>
+          <DeField label="Name"><input maxLength={NJ_MAX.name} className="de-input" placeholder="Enter tag name" value={f.name} onChange={(e) => set("name", e.target.value)} /></DeField>
+          <DeField label={editing ? "Current value" : "Initial value"}><input maxLength={NJ_MAX.value} className="de-input data" placeholder="Enter value" value={f.value} onChange={(e) => set("value", e.target.value)} /></DeField>
         </div>
         <div className="de-form-2col">
-          <DeField label="Unit"><input className="de-input" placeholder="°C, mg/L…" value={f.unit} onChange={(e) => set("unit", e.target.value)} /></DeField>
+          <DeField label="Unit"><input maxLength={NJ_MAX.unit} className="de-input" placeholder="°C, mg/L…" value={f.unit} onChange={(e) => set("unit", e.target.value)} /></DeField>
           <DeField label="Decimals"><input className="de-input data" type="number" min="0" placeholder="1" value={f.decimals} onChange={(e) => set("decimals", e.target.value)} /></DeField>
         </div>
         <div className="de-form-2col">
-          <DeField label="Min" hint="Expected range, guidance only"><input className="de-input data" placeholder="—" value={f.min} onChange={(e) => set("min", e.target.value)} /></DeField>
-          <DeField label="Max" hint="Never raises an alarm"><input className="de-input data" placeholder="—" value={f.max} onChange={(e) => set("max", e.target.value)} /></DeField>
+          <DeField label="Min" hint="Expected range, guidance only"><input maxLength={NJ_MAX.value} className="de-input data" placeholder="—" value={f.min} onChange={(e) => set("min", e.target.value)} /></DeField>
+          <DeField label="Max" hint="Never raises an alarm"><input maxLength={NJ_MAX.value} className="de-input data" placeholder="—" value={f.max} onChange={(e) => set("max", e.target.value)} /></DeField>
         </div>
         <div className="de-form-sect">
           <span className="eyebrow">Alarm limits</span>
@@ -290,12 +290,12 @@ function TagDialog({ tag, existingPaths, seedPath }) {
         <div className="de-form-4col">
           {DE_LIMITS.map((l) => (
             <DeField key={l.k} label={l.name}>
-              <input className="de-input data" placeholder="—" value={f[l.k]} onChange={(e) => set(l.k, e.target.value)} />
+              <input maxLength={NJ_MAX.value} className="de-input data" placeholder="—" value={f[l.k]} onChange={(e) => set(l.k, e.target.value)} />
             </DeField>
           ))}
         </div>
         {!editing && (
-          <DeField label="Comment (optional)"><textarea className="de-input de-ta" rows={2} placeholder="Add a note about this value…" value={f.comment} onChange={(e) => set("comment", e.target.value)} /></DeField>
+          <DeField label="Comment (optional)"><textarea maxLength={NJ_MAX.note} className="de-input de-ta" rows={2} placeholder="Add a note about this value…" value={f.comment} onChange={(e) => set("comment", e.target.value)} /></DeField>
         )}
         <button className="de-ctx-toggle" onClick={() => setShowCtx((s) => !s)}>
           <Icon name={showCtx ? "minus" : "plus"} size={14} /> {showCtx ? "Hide" : "Show"} optional context fields
@@ -303,11 +303,11 @@ function TagDialog({ tag, existingPaths, seedPath }) {
         {showCtx && (
           <div className="de-form-2col">
             <DeField label="Building (optional)">
-              <input className="de-input" list="de-buildings" placeholder="e.g. Building 1, DPT 3" value={f.building} onChange={(e) => set("building", e.target.value)} />
+              <input maxLength={NJ_MAX.name} className="de-input" list="de-buildings" placeholder="e.g. Building 1, DPT 3" value={f.building} onChange={(e) => set("building", e.target.value)} />
               <datalist id="de-buildings">{DE_BUILDINGS.map((b) => <option key={b} value={b} />)}</datalist>
             </DeField>
             <DeField label="Department (optional)">
-              <input className="de-input" list="de-depts" placeholder="e.g. Operations, Maintenance" value={f.department} onChange={(e) => set("department", e.target.value)} />
+              <input maxLength={NJ_MAX.name} className="de-input" list="de-depts" placeholder="e.g. Operations, Maintenance" value={f.department} onChange={(e) => set("department", e.target.value)} />
               <datalist id="de-depts">{DE_DEPTS.map((d) => <option key={d} value={d} />)}</datalist>
             </DeField>
           </div>
@@ -350,7 +350,7 @@ function RecordValueDialog({ tag }) {
         </div>
         <DeField label="New value">
           <div className="de-rec-inwrap">
-            <input className="de-input data" autoFocus inputMode={numeric ? "decimal" : "text"} placeholder={numeric ? "0" : "Enter value…"} value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
+            <input maxLength={NJ_MAX.value} className="de-input data" autoFocus inputMode={numeric ? "decimal" : "text"} placeholder={numeric ? "0" : "Enter value…"} value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
             {tag.unit && <span className="de-rec-unit">{tag.unit}</span>}
           </div>
         </DeField>
@@ -359,7 +359,7 @@ function RecordValueDialog({ tag }) {
         {cross && <div className={"pe-warn" + (cross.level === "critical" ? " pe-warn-crit" : "")}><Icon name="alert-triangle" size={14} /> <span>Past the {cross.name.toLowerCase()} alarm limit ({tag[cross.k]}{tag.unit ? " " + tag.unit : ""}) · saving raises a {cross.level} alarm.</span></div>}
         {!cross && oor && <div className="pe-warn"><Icon name="alert-triangle" size={14} /> <span>Value is outside the expected range.</span></div>}
         <DeWhen date={date} time={time} onDate={setDate} onTime={setTime} />
-        <DeField label="Comment (optional)"><input className="de-input" placeholder="Add a note about this reading…" value={comment} onChange={(e) => setComment(e.target.value)} /></DeField>
+        <DeField label="Comment (optional)"><input maxLength={NJ_MAX.reason} className="de-input" placeholder="Add a note about this reading…" value={comment} onChange={(e) => setComment(e.target.value)} /></DeField>
         {hist.length > 0 && (
           <div className="de-rec-hist">
             <span className="eyebrow">Recent readings</span>
@@ -440,14 +440,14 @@ function DeMatrix({ rows, showPath, onDone }) {
                     : null}</td>
                 <td className="de-mx-v">
                   <span className={"de-mx-inw" + (oorOf(t) ? " oor" : "")}>
-                    <input className="de-input data" inputMode={deIsNumeric(t) ? "decimal" : "text"} placeholder="—"
+                    <input maxLength={NJ_MAX.value} className="de-input data" inputMode={deIsNumeric(t) ? "decimal" : "text"} placeholder="—"
                       ref={(el) => { cellRef.current[t.id] = el; }} onKeyDown={(e) => onKey(e, i)}
                       aria-label={"New value for " + t.name} value={vals[t.id] || ""} onChange={(e) => set(t.id, e.target.value)} />
                     {t.unit && <span className="de-mx-u">{t.unit}</span>}
                   </span>
                 </td>
                 <td className="de-mx-c">
-                  <input className="de-input" placeholder={filled ? "Optional note…" : ""} disabled={!filled}
+                  <input maxLength={NJ_MAX.reason} className="de-input" placeholder={filled ? "Optional note…" : ""} disabled={!filled}
                     aria-label={"Comment for " + t.name} value={notes[t.id] || ""} onChange={(e) => setNotes((s) => ({ ...s, [t.id]: e.target.value }))} />
                 </td>
               </tr>
@@ -559,7 +559,7 @@ function DeFolderPicker({ value, onChange, paths, allowNew = true }) {
       <span className="de-fpick-row">
         <DeParentSelect value={parent} onChange={(pa) => pickNew(pa, name)} paths={paths} label="Inside" />
         <span className="de-fpick-sep">/</span>
-        <input className="de-input" autoFocus placeholder="New folder name" value={name} onChange={(e) => pickNew(parent, e.target.value)} aria-label="New folder name" />
+        <input maxLength={NJ_MAX.name} className="de-input" autoFocus placeholder="New folder name" value={name} onChange={(e) => pickNew(parent, e.target.value)} aria-label="New folder name" />
       </span>
       <span className="de-fpick-foot">
         {dup ? <span className="de-field-hint" style={{ color: "var(--warning-text)" }}>That folder exists: it will be used.</span>
@@ -583,7 +583,7 @@ function FolderDialog({ existingPaths, seedParent }) {
       <div className="dlg-body de-form">
         <DeField label="Inside"><DeParentSelect value={parent} onChange={setParent} paths={existingPaths} label="Parent folder" /></DeField>
         <DeField label="Name" hint={trimmed ? "Creates " + trimmed : "One folder name; pick where it goes above"}>
-          <input className="de-input" autoFocus placeholder="e.g. Tank 1" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
+          <input maxLength={NJ_MAX.name} className="de-input" autoFocus placeholder="e.g. Tank 1" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
         {exists && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>That folder already exists.</div>}
       </div>
@@ -624,7 +624,7 @@ function RenameFolderDialog({ src, existingPaths }) {
       <DlgHeader icon="pencil" name="Rename folder" onClose={closeDialog} />
       <div className="dlg-body de-form">
         <DeField label="Folder name" hint={parent ? `Inside ${parent.slice(0, -3)}` : "Renames this folder and everything inside it"}>
-          <input className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
+          <input maxLength={NJ_MAX.name} className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
         {trimmed.includes("/") && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>Use the folder’s duplicate or drag to move, a name can’t contain “/”.</div>}
         {exists && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>A folder with that name already exists here.</div>}
@@ -651,7 +651,7 @@ function DuplicateFolderDialog({ src, existingPaths }) {
         <div className="de-dup-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Copies every tag in <strong>{src}</strong> (and its subfolders) with the same settings and current values: ready to adjust for another department or building.</span></div>
         <DeField label="Inside"><DeParentSelect value={parent} onChange={setParent} paths={existingPaths.filter((p) => p !== src && !p.startsWith(src + " / "))} label="Parent folder" /></DeField>
         <DeField label="Name" hint={trimmed ? "Copy goes to " + trimmed : "Name of the copy"}>
-          <input className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
+          <input maxLength={NJ_MAX.name} className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
         {exists && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>That folder already exists, pick another path.</div>}
       </div>
