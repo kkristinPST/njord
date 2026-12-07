@@ -549,11 +549,22 @@ function ReportsScreen() {
     const el = stripRef.current; if (!el) return;
     const calc = () => {
       const m = el.querySelector(".rep-measure"); if (!m) return;
-      const items = [...m.children], moreW = items.pop().offsetWidth;
-      const avail = el.clientWidth - 8, ws = items.map((x) => x.offsetWidth);
-      const total = ws.reduce((a, b) => a + b, 0);
-      let n = ws.length;
-      if (total > avail) { let acc = 0; n = 0; while (n < ws.length && acc + ws[n] + moreW <= avail) { acc += ws[n]; n++; } }
+      // The More button can read "More 9" OR the open report's name (when that report is in the
+      // overflow), so the wider of the two is reserved. Tab positions come from their real right
+      // edges, which include the gaps and the strip's own padding: summing widths alone let the
+      // last tabs spill under the left edge and More run into the star button.
+      const kids = [...m.children], [moreShort, moreNamed] = kids.splice(-2).map((x) => x.offsetWidth);
+      const cs = getComputedStyle(m), padR = parseFloat(cs.paddingRight) || 0, gap = parseFloat(cs.columnGap) || 0;
+      const avail = el.clientWidth - 2;
+      const right = (i) => kids[i].offsetLeft + kids[i].offsetWidth;
+      const fit = (moreW) => { let k = 0; while (k < kids.length && right(k) + gap + moreW + padR <= avail) k++; return k; };
+      let n = kids.length;
+      if (n && right(n - 1) + padR > avail) {
+        n = fit(moreShort);
+        // the open report lands in the overflow: More shows its name, so make room for that label
+        const at = kids.findIndex((x) => x.dataset.current === "1");
+        if (at >= n) n = fit(Math.max(moreShort, moreNamed));
+      }
       setFitTabs((v) => (v === n ? v : n));
     };
     calc();
@@ -641,8 +652,9 @@ function ReportsScreen() {
             </div>
             {/* invisible copy of every tab, measured to decide how many fit */}
             <div className="segmented rep-seg rep-measure" aria-hidden="true">
-              {strip.map((t) => <span key={t} className={"seg" + (temp(t) ? " rep-seg-temp" : "")}>{t}</span>)}
+              {strip.map((t) => <span key={t} data-current={t === report ? "1" : undefined} className={"seg" + (temp(t) ? " rep-seg-temp" : "")}>{t}</span>)}
               <span className="seg rep-measure-more">More 99 <Icon name="chevron-down" size={14} /></span>
+              <span className="seg rep-measure-more">{report} 99 <Icon name="chevron-down" size={14} /></span>
             </div>
           </div>
           <div className="pagehead-right rep-tabs">
