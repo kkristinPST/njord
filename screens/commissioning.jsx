@@ -1205,7 +1205,7 @@ function CommissioningScreen({ tab, onTab }) {
           </div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
             <button className="btn btn-secondary" disabled={!depts.length} onClick={() => openDialog(<CmAddRowDialog depts={depts} deptId={depts[0].id} length={length} onAdded={(dept, d) => { if (cmDayOf(d) <= CM_ELAPSED - range && range !== 0) setRange(0); setFlash((s) => new Set(s).add(dept + "|" + d)); setGotoKey(dept + "|" + d); setEdit({ key: dept + "|" + d, col: navCols[0] }); }} />)}><Icon name="calendar-plus" size={16} /> Add row</button>
-            <ExportMenu describe={(fmt) => "Download started: trial period log · " + deptLabel + " will save as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
+            <ExportMenu name={"trial period log " + deptLabel} />
             <button className="btn btn-primary" disabled={!depts.length} onClick={() => openDialog(<CmLogDialog depts={depts} deptId={depts[0].id} />)}><Icon name="plus" size={16} /> Log water quality</button>
           </div>
         </div>

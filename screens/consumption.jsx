@@ -154,8 +154,10 @@ function ConsumptionScreen() {
                 <button key={p.id} className={"seg" + (p.id === pid ? " active" : "")} onClick={() => setPid(p.id)}>{p.label}</button>
               ))}
             </div>
-            <button className="btn btn-secondary" title="Export this sheet as a spreadsheet"
-              onClick={() => njToast("Consumption sheet exported · " + period.label, "download")}><Icon name="download" size={16} /> Download</button>
+            <ExportMenu name={"consumption " + period.label} data={() => ({
+              cols: ["Input", "Consumed", "Unit", "Estimated", "How it was measured", "Cross-check", "Cross-check source", "Variance %", "Tag"],
+              rows: rows.map(({ i, total, cross, varPct }) => [i.label, Math.round(total), i.unit, i.est ? "Yes" : "No", i.method,
+                cross == null ? "" : Math.round(cross), cross == null ? "Single source" : i.cross.label, varPct == null ? "" : Math.round(varPct * 10) / 10, i.tag]) })} />
           </div>
         </div>
       </div>

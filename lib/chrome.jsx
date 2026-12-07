@@ -515,7 +515,7 @@ function Sidebar({ active }) {
     document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
   }, [uMenu]);
-  const signOut = () => openDialog(<ConfirmDialog title="Sign out" message="Sign out of NJORD?" detail="Any unsaved changes in open dialogs will be lost. Active alarms keep annunciating for the next operator." confirmLabel="Sign out" tone="danger" onConfirm={() => njToast("Signed out: returning to login.")} />);
+  const signOut = () => openDialog(<ConfirmDialog title="Sign out" message="Sign out of NJORD?" detail="Any unsaved changes in open dialogs will be lost. Active alarms keep annunciating for the next operator." confirmLabel="Sign out" tone="danger" onConfirm={() => njSignOut()} />);
   return (
     <aside ref={sbRef} id="nj-sidebar" className={"sidebar" + (collapsed ? " collapsed" : "") + (overlay ? " overlay" : "")}
       {...(overlay ? { role: "dialog", "aria-modal": "true", "aria-label": "Main menu" } : {})}>
@@ -563,7 +563,7 @@ function Sidebar({ active }) {
       <div className="sb-user-wrap" ref={uRef}>
         {uMenu && (
           <div className="sb-user-menu" role="menu">
-            <div className="sb-um-head"><span className="sb-avatar sb-avatar-sm">ES</span><div><div className="sb-user-name">E. Sørensen</div><div className="sb-user-role">Shift Supervisor · on shift</div></div></div>
+            <div className="sb-um-head"><span className="sb-avatar sb-avatar-sm">{njSessionUser().split(/[\s.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span><div><div className="sb-user-name">{njSessionUser()}</div><div className="sb-user-role">Shift Supervisor · on shift</div></div></div>
             <button className="sb-um-item" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openProfile) window.openProfile(); }}><Icon name="user" size={16} /> Profile & account</button>
             <button className="sb-um-item" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openPreferences) window.openPreferences(); }}><Icon name="sliders-horizontal" size={16} /> Preferences</button>
             <button className="sb-um-item" role="menuitem" aria-pressed={compact} onClick={() => densityStore.toggle()}><Icon name="rows-3" size={16} /> Compact density <span className={"sb-um-tog" + (compact ? " on" : "")}>{compact ? "On" : "Off"}</span></button>
@@ -574,10 +574,10 @@ function Sidebar({ active }) {
           </div>
         )}
         <button className={"sb-user" + (uMenu ? " open" : "")} onClick={() => setUMenu((v) => !v)} title="Account" aria-haspopup="menu" aria-expanded={uMenu}>
-          <span className="sb-avatar">ES</span>
+          <span className="sb-avatar">{njSessionUser().split(/[\s.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span>
           {!collapsed && (
             <div className="sb-user-id">
-              <div className="sb-user-name">E. Sørensen</div>
+              <div className="sb-user-name">{njSessionUser()}</div>
               <div className="sb-user-role">Shift Supervisor</div>
             </div>
           )}

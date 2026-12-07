@@ -138,9 +138,6 @@ function EnergyConsumptionScreen() {
               </button>
             ))}
           </div>
-          <div className="pagehead-right">
-            <button className="btn btn-secondary" title="Back to the site plan" onClick={() => window.__njGoPlan && window.__njGoPlan()}><Icon name="map" size={16} /> Site Plan</button>
-          </div>
         </div>
       </div>
 

@@ -112,7 +112,7 @@ function WfRegistrationsCard({ onOpen, onNew, limit }) {
           <input placeholder="Filter batch, location, user…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
-          <ExportMenu describe={(fmt) => "Download started: welfare registrations will download as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
+          <ExportMenu name="welfare registrations" />
           {onNew && <button className="btn btn-primary" onClick={onNew}><Icon name="plus" size={16} /> New registration</button>}
         </div>
       </div>
@@ -522,7 +522,7 @@ function WfReport({ onBack }) {
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="card-head">
           <div className="card-head-l"><Icon name="file-bar-chart" size={16} color="var(--slate-600)" /><span className="card-title">Welfare Report</span></div>
-          <ExportMenu describe={(fmt) => "Download started: welfare report (" + regs.length + " registrations) will download as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
+          <ExportMenu name="welfare report" />
         </div>
         <div className="filterbar">
           <span className="fbar-group">

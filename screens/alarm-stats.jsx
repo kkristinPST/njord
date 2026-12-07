@@ -491,7 +491,7 @@ function AlarmOverview({ data }) {
           <input placeholder={view === "Alarms per Location" ? "Filter location…" : "Filter alarm, tag, location…"} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div style={{ marginLeft: "auto" }}>
-          <ExportMenu describe={(fmt) => "Download started: " + view.toLowerCase() + " will download as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
+          <ExportMenu name={view} />
         </div>
       </div>
       {view === "Alarms per Location" && <LocationTable data={data} q={q} onClear={() => setQ("")} />}
@@ -721,7 +721,7 @@ function AlarmStatisticsScreen() {
             </span>
           </span>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
-            <ExportMenu describe={(fmt) => "Download started: alarm statistics will download as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
+            <ExportMenu name="alarm statistics" />
               <button className="btn btn-secondary" disabled={!dirty} onClick={() => setF(applied)}>Reset</button>
             {/* presets apply on click; only a typed custom range waits for this button, and says so beside it */}
             {dirty && !rangeBad && <span className="as-pend" role="status">Not applied yet</span>}

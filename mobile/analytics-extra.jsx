@@ -166,7 +166,9 @@ function MWelfareReportScreen() {
   return (
     <React.Fragment>
       <MHeader back title="Welfare report" sub={regs.length + " registrations · " + fish.toLocaleString("nb-NO") + " fish scored"}
-        right={<button className="m-icbtn" aria-label="Download the welfare report" onClick={() => mToast("Welfare report download started · " + regs.length + " registrations", "download")}><MIcon name="download" size={20} /></button>} />
+        right={<button className="m-icbtn" aria-label="Download the welfare report" onClick={() => { const f = njExportTable({ cols: ["ID", "Batch", "Location", "Period", "Created", "Modified", "User", "Fish scored", "Fish planned", "State"],
+          rows: regs.map((r) => [r.id, r.batch, r.loc, r.period, r.created, r.modified, r.user, r.done, r.fish, r.state]) }, "welfare report", "csv");
+          mToast("Downloaded " + regs.length + " registrations · " + f, "download"); }}><MIcon name="download" size={20} /></button>} />
       <div style={{ padding: "0 16px 8px" }}>
         <div className="m-seg" style={{ marginBottom: 8 }}>{M_WFR_VIEWS.map((v) => <button key={v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{v}</button>)}</div>
         <div className="m-chips">
@@ -250,8 +252,15 @@ function MTrendExportSheet({ seed }) {
   const toggle = (t) => setSel((s) => { const n = new Set(s); n.has(t) ? n.delete(t) : n.add(t); return n; });
   const go = () => {
     if (!sel.size) return;
+    // the same values the charts draw, sampled at the chosen interval over the chosen range
+    const pens = [...sel].map((id) => (trendStore.pens || []).find((p) => p.id === id || p.tag === id) || TREND_CATALOG.find((c) => c.tag === id)).filter(Boolean);
+    const hrs = (M_TEX_RANGES.find((r) => r[0] === range) || M_TEX_RANGES[1])[1];
+    const iv = ({ "1 min": 1, "5 min": 5, "1 h": 60, "1 d": 1440 })[interval] * 60000;
+    const end = window.njClockNow ? njClockNow() : Date.now(), start = end - hrs * 3600000;
+    const rows = []; for (let t = start; t <= end; t += iv) rows.push([fmtFullTs(t)].concat(pens.map((p) => Math.round(penValueAt(p, t) * 100) / 100)));
+    const f = njExportTable({ cols: ["Timestamp"].concat(pens.map((p) => p.name + (p.unit ? " (" + p.unit + ")" : ""))), rows }, "njord-trends " + range, fmt === "CSV" ? "csv" : "xlsx");
     mCloseSheet();
-    mToast(sel.size + (sel.size === 1 ? " parameter" : " parameters") + " · " + range + " at " + interval + " · " + fmt + " download started", "download");
+    mToast("Downloaded " + rows.length.toLocaleString("nb-NO") + " rows × " + pens.length + " · " + f, "download");
   };
   return (
     <div className="m-sheet-scrim" onClick={mCloseSheet}>

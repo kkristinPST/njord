@@ -48,6 +48,80 @@ const RATN_COLUMNS = [
   { key: "modifiedAt", label: "Last modified", type: "modified", w: 156 },
 ];
 const RATN_PRIO_LABEL = Object.fromEntries(RATN_PRIOS.map(([k, l]) => [k, l]));
+// ---- register round trip: Download writes these columns, Import reads them back ----
+const RATN_IO = RATN_COLUMNS.filter((c) => c.key === "tag" || (c.edit && c.type !== "ro"));
+function ratnIoOut(c, r) {
+  const v = r[c.key];
+  if (c.type === "priority") return (RATN_PRIO_LABEL[v] || v || "");
+  if (c.type === "status") return (RATN_STATUS[v] || {}).label || v || "";
+  if (c.type === "bool") return v ? "Yes" : "No";
+  return v == null ? "" : v;
+}
+// a cell from the file -> { ok, v } in the register's own terms
+function ratnIoIn(c, raw) {
+  const t = String(raw == null ? "" : raw).trim();
+  if (c.type === "priority") { const hit = RATN_PRIOS.find(([k, l]) => k.toLowerCase() === t.toLowerCase() || String(l).toLowerCase() === t.toLowerCase()); return hit ? { ok: true, v: hit[0] } : { ok: false }; }
+  if (c.type === "status") { const k = Object.keys(RATN_STATUS).find((x) => x === t.toLowerCase() || RATN_STATUS[x].label.toLowerCase() === t.toLowerCase()); return k ? { ok: true, v: k } : { ok: false }; }
+  if (c.type === "bool") { if (/^(yes|true|1|ja)$/i.test(t)) return { ok: true, v: true }; if (/^(no|false|0|nei)$/i.test(t)) return { ok: true, v: false }; return { ok: false }; }
+  if (c.type === "num") { if (t === "") return { ok: true, v: null }; const n = Number(t.replace(",", ".")); return isNaN(n) ? { ok: false } : { ok: true, v: n }; }
+  return { ok: true, v: t };
+}
+function ratnParseCsv(text) {
+  const src = String(text).replace(/^﻿/, "");
+  const first = src.split(/\r?\n/)[0] || "";
+  const delim = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ";" : first.includes("\t") ? "\t" : ",";
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (q) { if (ch === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
+    if (ch === '"') q = true;
+    else if (ch === delim) { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && src[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((x) => String(x).trim() !== ""));
+}
+function RatnImportDialog({ file, plan, onApply }) {
+  const [reason, setReason] = React.useState("");
+  const needReason = plan.changes.some((c) => njIsControlled(c.field));
+  const ok = plan.changes.length > 0 && (!needReason || reason.trim().length > 2);
+  return (
+    <Dialog width={640}>
+      <DlgHeader icon="file-up" name={"Import " + file} onClose={closeDialog} />
+      <div className="dlg-body">
+        <p className="ratn-imp-sum"><b>{plan.matched}</b> alarm{plan.matched === 1 ? "" : "s"} matched · <b>{plan.changes.length}</b> field change{plan.changes.length === 1 ? "" : "s"}
+          {plan.unknown.length ? <React.Fragment> · <b>{plan.unknown.length}</b> unknown tag{plan.unknown.length === 1 ? "" : "s"} skipped</React.Fragment> : null}
+          {plan.bad.length ? <React.Fragment> · <b>{plan.bad.length}</b> invalid value{plan.bad.length === 1 ? "" : "s"} skipped</React.Fragment> : null}</p>
+        {plan.changes.length === 0 && <NjInline icon="check">Nothing to change: the file matches the register.</NjInline>}
+        {plan.changes.length > 0 && (
+          <div className="ratn-imp-list">
+            <table className="wc-tbl"><thead><tr><th>Tag</th><th>Field</th><th>Change</th></tr></thead>
+              <tbody>{plan.changes.slice(0, 40).map((c, i) => (
+                <tr key={i}><td className="data">{c.tag}</td><td>{c.label}</td>
+                  <td className="wc-chg"><span className="wc-old">{njFmtHistVal(c.from) || "—"}</span> <Icon name="arrow-right" size={12} /> <b>{njFmtHistVal(c.to) || "—"}</b></td></tr>
+              ))}</tbody></table>
+            {plan.changes.length > 40 && <p className="caption">…and {plan.changes.length - 40} more.</p>}
+          </div>
+        )}
+        {(plan.unknown.length > 0 || plan.bad.length > 0) && (
+          <p className="caption ratn-imp-skip">{plan.unknown.length ? "Unknown tags: " + plan.unknown.slice(0, 6).join(", ") + (plan.unknown.length > 6 ? "…" : "") + ". " : ""}
+            {plan.bad.length ? "Invalid: " + plan.bad.slice(0, 4).join("; ") + (plan.bad.length > 4 ? "…" : "") : ""}</p>
+        )}
+        {needReason && (
+          <label className="de-field wc-cm"><span className="de-field-l">Reason <span className="req">required</span> <span className="note-opt">· controlled fields change; saved in the change history</span></span>
+            <textarea className="oos-input" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Annual alarm review 2026, approved by process engineer" /></label>
+        )}
+      </div>
+      <div className="dlg-foot">
+        <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
+        <button className="btn btn-primary" disabled={!ok} title={!plan.changes.length ? "Nothing to change" : needReason && !ok ? "Enter a reason" : undefined}
+          onClick={() => { closeDialog(); onApply(reason.trim()); }}><Icon name="check" size={16} /> Apply {plan.changes.length} change{plan.changes.length === 1 ? "" : "s"}</button>
+      </div>
+    </Dialog>
+  );
+}
+
 
 // ---- bulk-editable fields ----
 // Only fields whose value can sensibly be shared across many alarms. Per-alarm free text
@@ -596,6 +670,60 @@ function AlarmRationalizationScreen() {
   const editRow = React.useCallback((id, field, value) => onEditRef.current(id, field, value), []);
   const toggleRef = React.useRef(sel.toggle); toggleRef.current = sel.toggle;
   const toggleRow = React.useCallback((id) => toggleRef.current(id), []);
+  // Import: read the CSV that Download writes (or one built from it), preview, then apply
+  const fileRef = React.useRef(null);
+  const importFile = (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    if (/\.xlsx?$/i.test(f.name)) { openDialog(<ConfirmDialog title="Use a CSV file" icon="file-warning" message="Excel files cannot be read here. In Excel use File › Save as › CSV, or start from Download › CSV." confirmLabel="OK" />); return; }
+    const rd = new FileReader();
+    rd.onload = () => {
+      const grid = ratnParseCsv(rd.result);
+      const head = (grid[0] || []).map((h) => String(h).trim().toLowerCase());
+      const colAt = RATN_IO.map((c) => ({ c, i: head.findIndex((h) => h === c.label.toLowerCase() || h === c.key.toLowerCase()) })).filter((x) => x.i >= 0);
+      const tagAt = colAt.find((x) => x.c.key === "tag");
+      if (!tagAt) { openDialog(<ConfirmDialog title="No Tag column" icon="file-warning" message="The first row must name the columns, including Tag. Start from Download › CSV to get the layout." confirmLabel="OK" />); return; }
+      // one tag can carry several alarms: match by the ID column Download writes; without it,
+      // by tag when the tag has one alarm, else by tag + alarm text
+      const idAt = head.findIndex((h) => h === "id");
+      const byId = new Map(all.map((r) => [String(r.id).toLowerCase(), r]));
+      const byTag = new Map();
+      all.forEach((r) => { const k = String(r.tag).toLowerCase(); byTag.set(k, (byTag.get(k) || []).concat([r])); });
+      const textAt = colAt.find((x) => x.c.key === "alarm");
+      const find = (row, tag) => {
+        if (idAt >= 0 && String(row[idAt] || "").trim()) return byId.get(String(row[idAt]).trim().toLowerCase());
+        const list = byTag.get(tag.toLowerCase()) || [];
+        if (list.length <= 1) return list[0];
+        return textAt ? list.find((r) => String(r.alarm).trim().toLowerCase() === String(row[textAt.i] || "").trim().toLowerCase()) : undefined;
+      };
+      const plan = { matched: 0, changes: [], unknown: [], bad: [] };
+      grid.slice(1).forEach((row) => {
+        const tag = String(row[tagAt.i] || "").trim(); if (!tag) return;
+        const cur = find(row, tag);
+        if (!cur) { plan.unknown.push(idAt >= 0 && row[idAt] ? tag + " (" + String(row[idAt]).trim() + ")" : tag); return; }
+        plan.matched++;
+        colAt.forEach(({ c, i }) => {
+          if (c.key === "tag" || row[i] == null) return;
+          const r = ratnIoIn(c, row[i]);
+          if (!r.ok) { plan.bad.push(tag + " · " + c.label + ": \u201c" + row[i] + "\u201d"); return; }
+          const from = cur[c.key];
+          const same = from === r.v || (from == null && (r.v === "" || r.v == null)) || (typeof r.v === "number" && Number(from) === r.v);
+          if (!same) plan.changes.push({ id: cur.id, tag: cur.tag, field: c.key, label: c.label, from, to: r.v });
+        });
+      });
+      openDialog(<RatnImportDialog file={f.name} plan={plan} onApply={(reason) => {
+        const byId = {};
+        plan.changes.forEach((c) => { (byId[c.id] = byId[c.id] || {})[c.field] = c.to; });
+        Object.keys(byId).forEach((id) => patch([id], { ...byId[id], modifiedBy: "You", modifiedAt: RATN_TODAY }));
+        njRatnHistory.append(plan.changes.map((c) => ({ id: c.id, field: c.field, from: c.from, to: c.to })), reason || "Imported from " + f.name, "You");
+        njRatnOverridesChanged();
+        flash(Object.keys(byId));
+        njToast(plan.changes.length + " change" + (plan.changes.length === 1 ? "" : "s") + " imported to " + Object.keys(byId).length + " alarm" + (Object.keys(byId).length === 1 ? "" : "s") + " from " + f.name + ".");
+      }} />);
+    };
+    rd.readAsText(f);
+  };
+  const exportRows = (list) => ({ cols: ["ID"].concat(RATN_IO.map((c) => c.label)), rows: list.map((r) => [r.id].concat(RATN_IO.map((c) => ratnIoOut(c, r)))) });
   const bulkSet = (changes, reason) => {
     const ids = [...sel.sel].filter((id) => filteredIdSet.has(id));
     if (!ids.length) return;
@@ -729,15 +857,16 @@ function AlarmRationalizationScreen() {
               </React.Fragment>
             )}
             <button className="btn btn-secondary" onClick={() => openDialog(<RatnReportDialog stats={stats} review={stats.reviewDue} changes={njRatnHistory.total()} />)} title="Master Alarm Report · the signed snapshot of the register (ch. 7)"><Icon name="file-text" size={16} /> Report</button>
-            <button className="btn btn-secondary" onClick={() => njToast("Import: select an .xlsx/.csv file to merge into the register.", "Choose file", () => njToast("No file selected (demo)."))}><Icon name="upload" size={16} /> Import</button>
-            <ExportMenu primary describe={(fmt) => `Download started: ${filtered.length.toLocaleString("nb-NO")} alarms (current filter) will download as ${fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx)."}`} />
+            <input ref={fileRef} type="file" accept=".csv,.txt,text/csv,.xlsx,.xls" hidden onChange={importFile} />
+            <button className="btn btn-secondary" title="Merge a CSV of the register (same columns as Download › CSV)" onClick={() => fileRef.current && fileRef.current.click()}><Icon name="upload" size={16} /> Import</button>
+            <ExportMenu primary name="alarm rationalization register" data={() => exportRows(filtered)} />
           </div>
         </div>
 
         {/* bulk bar */}
         <BulkBar count={selInFiltered} onClear={sel.clear}>
           <RatnBulkEdit count={selInFiltered} onApply={bulkSet} />
-          <ExportMenu label="Download selected" btnClass="bb-btn" describe={(fmt) => `Download started: ${selInFiltered} selected alarm${selInFiltered > 1 ? "s" : ""} will download as ${fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx)."}`} />
+          <ExportMenu label="Download selected" btnClass="bb-btn" name="alarm rationalization selection" data={() => exportRows(filtered.filter((r) => sel.has(r.id)))} />
         </BulkBar>
 
         {/* select-all-matching banner */}

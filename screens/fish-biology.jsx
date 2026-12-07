@@ -176,7 +176,12 @@ function MortalityTimeline({ per, showPrev }) {
 function MortalityReport({ onBack }) {
   const [mode, setMode] = React.useState("daily");
   const [showPrev, setShowPrev] = React.useState(true);
-  const per = mrPeriod(mode);
+  const [grp, setGrp] = React.useState("area");      // "area": one line per area · "total": one line
+  const per0 = mrPeriod(mode);
+  // "All areas" adds the areas into one line (current and previous period alike)
+  const per = grp === "total" ? { ...per0, series: [{ name: "All areas", color: "var(--primary)",
+    cur: per0.series[0].cur.map((_, i) => per0.series.reduce((a, x) => a + x.cur[i], 0)),
+    prev: per0.series[0].prev.map((_, i) => per0.series.reduce((a, x) => a + x.prev[i], 0)) }] } : per0;
   const tot = mrSum(per.series.map((s) => mrSum(s.cur))), ptot = mrSum(per.series.map((s) => mrSum(s.prev)));
   const dT = mrDelta(tot, ptot);
   const sumBy = (k) => per.series[0][k].map((_, i) => per.series.reduce((a, s) => a + s[k][i], 0));
@@ -197,8 +202,13 @@ function MortalityReport({ onBack }) {
             <button className={"seg" + (mode === "daily" ? " active" : "")} onClick={() => setMode("daily")}>Days · 14</button>
             <button className={"seg" + (mode === "weekly" ? " active" : "")} onClick={() => setMode("weekly")}>Weeks · 8</button>
           </div>
-          <span className="select">Group by tank <Icon name="chevron-down" size={14} color="var(--slate-400)" /></span>
-          <ExportMenu describe={(fmt) => "Download started: mortality report will download as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
+          <div className="segmented" role="group" aria-label="Lines on the chart">
+            <button className={"seg" + (grp === "area" ? " active" : "")} onClick={() => setGrp("area")}>By area</button>
+            <button className={"seg" + (grp === "total" ? " active" : "")} onClick={() => setGrp("total")}>All areas</button>
+          </div>
+          <ExportMenu name={"mortality report " + (mode === "weekly" ? "weekly" : "daily")} data={() => ({
+            cols: [mode === "weekly" ? "Week from" : "Date"].concat(per.series.map((x) => x.name), per.series.map((x) => x.name + " · previous period")),
+            rows: per.labels.map((d, i) => [d].concat(per.series.map((x) => x.cur[i]), per.series.map((x) => x.prev[i]))) })} />
         </div>
       </div>
       <div className="kpi-row" style={{ marginBottom: 16 }}>
@@ -457,8 +467,13 @@ function DeadfishForm({ onBack }) {
   const typed = rows.some((r) => r.loc || r.batch.trim() || r.cause || r.n || (r.comment || "").trim());
   const leave = () => njLeaveGuard(typed, onBack, "This registration");
   const locs = DF_TANKS.map((t) => ({ ...t, inScope: (!scope.bld || t.bld === scope.bld) && (!scope.dept || t.deptId === scope.dept) }));
+  const nowMs = window.njClockNow ? njClockNow() : Date.now();
+  const [at, setAt] = React.useState(() => njIsoLocal(nowMs, true));
+  const atMs = new Date(at).getTime(), future = atMs > nowMs + 60000;
+  const atLabel = isNaN(atMs) ? "now" : (window.njFmtTs ? njFmtTs(atMs) : at);
   const register = () => {
-    njToast(`Registered ${total} mortalities across ${locCount} location${locCount === 1 ? "" : "s"} · ${valid.length} entr${valid.length === 1 ? "y" : "ies"}.`, "Mortality", onBack);
+    if (future) return;
+    njToast(`Registered ${total} mortalities across ${locCount} location${locCount === 1 ? "" : "s"} · ${valid.length} entr${valid.length === 1 ? "y" : "ies"} · ${atLabel}.`, "Mortality", onBack);
     onBack && onBack();
   };
 
@@ -472,8 +487,9 @@ function DeadfishForm({ onBack }) {
         </div>
         <div className="bio-actions">
           <label className="dfx-time">
-            <span className="dfx-time-l">Registered</span>
-            <span className="dfx-time-v"><Icon name="calendar" size={14} color="var(--slate-400)" /> 05 Mar 2026 · 13:21</span>
+            <span className="dfx-time-l">Registered at</span>
+            <input type="datetime-local" className="form-input dfx-time-in data" value={at} max={njIsoLocal(nowMs, true)} onChange={(e) => setAt(e.target.value)} aria-invalid={future || undefined} />
+            {future && <span className="dfx-time-err">Cannot be in the future</span>}
           </label>
         </div>
       </div>
@@ -492,7 +508,7 @@ function DeadfishForm({ onBack }) {
         </div>
         <div className="dfx-foot-r">
           <button className="btn btn-secondary" onClick={leave}>Cancel</button>
-          <button className="btn btn-primary" disabled={valid.length === 0} onClick={register}><Icon name="check" size={16} /> Register</button>
+          <button className="btn btn-primary" disabled={valid.length === 0 || future} title={future ? "The registration time is in the future" : undefined} onClick={register}><Icon name="check" size={16} /> Register</button>
         </div>
       </div>
     </React.Fragment>

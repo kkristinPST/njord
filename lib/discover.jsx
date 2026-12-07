@@ -93,7 +93,9 @@ function DiscoverModuleView({ mod, onBack }) {
           : <span className="help-powered">NJORD {NJ_PACKAGE.name} · {NJ_PACKAGE.tier}</span>}
         <div style={{ display: "flex", gap: 10 }}>
           <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
-          <button className="btn btn-primary" onClick={() => { closeDialog(); if (window.njToast) window.njToast("Request sent. Your Pure Salmon contact will be in touch about " + mod.name + "."); }}><Icon name="mail" size={16} /> Request information</button>
+          {/* a real request: the ticket form, filled in for this module (it used to only claim "Request sent") */}
+          <button className="btn btn-primary" onClick={() => { closeDialog(); openCreateTicket({ reqType: "New feature", priority: "Low", subject: "Information about " + mod.name,
+            desc: "Please send information about the " + mod.name + " module: what it covers, price and what it needs on our site.", device: "Client PC" }); }}><Icon name="mail" size={16} /> Request information</button>
         </div>
       </div>
     </React.Fragment>

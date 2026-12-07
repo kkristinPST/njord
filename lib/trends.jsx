@@ -116,6 +116,82 @@ function njDownloadFile(name, mime, content) {
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
+
+// ---- real export files ----
+// CSV, and a genuine Excel .xlsx: an Office Open XML workbook packed in an uncompressed ("stored")
+// zip, written here so no library is needed. Numbers stay numbers; text is an inline string.
+// table = { cols: [header...], rows: [[cell...]...] }
+const NJ_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function njCrc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = NJ_CRC[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function njZipStore(files) {                         // files: [{ name, data: Uint8Array }]
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const u16 = (v) => [v & 0xFF, (v >>> 8) & 0xFF], u32 = (v) => [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF];
+  files.forEach((f) => {
+    const name = enc.encode(f.name), crc = njCrc32(f.data), sz = f.data.length;
+    const head = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(name.length), u16(0));
+    parts.push(new Uint8Array(head), name, f.data);
+    central.push([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off)), name);
+    off += head.length + name.length + sz;
+  });
+  let cdSize = 0; const cd = [];
+  for (let i = 0; i < central.length; i += 2) { const a = new Uint8Array(central[i]); cd.push(a, central[i + 1]); cdSize += a.length + central[i + 1].length; }
+  const end = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cdSize), u32(off), u16(0)));
+  return new Blob(parts.concat(cd, [end]), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+function njXmlEsc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ""); }
+function njXlsxBlob(table, sheetName) {
+  const colName = (i) => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const cell = (v, r, c, bold) => {
+    const ref = colName(c) + (r + 1);
+    if (typeof v === "number" && isFinite(v)) return '<c r="' + ref + '"><v>' + v + "</v></c>";
+    if (v == null || v === "") return "";
+    return '<c r="' + ref + '" t="inlineStr"' + (bold ? ' s="1"' : "") + "><is><t xml:space=\"preserve\">" + njXmlEsc(v) + "</t></is></c>";
+  };
+  const all = [table.cols].concat(table.rows);
+  const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+    all.map((row, r) => '<row r="' + (r + 1) + '">' + row.map((v, c) => cell(v, r, c, r === 0)).join("") + "</row>").join("") + "</sheetData></worksheet>";
+  const nm = njXmlEsc((sheetName || "NJORD").replace(/[\\\/?*\[\]:]/g, " ").slice(0, 31) || "NJORD");
+  const enc = new TextEncoder(), f = (name, s) => ({ name, data: enc.encode(s) });
+  return njZipStore([
+    f("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
+    f("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+    f("xl/workbook.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + nm + '" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+    f("xl/_rels/workbook.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
+    f("xl/styles.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf fontId="0"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>'),
+    f("xl/worksheets/sheet1.xml", sheet),
+  ]);
+}
+function njCsv(table) {
+  const esc = (v) => { const s = v == null ? "" : String(v); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return "﻿" + [table.cols].concat(table.rows).map((r) => r.map(esc).join(",")).join("\r\n") + "\r\n";
+}
+// a number in a cell stays a number in Excel: "12.5 %" -> 12.5 is left as text on purpose (units),
+// but a plain "12.5" or "1 234" becomes a number
+function njCellVal(s) { const t = String(s == null ? "" : s).trim(); const n = t.replace(/\s/g, "").replace(",", "."); return /^-?\d+(\.\d+)?$/.test(n) ? Number(n) : t; }
+// read an on-screen <table> (thead + tbody) into { cols, rows }
+function njTableFromDom(tbl) {
+  if (!tbl) return null;
+  const txt = (el) => (el.innerText || "").replace(/\s+/g, " ").trim();
+  const head = tbl.tHead && tbl.tHead.rows.length ? [...tbl.tHead.rows[tbl.tHead.rows.length - 1].cells] : [];
+  const keep = head.map((c) => !!txt(c) || !c.querySelector(".cbx"));
+  const cols = head.map(txt).filter((_, i) => keep[i] && txt(head[i]));
+  const idx = head.map((c, i) => (txt(c) ? i : -1)).filter((i) => i >= 0);
+  const rows = [...(tbl.tBodies[0] ? tbl.tBodies[0].rows : [])].filter((r) => r.cells.length > 1 && !r.querySelector(".nj-empty"))
+    .map((r) => idx.map((i) => (r.cells[i] ? njCellVal(txt(r.cells[i])) : "")));
+  return cols.length ? { cols, rows } : null;
+}
+function njExportTable(table, base, fmt) {
+  const day = (window.njFmtTs ? new Date(window.njClockNow ? njClockNow() : Date.now()) : new Date());
+  const stamp = day.getFullYear() + "-" + String(day.getMonth() + 1).padStart(2, "0") + "-" + String(day.getDate()).padStart(2, "0");
+  const name = (base || "njord-export").replace(/[^\w\- .·]+/g, "").replace(/\s+/g, "-").replace(/·/g, "").replace(/-+/g, "-").toLowerCase() + "-" + stamp;
+  if (fmt === "csv") njDownloadFile(name + ".csv", "text/csv;charset=utf-8", njCsv(table));
+  else {
+    const url = URL.createObjectURL(njXlsxBlob(table, base)); const a = document.createElement("a");
+    a.href = url; a.download = name + ".xlsx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000);
+  }
+  return name + (fmt === "csv" ? ".csv" : ".xlsx");
+}
+
 function trendXLabels(range) {
   return ({
     "1h": ["−60m", "−40m", "−20m", "now"],
@@ -653,21 +729,32 @@ function njToast(message, linkLabel, onLink) {
 }
 
 // ── reusable Export button with a CSV / Excel format picker ──
-// describe(fmt) -> toast message string; fmt is "csv" or "xlsx".
 const EXP_FORMATS = [
   { k: "csv", label: "CSV (.csv)", sub: "Comma-separated values", icon: "file-text" },
   { k: "xlsx", label: "Excel (.xlsx)", sub: "Microsoft Excel workbook", icon: "sheet" },
 ];
-function ExportMenu({ label = "Download", icon = "download", primary, describe, disabled, btnClass, align = "right" }) {
+// A real download. `data` returns { cols, rows }; without it the menu exports the table shown in
+// its own card (what you see is what you get). `name` is the file name base. It used to only
+// toast "Download started" and produce nothing.
+function ExportMenu({ label = "Download", icon = "download", primary, disabled, btnClass, align = "right", data, name }) {
+  const wrapRef = React.useRef(null);
   const [open, setOpen] = React.useState(false);
   const cls = btnClass || ("btn " + (primary ? "btn-primary" : "btn-secondary"));
   const pick = (fmt) => {
     setOpen(false);
-    const msg = describe ? describe(fmt) : `Download started: the file will download as ${fmt === "csv" ? "CSV (.csv)" : "Excel (.xlsx)"}.`;
-    njToast(msg);
+    let table = data ? data() : null;
+    if (!table) {
+      // the nearest table: walk up from the button until an ancestor holds one
+      let el = wrapRef.current, t = null;
+      while (el && !t) { t = el.querySelector("table"); el = el.parentElement; }
+      table = njTableFromDom(t);
+    }
+    if (!table || !table.rows.length) { njToast("Nothing to download: the table is empty."); return; }
+    const file = njExportTable(table, name || "njord-export", fmt);
+    njToast("Downloaded " + table.rows.length.toLocaleString("nb-NO") + " row" + (table.rows.length === 1 ? "" : "s") + " · " + file);
   };
   return (
-    <div className="exp-menu">
+    <div className="exp-menu" ref={wrapRef}>
       <button className={cls} disabled={disabled} onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}>
         <Icon name={icon} size={btnClass ? 14 : 16} /> {label} <Icon name="chevron-down" size={14} />
       </button>
@@ -688,7 +775,7 @@ function ExportMenu({ label = "Download", icon = "download", primary, describe, 
     </div>
   );
 }
-Object.assign(window, { ExportMenu });
+Object.assign(window, { ExportMenu, njExportTable, njTableFromDom, njXlsxBlob, njCsv });
 
 // ── subtle "sent to Trends" toast (vanilla DOM, auto-dismiss, opens the Trends window, close button) ──
 // ── subtle "sent to Trends" toast — coalesces when several signals are sent in quick
@@ -1494,9 +1581,7 @@ function TrendExportDialog() {
     const step = (i) => {
       const t = ts[i];
       const vals = selPens.map((p) => penValueAt(p, t).toFixed(2));
-      rows[i] = csv
-        ? fmtFullTs(t) + "," + vals.join(",")
-        : "<tr><td>" + fmtFullTs(t) + "</td>" + vals.map((v) => "<td>" + v + "</td>").join("") + "</tr>";
+      rows[i] = csv ? fmtFullTs(t) + "," + vals.join(",") : [fmtFullTs(t)].concat(vals.map(Number));
     };
     const chunk = Math.max(24, Math.round(600 / Math.max(1, selPens.length)));
     const run = njChunkRun({ total: ts.length, chunk, step, onProgress: (done) => setJob((j) => (j ? { ...j, done } : j)) });
@@ -1507,10 +1592,12 @@ function TrendExportDialog() {
       if (csv) {
         content = ["Timestamp," + cols.map(esc).join(",")].concat(rows).join("\n");
         mime = "text/csv;charset=utf-8"; ext = "csv";
-      } else {
-        const th = "<tr><th>Timestamp</th>" + cols.map((c) => "<th>" + c + "</th>").join("") + "</tr>";
-        content = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><style>th{background:#0F182B;color:#fff;text-align:left}td,th{border:1px solid #E0E5EB;padding:4px 8px;font-family:Calibri,Arial}</style></head><body><table>' + th + rows.join("") + "</table></body></html>";
-        mime = "application/vnd.ms-excel"; ext = "xls";
+      }
+      if (!csv) {
+        const file = njExportTable({ cols: ["Timestamp"].concat(cols), rows }, "njord-trends " + start.slice(0, 10) + " " + end.slice(0, 10), "xlsx");
+        jobRef.current = null; setJob(null); closeDialog();
+        njToast("Exported " + ts.length.toLocaleString("nb-NO") + " rows × " + selPens.length + " signal" + (selPens.length !== 1 ? "s" : "") + " · " + file);
+        return;
       }
       njDownloadFile("njord-trends-" + start.slice(0, 10) + "_" + end.slice(0, 10) + "." + ext, mime, content);
       jobRef.current = null; setJob(null);

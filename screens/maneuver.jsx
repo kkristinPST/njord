@@ -48,7 +48,9 @@ function ManeuverHistoryScreen() {
   const [q, setQ] = React.useState("");
   const ql = q.trim().toLowerCase();
   const matches = (r) => !ql || [r.t, r.area, r.tag, r.sig, r.from, r.to, r.op, r.cm || ""].join(" ").toLowerCase().includes(ql);
-  const rows = MVR_LOG.filter(matches);
+  // the log's own day by default (the old static text said 01 Jun 2026 over 04 Mar data)
+  const [range, setRange] = React.useState(() => [new Date(2026, 2, 4).getTime(), new Date(2026, 2, 4, 23, 59).getTime()]);
+  const rows = MVR_LOG.filter((r) => { const t = njTextTsToMs(r.t); return matches(r) && t >= range[0] && t <= range[1]; });
   const mvrWrap = React.useRef(null);
   const fitN = window.useFitRows(mvrWrap, true, [rows.length > 0]);
   const pg = window.usePaged(rows, "fit", { key: "nj_mvr_rows_v1", fit: fitN });
@@ -77,14 +79,10 @@ function ManeuverHistoryScreen() {
           <span className="fbar-div" />
           <span className="fbar-group">
             <span className="lbl"><Icon name="calendar" size={16} color="var(--slate-500)" /> Time Period</span>
-            <span className="fbar-pair">
-              <span className="dateinput">01-06-2026 00:00 <Icon name="chevron-down" size={14} color="var(--slate-400)" /></span>
-              <Icon name="arrow-right" size={14} color="var(--slate-400)" />
-              <span className="dateinput">01-06-2026 23:59 <Icon name="chevron-down" size={14} color="var(--slate-400)" /></span>
-            </span>
+            <NjRange from={range[0]} to={range[1]} onChange={(a, b) => setRange([a, b])} />
           </span>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
-            <ExportMenu describe={(fmt) => "Download started: maneuver log will download as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
+            <ExportMenu name="maneuver history" data={() => ({ cols: ["Date / Time", "Area", "Tag", "Maneuver", "From", "To", "Comment", "User"], rows: rows.map((r) => [r.t, r.area, r.tag, r.sig, r.from, r.to, r.cm || "", r.op]) })} />
           </div>
         </div>
 
@@ -119,7 +117,7 @@ function ManeuverHistoryScreen() {
         </table>
         </div>
 
-        <window.PageFoot pg={pg} options={window.NJ_FIT_ROWS} noun="maneuvers" extra="01 Jun 2026" />
+        <window.PageFoot pg={pg} options={window.NJ_FIT_ROWS} noun="maneuvers" extra={njRangeLabel(range[0], range[1], true)} />
       </div>
     </AppShell>
   );

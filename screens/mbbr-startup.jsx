@@ -685,7 +685,7 @@ function MbbrStartupScreen({ tab, onTab }) {
           </div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
             <button className="btn btn-secondary" onClick={() => openDialog(<MbProcedureDialog circ={circ} />)}><Icon name="list-checks" size={16} /> Startup procedure</button>
-            <ExportMenu label="Download" describe={(fmt) => "Download started: biofilter maturation log · " + deptLabel + " will save as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
+            <ExportMenu label="Download" name={"biofilter maturation log " + deptLabel} />
           </div>
         </div>
       </div>

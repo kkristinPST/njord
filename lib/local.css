@@ -231,3 +231,13 @@ button.rep-calc-row { width: 100%; border-left: none; border-right: none; border
 .dfx-cp [role=option]:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .dash-chip-locked { cursor: default; }
 .dash-lock-note { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; }
+
+/* mortality registration: a real date-time field */
+.dfx-time-in { height: 38px; font-size: 14px; }
+.dfx-time-err { font-size: 12px; color: var(--critical-text); }
+
+/* role permissions draft */
+.perm-unsaved { font-size: 13px; font-weight: 600; color: var(--warning-text); align-self: center; }
+.perm-row.perm-chg { background: var(--warning-bg); }
+.perm-was { font-size: 12px; color: var(--slate-500); font-weight: 400; }
+.ratn-imp-sum { margin: 0 0 10px; } .ratn-imp-list { max-height: 320px; overflow: auto; } .ratn-imp-skip { margin-top: 8px; }

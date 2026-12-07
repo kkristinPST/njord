@@ -202,6 +202,24 @@ function NjNumIn({ value, onChange, disabled, allowEmpty, unit, w = 120, bad, la
   );
 }
 
+/* ── date ranges ──
+   One range control for logs and reports: two native date(-time) inputs that constrain each
+   other. (Historical alarms, Maneuver History and Reports showed static text styled as pickers.) */
+// the pure date helpers (njDmyToMs, njIsoLocal, njRangeLabel…) live in lib/facility.jsx: mobile needs them too
+function NjRange({ from, to, onChange, time = true, label = "Time period" }) {
+  const type = time ? "datetime-local" : "date";
+  const parse = (v) => { const t = new Date(time ? v : v + "T00:00").getTime(); return isNaN(t) ? null : t; };
+  return (
+    <span className="fbar-pair" role="group" aria-label={label}>
+      <span className="dateinput"><input type={type} aria-label={label + " from"} value={njIsoLocal(from, time)} max={njIsoLocal(to, time)}
+        onChange={(e) => { const t = parse(e.target.value); if (t != null) onChange(Math.min(t, to), to); }} /></span>
+      <Icon name="arrow-right" size={14} color="var(--slate-400)" />
+      <span className="dateinput"><input type={type} aria-label={label + " to"} value={njIsoLocal(to, time)} min={njIsoLocal(from, time)}
+        onChange={(e) => { const t = parse(e.target.value); if (t != null) onChange(from, Math.max(t, from) + (time ? 0 : 86399999)); }} /></span>
+    </span>
+  );
+}
+
 /* ── ONE confirmation for every write to the plant ──
    Setpoints, alarm limits and sensor configuration edited in a popup are committed through this:
    each change as "label: old → new unit" with its allowed range, an optional comment that goes to
@@ -328,7 +346,7 @@ function TktField({ label, required, hint, children }) {
     </div>
   );
 }
-function CreateTicketDialog() {
+function CreateTicketDialog({ preset }) {
   const nowLocal = React.useMemo(() => {
     const d = new Date();
     const p = (n) => String(n).padStart(2, "0");
@@ -337,6 +355,7 @@ function CreateTicketDialog() {
   const [f, setF] = React.useState({
     name: "E. Sørensen", email: "e.sorensen@osland.no", subject: "", facility: "Osland",
     reqType: "Bug fix", priority: "Medium", desc: "", device: "", techspec: "", conn: "", time: nowLocal, file: "",
+    ...(preset || {}),
   });
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const req = ["name", "email", "subject", "facility", "desc", "device", "time"];
@@ -406,7 +425,7 @@ function CreateTicketDialog() {
     </Dialog>
   );
 }
-function openCreateTicket() { openDialog(<CreateTicketDialog />); }
+function openCreateTicket(preset) { openDialog(<CreateTicketDialog preset={preset} />); }
 
 /* ── parameter change history (opened from the edit dialog's history icon) ── */
 function genParamHistory(tag, label, value, unit) {
@@ -685,7 +704,7 @@ function PreferencesDialog() {
 }
 function openPreferences() { openDialog(<PreferencesDialog />); }
 
-Object.assign(window, { requestCloseDialog, njDialogDirty, njLeaveGuard, njCanDo, WriteConfirmDialog,
+Object.assign(window, { NjRange, requestCloseDialog, njDialogDirty, njLeaveGuard, njCanDo, WriteConfirmDialog,
   dlgStore, openDialog, closeDialog, closeAllDialogs, DialogHost,
   Dialog, DlgHeader, TrendChart, genTrend, Stepper, SetpointDialog, ConfirmDialog, HelpDialog, openHelp,
   CreateTicketDialog, openCreateTicket,

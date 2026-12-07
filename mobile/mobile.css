@@ -705,3 +705,11 @@ textarea.m-input{height:auto;min-height:80px;padding:12px 14px;line-height:1.45;
 .mt-key-gap{display:inline-block;width:14px;height:10px;border:1px dashed var(--slate-300);background:var(--slate-100);border-radius:2px}
 .mt-key-man{display:inline-block;width:18px;height:8px;background:radial-gradient(circle at 50% 50%,var(--slate-600) 0 3px,transparent 3.5px),linear-gradient(90deg,var(--slate-400) 50%,transparent 0) 0 50%/4px 1.5px repeat-x}
 .mt-chart-note{margin-top:6px;font-size:12px;line-height:16px;color:var(--slate-600)}
+
+/* Find equipment: a real tag search and (where the browser can decode codes) a real camera scan */
+.m-scan-field { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid var(--border-strong, var(--border)); border-radius: 12px; background: var(--surface, #fff); }
+.m-scan-field input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: var(--fg); min-width: 0; }
+.m-scan-field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--focus-ring, rgba(37, 99, 235, .25)); }
+.m-scan-cam { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.m-scan-cam video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: #000; }
+.m-chart:fullscreen { background: var(--bg, #fff); padding: 24px; display: flex; flex-direction: column; justify-content: center; }

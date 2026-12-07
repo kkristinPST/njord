@@ -231,11 +231,11 @@ const njPerms = {
 function usePerms() { const [, f] = React.useReducer((x) => x + 1, 0); React.useEffect(() => njPerms.sub(f), []); return njPerms; }
 function njCan(m, p) { return njSessionRoles().some((r) => njPerms.get(r, m, p) === "allow"); }
 
-function PermToggle({ value, onChange }) {
+function PermToggle({ value, onChange, label }) {
   return (
-    <span className="perm-toggle">
-      <button className={"allow" + (value === "allow" ? " on" : "")} onClick={() => onChange("allow")}>Allow</button>
-      <button className={"deny" + (value === "deny" ? " on" : "")} onClick={() => onChange("deny")}>Deny</button>
+    <span className="perm-toggle" role="radiogroup" aria-label={label}>
+      <button role="radio" aria-checked={value === "allow"} className={"allow" + (value === "allow" ? " on" : "")} onClick={() => onChange("allow")}>Allow</button>
+      <button role="radio" aria-checked={value === "deny"} className={"deny" + (value === "deny" ? " on" : "")} onClick={() => onChange("deny")}>Deny</button>
     </span>
   );
 }
@@ -277,8 +277,21 @@ function RolesTab() {
   const [role, setRole] = React.useState("Supervisor");
   const [mod, setMod] = React.useState("NJORD");
   const perms = usePerms();
-  const get = (m, p) => perms.get(role, m, p);
-  const set = (m, p, v) => perms.set(role, m, p, v);
+  // Changes are a DRAFT until Save: every Allow/Deny used to apply instantly while a Save button
+  // only showed "saved". Permissions are high-consequence, so they are staged and applied at once.
+  const [draft, setDraft] = React.useState({});     // "module|permission" -> "allow" | "deny"
+  const key = (m, p) => m + "|" + p;
+  const get = (m, p) => (key(m, p) in draft ? draft[key(m, p)] : perms.get(role, m, p));
+  const set = (m, p, v) => setDraft((d) => { const n = Object.assign({}, d); if (perms.get(role, m, p) === v) delete n[key(m, p)]; else n[key(m, p)] = v; return n; });
+  const nDraft = Object.keys(draft).length;
+  const save = () => {
+    const before = {}, r = role;
+    Object.keys(draft).forEach((k) => { const [m, p] = k.split("|"); before[k] = perms.get(r, m, p); perms.set(r, m, p, draft[k]); });
+    setDraft({});
+    njToast(nDraft + " permission change" + (nDraft === 1 ? "" : "s") + " saved for " + r + ".", "Undo",
+      () => { Object.keys(before).forEach((k) => { const [m, p] = k.split("|"); perms.set(r, m, p, before[k]); }); njToast("Permission changes for " + r + " undone."); });
+  };
+  const pickRole = (nm) => { if (nm === role) return; njLeaveGuard(nDraft > 0, () => { setDraft({}); setRole(nm); }, nDraft + " unsaved permission change" + (nDraft === 1 ? "" : "s") + " for " + role); };
   const mods = Object.keys(PERM_MODULES);
   const sessOn = perms.session === role;
   const createRole = (nm, base, desc) => {
@@ -296,7 +309,7 @@ function RolesTab() {
         </div>
         <div>
           {roles.map((r) => (
-            <button key={r.name} className={"role-item" + (r.name === role ? " active" : "")} onClick={() => setRole(r.name)}>
+            <button key={r.name} className={"role-item" + (r.name === role ? " active" : "")} onClick={() => pickRole(r.name)}>
               <span className="role-item-l">
                 <span className="role-name">{r.name}</span>
                 {r.desc && <span className="role-desc">{r.desc}</span>}
@@ -321,7 +334,9 @@ function RolesTab() {
               <button className={"oc-switch" + (sessOn ? " on" : "")} role="switch" aria-checked={sessOn} aria-label="Use this role for my session" onClick={() => { perms.setSession(sessOn ? null : role); njToast(sessOn ? "Session role reset. You act with your own roles." : "You now act as " + role + " on every screen."); }}><span className="oc-switch-knob" /></button>
               Use for my session
             </span>
-            <button className="btn btn-primary btn-sm" onClick={() => njToast(role + " role permissions saved.")}><Icon name="check" size={16} /> Save</button>
+            {nDraft > 0 && <span className="perm-unsaved" role="status">{nDraft} unsaved</span>}
+            {nDraft > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setDraft({})}>Discard</button>}
+            <button className="btn btn-primary btn-sm" disabled={!nDraft} title={nDraft ? "Apply " + nDraft + " change" + (nDraft === 1 ? "" : "s") + " to " + role : "No changes to save"} onClick={save}><Icon name="check" size={16} /> Save</button>
           </div>
         </div>
         {perms.session && <div className="role-sess-bar"><Icon name="user-cog" size={14} /> Demo session: you act as <b>{perms.session}</b> on every screen.<button className="linkbtn" onClick={() => perms.setSession(null)}>Reset</button></div>}
@@ -332,9 +347,9 @@ function RolesTab() {
         </div>
         <div style={{ paddingTop: 8 }}>
           {PERM_MODULES[mod].map((p) => (
-            <div className="perm-row" key={p}>
-              <span className="perm-name">{p}</span>
-              <PermToggle value={get(mod, p)} onChange={(v) => set(mod, p, v)} />
+            <div className={"perm-row" + (key(mod, p) in draft ? " perm-chg" : "")} key={p}>
+              <span className="perm-name">{p}{key(mod, p) in draft && <span className="perm-was"> · was {perms.get(role, mod, p) === "allow" ? "Allow" : "Deny"}</span>}</span>
+              <PermToggle value={get(mod, p)} label={p} onChange={(v) => set(mod, p, v)} />
             </div>
           ))}
         </div>

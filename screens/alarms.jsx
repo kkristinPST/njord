@@ -144,7 +144,9 @@ function EventPill({ event, level }) {
 function AlarmHistoricalScreen() {
   const [q, setQ] = React.useState("");
   const hl = useAlarmHighlight();
-  const rows = HIST.filter((r) => alarmMatch(r, q));
+  const [range, setRange] = React.useState(() => [new Date(2026, 2, 3).getTime(), new Date(2026, 2, 5).getTime()]);
+  const inRange = (r) => { const t = njDmyToMs(r.t); return !isNaN(t) && t >= range[0] && t <= range[1]; };
+  const rows = HIST.filter((r) => alarmMatch(r, q) && inRange(r));
   const pg = window.usePaged(rows, 25);
   return (
     <AppShell active="alarms" title="Alarms" crumbs={["Historical"]} statusLevel="critical" scope="facility">
@@ -166,14 +168,10 @@ function AlarmHistoricalScreen() {
           <span className="fbar-div" />
           <span className="fbar-group">
             <span className="lbl"><Icon name="calendar" size={16} color="var(--slate-500)" /> Time Period</span>
-            <span className="fbar-pair">
-              <span className="dateinput">03-03-2026 00:00 <Icon name="chevron-down" size={14} color="var(--slate-400)" /></span>
-              <Icon name="arrow-right" size={14} color="var(--slate-400)" />
-              <span className="dateinput">05-03-2026 00:00 <Icon name="chevron-down" size={14} color="var(--slate-400)" /></span>
-            </span>
+            <NjRange from={range[0]} to={range[1]} onChange={(a, b) => setRange([a, b])} />
           </span>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
-            <ExportMenu describe={(fmt) => "Download started: alarm history will download as " + (fmt === "csv" ? "CSV (.csv)." : "Excel (.xlsx).")} />
+            <ExportMenu name="alarm history" data={() => ({ cols: ["Date / Time", "Area", "Tag", "Alarm", "Event", "Priority", "User"], rows: rows.map((r) => [r.t, r.area, r.tag, r.alarm, r.event, (SEV[r.level] || {}).label || r.level, r.user]) })} />
           </div>
         </div>
         <div className="tbl-scroll">
@@ -201,13 +199,13 @@ function AlarmHistoricalScreen() {
             ))}
             {rows.length === 0 && (
               <NjEmptyRow colSpan={9} reason={q.trim() ? "search" : "filtered"}
-                title={q.trim() ? "No events match “" + q.trim() + "”" : "No events match the filter"}
+                title={q.trim() ? "No events match “" + q.trim() + "”" : "No events in " + njRangeLabel(range[0], range[1], true)}
                 action={q.trim() ? <button className="btn btn-secondary btn-sm" onClick={() => setQ("")}>Clear search</button> : null} />
             )}
           </tbody>
         </table>
         </div>
-        <window.PageFoot pg={pg} noun="events" extra="03–05 Mar 2026" />
+        <window.PageFoot pg={pg} noun="events" extra={njRangeLabel(range[0], range[1], true)} />
       </div>
     </AppShell>
   );
@@ -546,6 +544,7 @@ function ActiveAlarmsScreen({ filter = null }) {
   base.forEach((r) => { if (stCounts[r.state] != null) stCounts[r.state]++; });
   const rows = (st ? base.filter((r) => r.state === st) : base).slice()
     .sort(sort ? (a, b) => (ALM_COL_CMP[sort.k](a, b) * sort.dir) || almDefaultCmp(a, b) : almDefaultCmp);
+  const pgA = window.usePaged(rows, 100, { key: "nj_alm_active_rows_v1" });   // "Show 100 rows" was a dead span
   // group headers only in the default order and only when more than one group is on screen
   const grouped = !sort && !st;
   const grpN = {}; rows.forEach((r) => { grpN[r.state] = (grpN[r.state] || 0) + 1; });
@@ -650,9 +649,9 @@ function ActiveAlarmsScreen({ filter = null }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => (
+            {pgA.rows.map((r, i) => (
               <React.Fragment key={r.id}>
-              {grouped && (i === 0 || rows[i - 1].state !== r.state) && (() => { const g = ALM_GRP.find((x) => x.id === r.state); return g ? (
+              {grouped && (i === 0 || pgA.rows[i - 1].state !== r.state) && (() => { const g = ALM_GRP.find((x) => x.id === r.state); return g ? (
                 <tr className="al-grp"><td colSpan={8}><span className="al-grp-in"><span className="al-grp-l">{g.label}</span><span className="al-grp-n data">{grpN[r.state]}</span><span className="al-grp-h">{g.hint}</span></span></td></tr>
               ) : null; })()}
               <tr {...njAlmRow(r.state, r.level)} className={(sel.has(r.id) ? "row-sel " : "") + (hl.includes(r.id) ? "row-hl " : "") + (r.state === "unack" && r.level === "critical" ? "row-crit" : r.state === "unack" && r.level === "high" ? "row-warn" : "")}>
@@ -685,13 +684,14 @@ function ActiveAlarmsScreen({ filter = null }) {
         </table>
         </div>
         <div className="tbl-foot">
-          <span className="rows-select">Show <span className="select">100 rows <Icon name="chevron-down" size={14} color="var(--slate-400)" /></span></span>
+          <RowsSelect per={pgA.perSel != null ? pgA.perSel : pgA.per} onPick={(n) => { pgA.setPer(n); pgA.setPage(1); }} />
           <span className="al-sortnote small">
             {sort
               ? <React.Fragment>Sorted by {ALM_COL_LBL[sort.k]} <button className="linkbtn" onClick={() => setSort(null)}>Default order</button></React.Fragment>
               : "Unacknowledged first, then priority, newest first"}
           </span>
-          <span className="small">{rows.length} of {counts.total} active{fLabel ? " · " + fLabel.toLowerCase() : ""}</span>
+          <span className="small">{rows.length > pgA.rows.length ? pgA.from + "–" + pgA.to + " of " : ""}{rows.length} of {counts.total} active{fLabel ? " · " + fLabel.toLowerCase() : ""}</span>
+          <NjPager page={pgA.page} totalPages={pgA.totalPages} onGo={pgA.setPage} />
         </div>
       </div>
     </AppShell>
@@ -709,6 +709,7 @@ function AllAlarmsScreen() {
   const register = hub.rows.filter((a) => a.supp === "none");
   const regCounts = register.reduce((m, a) => { m[a.level] = (m[a.level] || 0) + 1; return m; }, {});
   const rows = (prio ? register.filter((r) => r.level === prio) : register).filter((r) => alarmMatch(r, q));
+  const pgAll = window.usePaged(rows, 100, { key: "nj_alm_all_rows_v1" });
   const visibleIds = rows.map((r) => r.id);
   const selVisible = visibleIds.filter((id) => sel.has(id));
   const allOn = visibleIds.length > 0 && selVisible.length === visibleIds.length;
@@ -749,7 +750,7 @@ function AllAlarmsScreen() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {pgAll.rows.map((r) => (
               <tr key={r.id} {...njAlmRow(r.state, r.level)} className={(sel.has(r.id) ? "row-sel " : "") + (hl.includes(r.id) ? "row-hl" : "")}>
                 <td><Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} label={"Select alarm " + r.tag} /></td>
                 <td><AreaLink area={r.area} strong /></td>
@@ -769,8 +770,9 @@ function AllAlarmsScreen() {
         </table>
         </div>
         <div className="tbl-foot">
-          <span className="rows-select">Show <span className="select">100 rows <Icon name="chevron-down" size={14} color="var(--slate-400)" /></span></span>
-          <span className="small">{rows.length} of {register.length} configured</span>
+          <RowsSelect per={pgAll.perSel != null ? pgAll.perSel : pgAll.per} onPick={(n) => { pgAll.setPer(n); pgAll.setPage(1); }} />
+          <span className="small">{rows.length > pgAll.rows.length ? pgAll.from + "–" + pgAll.to + " of " : ""}{rows.length} of {register.length} configured</span>
+          <NjPager page={pgAll.page} totalPages={pgAll.totalPages} onGo={pgAll.setPage} />
         </div>
       </div>
     </AppShell>

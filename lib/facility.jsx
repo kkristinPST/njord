@@ -116,3 +116,24 @@ function njDeptTanks(deptId) {
 // every tank in the facility, in register order
 function njAllTanks() { return njTankDepts().flatMap((x) => njDeptTanks(x.d.id)); }
 Object.assign(window, { FACILITY, FACILITY_OTHER, FACILITY_BATCHES, FACILITY_TANKS, njTankDepts, njTankCount, njDeptTanks, njAllTanks });
+
+// ---- date helpers shared by desktop and mobile (ranges in logs and reports) ----
+const NJ_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function njDmyToMs(s) {                       // "04/03/2026 12:59:58" | "04/03/2026"
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s || "");
+  return m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime() : NaN;
+}
+function njTextTsToMs(s) {                    // "04 Mar 2026 · 13:52:41"
+  const m = /^(\d{1,2})\s+(\w{3})\s+(\d{4})(?:\s*·\s*(\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s || "");
+  return m ? new Date(+m[3], NJ_MON.indexOf(m[2]), +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime() : NaN;
+}
+function njIsoLocal(ms, time) {
+  const d = new Date(ms), p = (n) => String(n).padStart(2, "0");
+  const day = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  return time ? day + "T" + p(d.getHours()) + ":" + p(d.getMinutes()) : day;
+}
+function njRangeLabel(a, b, time) {
+  const f = (ms) => { const d = new Date(ms); return String(d.getDate()).padStart(2, "0") + " " + NJ_MON[d.getMonth()] + (time ? " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") : ""); };
+  return f(a) + " – " + f(b) + " " + new Date(b).getFullYear();
+}
+Object.assign(window, { NJ_MON, njDmyToMs, njTextTsToMs, njIsoLocal, njRangeLabel });

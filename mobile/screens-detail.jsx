@@ -110,13 +110,13 @@ function EquipmentScreen({ tag }) {
   const [confirm, setConfirm] = React.useState(null);
   const [tab, setTab] = React.useState("Overview");
   const [sp, setSp] = React.useState({});
-  const doAction = (label, msg) => setConfirm({ label, msg });
+  const doAction = (label, msg, apply) => setConfirm({ label, msg, apply });
   const setpoints = eqSetpoints(e);
   const notes = mNotesStore.rows.filter((n) => n.tag === e.tag && !n.archived);
   const iconName = e.kind === "pump" ? "fan" : e.kind === "fan" ? "wind" : e.kind === "drumfilter" ? "filter" : "circle-dot";
   return (
     <React.Fragment>
-      <MHeader back title={e.name} sub={e.tag} right={<button className="m-icbtn" aria-label="Scan equipment QR" onClick={() => mPush("scan", {})}><MIcon name="scan-line" size={20} /></button>} />
+      <MHeader back title={e.name} sub={e.tag} right={<button className="m-icbtn" aria-label="Find equipment by tag" onClick={() => mPush("scan", {})}><MIcon name="scan-line" size={20} /></button>} />
       <div className="m-body">
         <PullScroll><div className="m-pad">
           <div className="mc" style={{ borderColor: e.status === "ok" ? "var(--border)" : s.dot, padding: 16, marginTop: 4, display: "flex", alignItems: "center", gap: 12 }}>
@@ -163,14 +163,14 @@ function EquipmentScreen({ tag }) {
           {tab === "Admin" && <MEqAdmin e={e} />}
         </div></PullScroll>
         <div className="m-footbar"><div className="m-actions" style={{ marginTop: 0 }}>
-          <button className="m-btn m-btn-secondary" onClick={() => doAction(e.mode === "Auto" ? "Switch to Manual" : "Switch to Auto", "Change control mode for " + e.name + "?")}><MIcon name="repeat" size={16} /> {e.mode === "Auto" ? "Manual" : "Auto"}</button>
+          <button className="m-btn m-btn-secondary" onClick={() => doAction(e.mode === "Auto" ? "Switch to Manual" : "Switch to Auto", "Change control mode for " + e.name + "?", () => { e.mode = e.mode === "Auto" ? "Manual" : "Auto"; })}><MIcon name="repeat" size={16} /> {e.mode === "Auto" ? "Manual" : "Auto"}</button>
           {e.running
-            ? <button className="m-btn m-btn-danger" onClick={() => doAction("Stop " + e.name, "Stopping this equipment affects the process. Confirm stop?")}><MIcon name="square" size={16} /> Stop</button>
-            : <button className="m-btn m-btn-ack" onClick={() => doAction("Start " + e.name, "Confirm start of " + e.name + "?")}><MIcon name="play" size={16} /> Start</button>}
+            ? <button className="m-btn m-btn-danger" onClick={() => doAction("Stop " + e.name, "Stopping this equipment affects the process. Confirm stop?", () => { e.running = false; })}><MIcon name="square" size={16} /> Stop</button>
+            : <button className="m-btn m-btn-ack" onClick={() => doAction("Start " + e.name, "Confirm start of " + e.name + "?", () => { e.running = true; })}><MIcon name="play" size={16} /> Start</button>}
         </div></div>
       </div>
       {confirm && <ConfirmSheet title={confirm.label} body={confirm.msg} danger={confirm.label.indexOf("Stop") === 0}
-        onCancel={() => setConfirm(null)} onConfirm={() => { setConfirm(null); if (offlineStore.enqueue()) { mToast("Queued: syncs when online", "cloud-off"); } else { mToast(confirm.label + " · logged to maneuver history", "check"); } }} />}
+        onCancel={() => setConfirm(null)} onConfirm={() => { const c = confirm; setConfirm(null); if (offlineStore.enqueue()) { mToast("Queued: syncs when online", "cloud-off"); return; } c.apply && c.apply(); navStore._bump(); mToast(c.label + " · logged to maneuver history", "check"); }} />}
     </React.Fragment>
   );
 }
@@ -316,6 +316,7 @@ function mNewNote(presetTag) { mSheet(<NoteComposeSheet presetTag={presetTag} />
 
 // ---------- WATER-CHEMISTRY / TREND CHART ----------
 function ChartScreen({ alarmId, tag, title }) {
+  const chartRef = React.useRef(null);
   useNav(); const a = alarmId ? M_ALARMS.find((x) => x.id === alarmId) : null;
   const [range, setRange] = React.useState("6h");
   const ranges = ["1h", "6h", "24h", "7d"];
@@ -343,12 +344,12 @@ function ChartScreen({ alarmId, tag, title }) {
   );
   return (
     <React.Fragment>
-      <MHeader back title="Trend" sub={ttl} right={<button className="m-icbtn" aria-label="Full-screen chart" onClick={() => mToast("Rotate device for full-screen chart", "rotate-cw")}><MIcon name="maximize-2" size={20} /></button>} />
+      <MHeader back title="Trend" sub={ttl} right={<button className="m-icbtn" aria-label="Full-screen chart" onClick={() => mFullscreen(chartRef.current)}><MIcon name="maximize-2" size={20} /></button>} />
       <PullScroll><div className="m-pad">
         {a && <div className="mc" style={{ background: MSEV[a.level].bg, borderColor: MSEV[a.level].dot, padding: "12px 14px", marginTop: 4, display: "flex", gap: 10, alignItems: "center" }}>
           <MIcon name="crosshair" size={16} color={MSEV[a.level].text} /><span style={{ fontSize: 12, fontWeight: 600, color: MSEV[a.level].text }}>Investigating alarm · centered on the event ±30 min</span>
         </div>}
-        <div className="m-chart" style={{ marginTop: 12 }}>
+        <div className="m-chart" ref={chartRef} style={{ marginTop: 12 }}>
           <div className="m-chart-head">
             <div><div className="m-chart-val" style={{ color: thr && ((a.meas.kind[0] === "h" && cur > thr) || (a.meas.kind[0] === "l" && cur < thr)) ? MSEV[a.level].text : "var(--fg)" }}>{cur.toFixed(a && a.meas && a.meas.base < 5 ? 2 : 1)} <span style={{ fontSize: 14, color: "var(--slate-400)" }}>{unit}</span></div><div className="m-chart-lbl">{tag || (a && a.tag)}</div></div>
             {thr && <div style={{ textAlign: "right" }}><div className="tag" style={{ fontSize: 10, color: "var(--critical-text)" }}>THRESHOLD</div><div className="data" style={{ fontWeight: 700, color: "var(--critical-text)" }}>{a.thr}</div></div>}
@@ -482,14 +483,14 @@ function MoreScreen() {
       <PullScroll><div className="m-pad">
         <button className="mc mc-pad" style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, textAlign: "left", marginBottom: 4 }} onClick={() => mPush("profile", {})}>
           <span style={{ width: 46, height: 46, borderRadius: 50, background: "var(--ink)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, flex: "none" }}>ES</span>
-          <div style={{ flex: 1 }}><div style={{ fontSize: 16, fontWeight: 700 }}>E. Sørensen</div><div style={{ fontSize: 12, color: "var(--slate-500)" }}>Shift Supervisor · On shift</div></div>
+          <div style={{ flex: 1 }}><div style={{ fontSize: 16, fontWeight: 700 }}>{njSessionUser()}</div><div style={{ fontSize: 12, color: "var(--slate-500)" }}>Shift Supervisor · On shift</div></div>
           <MIcon name="chevron-right" size={20} color="var(--slate-400)" />
         </button>
         <div className="m-eyebrow">Field mode</div>
         <div className="m-list">
           <div className="m-lrow" style={{ cursor: "default" }}><span className="m-lrow-ic"><MIcon name="sun" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t">Outdoor mode</div><div className="m-lrow-s">High-contrast, sunlight-readable</div></div><MSwitch on={hc} label="Outdoor mode" onToggle={() => hcStore.toggle()} /></div>
           <div className="m-lrow" style={{ cursor: "default" }}><span className="m-lrow-ic"><MIcon name="cloud-off" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t">Offline mode</div><div className="m-lrow-s">{off.on ? off.queue + " actions queued" : "Cache & queue field actions"}</div></div><MSwitch on={off.on} label="Offline mode" onToggle={() => offlineStore.toggle()} /></div>
-          {item("scan-line", "Scan equipment QR", "Open equipment by tag", () => mPush("scan", {}))}
+          {item("scan-line", "Find equipment", "By tag, or scan its code", () => mPush("scan", {}))}
         </div>
         <div className="m-eyebrow">Alarms</div>
         <div className="m-list">
@@ -531,7 +532,7 @@ function ProfileScreen() {
       <PullScroll><div className="m-pad">
         <div className="mc mc-pad" style={{ textAlign: "center", marginTop: 4 }}>
           <span style={{ width: 72, height: 72, borderRadius: 50, background: "var(--ink)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 26, margin: "0 auto 12px" }}>ES</span>
-          <div style={{ fontSize: 18, fontWeight: 800 }}>E. Sørensen</div>
+          <div style={{ fontSize: 18, fontWeight: 800 }}>{njSessionUser()}</div>
           <div style={{ fontSize: 14, color: "var(--slate-500)", marginTop: 4 }}>Shift Supervisor · Building 1</div>
           <div className="m-inline" style={{ justifyContent: "center", gap: 8, marginTop: 10 }}><span className="mbadge" style={{ background: "var(--success-bg)", color: "var(--success-text)" }}>ON SHIFT</span><span className="mbadge" style={{ background: "var(--slate-100)", color: "var(--slate-600)" }}>13:00–21:00</span></div>
         </div>
@@ -545,7 +546,7 @@ function ProfileScreen() {
         <div className="m-eyebrow">Account</div>
         <div className="m-list">
           <button className="m-lrow" onClick={() => mPush("oncall", {})}><span className="m-lrow-ic"><MIcon name="phone" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t">On call now</div><div className="m-lrow-s">Who is on duty, and what pages them</div></div><MIcon name="chevron-right" size={20} color="var(--slate-400)" /></button>
-          <button className="m-lrow" onClick={() => mConfirm({ title: "Sign out?", body: "You will be returned to the login screen. Any queued offline actions will be lost.", danger: true, onConfirm: () => mToast("Signed out", "log-out") })}><span className="m-lrow-ic" style={{ background: "var(--critical-bg)", color: "var(--critical-text)" }}><MIcon name="log-out" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t" style={{ color: "var(--critical-text)" }}>Sign out</div></div></button>
+          <button className="m-lrow" onClick={() => mConfirm({ title: "Sign out?", body: "You will be returned to the login screen. Any queued offline actions will be lost.", danger: true, onConfirm: () => njSignOut() })}><span className="m-lrow-ic" style={{ background: "var(--critical-bg)", color: "var(--critical-text)" }}><MIcon name="log-out" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t" style={{ color: "var(--critical-text)" }}>Sign out</div></div></button>
         </div>
       </div></PullScroll>
     </React.Fragment>
@@ -641,17 +642,56 @@ function SearchSheet() {
 
 // ---------- SCAN SHEET (QR / barcode) ----------
 const scanStore = { open: false, subs: new Set(), sub(f) { this.subs.add(f); return () => this.subs.delete(f); }, snap() { return this.open; }, set(v) { this.open = v; this.subs.forEach((f) => f()); } };
+function mFullscreen(el) {
+  if (!el || !el.requestFullscreen) { mToast("Full screen is not available here · rotate the phone for a wider chart", "rotate-cw"); return; }
+  el.requestFullscreen().then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (x) {} })
+    .catch(() => mToast("Full screen was blocked by the browser", "info"));
+}
 function ScanScreen() {
   useNav();
+  const [q, setQ] = React.useState("");
+  const [cam, setCam] = React.useState("off");          // off | on | denied
+  const videoRef = React.useRef(null);
+  const canScan = typeof window.BarcodeDetector !== "undefined" && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const term = q.trim().toLowerCase();
+  const hits = term ? M_EQUIP.filter((e) => e.tag.toLowerCase().includes(term) || e.name.toLowerCase().includes(term)) : [];
+  const open = (e) => { mBack(); mPush("equipment", { tag: e.tag }); };
+  React.useEffect(() => {
+    if (cam !== "on") return;
+    let stream = null, stop = false, timer = null;
+    const det = new window.BarcodeDetector({ formats: ["qr_code", "code_128", "code_39", "data_matrix"] });
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then((s) => {
+      stream = s; if (stop) { s.getTracks().forEach((t) => t.stop()); return; }
+      const v = videoRef.current; v.srcObject = s; v.play();
+      const tick = () => det.detect(v).then((codes) => {
+        if (stop) return;
+        const raw = codes[0] && String(codes[0].rawValue || "");
+        const e = raw && M_EQUIP.find((x) => raw.toUpperCase().includes(x.tag.toUpperCase()));
+        if (e) { open(e); return; }
+        if (raw) setQ(raw);
+        timer = setTimeout(tick, 300);
+      }).catch(() => { timer = setTimeout(tick, 600); });
+      tick();
+    }).catch(() => setCam("denied"));
+    return () => { stop = true; clearTimeout(timer); stream && stream.getTracks().forEach((t) => t.stop()); };
+  }, [cam]);
   return (
     <React.Fragment>
-      <MHeader back title="Scan equipment" sub="Point at an equipment QR / asset tag" />
+      <MHeader back title="Find equipment" sub="Type the tag on the asset label, or scan its code" />
       <div className="m-pad">
-        <div className="m-scanbox"><div className="m-scan-frame"><div className="m-scan-line" /></div></div>
-        <div style={{ textAlign: "center", fontSize: 12, color: "var(--slate-500)", margin: "4px 0 14px" }}>Align the code within the frame</div>
-        <div className="m-eyebrow">Or pick a recent asset</div>
-        <div className="m-list">{M_EQUIP.slice(0, 3).map((e) => <EquipRow key={e.tag} e={e} />)}</div>
-        <button className="m-btn m-btn-secondary" style={{ marginTop: 14 }} onClick={() => mToast("Enter tag manually", "keyboard")}><MIcon name="keyboard" size={16} /> Enter tag manually</button>
+        <label className="m-scan-field">
+          <MIcon name="search" size={18} color="var(--slate-400)" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tag or name, e.g. PU1" aria-label="Equipment tag or name"
+            onKeyDown={(ev) => { if (ev.key === "Enter" && hits.length === 1) open(hits[0]); }} />
+        </label>
+        {term && (hits.length
+          ? <div className="m-list" style={{ marginTop: 10 }}>{hits.map((e) => <EquipRow key={e.tag} e={e} />)}</div>
+          : <div className="m-de-help" style={{ marginTop: 10 }}>No equipment matches “{q.trim()}”.</div>)}
+        {canScan && cam !== "on" && <button className="m-btn m-btn-secondary" style={{ marginTop: 14 }} onClick={() => setCam("on")}><MIcon name="camera" size={16} /> Scan the code with the camera</button>}
+        {cam === "on" && <div className="m-scan-cam"><video ref={videoRef} playsInline muted /><button className="m-btn m-btn-secondary" onClick={() => setCam("off")}><MIcon name="x" size={16} /> Stop camera</button></div>}
+        {cam === "denied" && <div className="m-de-help" style={{ marginTop: 10 }}>Camera access was refused. Type the tag instead.</div>}
+        {!term && <React.Fragment><div className="m-eyebrow">Recent assets</div>
+          <div className="m-list">{M_EQUIP.slice(0, 3).map((e) => <EquipRow key={e.tag} e={e} />)}</div></React.Fragment>}
       </div>
     </React.Fragment>
   );
@@ -958,7 +998,7 @@ function SettingsScreen() {
         <div className="m-eyebrow">Account</div>
         <div className="m-list">
           <button className="m-lrow" onClick={() => mPush("profile", {})}><span className="m-lrow-ic"><MIcon name="user" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t">Profile</div><div className="m-lrow-s">E. Sørensen · Shift Supervisor</div></div><MIcon name="chevron-right" size={20} color="var(--slate-400)" /></button>
-          <button className="m-lrow" onClick={() => mConfirm({ title: "Sign out?", body: "You will be returned to the login screen. Any queued offline actions will be lost.", danger: true, onConfirm: () => mToast("Signed out", "log-out") })}><span className="m-lrow-ic" style={{ background: "var(--critical-bg)", color: "var(--critical-text)" }}><MIcon name="log-out" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t" style={{ color: "var(--critical-text)" }}>Sign out</div></div></button>
+          <button className="m-lrow" onClick={() => mConfirm({ title: "Sign out?", body: "You will be returned to the login screen. Any queued offline actions will be lost.", danger: true, onConfirm: () => njSignOut() })}><span className="m-lrow-ic" style={{ background: "var(--critical-bg)", color: "var(--critical-text)" }}><MIcon name="log-out" size={20} /></span><div className="m-lrow-main"><div className="m-lrow-t" style={{ color: "var(--critical-text)" }}>Sign out</div></div></button>
         </div>
       </div></PullScroll>
     </React.Fragment>

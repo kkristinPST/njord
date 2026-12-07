@@ -111,10 +111,31 @@ function ReportViewerScreen({ report, period }) {
     return out;
   }, [report, n]);
   const [expanded, setExpanded] = React.useState(rows[0] ? rows[0].t : null);
+  // a real file, oldest day first, raw numbers (not the formatted strings)
+  const table = () => ({ cols: ["Date"].concat(def.cols.map((c) => c.h)), rows: rows.slice().reverse().map((r) => [r.t].concat(def.cols.map((c) => (r[c.k] == null ? "" : r[c.k])))) });
+  const download = () => { const f = njExportTable(table(), report + " " + n + " days", "csv"); mToast("Downloaded " + n + " days · " + f, "download"); };
+  // the phone's own share sheet (with the CSV attached where the OS allows), else copy a summary
+  const share = async () => {
+    const t = table(), text = report + " · " + rows[rows.length - 1].t + " → " + rows[0].t + " (" + n + " days)\n" +
+      def.cols.map((c) => c.h + ": avg " + stats[c.k].Average).join("\n");
+    try {
+      if (navigator.share) {
+        const file = typeof File !== "undefined" ? new File([njCsv(t)], report.replace(/\W+/g, "-").toLowerCase() + ".csv", { type: "text/csv" }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ title: report, text, files: [file] });
+        else await navigator.share({ title: report, text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      mToast("Summary copied · paste it into a message", "copy");
+    } catch (err) {
+      if (err && err.name === "AbortError") return;   // the user closed the share sheet
+      mToast("Sharing is not available here · use Download", "info");
+    }
+  };
   return (
     <React.Fragment>
       <MHeader back title={report} sub={def.sub}
-        right={<button className="m-icbtn" aria-label={"Download " + report} onClick={() => mToast(report + " (" + n + " days) · download started", "download")}><MIcon name="download" size={20} /></button>} />
+        right={<button className="m-icbtn" aria-label={"Download " + report + " as CSV"} onClick={download}><MIcon name="download" size={20} /></button>} />
       <PullScroll><div className="m-pad">
         <div className="mrp-sheet">
           <div className="mrp-eyebrow">KEY-FIGURES REPORT</div>
@@ -158,8 +179,8 @@ function ReportViewerScreen({ report, period }) {
         </div>
       </div></PullScroll>
       <div className="m-footbar"><div className="m-actions" style={{ marginTop: 0 }}>
-        <button className="m-btn m-btn-secondary" onClick={() => mToast("Report shared to the shift channel", "send")}><MIcon name="send" size={16} /> Share</button>
-        <button className="m-btn m-btn-primary" onClick={() => mToast(report + " · download started (CSV)", "download")}><MIcon name="download" size={16} /> Download</button>
+        <button className="m-btn m-btn-secondary" onClick={share}><MIcon name="share-2" size={16} /> Share</button>
+        <button className="m-btn m-btn-primary" onClick={download}><MIcon name="download" size={16} /> Download CSV</button>
       </div></div>
     </React.Fragment>
   );
@@ -268,7 +289,12 @@ function MSupportSheet() {
 function MEqAdmin({ e }) {
   const reset = () => mConfirm({
     title: "Reset total runtime?", body: "This clears the accumulated runtime counter for " + e.name + ". The action is logged to maneuver history.",
-    danger: true, confirmLabel: "Reset runtime", onConfirm: () => mToast("Total runtime reset · " + e.tag, "rotate-ccw"),
+    danger: true, confirmLabel: "Reset runtime", onConfirm: () => {
+      const v = (e.vals || []).find((x) => x[0] === "Runtime"), was = v ? v[1] : null;
+      if (v) v[1] = "0";
+      navStore._bump();
+      mToast("Total runtime reset" + (was ? " · was " + was + " h" : "") + " · " + e.tag, "rotate-ccw", v ? { label: "Undo", fn: () => { v[1] = was; navStore._bump(); mToast("Runtime restored · " + was + " h", "undo-2"); } } : undefined);
+    },
   });
   return (
     <React.Fragment>
