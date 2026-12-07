@@ -570,6 +570,9 @@ function ReportsScreen() {
       const kids = [...m.children], [moreShort, moreNamed] = kids.splice(-2).map((x) => x.offsetWidth);
       const cs = getComputedStyle(m), padR = parseFloat(cs.paddingRight) || 0, gap = parseFloat(cs.columnGap) || 0;
       const avail = el.clientWidth - 2;
+      // a single tab must never be wider than the strip: cap labels to the room left after the
+      // count badge and chevron (a 1 000-character name ran under the star / Browse buttons)
+      el.style.setProperty("--rep-lab", Math.max(48, avail - 84) + "px");
       const right = (i) => kids[i].offsetLeft + kids[i].offsetWidth;
       const fit = (moreW) => { let k = 0; while (k < kids.length && right(k) + gap + moreW + padR <= avail) k++; return k; };
       let n = kids.length;
@@ -669,7 +672,7 @@ function ReportsScreen() {
             <div className="nj-tabs rep-seg rep-measure" aria-hidden="true">
               {strip.map((t) => <span key={t} data-current={t === report ? "1" : undefined} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}><span className="nj-tab-l" data-label={t}><span className="nj-tab-t">{t}</span></span></span>)}
               <span className="nj-tab rep-measure-more">More <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
-              <span className="nj-tab rep-measure-more">{report} <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
+              <span className="nj-tab rep-measure-more"><span className="nj-tab-t">{report}</span> <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
             </div>
           </div>
           <div className="pagehead-right rep-tabs">

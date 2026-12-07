@@ -413,3 +413,6 @@ body { overflow-wrap: break-word; }
 .exp-item-t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 /* truncating labels must not let tabs shrink: a tab keeps its width; the strip folds into "N more" instead */
 .nj-tab { flex-shrink: 0; }
+/* report strip: labels are capped to the strip's width (--rep-lab, set by the strip's measure),
+   so even one tab with a very long name ends in … instead of running under the star / Browse */
+.rep-strip .nj-tab-t, .rep-strip .nj-tab-l::after { max-width: min(18em, var(--rep-lab, 18em)); }
