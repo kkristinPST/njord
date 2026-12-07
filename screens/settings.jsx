@@ -176,7 +176,7 @@ function UsersTab() {
                   {u.status === "inactive"
                     ? <button className="icon-btn" title={"Reactivate " + u.first} onClick={() => setActive(u, true)}><Icon name="user-check" size={16} /></button>
                     : <button className="icon-btn" title={"Deactivate " + u.first} onClick={() => { const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Deactivate user" message={"Deactivate " + u.first + " " + u.last + "?"} detail={"They keep their history but lose access, and are removed from every on-call group and the duty roster." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ", which would then page nobody." : "")} confirmLabel="Deactivate" tone="danger" icon="alert-triangle" onConfirm={() => setActive(u, false)} />); }}><Icon name="user-x" size={16} /></button>}
-                  <button className="icon-btn" title={"Remove " + u.first} onClick={() => { const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Remove user" message={"Remove " + u.first + " " + u.last + "?"} detail={"Their account (" + u.u + ") loses access immediately. This cannot be undone." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + " — removing them leaves " + (sole.length === 1 ? "that group" : "those groups") + " paging nobody." : "")} confirmLabel="Remove" tone="danger" onConfirm={() => removeUser(u)} />); }}><Icon name="trash-2" size={16} /></button>
+                  <button className="icon-btn" title={"Remove " + u.first} onClick={() => { const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Remove user" message={"Remove " + u.first + " " + u.last + "?"} detail={"Their account (" + u.u + ") loses access immediately. This cannot be undone." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ". Removing them leaves " + (sole.length === 1 ? "that group" : "those groups") + " paging nobody." : "")} confirmLabel="Remove" tone="danger" onConfirm={() => removeUser(u)} />); }}><Icon name="trash-2" size={16} /></button>
                 </span>
               </td>
             </tr>
@@ -1235,7 +1235,7 @@ function GeneralTab() {
         <div className="card-head"><div className="card-head-l"><Icon name="sliders-horizontal" size={16} color="var(--slate-600)" /><span className="card-title">Your Preferences</span></div></div>
         <div className="set-form">
           <div className="set-row">
-            <div className="set-row-l"><span className="set-row-name">Theme, density, text size, interface language, equipment labels, units, default screen</span><span className="set-row-desc">Saved for you on this device — they do not change what anyone else sees</span></div>
+            <div className="set-row-l"><span className="set-row-name">Theme, density, text size, interface language, equipment labels, units, default screen</span><span className="set-row-desc">Saved for you on this device. They do not change what anyone else sees</span></div>
             <button className="btn btn-secondary btn-sm" onClick={() => window.openPreferences && window.openPreferences()}><Icon name="sliders-horizontal" size={14} /> Preferences</button>
           </div>
         </div>
@@ -1254,7 +1254,7 @@ function SettingsScreen() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Users, roles, on-call &amp; project configuration</p>
+            <p className="pagehead-sub">{{ General: "Site-wide settings and your personal preferences", Users: "People who can sign in, and their roles", Roles: "What each role is allowed to see and do", "On-call": "Who is paged for alarms, and when" }[tab]}</p>
           </div>
           <div className="pagehead-right"><SetTabs active={tab} onChange={setTab} /></div>
         </div>

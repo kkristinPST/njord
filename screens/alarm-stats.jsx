@@ -682,7 +682,7 @@ function AlarmStatisticsScreen() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Alarm distribution &amp; frequency for a chosen time range</p>
+            <p className="pagehead-sub">How often alarms occur, and where, over a chosen period</p>
           </div>
           <div className="pagehead-right"><AlarmTabs active="Statistics" /></div>
         </div>

@@ -851,7 +851,7 @@ function DataEntryScreen({ tab, onTab }) {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Pick a location, find the measurement, enter the reading. Every value is timestamped and kept in history.</p>
+            <p className="pagehead-sub">Manual readings by location, timestamped and kept in history</p>
           </div>
           <div className="pagehead-right">{window.AnalyticsTabs && <window.AnalyticsTabs active={tab} onChange={onTab} />}</div>
         </div>

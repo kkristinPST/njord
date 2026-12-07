@@ -547,9 +547,10 @@ function MbbrStartupScreen({ tab, onTab }) {
   // the series picker lives in the CHART's own head — chips under the table it does not control
   // read as belonging to the table
   const chartPick = (
-    <div className="mb-chartpick">
+    // one chart at a time: a switch, not the on/off chips the table uses for its column groups
+    <div className="segmented mb-chartseg" role="group" aria-label="Chart">
       {[{ k: "n", label: "Nitrogen species" }, { k: "wq", label: "Sample values" }, { k: "dose", label: "Dosed per day" }].map((o) => (
-        <button key={o.k} className={"mb-gchip" + (chart === o.k ? " on" : "")} aria-pressed={chart === o.k} onClick={() => setChart(o.k)}>{o.label}</button>
+        <button key={o.k} className={"seg" + (chart === o.k ? " active" : "")} aria-pressed={chart === o.k} onClick={() => setChart(o.k)}>{o.label}</button>
       ))}
     </div>
   );
@@ -627,7 +628,7 @@ function MbbrStartupScreen({ tab, onTab }) {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Fill the day&rsquo;s readings and the model returns the chemical additions to make. The log below keeps the record and shows whether maturation is proceeding as expected.</p>
+            <p className="pagehead-sub">Daily readings and chemical dosing for biofilters being matured</p>
           </div>
           <div className="pagehead-right">{window.AnalyticsTabs && <window.AnalyticsTabs active={tab} onChange={onTab} />}</div>
         </div>

@@ -1146,7 +1146,7 @@ function CommissioningScreen({ tab, onTab }) {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Daily water-quality rounds for departments in their trial period: sensor, probe and lab readings checked against the design basis and shared with Pure Salmon Technology.</p>
+            <p className="pagehead-sub">Daily water-quality rounds for departments in their trial period</p>
           </div>
           <div className="pagehead-right">{window.AnalyticsTabs && <window.AnalyticsTabs active={tab} onChange={onTab} />}</div>
         </div>

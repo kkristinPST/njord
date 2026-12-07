@@ -149,7 +149,7 @@ function AlarmHistoricalScreen() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Alarm &amp; event log</p>
+            <p className="pagehead-sub">Every alarm and operator event, newest first</p>
           </div>
           <div className="pagehead-right"><AlarmTabs active="Historical" /></div>
         </div>
@@ -584,7 +584,7 @@ function ActiveAlarmsScreen({ filter = null }) {
               {[{ id: "unack", label: "Unacknowledged" }, { id: "returned", label: "Returned to normal" }, { id: "ack", label: "Acknowledged" }].map((s) => (
                 <button key={s.id} className={"chip chip-btn" + (st === s.id ? " chip-on" : "")}
                   onClick={() => setSt(st === s.id ? null : s.id)}
-                  title={st === s.id ? "Clear filter" : s.id === "returned" ? "The condition cleared itself — the alarm stays listed until someone acknowledges it" : "Show only " + s.label.toLowerCase()}>
+                  title={st === s.id ? "Clear filter" : s.id === "returned" ? "The condition cleared itself. The alarm stays listed until someone acknowledges it" : "Show only " + s.label.toLowerCase()}>
                   {s.label}<span className="chip-n data">{stCounts[s.id]}</span>
                 </button>
               ))}
@@ -676,9 +676,9 @@ function ActiveAlarmsScreen({ filter = null }) {
                  dangerous thing this component could say. */
               <NjEmptyRow colSpan={8}
                 reason={q.trim() ? "search" : (prios.length || st) ? "filtered" : "resolved"}
-                title={(st && base.length > 0) ? "No " + (fLabel ? fLabel + " alarms " : "standing alarms ") + stWord + " \u2014 " + base.length + " standing on other states"
+                title={(st && base.length > 0) ? "No " + (fLabel ? fLabel + " alarms " : "standing alarms ") + stWord + ". " + base.length + " standing on other states"
                   : q.trim() ? "No standing alarms match \u201c" + q.trim() + "\u201d"
-                  : prios.length ? "No standing " + fLabel + " alarms \u2014 " + counts.total + " standing on other priorities"
+                  : prios.length ? "No standing " + fLabel + " alarms. " + counts.total + " standing on other priorities"
                   : "No standing alarms."}
                 action={(q.trim() || prios.length || st) ? <button className="btn btn-secondary btn-sm" onClick={() => { setQ(""); setSt(null); setFilter([]); }}>Clear filters</button> : null} />
             )}
@@ -721,7 +721,7 @@ function AllAlarmsScreen() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Configured alarm register · {register.length} alarms · {counts.deactivated} deactivated</p>
+            <p className="pagehead-sub">Every configured alarm · {register.length} alarms · {counts.deactivated} deactivated</p>
           </div>
           <div className="pagehead-right"><AlarmTabs active="All Alarms" /></div>
         </div>
@@ -820,7 +820,7 @@ function DeactivatedAlarmsScreen() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">{counts.blocked} blocked · {counts.oos} out of service · these alarms are turned off and will not annunciate</p>
+            <p className="pagehead-sub">Alarms turned off, not annunciating · {counts.blocked} blocked · {counts.oos} out of service</p>
           </div>
           <div className="pagehead-right"><AlarmTabs active="Deactivated" /></div>
         </div>

@@ -483,8 +483,9 @@ function TrendsWorkspace({ tab, onTab }) {
     <AppShell active="analytics" title="Analytics" crumbs={["Trends"]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
-          {/* No instructional copy here — this is a daily screen, and a permanent how-to costs two
-             lines of chart height forever. It lives in the empty state, where it is needed. */}
+          {/* One line on what the page is for, like the other Analytics tabs (no how-to: that
+             lives in the empty state). Without it the content jumped when switching tabs. */}
+          <div><p className="pagehead-sub">Plant signals over time, side by side</p></div>
           <div className="pagehead-right"><AnalyticsTabs active={tab} onChange={onTab} /></div>
         </div>
       </div>

@@ -675,7 +675,7 @@ function PreferencesDialog() {
     <Dialog nodirty width={600}>
       <DlgHeader icon="sliders-horizontal" name="Preferences" onClose={closeDialog} />
       <div className="dlg-body">
-        <div className="pref-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Applies to you on this device — nobody else's console changes. Theme, density and text size take effect instantly; language and default screen at next sign-in.</span></div>
+        <div className="pref-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Applies to you on this device. Nobody else's console changes. Theme, density and text size take effect instantly; language and default screen at next sign-in.</span></div>
         <PrefSeg label="Theme" options={[["light", "Light"], ["dark", "Dark"], ["legacy", "Legacy"]]} value={theme} onChange={(v) => window.njSetTheme && window.njSetTheme(v)} />
         <PrefSeg label="Table density" options={[["comfortable", "Comfortable"], ["compact", "Compact"]]} value={compact ? "compact" : "comfortable"} onChange={(v) => window.densityStore && window.densityStore.set(v === "compact")} />
         <PrefSeg label="Text size" options={[["normal", "Normal"], ["large", "Large"], ["xlarge", "Extra large"]]} value={tsize} onChange={(v) => window.textSizeStore && window.textSizeStore.set(v)} />

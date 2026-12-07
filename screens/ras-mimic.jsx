@@ -134,7 +134,7 @@ function RD({ x, y, w = 60, h = 25, value, unit, tag, name, group, accent, mono 
   const open = (e) => { e.stopPropagation(); e.preventDefault(); if (window.openSensor) openSensor({ tag, name: name || tag, unit, value, group }); };
   return (
     <g className={"rasm-rd" + (trendable ? " t" : "") + (alarm ? " abn " + njAlarmTone(alarm) : "") + (supp ? " sup" : "")}>
-      <title>{[name || tag || "", alarm ? njAlarmTitle(alarm) : supp ? njSuppTitle(supp) : null].filter(Boolean).join(" — ")}</title>
+      <title>{[name || tag || "", alarm ? njAlarmTitle(alarm) : supp ? njSuppTitle(supp) : null].filter(Boolean).join(" · ")}</title>
       <g className="rasm-rd-hit" onClick={trendable ? open : undefined} role={trendable ? "button" : undefined} {...(trendable ? njActivate(open) : null)}>
         <rect className="rasm-rd-box" x={x} y={y} width={w} height={h} rx="4" />
         <text className={"rasm-rd-v" + (mono ? "" : " s")} x={x + w / 2} y={y + h / 2 + 5} textAnchor="middle" fill={accent}>{value}<tspan className="rasm-rd-u"> {unit}</tspan></text>
@@ -183,7 +183,7 @@ function Eq({ onClick, title, children, tag, mark: markIn }) {
   return (
     <g className={(onClick ? "rasm-eq" : "") + (eqOos ? " eq-oos" : "") + (alarm ? " rasm-eq-abn " + njAlarmTone(alarm) + (alarm.state === "unack" ? " unack" : "") : "")}
       onClick={click} role={onClick ? "button" : undefined} {...(click ? njActivate(click) : null)}>
-      {(title || alarm || supp || eqOos) && <title>{[title, eqOos ? "Equipment out of service" : null, alarm ? njAlarmTitle(alarm) : supp ? njSuppTitle(supp) : null].filter(Boolean).join(" — ")}</title>}
+      {(title || alarm || supp || eqOos) && <title>{[title, eqOos ? "Equipment out of service" : null, alarm ? njAlarmTitle(alarm) : supp ? njSuppTitle(supp) : null].filter(Boolean).join(" · ")}</title>}
       {children}
       {alarm && mark && <AbnormalRing at={mark} tone={njAlarmTone(alarm)} unack={alarm.state === "unack"} level={alarm.level} />}
       {supp && mark && <SuppMark at={mark} supp={supp} />}

@@ -60,33 +60,99 @@ function Check({ on, onClick, indeterminate, label }) {
 // A segmented control picks a VALUE for the same view (period, unit, layout) and stays .segmented.
 // items: strings or { id, label, icon, count, title }. variant "page" puts the strip on its own
 // full-width row under the page head; fill spreads the tabs over the width (popups).
+// Tabs that never overflow: whatever does not fit the width moves into a "More" menu at the
+// end (the selected tab always stays visible). Measured from a hidden copy of the strip.
 function NjTabs({ items, value, onChange, label, variant, fill, className, after }) {
   const list = items.map((it) => (typeof it === "string" ? { id: it, label: it } : it));
-  const ref = React.useRef(null);
-  const key = (e, i) => {
+  const ref = React.useRef(null), meas = React.useRef(null), moreRef = React.useRef(null);
+  const [fit, setFit] = React.useState(list.length);          // how many tabs fit
+  const [menu, setMenu] = React.useState(false);
+  const sig = list.map((t) => t.id + ":" + t.label + ":" + (t.count == null ? "" : t.count)).join("|");
+  const measure = React.useCallback(() => {
+    const box = ref.current, m = meas.current; if (!box || !m) return;
+    const avail = box.clientWidth - (box.querySelector(".nj-tabs-after") ? box.querySelector(".nj-tabs-after").offsetWidth + 8 : 0);
+    const ws = [...m.querySelectorAll(".nj-tab")].map((x) => x.offsetWidth + 2);
+    const moreW = m.querySelector(".nj-tab-more") ? m.querySelector(".nj-tab-more").offsetWidth + 2 : 90;
+    const total = ws.slice(0, list.length).reduce((x, y) => x + y, 0);
+    if (total <= avail + 1) { setFit(list.length); return; }
+    let used = moreW, n = 0;
+    while (n < list.length && used + ws[n] <= avail) { used += ws[n]; n++; }
+    setFit(Math.max(1, n));
+  }, [sig]);
+  React.useLayoutEffect(() => { measure(); }, [measure]);
+  React.useEffect(() => {
+    if (!window.ResizeObserver || !ref.current) return;
+    const ro = new ResizeObserver(() => measure()); ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, [measure]);
+  React.useEffect(() => {
+    if (!menu) return;
+    const away = (e) => { if (moreRef.current && !moreRef.current.contains(e.target)) setMenu(false); };
+    const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); setMenu(false); const b = moreRef.current && moreRef.current.querySelector(".nj-tab-more"); b && b.focus(); } };
+    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc, true);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc, true); };
+  }, [menu]);
+  // visible = the first `fit` tabs; the selected one replaces the last of them if it would be hidden
+  let shown = list;
+  if (fit < list.length) {
+    shown = list.slice(0, fit);
+    const ai = list.findIndex((t) => t.id === value);
+    if (ai >= fit) shown = list.slice(0, fit - 1).concat(list[ai]);
+  }
+  const hidden = list.filter((t) => !shown.includes(t));
+  const pick = (id) => {
+    onChange(id);
+    setTimeout(() => { const b = ref.current && [...ref.current.querySelectorAll("[role=tab]")].find((x) => x.dataset.id === String(id)); b && b.focus(); }, 0);
+  };
+  const key = (e, id) => {
+    const i = list.findIndex((t) => t.id === id);
     let j = null;
     if (e.key === "ArrowRight") j = (i + 1) % list.length;
     else if (e.key === "ArrowLeft") j = (i - 1 + list.length) % list.length;
     else if (e.key === "Home") j = 0;
     else if (e.key === "End") j = list.length - 1;
     if (j == null) return;
-    e.preventDefault();
-    onChange(list[j].id);
-    const b = ref.current && ref.current.querySelectorAll("[role=tab]")[j]; b && b.focus();
+    e.preventDefault(); pick(list[j].id);
   };
+  const tabBtn = (t, live) => {
+    const on = t.id === value;
+    return (
+      <button key={t.id} type="button" role={live ? "tab" : undefined} className="nj-tab" aria-selected={live ? on : undefined} data-on={on ? "1" : undefined}
+        data-id={t.id} tabIndex={live ? (on ? 0 : -1) : -1} title={t.title}
+        onClick={live ? () => onChange(t.id) : undefined} onKeyDown={live ? (e) => key(e, t.id) : undefined}>
+        {t.icon && <Icon name={t.icon} size={15} />}{t.label}
+        {t.count != null && <span className="nj-tab-n">{t.count}</span>}
+      </button>
+    );
+  };
+  const hiddenCount = hidden.reduce((n, t) => n + (t.count || 0), 0);
   return (
-    <div ref={ref} className={"nj-tabs" + (variant === "page" ? " nj-tabs-page" : "") + (fill ? " nj-tabs-fill" : "") + (className ? " " + className : "")} role="tablist" aria-label={label}>
-      {list.map((t, i) => {
-        const on = t.id === value;
-        return (
-          <button key={t.id} type="button" role="tab" className="nj-tab" aria-selected={on} tabIndex={on ? 0 : -1} title={t.title}
-            onClick={() => onChange(t.id)} onKeyDown={(e) => key(e, i)}>
-            {t.icon && <Icon name={t.icon} size={15} />}{t.label}
-            {t.count != null && <span className="nj-tab-n">{t.count}</span>}
+    <div ref={ref} className={"nj-tabs" + (variant === "page" ? " nj-tabs-page" : "") + (fill ? " nj-tabs-fill" : "") + (className ? " " + className : "")}>
+      <div className="nj-tabs-list" role="tablist" aria-label={label}>
+        {shown.map((t) => tabBtn(t, true))}
+      </div>
+      {hidden.length > 0 && (
+        <div className="nj-tab-more-wrap" ref={moreRef}>
+          <button type="button" className="nj-tab nj-tab-more" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}
+            title={hidden.map((t) => t.label).join(", ")}>
+            {hidden.length} more{hiddenCount > 0 && <span className="nj-tab-n">{hiddenCount}</span>} <Icon name="chevron-down" size={14} />
           </button>
-        );
-      })}
-      {after}
+          {menu && (
+            <div className="nj-tab-menu" role="menu" aria-label={"More " + (label || "tabs").toLowerCase()}>
+              {hidden.map((t) => (
+                <button key={t.id} type="button" role="menuitem" className="nj-tab-menu-item" onClick={() => { setMenu(false); pick(t.id); }}>
+                  {t.icon && <Icon name={t.icon} size={15} />}<span>{t.label}</span>{t.count != null && <span className="nj-tab-n">{t.count}</span>}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {after && <div className="nj-tabs-after">{after}</div>}
+      <div className="nj-tabs-meas" ref={meas} aria-hidden="true">
+        {list.map((t) => tabBtn(t, false))}
+        <span className="nj-tab nj-tab-more">00 more <Icon name="chevron-down" size={14} /></span>
+      </div>
     </div>
   );
 }

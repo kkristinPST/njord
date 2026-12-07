@@ -83,7 +83,7 @@ function ManualDialog({ manual }) {
       <div className="dlg-foot dlg-foot-split">
         <span className="dlg-foot-meta"><Icon name="book-open" size={14} /> {manual.sections.length} sections</span>
         <div style={{ display: "flex", gap: 10 }}>
-          <button className="btn btn-secondary" onClick={() => setPrinting(true)} title="Opens the print dialog — choose Save as PDF"><Icon name="download" size={16} /> Download PDF</button>
+          <button className="btn btn-secondary" onClick={() => setPrinting(true)} title="Opens the print dialog: choose Save as PDF"><Icon name="download" size={16} /> Download PDF</button>
           <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
         </div>
       </div>

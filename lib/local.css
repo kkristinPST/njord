@@ -253,18 +253,33 @@ button.rep-calc-row { width: 100%; border-left: none; border-right: none; border
 .tstat-chip.on { color: var(--slate-700); background: var(--slate-100); }
 
 /* ── Tabs (NjTabs): an underlined strip. Switch buttons (.segmented) are for values, not sections ── */
-.nj-tabs { display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--border); min-width: 0; max-width: 100%;
-  overflow-x: auto; scrollbar-width: none; }
-.nj-tabs::-webkit-scrollbar { display: none; }
-.nj-tab { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 9px 14px;
-  font: inherit; font-size: 14px; font-weight: 600; color: var(--slate-600); cursor: pointer; display: inline-flex; align-items: center;
+.nj-tabs { display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--border); min-width: 0; max-width: 100%; position: relative; }
+.nj-tabs-list { display: flex; align-items: flex-end; gap: 2px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+.nj-tab { appearance: none; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 9px 14px 8px;
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--slate-600); cursor: pointer; display: inline-flex; align-items: center;
   justify-content: center; gap: 7px; white-space: nowrap; border-radius: 6px 6px 0 0; }
 .nj-tab:hover { color: var(--fg); background: var(--slate-50); }
-.nj-tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--primary); }
+/* the selected tab: primary underline, primary text, bold. Unselected stay quiet */
+.nj-tab[aria-selected="true"], .nj-tab[data-on], .nj-tab[data-current] { color: var(--primary-text); font-weight: 700; border-bottom-color: var(--primary); }
+.nj-tab[aria-selected="true"] svg { color: var(--primary); }
 .nj-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .nj-tab-n { font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--slate-100);
   color: var(--slate-600); display: inline-flex; align-items: center; justify-content: center; }
-.nj-tabs-fill .nj-tab { flex: 1 1 0; }
+.nj-tabs-fill .nj-tabs-list { flex: 1 1 auto; }
+.nj-tabs-fill .nj-tabs-list > .nj-tab { flex: 1 1 0; }
+/* overflow: hidden copy for measuring, and the "N more" menu */
+.nj-tabs-meas { position: absolute; left: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; display: flex; gap: 2px; pointer-events: none; }
+.nj-tabs-meas .nj-tab { flex: none; }
+.nj-tabs-after { margin-left: auto; flex: none; align-self: center; display: flex; align-items: center; gap: 8px; }
+.nj-tab-more-wrap { position: relative; flex: none; }
+.nj-tab-more[aria-expanded="true"] { color: var(--fg); background: var(--slate-50); }
+.nj-tab-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 60; min-width: 210px; max-height: 60vh; overflow: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-lg, 0 8px 24px rgba(15,23,42,.14));
+  padding: 4px; display: flex; flex-direction: column; }
+.nj-tab-menu-item { appearance: none; border: 0; background: none; font: inherit; font-size: 14px; color: var(--fg); text-align: left;
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.nj-tab-menu-item > span:first-of-type { flex: 1 1 auto; }
+.nj-tab-menu-item:hover, .nj-tab-menu-item:focus-visible { background: var(--slate-50); outline: none; }
 /* page tabs: their own full-width row under the page head */
 .pagehead-right:has(> .nj-tabs-page), .pagehead-right:has(> .deptnav > .nj-tabs-page), .pagehead-right:has(.deptnav .nj-tabs-page) {
   flex: 1 0 100%; justify-content: flex-start; }
@@ -343,3 +358,14 @@ button.rep-calc-row { width: 100%; border-left: none; border-right: none; border
 .dw-sz.on i { border-color: var(--primary); }
 .dw-sz.on i::after { background: var(--primary); }
 .dw-sz:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* page tabs come first; the page's one-line description sits under them (same place on every tab,
+   so switching tabs never moves the content) */
+.pagehead-row:has(.nj-tabs-page) { row-gap: 10px; }
+.pagehead-row:has(.nj-tabs-page) > .pagehead-right { order: -1; flex: 1 0 100%; min-width: 0; }
+.pagehead-row:has(.nj-tabs-page) > div:first-child:not(.pagehead-right) { flex-basis: 100%; min-height: 20px; }
+/* dashboard grip: a real button so the keyboard can move blocks too */
+.dw-grip { width: 26px; color: var(--slate-400); cursor: grab; }
+.dw-grip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; color: var(--fg); }
+/* notes inside the equipment popup: the same 16px between the tabs and what they show as the Notes dialog */
+.eqx-tab > .notes-tabrow { margin-bottom: 16px; }

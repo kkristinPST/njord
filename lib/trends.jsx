@@ -699,7 +699,21 @@ function njInvestigateAlarm(alarm) {
 // Holds an array of ids so a single alarm or a whole group can be highlighted at once.
 const alarmHighlight = { ids: [], subs: new Set(),
   sub(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
-  setMany(ids) { this.ids = ids || []; this.subs.forEach((f) => f()); this._t && clearTimeout(this._t); this._t = setTimeout(() => { this.ids = []; this.subs.forEach((f) => f()); }, 6000); },
+  setMany(ids) { this.ids = ids || []; this.subs.forEach((f) => f()); this._t && clearTimeout(this._t); this._t = setTimeout(() => { this.ids = []; this.subs.forEach((f) => f()); }, 6000); if (this.ids.length) this.reveal(); },
+  // the highlighted row may be far down the list: once it renders, scroll it to the middle of
+  // the view (only if it is not fully visible already)
+  reveal() {
+    let n = 0; this._r && clearInterval(this._r);
+    this._r = setInterval(() => {
+      const r = document.querySelector("tr.row-hl, .row-hl");
+      if (r || ++n > 25) {
+        clearInterval(this._r);
+        if (!r) return;
+        const b = r.getBoundingClientRect(), vh = window.innerHeight || 800;
+        if (b.top < 120 || b.bottom > vh - 20) r.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    }, 80);
+  },
   set(id) { this.setMany(id ? [id] : []); } };
 function useAlarmHighlight() {
   const [, force] = React.useReducer((x) => x + 1, 0);
@@ -1207,7 +1221,7 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
 
       {/* every visible pen is empty in this window (manual tags between readings) — say so, don't error */}
       {!vis.length && series.some((s) => !s.pen.hidden) && (
-        <text x={(padL + W - padR) / 2} y={(padT + H - padB) / 2} textAnchor="middle" className="mt-nodata">No readings in this time range — widen the range to see the last one.</text>
+        <text x={(padL + W - padR) / 2} y={(padT + H - padB) / 2} textAnchor="middle" className="mt-nodata">No readings in this time range. Widen the range to see the last one.</text>
       )}
 
       {/* Static alarm-limit lines for the FOCUSED pen only — every limit the register holds for

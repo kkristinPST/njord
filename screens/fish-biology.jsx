@@ -601,7 +601,7 @@ function OverviewTab({ onGoto }) {
 function FishBiologyScreen() {
   if (njNoSite()) return <NjNoSitePage active="biology" title="Fish Biology" icon="fish" what="No fish registered" body="Welfare, mortality and batch data appear here once tanks are commissioned and stocked." />;
   const [tab, setTab] = React.useState(window.__njDeadfishPending ? "Mortality" : "Overview");
-  const subs = { Overview: "Welfare & mortality at a glance", Mortality: "Mortality registration & cause analysis", Welfare: "Registrations, per-fish scoring (0–3) & indicator reports" };
+  const subs = { Overview: "Welfare and mortality at a glance", Mortality: "Mortality registrations and their causes", Welfare: "Welfare registrations, fish scoring and indicator reports" };
   return (
     <AppShell active="biology" title="Fish Biology" crumbs={[tab]} statusLevel="ok" scope="facility">
       <div className="pagehead">

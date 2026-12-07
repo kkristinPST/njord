@@ -755,7 +755,7 @@ function AlarmRationalizationScreen() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Master alarm record · {stats.total.toLocaleString("nb-NO")} configured alarms · controlled fields are attributed and reversible</p>
+            <p className="pagehead-sub">Master alarm record · {stats.total.toLocaleString("nb-NO")} configured alarms · every change is signed and reversible</p>
           </div>
           <div className="pagehead-right"><AlarmTabs active="Rationalization" /></div>
         </div>

@@ -27,57 +27,14 @@ function njDeptTabLabels(dept) {
 // The in-page "Viewing Building/DPT" strip that used to sit here was a second, duplicated
 // navigator — removed. Do not reintroduce it: the tab strip is for systems within the
 // department, the top bar for the department itself.
-// A department can own 20+ systems (Building 2 · Support systems has 22), so the strip shows
-// the first DEPT_TAB_CAP — always including the active one — and folds the rest into a menu.
-const DEPT_TAB_CAP = 6;
+// A department can own 20+ systems (Building 2 · Support systems has 22): the strip shows what
+// fits the width and folds the rest into a menu, always keeping the active one visible.
 function DeptTabs({ active }) {
   const { dept } = useCtx();
-  const tabs = njDeptTabLabels(dept);
-  const [menu, setMenu] = React.useState(false);
-  const [alignRight, setAlignRight] = React.useState(true);
-  const wrap = React.useRef(null);
-  const btn = React.useRef(null);
-  // the strip wraps on narrow content, which puts this button at the LEFT edge — a fixed
-  // right:0 anchor then hangs the menu off-screen. Pick the side that has room, at open time.
-  const openMenu = () => {
-    const r = btn.current && btn.current.getBoundingClientRect();
-    if (r) setAlignRight(r.left + 214 > window.innerWidth - 12);
-    setMenu((m) => !m);
-  };
-  React.useEffect(() => {
-    if (!menu) return;
-    const away = (e) => { if (wrap.current && !wrap.current.contains(e.target)) setMenu(false); };
-    const esc = (e) => { if (e.key === "Escape") setMenu(false); };
-    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
-  }, [menu]);
-  const folded = tabs.length > DEPT_TAB_CAP + 1;
-  let head = tabs, rest = [];
-  if (folded) {
-    head = tabs.slice(0, DEPT_TAB_CAP);
-    rest = tabs.slice(DEPT_TAB_CAP);
-    if (rest.includes(active)) { head = head.slice(0, DEPT_TAB_CAP - 1).concat(active); rest = tabs.filter((t) => !head.includes(t)); }
-  }
+  // every system is a tab; what does not fit the width folds into "N more" (NjTabs measures it)
   return (
     <div className="deptnav">
-      <div className="segmented-wrap" ref={wrap}>
-        <NjTabs variant="page" label={"Systems in " + dept.name} items={head} value={active} onChange={njDeptNav} />
-        {folded && (
-          <div className="dtab-more-wrap">
-            <button ref={btn} className="btn btn-secondary btn-sm" aria-expanded={menu} onClick={openMenu}
-              title={"All " + tabs.length + " systems in " + dept.name}>
-              <Icon name="chevron-down" size={14} /> {rest.length} more
-            </button>
-            {menu && (
-              <div className="dtab-menu" role="group" aria-label="More systems" style={alignRight ? { right: 0 } : { left: 0, right: "auto" }}>
-                {rest.map((t) => (
-                  <button key={t} className="dtab-menu-item" onClick={() => { setMenu(false); njDeptNav(t); }}>{t}</button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      <NjTabs variant="page" label={"Systems in " + dept.name} items={njDeptTabLabels(dept)} value={active} onChange={njDeptNav} />
     </div>
   );
 }

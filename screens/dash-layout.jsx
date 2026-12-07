@@ -345,12 +345,23 @@ function DashGrid({ edit, content }) {
             onDragEnd={edit ? end : undefined}>
             {edit && (
               <div className="dw-bar">
-                <Icon name="grip-vertical" size={16} color="var(--slate-400)" />
+                {/* the grip is also the keyboard handle: arrow keys move the block earlier / later */}
+                <button type="button" className="dw-ic dw-grip" data-grip={id} title="Drag to move, or focus and use the arrow keys"
+                  aria-label={"Move " + w.name + ", position " + (i + 1) + " of " + ids.length + ". Arrow keys move it earlier or later"}
+                  onKeyDown={(e) => {
+                    const d = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : 0;
+                    if (!d) return; e.preventDefault();
+                    if ((d < 0 && i === 0) || (d > 0 && i === ids.length - 1)) return;
+                    L.step(id, d);
+                    setTimeout(() => { const g = document.querySelector('.dw-grip[data-grip="' + id + '"]'); g && g.focus(); }, 0);
+                  }}><Icon name="grip-vertical" size={16} /></button>
                 <Icon name={w.icon} size={14} color="var(--slate-500)" />
                 <span className="dw-name">{w.name}</span>
                 <DashSizePick value={size} onChange={(v) => L.resize(id, v)} name={w.name} />
-                <button className="dw-ic" disabled={i === 0} onClick={() => L.step(id, -1)} title="Move earlier" aria-label={"Move " + w.name + " earlier"}><Icon name="arrow-up" size={15} /></button>
-                <button className="dw-ic" disabled={i === ids.length - 1} onClick={() => L.step(id, 1)} title="Move later" aria-label={"Move " + w.name + " later"}><Icon name="arrow-down" size={15} /></button>
+                {/* blocks flow left to right, then down: a block narrower than the row moves sideways first, so
+                    its arrows point left / right; a full-width block moves up / down */}
+                <button className="dw-ic" disabled={i === 0} onClick={() => L.step(id, -1)} title="Move earlier" aria-label={"Move " + w.name + " earlier"}><Icon name={size === "full" ? "arrow-up" : "arrow-left"} size={15} /></button>
+                <button className="dw-ic" disabled={i === ids.length - 1} onClick={() => L.step(id, 1)} title="Move later" aria-label={"Move " + w.name + " later"}><Icon name={size === "full" ? "arrow-down" : "arrow-right"} size={15} /></button>
                 {w.locked
                   ? <span className="dw-ic dw-lock" title={DASH_LOCK_WHY} role="img" aria-label={DASH_LOCK_WHY}><Icon name="lock" size={14} /></span>
                   : <button className="dw-ic" onClick={() => L.toggle(id)} title={"Hide " + w.name} aria-label={"Hide " + w.name}><Icon name="eye-off" size={15} /></button>}
