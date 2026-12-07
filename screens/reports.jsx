@@ -488,7 +488,7 @@ function ReportBrowser({ current, onOpen, onBuild }) {
         </span>
       )}
       <button className={"rb-pin" + (pins.has(r.name) ? " on" : "")} onClick={() => pins.toggle(r.name)}
-        aria-pressed={pins.has(r.name)} title={pins.has(r.name) ? "Unpin " + r.name + " from the report tabs" : "Pin " + r.name + " to the report tabs"}>
+        aria-pressed={pins.has(r.name)} title={njFlag("reports_picker") ? (pins.has(r.name) ? "Remove from Starred" : "Add to Starred") : (pins.has(r.name) ? "Unpin " + r.name + " from the report tabs" : "Pin " + r.name + " to the report tabs")}>
         <Icon name="star" size={15} />
       </button>
     </div>
@@ -537,7 +537,7 @@ function ReportBrowser({ current, onOpen, onBuild }) {
       <div className="dlg-foot tsp-foot">
         <span className="small">{term || lvl !== "all" || mineOnly ? nMatch + " of " + REP_CATALOG.length + " reports" : REP_CATALOG.length + " reports · " + pins.pins.length + " pinned"}</span>
         <div className="tsp-foot-r">
-          <span className="small rb-hint"><Icon name="star" size={13} /> Starred reports are your tabs · what does not fit goes under More</span>
+          <span className="small rb-hint"><Icon name="star" size={14} /> {njFlag("reports_picker") ? "Starred reports stay at the top of the report list" : "Starred reports are your tabs · what does not fit goes under More"}</span>
           <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
         </div>
       </div>
@@ -545,6 +545,105 @@ function ReportBrowser({ current, onOpen, onBuild }) {
   );
 }
 function openReportBrowser(current, onOpen, onBuild) { openDialog(<ReportBrowser current={current} onOpen={onOpen} onBuild={onBuild || (() => {})} />); }
+
+// ---- Report picker (flag reports_picker; localStorage nj_flag_reports_picker = "0" brings the
+// tab strip back) ----
+// Reports are documents the user picks, names and stars: one or many, any length. Tabs suit a
+// fixed set of short sections, so the open report is named by ONE button, like a file switcher.
+// Its list: search over the whole catalog, Starred, Recently opened, then Browse all.
+function RepPicker({ current, onOpen, onBrowse }) {
+  const pins = useRepPins();
+  if (window.useRepCustom) window.useRepCustom();
+  const [open, setOpen] = React.useState(false);
+  const [q, setQ] = React.useState("");
+  const wrap = React.useRef(null), btn = React.useRef(null), list = React.useRef(null);
+  const close = (refocus) => { setOpen(false); setQ(""); if (refocus && btn.current) btn.current.focus(); };
+  React.useEffect(() => {
+    if (!open) return;
+    const away = (e) => { if (wrap.current && !wrap.current.contains(e.target)) close(false); };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  const term = q.trim().toLowerCase();
+  const hits = term ? REP_CATALOG.filter((r) => r.name.toLowerCase().includes(term) || r.cat.toLowerCase().includes(term) || (r.sub || "").toLowerCase().includes(term) || (r.tags || "").includes(term)) : [];
+  const starred = pins.pins.filter((n) => REPORTS[n]);
+  const recents = pins.recent.filter((n) => REPORTS[n] && !pins.has(n)).slice(0, 5);
+  const pick = (n) => { onOpen(n); close(true); };
+  // arrow keys move through the rows (and back to the search box); Esc closes
+  const keys = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); return; }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const items = [...(list.current ? list.current.querySelectorAll(".rpk-open, .rpk-browse") : [])];
+    const search = wrap.current && wrap.current.querySelector(".rpk-search input");
+    const i = items.indexOf(document.activeElement);
+    e.preventDefault();
+    if (e.key === "ArrowDown") (items[i + 1] || items[0]) && (items[i + 1] || items[0]).focus();
+    else if (i <= 0) search && search.focus();
+    else items[i - 1].focus();
+  };
+  const row = (n, k) => {
+    const r = REPORTS[n]; if (!r) return null;
+    const on = n === current, st = pins.has(n);
+    return (
+      <div key={k} className={"rpk-row" + (on ? " on" : "")}>
+        <button type="button" className="rpk-open" aria-current={on ? "page" : undefined} onClick={() => pick(n)} title={n.length > 40 ? n : undefined}>
+          <span className="rpk-check">{on && <Icon name="check" size={14} />}</span>
+          <span className="rpk-txt">
+            <span className="rpk-name">{n}</span>
+            <span className="rpk-meta"><Icon name={REP_LEVELS[r.level].icon} size={12} /> {REP_LEVELS[r.level].lbl}{r.custom ? " · " + (r.owner === rbdMe() ? "Yours" : r.owner) : " · " + r.cat}</span>
+          </span>
+        </button>
+        <button type="button" className={"rpk-star" + (st ? " on" : "")} aria-pressed={st} onClick={() => pins.toggle(n)}
+          title={st ? "Remove from Starred" : "Add to Starred"} aria-label={st ? "Unstar " + n : "Star " + n} tabIndex={-1}>
+          <Icon name="star" size={14} />
+        </button>
+      </div>
+    );
+  };
+  return (
+    <div className="rpk" ref={wrap} onKeyDown={open ? keys : undefined}>
+      <button ref={btn} type="button" className="rpk-btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? close(false) : setOpen(true))}
+        title={current.length > 40 ? current + " · change report" : "Change report"}>
+        <span className="rpk-cur">{current}</span>
+        <Icon name="chevron-down" size={16} />
+      </button>
+      {open && (
+        <div className="rpk-pop" role="dialog" aria-label="Choose a report">
+          <div className="field rpk-search">
+            <Icon name="search" size={16} color="var(--slate-400)" />
+            <input autoFocus placeholder="Search all reports…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search all reports"
+              onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) pick(hits[0].name); }} />
+          </div>
+          <div className="rpk-list" ref={list}>
+            {term ? (
+              <div className="rpk-sec">
+                <div className="rpk-sec-h">{hits.length} match{hits.length === 1 ? "" : "es"}</div>
+                {hits.length ? hits.slice(0, 60).map((r) => row(r.name, "s-" + r.name))
+                  : <p className="rpk-empty">No report matches. Try a subject: oxygen, feed, mortality.</p>}
+              </div>
+            ) : (
+              <React.Fragment>
+                <div className="rpk-sec">
+                  <div className="rpk-sec-h">Starred</div>
+                  {starred.length ? starred.map((n) => row(n, "p-" + n)) : <p className="rpk-empty">Star a report to keep it at the top of this list.</p>}
+                </div>
+                {recents.length > 0 && (
+                  <div className="rpk-sec">
+                    <div className="rpk-sec-h">Recently opened</div>
+                    {recents.map((n) => row(n, "r-" + n))}
+                  </div>
+                )}
+              </React.Fragment>
+            )}
+            <button type="button" className="rpk-browse" onClick={() => { close(false); onBrowse(); }}>
+              <Icon name="folder-search" size={16} /> Browse all {REP_CATALOG.length} reports <Icon name="chevron-right" size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function ReportsScreen() {
   if (njNoSite()) return <NjNoSitePage active="reports" title="Reports" icon="file-text" what="No reports available" body="Reports are generated per building, department or tank. They appear once the site is commissioned." />;
@@ -658,40 +757,25 @@ function ReportsScreen() {
     else if (ghost && ghost.name === report) pins.pinAt(report, ghost.i);
     else pins.toggle(report);
   };
-  return (
-    <AppShell active="reports" title="Reports" crumbs={[report]} statusLevel="ok" scope="facility">
-      <div className="pagehead">
-        <div className="pagehead-row rep-headrow">
-          <div className="rep-strip" ref={stripRef}>
-            <div className="nj-tabs rep-seg" role="tablist" aria-label="Starred reports">
-              {shown.map((t) => <button key={t} role="tab" aria-selected={t === report} tabIndex={t === report ? 0 : -1} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}
-                title={temp(t) ? "Not starred · star it to keep it here" : undefined} onClick={() => setReport(t)}><span className="nj-tab-l" data-label={t}><span className="nj-tab-t" title={t.length > 32 ? t : undefined}>{t}</span></span></button>)}
-              {more.length > 0 && <RepTabMore items={more} current={report} onPick={setReport} />}
-            </div>
-            {/* invisible copy of every tab, measured to decide how many fit */}
-            <div className="nj-tabs rep-seg rep-measure" aria-hidden="true">
-              {strip.map((t) => <span key={t} data-current={t === report ? "1" : undefined} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}><span className="nj-tab-l" data-label={t}><span className="nj-tab-t">{t}</span></span></span>)}
-              <span className="nj-tab rep-measure-more">More <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
-              <span className="nj-tab rep-measure-more"><span className="nj-tab-t">{report}</span> <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
-            </div>
-          </div>
-          <div className="pagehead-right rep-tabs">
-            <button className={"btn btn-secondary btn-sm rep-pinbtn" + (pins.has(report) ? " on" : "")} onClick={onStar}
-              aria-pressed={pins.has(report)} title={pins.has(report) ? "Unpin " + report + " from the tabs" : "Pin " + report + " to the tabs"}>
-              <Icon name="star" size={15} />
-            </button>
-            <button className="btn btn-secondary btn-sm" onClick={() => openReportBrowser(report, setReport, setBuilding)}>
-              <Icon name="folder-search" size={15} /> Browse
-              <span className="rep-browse-n data">{REP_CATALOG.length}</span>
-            </button>
-            {window.RbdNewDialog && <button className="btn btn-primary" disabled={!canCreate} title={canCreate ? "Build your own report" : "Needs the Create & Edit Custom Reports permission (Settings · Roles)"} onClick={newReport}><Icon name="plus" size={16} /> New report</button>}
-          </div>
-        </div>
-      </div>
-
+  const usePicker = njFlag("reports_picker");
+  const reportCard = (
       <div className="card">
-        <div className="rep-card-head">
-          <span className="card-title rep-card-t" title={report.length > 60 ? report : undefined}>{report}</span>
+        <div className={"rep-card-head" + (usePicker ? " rep-card-head-pk" : "")}>
+          {usePicker ? (
+            <div className="rep-pkrow">
+              <RepPicker current={report} onOpen={setReport} onBrowse={() => openReportBrowser(report, setReport, setBuilding)} />
+              <button type="button" className={"rpk-star rep-card-star" + (pins.has(report) ? " on" : "")} aria-pressed={pins.has(report)}
+                onClick={() => pins.toggle(report)} title={pins.has(report) ? "Remove from Starred" : "Add to Starred"} aria-label={pins.has(report) ? "Unstar " + report : "Star " + report}>
+                <Icon name="star" size={16} />
+              </button>
+              <span className="rep-pkrow-r">
+                <button className="btn btn-secondary btn-sm" onClick={() => openReportBrowser(report, setReport, setBuilding)}>
+                  <Icon name="folder-search" size={16} /> Browse <span className="rep-browse-n data">{REP_CATALOG.length}</span>
+                </button>
+                {window.RbdNewDialog && <button className="btn btn-primary btn-sm" disabled={!canCreate} title={canCreate ? "Build your own report" : "Needs the Create & Edit Custom Reports permission (Settings · Roles)"} onClick={newReport}><Icon name="plus" size={16} /> New report</button>}
+              </span>
+            </div>
+          ) : <span className="card-title rep-card-t" title={report.length > 60 ? report : undefined}>{report}</span>}
           <span className="rep-card-sub">{[def.sub, repScopeLabel(eff)].filter(Boolean).join(" · ")}{def.custom ? " · Custom report by " + (mine ? "you" : def.owner) : ""}</span>
         </div>
         <div className="rep-toolbar">
@@ -748,6 +832,43 @@ function ReportsScreen() {
           <span className="small rep-calc-foot">{rows.length} days · {report} · {repScopeLabel(eff)} · {repPeriodLabel()}</span>
         </div>
       </div>
+  );
+  return (
+    <AppShell active="reports" title="Reports" crumbs={[report]} statusLevel="ok" scope="facility">
+      {!usePicker && (
+        <React.Fragment>
+      <div className="pagehead">
+        <div className="pagehead-row rep-headrow">
+          <div className="rep-strip" ref={stripRef}>
+            <div className="nj-tabs rep-seg" role="tablist" aria-label="Starred reports">
+              {shown.map((t) => <button key={t} role="tab" aria-selected={t === report} tabIndex={t === report ? 0 : -1} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}
+                title={temp(t) ? "Not starred · star it to keep it here" : undefined} onClick={() => setReport(t)}><span className="nj-tab-l" data-label={t}><span className="nj-tab-t" title={t.length > 32 ? t : undefined}>{t}</span></span></button>)}
+              {more.length > 0 && <RepTabMore items={more} current={report} onPick={setReport} />}
+            </div>
+            {/* invisible copy of every tab, measured to decide how many fit */}
+            <div className="nj-tabs rep-seg rep-measure" aria-hidden="true">
+              {strip.map((t) => <span key={t} data-current={t === report ? "1" : undefined} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}><span className="nj-tab-l" data-label={t}><span className="nj-tab-t">{t}</span></span></span>)}
+              <span className="nj-tab rep-measure-more">More <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
+              <span className="nj-tab rep-measure-more"><span className="nj-tab-t">{report}</span> <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
+            </div>
+          </div>
+          <div className="pagehead-right rep-tabs">
+            <button className={"btn btn-secondary btn-sm rep-pinbtn" + (pins.has(report) ? " on" : "")} onClick={onStar}
+              aria-pressed={pins.has(report)} title={pins.has(report) ? "Unpin " + report + " from the tabs" : "Pin " + report + " to the tabs"}>
+              <Icon name="star" size={15} />
+            </button>
+            <button className="btn btn-secondary btn-sm" onClick={() => openReportBrowser(report, setReport, setBuilding)}>
+              <Icon name="folder-search" size={15} /> Browse
+              <span className="rep-browse-n data">{REP_CATALOG.length}</span>
+            </button>
+            {window.RbdNewDialog && <button className="btn btn-primary" disabled={!canCreate} title={canCreate ? "Build your own report" : "Needs the Create & Edit Custom Reports permission (Settings · Roles)"} onClick={newReport}><Icon name="plus" size={16} /> New report</button>}
+          </div>
+        </div>
+      </div>
+        </React.Fragment>
+      )}
+
+      {reportCard}
     </AppShell>
   );
 }

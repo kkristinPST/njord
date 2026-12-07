@@ -416,3 +416,50 @@ body { overflow-wrap: break-word; }
 /* report strip: labels are capped to the strip's width (--rep-lab, set by the strip's measure),
    so even one tab with a very long name ends in … instead of running under the star / Browse */
 .rep-strip .nj-tab-t, .rep-strip .nj-tab-l::after { max-width: min(18em, var(--rep-lab, 18em)); }
+
+/* ── Report picker (flag reports_picker): the open report is one button in the report head ── */
+.rep-card-head-pk { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 2px; }
+.rep-pkrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rep-pkrow-r { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.rpk { position: relative; min-width: 0; flex: 0 1 auto; margin-left: -10px; }
+.rpk-btn { appearance: none; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-width: 0; padding: 4px 8px 4px 10px;
+  border: 1px solid transparent; border-radius: var(--r-md); background: none; cursor: pointer; font: inherit; color: var(--fg); }
+.rpk-btn:hover, .rpk-btn[aria-expanded="true"] { background: var(--slate-50); border-color: var(--slate-200); }
+.rpk-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.rpk-btn > svg { flex: none; color: var(--slate-500); }
+.rpk-cur { font-size: 18px; font-weight: 700; line-height: 26px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rpk-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 70; width: 380px; max-width: calc(100vw - 32px);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-lg, 0 12px 32px rgba(15,23,42,.16));
+  display: flex; flex-direction: column; overflow: hidden; }
+.rpk-search { margin: 10px; min-width: 0; }
+.rpk-list { max-height: min(60vh, 460px); overflow: auto; padding: 0 6px 6px; }
+.rpk-sec-h { padding: 8px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--slate-500); }
+.rpk-row { display: flex; align-items: center; border-radius: var(--r-md); }
+.rpk-row:hover, .rpk-row:focus-within { background: var(--slate-50); }
+.rpk-row.on { background: var(--primary-bg); }
+.rpk-open { flex: 1 1 auto; min-width: 0; appearance: none; border: 0; background: none; text-align: left; cursor: pointer; padding: 7px 4px 7px 6px;
+  display: flex; align-items: flex-start; gap: 6px; font: inherit; color: var(--fg); border-radius: var(--r-md); }
+.rpk-open:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.rpk-check { flex: none; width: 16px; height: 20px; display: inline-flex; align-items: center; color: var(--primary); }
+.rpk-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rpk-name { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rpk-row.on .rpk-name { font-weight: 700; color: var(--primary-text); }
+.rpk-meta { font-size: 12px; color: var(--slate-500); display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; }
+.rpk-star { flex: none; width: 30px; height: 30px; margin-right: 2px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none;
+  border-radius: var(--r-md); color: var(--slate-400); cursor: pointer; }
+.rpk-row .rpk-star:not(.on) { opacity: 0; }
+.rpk-row:hover .rpk-star, .rpk-row:focus-within .rpk-star { opacity: 1; }
+.rpk-star.on { color: var(--warning); }
+.rpk-star.on svg { fill: currentColor; }
+.rpk-star:hover { background: var(--surface); color: var(--fg); }
+.rpk-star.on:hover { color: var(--warning); }
+.rep-card-star { flex: none; }
+.rpk-empty { margin: 2px 10px 8px; font-size: 13px; color: var(--slate-500); }
+.rpk-browse { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 4px; padding: 10px; border: 0; border-top: 1px solid var(--border);
+  background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--primary-text); cursor: pointer; text-align: left; border-radius: 0 0 var(--r-md) var(--r-md); }
+.rpk-browse > svg:last-child { margin-left: auto; }
+.rpk-browse:hover, .rpk-browse:focus-visible { background: var(--slate-50); outline: none; }
+@media (max-width: 720px) {
+  .rep-pkrow { flex-wrap: wrap; }
+  .rep-pkrow-r { margin-left: 0; width: 100%; }
+}
