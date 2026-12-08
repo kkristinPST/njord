@@ -539,3 +539,11 @@ td textarea, .tbl textarea { max-height: 200px; }
 .dw-sthird .cons-dash-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .dw-sthird .cons-dash-row > * { grid-column: span 2; }
 .dw-sthird .cons-dash-row > :nth-child(4):nth-last-child(2), .dw-sthird .cons-dash-row > :nth-child(5):last-child { grid-column: span 3; }
+
+/* Acknowledged alarm badge: a SOLID lighter fill, not transparency (a faded badge let the line or
+   box behind it show through and looked like a drawing error). Unacknowledged keeps the full colour. */
+.rasm-abn:not(.unack) { opacity: 1; }
+.rasm-abn:not(.unack) .rasm-abn-dot { fill: #FBD79E; }                 /* high, acknowledged */
+.rasm-abn.crit:not(.unack) .rasm-abn-dot { fill: #FAB0AE; }            /* critical, acknowledged */
+.rasm-abn.crit:not(.unack) .rasm-abn-g { fill: #7A1512; }              /* "!" stays readable on light red */
+.rasm-abn.lo:not(.unack) .rasm-abn-dot { fill: #F9E8A1; }              /* medium / low, acknowledged */

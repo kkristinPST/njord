@@ -1082,9 +1082,9 @@ textarea.form-input { resize: vertical; min-height: 70px; font-family: var(--fon
 .rasm-abn.crit .rasm-abn-dot { fill: var(--sc-abnormal); }
 .rasm-abn-g { font-family: var(--font-sans); font-size: 10px; font-weight: 700; fill: #3d2c00; }
 .rasm-abn.crit .rasm-abn-g { fill: #fff; }
-/* acknowledged: the condition has not gone away, so the badge stays — same shape, same hue,
-   just quieter. The SAME rule for critical and for high: opacity is the only thing
-   acknowledgement changes, at every priority. */
+/* acknowledged: the condition has not gone away, so the badge stays, same shape, quieter.
+   SUPERSEDED in lib/local.css: a solid lighter fill per priority, not opacity (a faded badge
+   let the line behind it show through). */
 .rasm-abn:not(.unack) { opacity: .45; }
 /* medium / low: yellow diamond. Readout edge uses the deeper stroke shade, value the AA text shade. */
 .rasm-abn.lo .rasm-abn-dot { fill: var(--sc-alarm-lo); }
