@@ -13,6 +13,23 @@ const SEV = {
   ok:       { dot: "var(--sev-ok)",   bg: "var(--success-bg)",  text: "var(--success-text)",  label: "OK" },
 };
 
+// The alarm-priority mark, the SAME shapes the process screens draw on equipment (AbnormalRing in
+// lib/mimic-alarms.jsx): TRIANGLE = critical, CIRCLE = high, DIAMOND = medium / low, each with "!".
+// One vocabulary everywhere, so an operator never has to learn two. inverse = drawn on a solid red pill.
+function NjPrioMark({ level, size = 14, on = true, inverse }) {
+  const crit = level === "critical", lo = level === "medium" || level === "low";
+  const fill = !on ? "var(--slate-400)" : inverse ? "#fff" : crit ? "var(--sc-abnormal)" : lo ? "var(--sc-alarm-lo)" : "var(--warning)";
+  const ink = !on ? "#fff" : inverse ? "var(--critical-solid)" : crit ? "#fff" : "#3d2c00";
+  return (
+    <svg className="nj-prio" width={size} height={size} viewBox="-10 -10 20 20" aria-hidden="true">
+      {crit ? <path d="M0 -8.8 L9.2 7.2 L-9.2 7.2 Z" fill={fill} strokeLinejoin="round" stroke={fill} strokeWidth="1.2" />
+        : lo ? <path d="M0 -9.4 L9.4 0 L0 9.4 L-9.4 0 Z" fill={fill} />
+        : <circle r="9.2" fill={fill} />}
+      <text y={crit ? 5.4 : 4} textAnchor="middle" fontSize="11.5" fontWeight="800" fill={ink} fontFamily="var(--font-sans)">!</text>
+    </svg>
+  );
+}
+
 function Dot({ level, size = 9 }) {
   const c = (SEV[level] || SEV.low).dot;
   return <span className="statusdot" style={{ background: c, width: size, height: size }} />;
@@ -390,7 +407,7 @@ const textSizeStore = {
 };
 textSizeStore.apply();
 function useTextSize() { return React.useSyncExternalStore(textSizeStore.subscribe, textSizeStore.snapshot); }
-Object.assign(window, { njFillCols, textSizeStore, useTextSize, TEXT_SIZES });
+Object.assign(window, { NjPrioMark, njFillCols, textSizeStore, useTextSize, TEXT_SIZES });
 
 // ---- Alarm "area" → process screen resolver ----
 // Maps a free-text area ("DPT2 Drum filter", "Building 2 Dead Fish") to a building + department
@@ -752,10 +769,10 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
             the set in the same word as the tab it opens. */}
         <span className="tb-annun">
           <button className="tb-pill" title={`${ac.critical} active critical alarms · opens the Active list filtered to Critical`} aria-label={`${ac.critical} active critical alarms`} onClick={() => window.__njGoAlarms("Active", "critical")} style={ac.critical ? { background: "var(--critical-solid)", color: "#fff" } : { background: "var(--slate-100)", color: "var(--slate-500)" }}>
-            <Icon name="alert-octagon" size={13} color={ac.critical ? "#fff" : "var(--slate-400)"} /> {ac.critical}
+            <NjPrioMark level="critical" on={ac.critical > 0} inverse /> {ac.critical}
           </button>
           <button className="tb-pill" title={`${ac.high} active high alarms · opens the Active list filtered to High`} aria-label={`${ac.high} active high alarms`} onClick={() => window.__njGoAlarms("Active", "high")} style={ac.high ? { background: "var(--warning-bg)", color: "var(--warning-text)" } : { background: "var(--slate-100)", color: "var(--slate-500)" }}>
-            <Icon name="alert-triangle" size={13} color={ac.high ? "var(--warning-text)" : "var(--slate-400)"} /> {ac.high}
+            <NjPrioMark level="high" on={ac.high > 0} /> {ac.high}
           </button>
         </span>
         <button className="tb-bell" title={ac.unack > 0 ? `${ac.unack} alarms await acknowledgement · opens the full register` : "Opens the full alarm register"} aria-label={ac.unack > 0 ? `Alarm register · ${ac.unack} unacknowledged` : "Alarm register"} onClick={() => window.__njGoAlarms("All Alarms")}>
