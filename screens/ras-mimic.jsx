@@ -139,9 +139,6 @@ function RD({ x, y, w = 60, h = 25, value, unit, tag, name, group, accent, mono 
         <rect className="rasm-rd-box" x={x} y={y} width={w} height={h} rx="4" />
         <text className={"rasm-rd-v" + (mono ? "" : " s")} x={x + w / 2} y={y + h / 2 + 5} textAnchor="middle" fill={accent}>{value}<tspan className="rasm-rd-u"> {unit}</tspan></text>
       </g>
-      {/* priority SHAPE on the value too, not only the border colour: red-vs-amber alone cannot
-          tell critical from high for a colour-blind operator. Corner badge, top-left. */}
-      {alarm && <AbnormalRing at={[x, y]} tone={njAlarmTone(alarm)} unack={alarm.state === "unack"} level={alarm.level} scale={0.72} />}
       {trendable && quick && (
         <g className={"rasm-rd-tr" + (active ? " on" : "")} transform={`translate(${x + w + 13},${y + h / 2})`} onClick={send} role="button" {...njActivate(send)}>
           <title>{(active ? "In Trends · click to remove · " : "Send to Trends · ") + (name || tag)}</title>

@@ -7,8 +7,8 @@
 //
 // start.jsx builds each widget's content and hands it to <DashGrid>; this file owns layout.
 
-// Registry. Array order = the default order. Every block is a third, half or full width of a
-// 6-column grid (third = 2, half = 3, full = 6), so three thirds or two halves share a row. Below
+// Registry. Array order = the default order. Every block is a third, half, two thirds or full width
+// of a 6-column grid (2 / 3 / 4 / 6 columns): three thirds, two halves, or a third + two thirds fill a row. Below
 // 1500px a third is shown as a half (too narrow to read), below 1180px everything is full. Default rows:
 // alarms | facility, deactivated | on-call, then notes and the full-width blocks.
 // `locked`: may be moved and resized but not hidden. Both halves of the start-of-shift check are
@@ -26,9 +26,9 @@ const DASH_WIDGETS = [
   { id: "consumption",name: "Consumption",          icon: "zap",         size: "full" },
   { id: "maneuver",   name: "Recent maneuvers",     icon: "history",     size: "full" },
 ];
-const DASH_SIZES = ["third", "half", "full"];
+const DASH_SIZES = ["third", "half", "twothirds", "full"];
 const DASH_BY_ID = Object.fromEntries(DASH_WIDGETS.map((w) => [w.id, w]));
-const DASH_SIZE_LBL = { third: "One third", half: "Half", full: "Full width" };
+const DASH_SIZE_LBL = { third: "One third", half: "Half", twothirds: "Two thirds", full: "Full width" };
 const DASH_LOCK_WHY = "Always shown: part of the start-of-shift check";
 
 // ---- layout store, per user (njUserKey) ----
@@ -100,7 +100,8 @@ const dashLogin = (() => {
   return { prev };
 })();
 
-// the cut-off the two start-of-shift widgets share: since last login (default), or 12 / 24 h
+// Recently deactivated's own window: since last login (default), or 12 / 24 h. It controls that
+// block only; the dashboard tiles always count "new" since your last login.
 const DASH_SINCE_LS = "nj_dash_since_v1";
 const DASH_SINCE = ["login", 12, 24];
 const dashSince = {

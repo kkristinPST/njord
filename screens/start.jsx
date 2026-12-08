@@ -116,10 +116,11 @@ function StartScreen() {
   const newNoteSet = new Set(newNoteIds);
   const recentNotes = notesStore ? notesStore.rows.filter((n) => !n.archived).slice(0, 2) : [];
 
-  // ── start-of-shift check: what is NEW since the cut-off (last login by default; shared with
-  //    Recently deactivated) ──
+  // ── start-of-shift check: what is NEW since your last login. Fixed, and said in the tile
+  //    ("new since 06:45"). The 12 h / 24 h switch on Recently deactivated controls THAT block
+  //    only: a switch on one block must never silently change the numbers in another. ──
   const [edit, setEdit] = React.useState(false);
-  const since = useDashSince();
+  const since = dashCutoff("login");
   const newActive = njNewActive(hub.rows, since.cut).length;
   const recentDeact = njRecentDeactivations(hub.rows, since.cut).length;
 

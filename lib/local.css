@@ -342,9 +342,10 @@ button.rep-calc-row { width: 100%; border-left: none; border-right: none; border
 .dash-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .dw-sthird { grid-column: span 2; }
 .dw-shalf { grid-column: span 3; }
+.dw-stwothirds { grid-column: span 4; }
 .dw-sthird .kpi-row, .dw-sthird .kpi-row:has(> :nth-child(4)):not(:has(> :nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 1500px) { .dw-sthird { grid-column: span 3; } }
-@media (max-width: 1180px) { .dash-grid { grid-template-columns: minmax(0, 1fr); } .dw-sthird, .dw-shalf { grid-column: 1 / -1; } .dw-sizes { display: none; } }
+@media (max-width: 1500px) { .dw-sthird, .dw-stwothirds { grid-column: span 3; } }   /* third + two thirds → two halves */
+@media (max-width: 1180px) { .dash-grid { grid-template-columns: minmax(0, 1fr); } .dw-sthird, .dw-shalf, .dw-stwothirds { grid-column: 1 / -1; } .dw-sizes { display: none; } }
 /* width picker: three squares, each filled to the share it stands for */
 .dw-sizes { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--slate-200); border-radius: var(--r-md); background: var(--surface); flex: none; }
 .dw-sz { width: 28px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: none; cursor: pointer; padding: 0; }
@@ -352,6 +353,7 @@ button.rep-calc-row { width: 100%; border-left: none; border-right: none; border
 .dw-sz i::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; background: var(--slate-400); }
 .dw-sz-third i::after { width: 33.4%; }
 .dw-sz-half i::after { width: 50%; }
+.dw-sz-twothirds i::after { width: 66.7%; }
 .dw-sz-full i::after { width: 100%; }
 .dw-sz:hover { background: var(--slate-100); }
 .dw-sz.on { background: var(--primary-bg); }
@@ -532,3 +534,8 @@ td textarea, .tbl textarea { max-height: 200px; }
 .tank-alarm-t { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tank-alarm .tag { flex: none; }
 .nj-prio { flex: none; display: inline-block; vertical-align: -2px; }
+
+/* Consumption in a one-third block: five tiles wrap 3 + 2 and the last row stretches (no empty cell) */
+.dw-sthird .cons-dash-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.dw-sthird .cons-dash-row > * { grid-column: span 2; }
+.dw-sthird .cons-dash-row > :nth-child(4):nth-last-child(2), .dw-sthird .cons-dash-row > :nth-child(5):last-child { grid-column: span 3; }
