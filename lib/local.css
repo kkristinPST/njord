@@ -265,8 +265,8 @@ button.rep-calc-row { width: 100%; border-left: none; border-right: none; border
 .nj-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .nj-tab-n { font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--slate-100);
   color: var(--slate-600); display: inline-flex; align-items: center; justify-content: center; }
-.nj-tabs-fill .nj-tabs-list { flex: 1 1 auto; }
-.nj-tabs-fill .nj-tabs-list > .nj-tab { flex: 1 1 0; }
+.nj-tabs-fill .nj-tabs-list { flex: 1 1 auto; gap: 0; }
+.nj-tabs-fill .nj-tabs-list > .nj-tab { flex: 1 0 auto; } /* grow to fill, never shrink into an ellipsis: what does not fit folds into "N more" */
 /* overflow: hidden copy for measuring, and the "N more" menu */
 .nj-tabs-meas { position: absolute; left: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; display: flex; gap: 2px; pointer-events: none; }
 .nj-tabs-meas .nj-tab { flex: none; }
@@ -470,3 +470,40 @@ body { overflow-wrap: break-word; }
 @media (hover: none) {
   .eq-ro .trend-btn, .eqx-stat .trend-btn, .ro.ro-trend .trend-btn, .ro-trendwrap { opacity: 1; }
 }
+
+/* Trend axis picker: an HTML popover in <body> (was drawn inside the SVG and got cut off) */
+.mt-axpop-scrim { position: fixed; inset: 0; z-index: 90; }
+.mt-axpop2 { z-index: 91; display: flex; flex-direction: column; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: var(--r-lg, 8px); box-shadow: 0 8px 22px rgba(15,24,43,.18); overflow: hidden; }
+.mt-axpop2-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 6px 12px; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--fg-subtle); flex: none; }
+.mt-axpop2-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--slate-500); cursor: pointer; }
+.mt-axpop2-x:hover { background: var(--slate-100); color: var(--fg); }
+.mt-axpop2-body { overflow: hidden auto; padding: 0 6px; min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; }
+.mt-axpop2-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.mt-axpop2-row:hover { background: var(--slate-100); }
+.mt-axpop2-row.on { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.mt-axpop2-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.mt-axpop2-sw { width: 10px; height: 3px; border-radius: 2px; flex: none; }
+.mt-axpop2-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-axpop2-unit { font-family: var(--font-mono); font-size: 11px; color: var(--fg-muted); flex: none; }
+.mt-axpop2-mark { width: 18px; display: inline-flex; justify-content: center; color: var(--primary-text); flex: none; }
+.mt-axpop2-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--slate-400); }
+.mt-axpop2-note { padding: 8px 12px 10px; font-size: 11px; color: var(--fg-muted); border-top: 1px solid var(--slate-100); flex: none; }
+
+/* Notes search stays put while writing a note, disabled */
+.notes-search.is-disabled { opacity: .5; cursor: not-allowed; }
+.notes-search.is-disabled input { cursor: not-allowed; }
+
+/* Report builder: × only, no sliding "Remove" label */
+.rbd-rm-l { display: none; }
+
+/* Touch screens have no hover: show what desktop reveals on hover.
+   Pencils and cell edit icons show faintly, so they read as "editable" without shouting;
+   the picker star shows as an outline. Keyboard focus reveals them too. */
+@media (hover: none) {
+  .pv-edit svg { opacity: 1; }                      /* already a faint slate-300 */
+  /* editable cells read as fields on touch: a quiet border plus the icon */
+  .ratn-cellbtn, .cm-cellbtn { border-color: var(--slate-200); }
+  .ratn-cellbtn svg, .cm-cellbtn > .njicon { opacity: 1; }
+  .rpk-row .rpk-star:not(.on) { opacity: .6; }
+}
+.pv-edit:focus-visible svg, .ratn-cellbtn:focus-visible svg, .cm-cellbtn:focus-visible > .njicon, .rpk-row .rpk-star:focus-visible { opacity: 1; }

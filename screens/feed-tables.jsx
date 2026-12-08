@@ -320,7 +320,7 @@ function FeedTablesView({ onBack }) {
           <label className="ftbl-sel">
             <span className="eyebrow">Feed table</span>
             <select value={table.id} onChange={(e) => pick(e.target.value)}>
-              {store.tables.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {store.tables.map((t) => <option key={t.id} value={t.id}>{njClip(t.name)}</option>)}
             </select>
           </label>
           <span className="ftbl-dim caption">{table.weights.length} weights · {table.weights[0]}–{table.weights[table.weights.length - 1]} g · {table.temps[0]}–{table.temps[table.temps.length - 1]} °C</span>
@@ -408,7 +408,7 @@ function FeedTablesView({ onBack }) {
                   <span className="ftc-lbl">Compare with</span>
                   <select className="de-input ftc-other" value={calc.other} onChange={(e) => setCalc((s) => ({ ...s, other: e.target.value }))}>
                     <option value="">Another table…</option>
-                    {store.tables.filter((t) => t.id !== table.id).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    {store.tables.filter((t) => t.id !== table.id).map((t) => <option key={t.id} value={t.id}>{njClip(t.name)}</option>)}
                   </select>
                   {other && <span className="data">{other.bad ? "—" : ftFmt(other.sgr)} % / day</span>}
                   {other && !other.bad && saved && !saved.bad && <span className="ftc-delta">{other.sgr - saved.sgr >= 0 ? "+" : ""}{ftFmt(other.sgr - saved.sgr)}</span>}

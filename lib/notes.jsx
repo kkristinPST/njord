@@ -248,12 +248,11 @@ function NotesDialog() {
           <React.Fragment>
             <div className="notes-bar">
               <NotesTabs tabs={tabs} sub={sub} onPick={goSub} />
-              {sub !== "new" && (
-                <div className="notes-search">
-                  <Icon name="search" size={14} color="var(--slate-400)" />
-                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes, equipment, author…" />
-                </div>
-              )}
+              {/* stays in place while writing a note (disabled), so the bar does not reflow */}
+              <div className={"notes-search" + (sub === "new" ? " is-disabled" : "")} title={sub === "new" ? "Search works on the note lists, not while writing a note" : undefined}>
+                <Icon name="search" size={14} color="var(--slate-400)" />
+                <input value={q} disabled={sub === "new"} onChange={(e) => setQ(e.target.value)} placeholder="Search notes, equipment, author…" aria-label="Search notes" />
+              </div>
             </div>
             {sub === "new"
               ? <NoteComposer onSaved={() => goSub("active")} />

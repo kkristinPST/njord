@@ -97,7 +97,7 @@ function EqMaintTab({ equip }) {
           <div className="mnt-sum-cell"><span className="mnt-sum-l">Last service</span><span className="mnt-sum-v">{rows[0] ? rows[0].date : "—"}</span></div>
           <div className="mnt-sum-cell"><span className="mnt-sum-l">Next due</span><span className="mnt-sum-v">{seed.nextDue}</span></div>
           <div className="mnt-sum-cell"><span className="mnt-sum-l">Entries</span><span className="mnt-sum-v data">{rows.length}</span></div>
-          {!adding && <button className="btn btn-primary btn-sm mnt-add" onClick={() => setAdding(true)}><Icon name="plus" size={14} /> Log maintenance</button>}
+          <button className="btn btn-primary btn-sm mnt-add" disabled={adding} aria-pressed={adding} title={adding ? "Save or cancel the entry below first" : undefined} onClick={() => setAdding(true)}><Icon name="plus" size={14} /> Log maintenance</button>
         </div>
 
         {adding && (

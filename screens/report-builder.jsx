@@ -229,7 +229,7 @@ function RbdNewDialog({ current, onStart }) {
         <label className="de-field"><span className="de-field-l">Start from</span>
           <select className="nj-select" value={from} onChange={(e) => setFrom(e.target.value)}>
             <option value="">Blank report</option>
-            {cats.map((g) => <optgroup key={g.cat} label={g.cat}>{g.list.map((r) => <option key={r.name} value={r.name}>{r.name}</option>)}</optgroup>)}
+            {cats.map((g) => <optgroup key={g.cat} label={g.cat}>{g.list.map((r) => <option key={r.name} value={r.name} title={r.name}>{njClip(r.name)}</option>)}</optgroup>)}
           </select>
           {src && <span className="rbd-hint">Copies its {src.cols ? src.cols.length + " columns" : "columns"} and level ({REP_LEVELS[src.level].lbl.toLowerCase()}). The original is not changed.</span>}</label>
         {!src && <div className="de-field"><span className="de-field-l">Level</span>
@@ -314,7 +314,7 @@ function RbdAddDialog({ getCols, onAdd, onRemove }) {
             {shown.map((x) => (
               <button key={x.key} className={"rbd-additem" + (isIn(x.key) ? " in" : "")} onClick={() => toggle(x)} title={isIn(x.key) ? "Remove from report" : "Add to report"}>
                 <span className="rbd-additem-t"><span className="rbd-additem-n">{x.name}{x.unit ? <span className="u"> {x.unit}</span> : null}</span><span className="rbd-additem-s">{x.sub}</span></span>
-                {isIn(x.key) ? <span className="rbd-rm"><span className="rbd-rm-l">Remove</span><Icon name="x" size={16} /></span> : <Icon name="plus" size={16} color="var(--slate-400)" />}
+                {isIn(x.key) ? <span className="rbd-rm" aria-label="Remove"><Icon name="x" size={16} /></span> : <Icon name="plus" size={16} color="var(--slate-400)" />}
               </button>
             ))}
           </div>
@@ -440,7 +440,7 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
               {!editing && <label className="de-field"><span className="de-field-l">Start from</span>
                 <select className="nj-select" value={from} onChange={(e) => pickFrom(e.target.value)}>
                   <option value="">Blank report</option>
-                  {cats.map((g) => <optgroup key={g.cat} label={g.cat}>{g.list.map((r) => <option key={r.name} value={r.name}>{r.name}</option>)}</optgroup>)}
+                  {cats.map((g) => <optgroup key={g.cat} label={g.cat}>{g.list.map((r) => <option key={r.name} value={r.name} title={r.name}>{njClip(r.name)}</option>)}</optgroup>)}
                 </select>
                 {from && REPORTS[from] && <span className="rbd-hint">Copies its columns and level. The original is not changed.</span>}</label>}
               <label className="de-field"><span className="de-field-l">Name</span>

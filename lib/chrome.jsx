@@ -75,8 +75,10 @@ function NjTabs({ items, value, onChange, label, variant, fill, className, after
   const measure = React.useCallback(() => {
     const box = ref.current, m = meas.current; if (!box || !m) return;
     const avail = box.clientWidth - (box.querySelector(".nj-tabs-after") ? box.querySelector(".nj-tabs-after").offsetWidth + 8 : 0);
-    const ws = [...m.querySelectorAll(".nj-tab")].map((x) => x.offsetWidth + 2);
-    const moreW = m.querySelector(".nj-tab-more") ? m.querySelector(".nj-tab-more").offsetWidth + 2 : 90;
+    const lst = box.querySelector(".nj-tabs-list");
+    const gap = lst ? (parseFloat(getComputedStyle(lst).columnGap) || 0) : 2;   // fill strips have no gap
+    const ws = [...m.querySelectorAll(".nj-tab")].map((x) => x.offsetWidth + gap);
+    const moreW = m.querySelector(".nj-tab-more") ? m.querySelector(".nj-tab-more").offsetWidth + gap : 90;
     const total = ws.slice(0, list.length).reduce((x, y) => x + y, 0);
     if (total <= avail + 1) { setFit(list.length); return; }
     let used = moreW, n = 0;

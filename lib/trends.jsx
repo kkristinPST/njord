@@ -969,6 +969,7 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
   }, []);
   const [hoverT, setHoverT] = React.useState(null);
   const [moreAx, setMoreAx] = React.useState(false);
+  const svgRef = React.useRef(null);
   React.useEffect(() => {
     if (!moreAx) return;
     const onKey = (e) => { if (e.key === "Escape") setMoreAx(false); };
@@ -1103,7 +1104,9 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
   }
 
   return (
-    <svg className="mtrend" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Trend chart" preserveAspectRatio="xMidYMid meet" onClick={() => setSelId(null)}>
+    <React.Fragment>
+    {sepAxes && vis.length > 1 && moreAx && <MtAxisPop anchor={svgRef} vis={vis} axisPens={axisPens} max={AXMAX} onClose={() => setMoreAx(false)} />}
+    <svg ref={svgRef} className="mtrend" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Trend chart" preserveAspectRatio="xMidYMid meet" onClick={() => setSelId(null)}>
       {/* horizontal gridlines — 5 evenly spaced, shared by every pen's own scale */}
       {yticks.map((t, i) => (
         <line key={"y" + i} x1={padL} y1={yOf(t, fr.mn, fr.mx)} x2={W - padR} y2={yOf(t, fr.mn, fr.mx)} stroke="var(--slate-100)" strokeWidth="1" />
@@ -1340,45 +1343,58 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
         </g>
       )}
 
-      {/* axis picker — drawn last so nothing plots over it; click-to-toggle, click-away to close */}
-      {sepAxes && vis.length > 1 && moreAx && (() => {
-        const rowH = 24, bw = 262, bh = 34 + vis.length * rowH + 24, bx = 8, by = Math.max(6, H - padB - 6 - bh);
-        const full = axisPens.length >= AXMAX;
-        const shownIds = axisPens.map((s) => s.pen.id);
-        return (
-          <g className="mt-axpop">
-            <rect x="0" y="0" width={W} height={H} fill="transparent" onClick={(e) => { e.stopPropagation(); setMoreAx(false); }} />
-            <g onClick={(e) => e.stopPropagation()}>
-              <rect x={bx} y={by} width={bw} height={bh} rx="8" className="mt-tipbox" />
-              <text className="mt-tiphead" x={bx + 12} y={by + 21}>SIGNALS WITH THEIR OWN AXIS</text>
-              <g className="mt-axclose" role="button" aria-label="Close axis picker" onClick={(e) => { e.stopPropagation(); setMoreAx(false); }} {...njActivate(() => setMoreAx(false))}>
-                <rect x={bx + bw - 30} y={by + 6} width="24" height="20" rx="5" fill="transparent" />
-                <path d={"M" + (bx + bw - 23) + " " + (by + 12) + "l10 8m0-8l-10 8"} className="mt-axclose-x" />
-              </g>
-              {vis.map((s, i) => {
-                const on = axisPens.includes(s), ry = by + 32 + i * rowH;
-                const flip = () => trendStore.toggleAxisPen(s.pen.id, AXMAX, on, shownIds);
-                return (
-                  <g key={s.pen.id} className={"mt-axrow" + (on ? " on" : "")} role="button" aria-pressed={on}
-                    aria-label={(on ? "Remove axis for " : "Give an axis to ") + s.pen.name}
-                    onClick={(e) => { e.stopPropagation(); flip(); }} {...njActivate(flip)}>
-                    <rect x={bx + 6} y={ry} width={bw - 12} height={rowH - 2} rx="5" className="mt-axrow-bg" />
-                    <rect x={bx + 13} y={ry + rowH / 2 - 3} width="10" height="3" rx="1.5" fill={s.pen.color} opacity={on ? 1 : 0.45} />
-                    <text className="mt-tiprow" x={bx + 30} y={ry + rowH / 2 + 4}>{s.pen.name}</text>
-                    <text className="mt-tipunit" x={bx + bw - 30} y={ry + rowH / 2 + 4} textAnchor="end">{s.pen.unit}</text>
-                    {on
-                      ? <path d={"M" + (bw + bx - 22) + " " + (ry + rowH / 2) + "l3 3 5.5-6.5"} className="mt-axcheck" />
-                      : <circle cx={bx + bw - 18} cy={ry + rowH / 2} r="4.5" className="mt-axdot" />}
-                  </g>
-                );
-              })}
-              <text className="mt-tipnote" x={bx + 12} y={by + bh - 10}>{full ? "Max " + AXMAX + " axes · a new pick replaces the oldest" : "Signals without an axis still plot, on a fitted scale"}</text>
-            </g>
-          </g>
-        );
-      })()}
     </svg>
+    </React.Fragment>
   );
+}
+
+// Axis picker. It used to be drawn inside the chart SVG, so with many signals it ran past the
+// chart's bottom edge and was cut off by the card. Now it is an HTML popover in <body>: fixed to
+// the chart's lower-left corner, opening up (or down when there is more room), scrolling inside.
+function MtAxisPop({ anchor, vis, axisPens, max, onClose }) {
+  const [style, setStyle] = React.useState({ position: "fixed", visibility: "hidden" });
+  React.useLayoutEffect(() => {
+    const place = () => {
+      const el = anchor.current; if (!el) return;
+      const r = el.getBoundingClientRect();
+      const vw = window.innerWidth, vh = window.innerHeight, w = 280;
+      const left = Math.max(8, Math.min(r.left + 8, vw - w - 8));
+      const above = r.bottom - 28 - 8, below = vh - r.bottom - 8;
+      const up = above >= 320 || above >= below;
+      const next = { position: "fixed", left, width: w, maxHeight: Math.max(160, up ? above : below), visibility: "visible" };
+      if (up) next.bottom = vh - r.bottom + 28; else next.top = r.bottom + 4;
+      setStyle(next);
+    };
+    place();
+    window.addEventListener("resize", place); window.addEventListener("scroll", place, true);
+    return () => { window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
+  }, []);
+  const full = axisPens.length >= max;
+  const shownIds = axisPens.map((s) => s.pen.id);
+  return ReactDOM.createPortal(
+    <div onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}>
+      <div className="mt-axpop-scrim" onClick={onClose}></div>
+      <div className="mt-axpop2" role="group" aria-label="Signals with their own axis" style={style}>
+        <div className="mt-axpop2-head"><span>Signals with their own axis</span>
+          <button className="mt-axpop2-x" aria-label="Close axis picker" title="Close" onClick={onClose}><Icon name="x" size={16} /></button></div>
+        <div className="mt-axpop2-body">
+          {vis.map((s) => {
+            const on = axisPens.includes(s);
+            return (
+              <button key={s.pen.id} className={"mt-axpop2-row" + (on ? " on" : "")} aria-pressed={on}
+                title={(on ? "Remove axis for " : "Give an axis to ") + s.pen.name}
+                onClick={() => trendStore.toggleAxisPen(s.pen.id, max, on, shownIds)}>
+                <span className="mt-axpop2-sw" style={{ background: s.pen.color, opacity: on ? 1 : 0.45 }}></span>
+                <span className="mt-axpop2-name">{s.pen.name}</span>
+                <span className="mt-axpop2-unit">{s.pen.unit}</span>
+                <span className="mt-axpop2-mark">{on ? <Icon name="check" size={16} /> : <span className="mt-axpop2-dot"></span>}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-axpop2-note">{full ? "Max " + max + " axes · a new pick replaces the oldest" : "Signals without an axis still plot, on a fitted scale"}</div>
+      </div>
+    </div>, document.body);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

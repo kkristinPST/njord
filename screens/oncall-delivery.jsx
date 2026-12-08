@@ -146,7 +146,7 @@ function TestDispatchDialog({ groupId }) {
         <div className="dv-test-row">
           <span className="oc-field-l">On-call group</span>
           <select className="nj-select" value={gid} onChange={(e) => { setGid(e.target.value); setRows(null); }} disabled={sending}>
-            {groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            {groups.map((x) => <option key={x.id} value={x.id}>{njClip(x.name)}</option>)}
           </select>
         </div>
         <div className="dv-msg">
@@ -211,7 +211,7 @@ function HeartbeatDialog({ hb }) {
         <div className="dv-test-row">
           <span className="oc-field-l">To group</span>
           <select className="nj-select" value={h.groupId} onChange={(e) => set({ groupId: e.target.value })}>
-            {groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            {groups.map((x) => <option key={x.id} value={x.id}>{njClip(x.name)}</option>)}
           </select>
         </div>
         <p className="dv-hb-prev">{hbDayLabel(h.days)} at <b className="data">{h.time}</b> to <b>{g ? g.name : "—"}</b> on {dlPathLabel()}</p>

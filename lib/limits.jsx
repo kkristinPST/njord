@@ -13,4 +13,8 @@ function NjCount({ value, max }) {
   return <span className={"nj-count" + (n >= max ? " full" : "")} aria-live="polite">{n} / {max}</span>;
 }
 
-Object.assign(window, { NJ_MAX, NjCount });
+// Native <select> menus size to their longest option, so one long user-typed name makes the whole
+// dropdown page-wide. Option labels for user-named things go through this (the value keeps the full name).
+function njClip(s, n = 48) { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s; }
+
+Object.assign(window, { njClip, NJ_MAX, NjCount });
