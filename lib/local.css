@@ -507,3 +507,19 @@ body { overflow-wrap: break-word; }
   .rpk-row .rpk-star:not(.on) { opacity: .6; }
 }
 .pv-edit:focus-visible svg, .ratn-cellbtn:focus-visible svg, .cm-cellbtn:focus-visible > .njicon, .rpk-row .rpk-star:focus-visible { opacity: 1; }
+
+/* Select whose list matches the field's width (stylable select; older browsers keep the native list) */
+.nj-select-fit, .nj-select-fit::picker(select) { appearance: base-select; }
+.nj-select-fit::picker-icon { display: none; }               /* the field draws its own chevron */
+.nj-select-fit::picker(select) { width: anchor-size(width); max-height: min(420px, 60vh); margin-top: 4px; padding: 4px;
+  border: 1px solid var(--slate-200); border-radius: var(--r-md); background: var(--surface); box-shadow: 0 8px 22px rgba(15,24,43,.16); }
+.nj-select-fit optgroup { font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--fg-subtle); padding: 8px 10px 2px; }
+.nj-select-fit option { display: block; min-height: 34px; padding: 7px 10px; border-radius: 6px; font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--fg);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.nj-select-fit option::checkmark { display: none; }
+.nj-select-fit option:hover, .nj-select-fit option:focus-visible { background: var(--slate-100); outline: none; }
+.nj-select-fit option:checked { background: var(--primary-bg); color: var(--primary-text); font-weight: 600; }
+
+/* Text areas: drag to resize, but only so far (and never sideways) */
+textarea { resize: vertical; max-height: min(50vh, 480px); overflow-y: auto; }
+td textarea, .tbl textarea { max-height: 200px; }

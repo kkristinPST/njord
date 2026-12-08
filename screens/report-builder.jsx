@@ -438,7 +438,7 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
             <div className="card-head"><span className="card-title">Report</span></div>
             <div className="rbd-form">
               {!editing && <label className="de-field"><span className="de-field-l">Start from</span>
-                <select className="nj-select" value={from} onChange={(e) => pickFrom(e.target.value)}>
+                <select className="nj-select nj-select-fit" value={from} onChange={(e) => pickFrom(e.target.value)}>
                   <option value="">Blank report</option>
                   {cats.map((g) => <optgroup key={g.cat} label={g.cat}>{g.list.map((r) => <option key={r.name} value={r.name} title={r.name}>{njClip(r.name)}</option>)}</optgroup>)}
                 </select>

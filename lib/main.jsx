@@ -47,7 +47,7 @@ function App() {
   // which already went back to the overview): remount the screen so its tab state resets.
   // Sidebar only; programmatic __njNavigate to the current route never resets.
   const [nonce, setNonce] = React.useState(0);
-  React.useEffect(() => { window.__njNavigate = (id) => { window.__njRoute = id; setActive(id); }; window.__njResetRoute = () => setNonce((n) => n + 1); window.__njRoute = active; }, []);
+  React.useEffect(() => { window.__njNavigate = (id) => { if (window.closeAllDialogs) window.closeAllDialogs(); window.__njRoute = id; setActive(id); };  /* going to another page closes popups (e.g. a toast link to Maneuver History) */ window.__njResetRoute = () => setNonce((n) => n + 1); window.__njRoute = active; }, []);
   React.useEffect(() => { window.__njRoute = active; }, [active]);
   React.useEffect(() => { const id = setTimeout(() => window.njRestartDone && window.njRestartDone(), 250); return () => clearTimeout(id); }, []);
   const Screen = SCREENS[active];
