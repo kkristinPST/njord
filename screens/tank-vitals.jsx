@@ -42,13 +42,10 @@ function njSumpVital(buildingId, deptId) {
   return { tag: dept.name + "-SMP0-LT1", level: 172 + (h % 42), pumpTag: dept.name + "-FTA0-PU1", hz: h % 3 === 0 ? 0 : 28 + (h % 14), running: h % 3 !== 0 };
 }
 
-function tvO2State(t, v) {
-  if (!t.active) return "off";
-  if (v < t.emg) return "critical";
-  if (v < t.sp - (t.hyst || 0)) return "high";
-  return "ok";
-}
-function tvLvlState(t, v) { return !t.active ? "off" : (v < t.lvlLo || v > t.lvlHi) ? "high" : "ok"; }
+// colour ONLY from a standing alarm on the tag (njTagLevel), never from the value against the
+// limits: those still draw the band and setpoint tick on the gauge, but raise no colour alone
+function tvO2State(t, v) { return !t.active ? "off" : window.njTagLevel ? njTagLevel(t.tag + "-QT1") : "ok"; }
+function tvLvlState(t, v) { return !t.active ? "off" : window.njTagLevel ? njTagLevel(t.tag + "-LT1") : "ok"; }
 function tvPct(v, sc) { return Math.max(0, Math.min(100, ((v - sc.min) / (sc.max - sc.min)) * 100)); }
 
 // One vertical gauge: alarm band as a tint on the track, setpoint as a tick, fill to value.

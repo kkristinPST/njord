@@ -193,7 +193,7 @@ function DashRecentDeact() {
             <div className="dash-al-main">
               <div className="dash-al-top">
                 <SuppTag supp={a.supp} />
-                <AreaLink area={a.area} strong />
+                <AreaLink area={a.area} tag={a.tag} strong />
                 <span className="dash-al-time data" title={"Deactivated " + (a.supp === "oos" ? a.oosAt : a.blockedAt)}>{dashAgo(ago)} ago</span>
               </div>
               <button type="button" className="dash-al-txt dash-al-open" onClick={(e) => { e.stopPropagation(); njGoAlarm(a); }}>{a.alarm} <span className="tag">· {a.tag}</span></button>

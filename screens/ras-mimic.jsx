@@ -139,6 +139,9 @@ function RD({ x, y, w = 60, h = 25, value, unit, tag, name, group, accent, mono 
         <rect className="rasm-rd-box" x={x} y={y} width={w} height={h} rx="4" />
         <text className={"rasm-rd-v" + (mono ? "" : " s")} x={x + w / 2} y={y + h / 2 + 5} textAnchor="middle" fill={accent}>{value}<tspan className="rasm-rd-u"> {unit}</tspan></text>
       </g>
+      {/* priority SHAPE on the value too, not only the border colour: red-vs-amber alone cannot
+          tell critical from high for a colour-blind operator. Corner badge, top-left. */}
+      {alarm && <AbnormalRing at={[x, y]} tone={njAlarmTone(alarm)} unack={alarm.state === "unack"} level={alarm.level} scale={0.72} />}
       {trendable && quick && (
         <g className={"rasm-rd-tr" + (active ? " on" : "")} transform={`translate(${x + w + 13},${y + h / 2})`} onClick={send} role="button" {...njActivate(send)}>
           <title>{(active ? "In Trends · click to remove · " : "Send to Trends · ") + (name || tag)}</title>
@@ -348,6 +351,9 @@ function RasMimic() {
       <RD x={237} y={456} value="0" unit="Hz" tag="DPT1-FIL2-FE1" name="Drum filter 2 speed" group="Filter" />
       <Tag2 x={267} y={564} tag="DPT1-FIL2-FE1" desc={["Drum filter 2"]} />
 
+      {/* drum filter differential pressure: it raises an alarm, so it is drawn where the filters are */}
+      <RD x={250} y={392} w={76} value="0.032" unit="bar" tag="DPT1-FIL0-PT1" name="Drum filter ΔP" group="Filter" />
+      <Tag2 x={288} y={432} tag="DPT1-FIL0-PT1" desc={["Drum filter ΔP"]} />
       <RD x={150} y={398} w={66} value="16" unit="cm" tag="DPT1-FIL0-LT1" name="Level before filter" group="Filter" />
       <Tag2 x={160} y={444} tag="DPT1-FIL0-LT1" desc={["Level before filter"]} />
 

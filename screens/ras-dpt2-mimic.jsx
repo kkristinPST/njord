@@ -206,6 +206,18 @@ function Dpt2RasMimic() {
         );
       })}
 
+      {/* ───── drum filter outlet → UV plant → bioreactor ─────
+          Both raise alarms in the register, so both are drawn on the line they sit on. */}
+      <RD x={440} y={462} w={72} value="0.45" unit="NTU" tag="DPT2-FIL0-QT1" name="Outlet turbidity" group="Filter" />
+      <Tag2 x={476} y={518} tag="DPT2-FIL0-QT1" desc={["Outlet turbidity"]} />
+      <Tag2 x={660} y={412} tag="DPT2-UVA0-RT1" desc={["UV plant · lamp 3 runtime"]} />
+      <RD x={624} y={438} w={72} value="8 760" unit="h" tag="DPT2-UVA0-RT1" name="UV lamp 3 runtime" group="UV plant" />
+      <Eq tag="DPT2-UVA0" title="UV plant" onClick={d2Eq("DPT2-UVA0", "UV plant", "drumfilter", { primary: { l: "Flow", v: "82", u: "L/s" }, readouts: [{ l: "Flow through UV", v: "82", u: "L/s", tag: "DPT2-UVA0-FT1" }, { l: "Lamp 3 runtime", v: "8 760", u: "h", tag: "DPT2-UVA0-RT1" }] })}>
+        <WtUvReactor x={600} y={480} />
+      </Eq>
+      <RD x={624} y={532} w={72} value="82" unit="L/s" tag="DPT2-UVA0-FT1" name="Flow through UV" group="UV plant" />
+      <Tag2 x={660} y={574} tag="DPT2-UVA0-FT1" desc={["Flow through UV"]} />
+
       {/* ───── outlets ───── */}
       <Flag x={1866} y={272} label="Fish tanks" dir="r" />
       <Flag x={1840} y={780} label="Oxygen" dir="l" />

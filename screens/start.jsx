@@ -37,7 +37,7 @@ function DashAlarmRow({ a }) {
       <div className="dash-al-main">
         <div className="dash-al-top">
           <span className="dash-al-lvl" data-lvl={a.level}>{a.level}</span>
-          <AreaLink area={a.area} strong />
+          <AreaLink area={a.area} tag={a.tag} strong />
           {isStale(a) && <span className="dash-al-stale" title={`Standing ${Math.round(a.since)}h`}><Icon name="clock" size={12} /> stale</span>}
           <span className="dash-al-time data">{dashAgo(a.since)}</span>
         </div>

@@ -20,13 +20,19 @@ function njTagAlarm(tag) {
   if (!tag || tag === "—" || !window.alarmHub) return null;
   let best = null;
   window.alarmHub.rows.forEach((a) => {
-    if (a.tag !== tag || !window.isActiveAlarm(a)) return;
+    // `rel`: the tags an alarm with no tag of its own is ABOUT (the pH-difference alarm compares
+    // pH 1 and pH 2), so it marks those instead of nothing
+    if ((a.tag !== tag && !(a.rel && a.rel.includes(tag))) || !window.isActiveAlarm(a)) return;
     if (!best) { best = a; return; }
     const r = (MA_RANK[a.level] || 0) - (MA_RANK[best.level] || 0);
     if (r > 0 || (r === 0 && a.state === "unack" && best.state !== "unack")) best = a;
   });
   return best;
 }
+// The colour a VALUE may wear: only a standing alarm on its tag gives one (critical → red, any
+// other priority → amber), never the value against a limit computed on screen. Otherwise a
+// red number with nothing in the alarm list, and the list and the picture disagree.
+function njTagLevel(tag) { const a = njTagAlarm(tag); return !a ? "ok" : a.level === "critical" ? "critical" : "high"; }
 // A tag whose alarm is BLOCKED or OUT OF SERVICE, when it has no standing alarm. The mimic must not
 // draw a suppressed tag exactly like a healthy one: "nothing is wrong" and "we stopped listening"
 // are different claims. It gets a quiet neutral mark (dashed outline + ban / wrench icon), never an
@@ -188,11 +194,11 @@ function useMimicAlarms() { const [, f] = React.useReducer((x) => x + 1, 0); Rea
 // The badge sits in the MODE-CHIP COLUMN, directly under the chip, which moves up to make
 // room. Every other side is authored on — RD box above, Tag2 below, trend affordance right —
 // and the body is only OUTLINED now, so a badge inside the glyph would sit on its detail.
-function AbnormalRing({ at, tone, unack, level }) {
+function AbnormalRing({ at, tone, unack, level, scale }) {
   if (!at) return null;
   const crit = level === "critical", lo = level === "medium" || level === "low";
   return (
-    <g className={"rasm-abn " + tone + (unack ? " unack" : "")} pointerEvents="none" transform={`translate(${at[0]},${at[1]})`}>
+    <g className={"rasm-abn " + tone + (unack ? " unack" : "")} pointerEvents="none" transform={`translate(${at[0]},${at[1]})` + (scale ? ` scale(${scale})` : "")}>
       {crit
         ? <path className="rasm-abn-dot" d="M0 -8.8 L9 6.6 L-9 6.6 Z" strokeLinejoin="round" />
         : lo ? <path className="rasm-abn-dot" d="M0 -9 L9 0 L0 9 L-9 0 Z" strokeLinejoin="round" />
@@ -202,4 +208,4 @@ function AbnormalRing({ at, tone, unack, level }) {
   );
 }
 
-Object.assign(window, { njEqOos, njTagSupp, SuppMark, njSuppTitle, njTagAlarm, njAlarmTone, njAlarmTitle, useMimicAlarms, AbnormalRing, njSystemAlarms, njLiveSystemStatus, njAreaDept, njPlaceSystem, njTagSystem });
+Object.assign(window, { njTagLevel, njEqOos, njTagSupp, SuppMark, njSuppTitle, njTagAlarm, njAlarmTone, njAlarmTitle, useMimicAlarms, AbnormalRing, njSystemAlarms, njLiveSystemStatus, njAreaDept, njPlaceSystem, njTagSystem });

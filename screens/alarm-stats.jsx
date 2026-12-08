@@ -445,7 +445,7 @@ function TopAlarmsTable({ data, q, onClear, limit }) {
             <td><span className="data" style={{ color: "var(--slate-400)" }}>{i + 1}</span></td>
             <td className="td-strong">{r.alarm}</td>
             <td><span className="tag">{r.tag}</span></td>
-            <td><AreaLink area={r.loc + " " + r.sub} /></td>
+            <td><AreaLink area={r.loc + " " + r.sub} tag={r.tag} /></td>
             <td><Badge level={r.level} /></td>
             <td>
               <span className="count-cell">
@@ -560,7 +560,7 @@ function AsRegister({ data, q, onClear }) {
               <tr key={r.tag + i}>
                 <td className="td-strong">{r.alarm}</td>
                 <td><span className="tag">{r.tag}</span></td>
-                <td><AreaLink area={r.loc + " " + r.sub} /></td>
+                <td><AreaLink area={r.loc + " " + r.sub} tag={r.tag} /></td>
                 <td><Badge level={r.level} /></td>
                 <td><span className="as-ev"><Icon name={AS_EV_ICON[r.ev] || "dot"} size={14} color="var(--slate-400)" /> {r.ev}</span></td>
                 <td><span className="data" style={{ color: "var(--slate-600)" }}>{r.last}</span></td>

@@ -407,7 +407,7 @@ const textSizeStore = {
 };
 textSizeStore.apply();
 function useTextSize() { return React.useSyncExternalStore(textSizeStore.subscribe, textSizeStore.snapshot); }
-Object.assign(window, { NjPrioMark, njFillCols, textSizeStore, useTextSize, TEXT_SIZES });
+Object.assign(window, { NjPrioMark, njResolveAlarm, njFillCols, textSizeStore, useTextSize, TEXT_SIZES });
 
 // ---- Alarm "area" → process screen resolver ----
 // Maps a free-text area ("DPT2 Drum filter", "Building 2 Dead Fish") to a building + department
@@ -513,18 +513,35 @@ function njGoSystem(b, d, sub) {
   else if (window.__njNavigate) window.__njNavigate("navigation");
   return true;
 }
+// An ALARM's screen. The tag is the truth and the area is prose: "DPT2 Oxygen to Fish Tank 8"
+// names the destination tank, but DPT2-DOX2-PT1 is drawn on DPT2 RAS. The site plan and the
+// mimics attribute alarms with njAreaDept + njPlaceSystem (lib/mimic-alarms.jsx); the list's link
+// must land on the SAME screen, or the operator arrives where nothing is marked. Prose only as
+// a fallback (maneuver-log entries and alarms the tag cannot place).
+function njResolveAlarm(area, tag) {
+  if (window.njAreaDept && window.njPlaceSystem && area) {
+    const d = njAreaDept(area, tag);
+    const b = d && FACILITY.find((x) => x.depts.some((y) => y.id === d));
+    const dept = b && b.depts.find((y) => y.id === d);
+    const sub = dept && njPlaceSystem(area.replace(/^\S+\s*/, ""), new Set(dept.systems.map((s) => s.label)), tag);
+    if (sub) return { b: b.id, d, sub };
+  }
+  return njResolveArea(area);
+}
 // navigate to an area's process screen; returns false if unresolvable
-function njGoArea(area) {
-  const r = njResolveArea(area);
+function njGoArea(area, tag) {
+  const r = tag !== undefined ? njResolveAlarm(area, tag) : njResolveArea(area);
   if (!r) return false;
   return njGoSystem(r.b, r.d, r.sub);
 }
-// inline area cell: a link when a related process screen exists, plain text otherwise
-function AreaLink({ area, strong }) {
-  if (!njResolveArea(area)) return <span className={strong ? "td-strong" : undefined}>{area}</span>;
+// inline area cell: a link when a related process screen exists, plain text otherwise.
+// Pass the alarm's tag so the link goes where the alarm is drawn.
+function AreaLink({ area, tag, strong }) {
+  const r = tag !== undefined ? njResolveAlarm(area, tag) : njResolveArea(area);
+  if (!r) return <span className={strong ? "td-strong" : undefined} title="No process screen shows this area">{area}</span>;
   return (
     <button className="area-link" title={"Open process screen · " + area}
-      onClick={(e) => { e.stopPropagation(); njGoArea(area); }}>
+      onClick={(e) => { e.stopPropagation(); njGoArea(area, tag); }}>
       <span className="area-link-txt">{area}</span>
       <Icon name="chevron-right" size={14} />
     </button>

@@ -523,3 +523,12 @@ body { overflow-wrap: break-word; }
 /* Text areas: drag to resize, but only so far (and never sideways) */
 textarea { resize: vertical; max-height: min(50vh, 480px); overflow-y: auto; }
 td textarea, .tbl textarea { max-height: 200px; }
+
+/* Tank card: standing alarms on the tank's own equipment (feed screw etc.) */
+.tank-alarms { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.tank-alarm { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--r-md); font-size: 13px; color: var(--fg); background: var(--warning-bg); }
+.tank-alarm.critical { background: var(--critical-bg); }
+.tank-alarm.medium, .tank-alarm.low { background: color-mix(in srgb, var(--sc-alarm-lo) 18%, var(--surface)); }
+.tank-alarm-t { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tank-alarm .tag { flex: none; }
+.nj-prio { flex: none; display: inline-block; vertical-align: -2px; }

@@ -13,11 +13,11 @@ function o2Limits(t) {
   const d = (window.TANK_PANELS || [])[0] || { o2sp: 90, emgLimit: 82, hyst: 2.5 };
   return { sp: (t && t.o2sp) || d.o2sp, emg: (t && t.emgLimit) || d.emgLimit, hyst: (t && t.hyst) || d.hyst || 0 };
 }
+// Colour comes ONLY from a standing alarm on the tank's O₂ tag (same rule as the mimics and the
+// level gauges). It used to be computed from the limits here, so Tank 2 showed a red O₂ with no
+// alarm in the list. The limits still drive the gauge band and the setpoint tick.
 function o2Status(o2, t) {
-  const L = o2Limits(t);
-  if (o2 < L.emg) return "critical";
-  if (o2 < L.sp - L.hyst) return "high";
-  return "ok";
+  return t && t.tag && window.njTagLevel ? njTagLevel(t.tag + "-QT1") : "ok";
 }
 function o2Color(o2, t) {
   const st = o2Status(o2, t);
@@ -107,8 +107,22 @@ function TankStat({ label, children }) {
   );
 }
 
+// Standing alarms on the tank's OWN equipment (feed screw, valves…): tags under the tank's prefix.
+// O₂ and level are left out: their readouts above already carry the alarm colour.
+function njTankEqAlarms(t) {
+  if (!window.alarmHub || !t.tag) return [];
+  const pre = t.tag + "-", skip = [t.tag + "-QT1", t.tag + "-LT1"];
+  const rank = { critical: 4, high: 3, medium: 2, low: 1 };
+  // every standing alarm, worst first: the card shows the alarm TEXT, so a fault and a missing
+  // calibration on the same feed screw are two lines, not one
+  return alarmHub.rows.filter((a) => a.tag && a.tag.startsWith(pre) && !skip.includes(a.tag) && window.isActiveAlarm(a))
+    .sort((x, y) => (rank[y.level] || 0) - (rank[x.level] || 0));
+}
+
 function TankPanel({ t, onParams }) {
-  const o2col = o2Color(t.o2);
+  if (window.useMimicAlarms) useMimicAlarms();
+  const o2col = o2Color(t.o2, t);
+  const eqAl = njTankEqAlarms(t);
   return (
     <div className="card tank-panel">
       <div className="tank-head">
@@ -144,6 +158,18 @@ function TankPanel({ t, onParams }) {
           <span className={"tstat-chip " + (t.feeding ? "on" : "idle")}><span className={"st-mark" + (t.feeding ? " on" : "")} aria-hidden="true" /> {t.feeding ? "On" : "Idle"}</span>
         </TankStat>
       </div>
+
+      {eqAl.length > 0 && (
+        <div className="tank-alarms">
+          {eqAl.map((a) => (
+            <div key={a.id} className={"tank-alarm " + a.level} title={njAlarmTitle(a)}>
+              <NjPrioMark level={a.level} size={16} />
+              <span className="tank-alarm-t">{a.alarm}</span>
+              <span className="tag">{a.tag}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="tank-fish">
         <div className="tfish"><span className="tfish-l">Biomass</span><span className="data tfish-v">{t.biomass}<span className="u"> kg</span></span></div>

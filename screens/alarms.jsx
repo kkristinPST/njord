@@ -60,7 +60,7 @@ function AlarmDrawer() {
               <div className="ad-head-l">
                 <div className="ad-badges"><Badge level={row.level} /><StateTag state={row.state} />{row.supp !== "none" && <SuppTag supp={row.supp} />}</div>
                 <div className="ad-alarm">{row.alarm}</div>
-                <div className="ad-sub"><span className="tag">{row.tag}</span> · <AreaLink area={row.area} /></div>
+                <div className="ad-sub"><span className="tag">{row.tag}</span> · <AreaLink area={row.area} tag={row.tag} /></div>
               </div>
               <button className="ad-x" title="Close (Esc)" aria-label="Close alarm detail" onClick={() => alarmDrawerStore.close()}><Icon name="x" size={20} /></button>
             </div>
@@ -183,7 +183,7 @@ function AlarmHistoricalScreen() {
             {pg.rows.map((r, i) => (
               <tr key={i} {...njAlmRow(r.event, r.level)} className={r.event === "Activated" ? (r.level === "critical" ? "row-crit" : "row-warn") : r.event === "Acknowledged" ? "row-ack" : "row-rtn"}>
                 <td><span className="data td-strong">{r.t}</span></td>
-                <td><AreaLink area={r.area} /></td>
+                <td><AreaLink area={r.area} tag={r.tag} /></td>
                 <td><span className="tag">{r.tag}</span></td>
                 <td className="td-strong">{r.alarm}</td>
                 <td><EventPill event={r.event} level={r.level} /></td>
@@ -659,7 +659,7 @@ function ActiveAlarmsScreen({ filter = null }) {
               <tr {...njAlmRow(r.state, r.level)} className={(sel.has(r.id) ? "row-sel " : "") + (hl.includes(r.id) ? "row-hl " : "") + (r.state === "unack" && r.level === "critical" ? "row-crit" : r.state === "unack" && r.level === "high" ? "row-warn" : "")}>
                 <td><Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} label={"Select alarm " + r.tag} /></td>
                 <td><span className="data td-strong">{r.t}</span>{isStale(r) && <span className="stale-pill" title={`Standing ${Math.round(r.since)}h: exceeds 24h`}><Icon name="clock" size={12} /> STALE</span>}</td>
-                <td><AreaLink area={r.area} strong /></td>
+                <td><AreaLink area={r.area} tag={r.tag} strong /></td>
                 <td><span className="tag">{r.tag}</span></td>
                 <td><AlarmCell row={r} /></td>
                 <td><Badge level={r.level} /></td>
@@ -755,7 +755,7 @@ function AllAlarmsScreen() {
             {pgAll.rows.map((r) => (
               <tr key={r.id} {...njAlmRow(r.state, r.level)} className={(sel.has(r.id) ? "row-sel " : "") + (hl.includes(r.id) ? "row-hl" : "")}>
                 <td><Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} label={"Select alarm " + r.tag} /></td>
-                <td><AreaLink area={r.area} strong /></td>
+                <td><AreaLink area={r.area} tag={r.tag} strong /></td>
                 <td><span className="tag">{r.tag}</span></td>
                 <td><AlarmCell row={r} /></td>
                 <td><Badge level={r.level} /></td>
@@ -866,7 +866,7 @@ function DeactivatedAlarmsScreen() {
                 <tr key={r.id} className={(sel.has(r.id) ? "row-sel " : "") + (hl.includes(r.id) ? "row-hl" : "")}>
                   <td>{selectable ? <Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} label={"Select alarm " + r.tag} /> : <span className="cbx" style={{ opacity: .3 }} />}</td>
                   <td><SuppTag supp={r.supp} /></td>
-                  <td><AreaLink area={r.area} strong /></td>
+                  <td><AreaLink area={r.area} tag={r.tag} strong /></td>
                   <td><span className="tag">{r.tag}</span></td>
                   <td><AlarmCell row={r} /></td>
                   <td><Badge level={r.level} /></td>

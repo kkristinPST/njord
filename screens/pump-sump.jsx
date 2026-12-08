@@ -9,17 +9,12 @@
 /* ───────────── pump-sump-specific helpers ───────────── */
 // colored alarm/forced status square with an X glyph (analysis cabinet)
 function PsStatusMark({ x, y, tag }) {
-  // shown only while an alarm stands on the analyser (they used to be hard-coded red/amber)
+  // shown only while an alarm stands on the analyser; the SAME priority shapes as every mimic
+  // (triangle critical, circle high, diamond medium/low). It was a red or amber square with an X.
   useMimicAlarms();
   const al = njTagAlarm(tag);
   if (!al) return null;
-  const c = al.level === "critical" ? "#F53E39" : "var(--warning)";
-  return (
-    <g aria-hidden="true">
-      <rect x={x} y={y} width="17" height="17" rx="3" fill={c} />
-      <path d={`M${x + 5},${y + 5} L${x + 12},${y + 12} M${x + 12},${y + 5} L${x + 5},${y + 12}`} stroke="#fff" strokeWidth="1.7" strokeLinecap="round" />
-    </g>
-  );
+  return <AbnormalRing at={[x + 8.5, y + 8.5]} tone={njAlarmTone(al)} unack={al.state === "unack"} level={al.level} />;
 }
 // oxygenation pump column: kW + Hz readouts stacked above, pump, mode, label below
 function PsOxyPump({ cx, n, kw, hz, running }) {

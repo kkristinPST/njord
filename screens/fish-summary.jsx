@@ -1,13 +1,9 @@
 // fish-summary.jsx — Navigation "Fish Summary" sub-tab: per-tank biology for the active department
 // (population, avg weight, size CV, biomass, density, feed, FCR, SGR) + department KPIs + size distribution.
 
-// O₂ status from the tank's configured limits (shared with tank.jsx — no welfare band)
+// O₂ status: only from a standing alarm on the tank O₂ tag (shared with tank.jsx)
 function fsO2Status(o2, t) {
-  if (window.o2Status) return window.o2Status(o2, t);
-  if (o2 < 80) return "critical";
-  if (o2 < 85) return "high";
-  if (o2 > 105) return "high";
-  return "ok";
+  return window.o2Status ? window.o2Status(o2, t) : "ok";   // alarm-driven, see tank.jsx
 }
 
 // deterministic per-tank biology (aligned with feeding.jsx / reports.jsx scale: small post-smolt)
