@@ -208,6 +208,30 @@ body.standalone .nav-page{padding:var(--pad-y) var(--pad-x)}
 }
 
 /* ---- tablet portrait (~768) — last stop before the mobile build ---- */
+/* Larger text (Preferences › Text size) makes the same top-bar chrome wider, so the shedding
+   above starts earlier by the same factor (lg ×1.09, xl ×1.18). Without this the department
+   crumb, which nothing else on the page names, was the first thing to ellipsise. */
+@media (max-width:1352px){
+  body.nj-text-lg .tb-search-lbl,body.nj-text-lg .tb-search-kbd{display:none}
+  body.nj-text-lg .tb-search{padding:0 8px}
+}
+@media (max-width:1286px){
+  body.nj-text-lg .topbar-l.has-scope .tb-title,body.nj-text-lg .topbar-l.has-scope .tb-scope + .tb-sep{display:none}
+}
+@media (max-width:1177px){
+  body.nj-text-lg .topbar-l .tb-crumb,body.nj-text-lg .topbar-l .tb-crumb + .tb-sep,body.nj-text-lg .tb-title + .tb-sep,body.nj-text-lg .tb-clock{display:none}
+}
+@media (max-width:1463px){
+  body.nj-text-xl .tb-search-lbl,body.nj-text-xl .tb-search-kbd{display:none}
+  body.nj-text-xl .tb-search{padding:0 8px}
+}
+@media (max-width:1392px){
+  body.nj-text-xl .topbar-l.has-scope .tb-title,body.nj-text-xl .topbar-l.has-scope .tb-scope + .tb-sep{display:none}
+}
+@media (max-width:1274px){
+  body.nj-text-xl .topbar-l .tb-crumb,body.nj-text-xl .topbar-l .tb-crumb + .tb-sep,body.nj-text-xl .tb-title + .tb-sep,body.nj-text-xl .tb-clock{display:none}
+}
+
 @media (max-width:820px){
   .topbar{height:auto;min-height:60px;padding-top:8px;padding-bottom:8px;flex-wrap:wrap;row-gap:6px}
   .topbar-l{min-width:0;flex:1 1 auto}
@@ -312,7 +336,7 @@ body.standalone .nav-page{padding:var(--pad-y) var(--pad-x)}
   .tb-menu:hover{background:var(--slate-100)}
   .tb-menu-dot{position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;
     background:var(--critical-solid);box-shadow:0 0 0 2px var(--surface)}
-  .tb-title{font-size:16px}
+  .tb-title{font-size:calc(16px * var(--nj-tx, 1))}
   .topbar-l .tb-crumb,.topbar-l .tb-crumb + .tb-sep,.tb-title + .tb-sep{display:none}
   /* scoped screens: building › department pickers stay (they are the page identity); their
      menus must not run off the screen edge */
@@ -327,7 +351,9 @@ body.standalone .nav-page{padding:var(--pad-y) var(--pad-x)}
 
   /* alarm ribbon: actions full width under the alarm, buttons stay thumb-sized */
   .annun{padding:8px 12px 8px 12px;column-gap:10px}
-  .annun-actions{gap:8px}
+  /* wrap, not overflow: at Large / Extra large text the zoomed ribbon has ~330px of layout
+     width, and "+10 more unacknowledged" then drops under Acknowledge instead of running off */
+  .annun-actions{gap:8px;flex-wrap:wrap}
   .annun-ack{min-height:40px;flex:1 1 auto;justify-content:center}
   .annun-more{min-height:40px}
 

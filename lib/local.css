@@ -780,3 +780,50 @@ td textarea, .tbl textarea { max-height: 200px; }
 .pe-input-wrap .pe-step:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 /* Feeding cards in a row are the same height; the feed curve is pinned to the bottom (screens.css). */
 .ff-cards { align-items: stretch; }
+
+/* ── Batch TANK3 (Dec 2026): fish-figure trend buttons on hover ── */
+/* Tank card fish figures and the Fish Tank drawer's rows show their trend button on hover (or
+   keyboard focus), like the equipment popup's readouts: a column of identical icons on every
+   card was clutter. A pen already in Trends keeps its button visible, because there it is the
+   state ("this is trended"), not just an action. Touch has no hover, so it stays visible there. */
+@media (hover: hover) {
+  .tfish .trend-btn,
+  .dock:has(.ftd-head) .param-row .trend-btn { opacity: 0; }
+  .tfish:hover .trend-btn, .tfish:focus-within .trend-btn, .tfish .trend-btn.on,
+  .dock:has(.ftd-head) .param-row:hover .trend-btn,
+  .dock:has(.ftd-head) .param-row:focus-within .trend-btn,
+  .dock:has(.ftd-head) .param-row .trend-btn.on { opacity: 1; }
+}
+/* One tank card per row (phone): there is no neighbour to line up with, so an empty alarm footer
+   would only be a blank band under the Parameters button. */
+@media (max-width: 620px) { .tank-alfoot.none { display: none; } }
+
+/* ── Batch MORT3 (Dec 2026): mortality validation on Register, Fish Tank dock recent mortality ── */
+/* A field Register found missing: warning border (the same as the count stepper's .bad). Only
+   appears after Register was pressed; nothing is flagged while the form is being filled in. */
+.dfe .form-input.dfx-bad, .dfx-causebtn.dfx-bad, #wf-batch.dfx-bad { border-color: var(--warning); }
+.dfe .form-input.dfx-bad:focus, .dfx-causebtn.dfx-bad:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 22%, transparent); }
+/* the options of a placeholder-grey select read in the normal colour */
+select.dfx-ph option { color: var(--fg); }
+/* Fish Tank dock: the tank's latest mortality registrations, under "Fish movement · today" */
+.ftd-mort-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ftd-mort-open { font-size: 12px; letter-spacing: 0; text-transform: none; display: inline-flex; align-items: center; gap: 2px; }
+.ftd-mort-row { align-items: flex-start; }
+.ftd-mort-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ftd-mort-cause { font-size: 14px; color: var(--fg); overflow-wrap: anywhere; }
+.ftd-mort-meta { font-size: 12px; color: var(--slate-500); }
+.ftd-mort-row .pv { flex: none; }
+.ftd-mort-empty { font-size: 12px; color: var(--slate-500); }
+/* ── Batch TANK3 (cont.) ── Signal list (Analytics and the floating Trends window): a long unit ("m³/h per tank section")
+   kept the value cell at full width and crushed the name to one letter per line. The number never
+   shrinks; the UNIT does (ellipsis), and it may take at most ~45% of the row. */
+.an-pen-val { display: flex; align-items: baseline; justify-content: flex-end; flex: 0 1 auto; max-width: 45%; }
+.an-pen-val .data { flex: none; }
+.an-pen-val .an-pen-unit { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ── Batch TANK3 (cont.) ── Tank card O₂ / Level: the trend button follows the fish figures (hover or
+   keyboard focus on desktop, kept visible when the signal is already in Trends, always on touch).
+   Replaces the earlier "always visible" rule above for hover-capable screens. */
+@media (hover: hover) {
+  .ro-click .ro-trendwrap { opacity: 0; }
+  .ro-click:hover .ro-trendwrap, .ro-click:focus-within .ro-trendwrap, .ro-click .ro-trendwrap:has(.trend-btn.on) { opacity: 1; }
+}

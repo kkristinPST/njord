@@ -81,11 +81,15 @@ function useFfView() {
   });
   React.useEffect(() => { try { localStorage.setItem(FF_VIEW_LS, JSON.stringify([...vis])); } catch (e) {} }, [vis]);
   const toggle = (k) => setVis((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
-  return { vis, toggle };
+  // explicit on/off for drag-to-toggle: every row a stroke passes gets the SAME state
+  const setOne = (k, on) => setVis((s) => { if (s.has(k) === on) return s; const n = new Set(s); on ? n.add(k) : n.delete(k); return n; });
+  return { vis, toggle, setOne };
 }
 
-function FfCustomizeView({ vis, toggle }) {
+function FfCustomizeView({ vis, toggle, setOne }) {
   const [open, setOpen] = React.useState(false);
+  // press a row and drag over others to switch them all the same way (see useDragToggle)
+  const paint = useDragToggle((k) => vis.has(k), setOne);
   const ref = React.useRef(null);
   React.useEffect(() => {
     if (!open) return;
@@ -104,13 +108,14 @@ function FfCustomizeView({ vis, toggle }) {
             {FF_FIELDS.map((f) => {
               const on = vis.has(f.key);
               return (
-                <label key={f.key} className="ff-cv-row" {...njCheckable(() => toggle(f.key), { on, label: f.label })}>
+                <label key={f.key} className="ff-cv-row" {...njCheckable(() => toggle(f.key), { on, label: f.label })} {...paint(f.key)}>
                   <span className="ff-cv-lbl">{f.label}</span>
-                  <Check on={on} />
+                  <span className="ff-cv-box" data-dt-handle=""><Check on={on} /></span>
                 </label>
               );
             })}
           </div>
+          <div className="ff-cv-hint">Drag over the boxes to set several at once.</div>
         </div>
       )}
     </div>
@@ -399,7 +404,7 @@ function FeedingScreen() {
       </div>
       <div className="tank-toolbar">
         <button className="btn btn-secondary" onClick={() => setView("feedtables")}><Icon name="table-2" size={16} /> Feed tables</button>
-        <FfCustomizeView vis={ffView.vis} toggle={ffView.toggle} />
+        <FfCustomizeView vis={ffView.vis} toggle={ffView.toggle} setOne={ffView.setOne} />
       </div>
 
       <div className="ff-cards">

@@ -58,6 +58,86 @@ function njCheckable(onToggle, opts) {
   };
 }
 
+// ── drag-to-toggle ("paint") for a list of checkbox rows ──
+// Press a row and drag across others: every row passed takes the state the FIRST row switched
+// to (spreadsheet / Gmail / Figma style), so turning eight values on is one stroke, not eight
+// clicks. A plain click still toggles one row, and the keyboard path (njCheckable) is untouched.
+//   const paint = useDragToggle((k) => vis.has(k), (k, on) => setOne(k, on));
+//   <label {...njCheckable(...)} {...paint(key)}> … <span data-dt-handle><Check on={on} /></span></label>
+// Mouse: the stroke may start anywhere on the row. Touch / pen: only from the [data-dt-handle]
+// box (give it touch-action:none) — a press on the label is left to the browser, so the list
+// still scrolls with a finger and a tap still toggles. Rows are found under the pointer with
+// elementFromPoint, and rows skipped by a fast stroke are filled in, by list order.
+// While a stroke is held, touch-action:none on the handle means the browser does not scroll
+// for us, so the stroke scrolls its own list at the edges (see edge()).
+function useDragToggle(isOn, setOn) {
+  const fns = React.useRef(null); fns.current = { isOn, setOn };
+  const swallowClick = React.useRef(false);
+  const onPointerDown = (key) => (e) => {
+    swallowClick.current = false;
+    if (e.button !== 0) return;
+    const touch = e.pointerType !== "mouse";
+    if (touch && !e.target.closest("[data-dt-handle], .cbx")) return; // a plain tap: its click toggles
+    const row = e.currentTarget, list = row.parentElement;
+    if (!touch) e.preventDefault(); // no text selection / focus ring from a mouse stroke
+    const to = !fns.current.isOn(key);
+    fns.current.setOn(key, to);
+    // the press already toggled, so the click that follows must not undo it. (A stroke that ends
+    // on another row clicks the common parent instead; the flag is then reset by the next press.)
+    swallowClick.current = true;
+    const rows = () => Array.prototype.slice.call(list.querySelectorAll(":scope > [data-dt-key]"));
+    let last = rows().indexOf(row);
+    document.body.classList.add("nj-dt-drag");
+    // the list usually scrolls inside a popover: holding the pointer near its top or bottom edge
+    // scrolls it, so one stroke can reach rows that were out of view
+    let scroller = list;
+    while (scroller && scroller !== document.body && !(scroller.scrollHeight > scroller.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    if (scroller === document.body) scroller = null;
+    let px = e.clientX, py = e.clientY, raf = 0;
+    const paintAt = () => {
+      let y = py;
+      if (scroller) { const b = scroller.getBoundingClientRect(); y = Math.max(b.top + 2, Math.min(b.bottom - 2, y)); }
+      const hit = document.elementFromPoint(px, y);
+      const r = hit && hit.closest("[data-dt-key]");
+      if (!r || r.parentElement !== list) return;
+      const all = rows(), i = all.indexOf(r);
+      if (i < 0 || i === last) return;
+      const step = i > last ? 1 : -1;
+      for (let j = last + step; j !== i + step; j += step) fns.current.setOn(all[j].getAttribute("data-dt-key"), to);
+      last = i;
+    };
+    const edge = () => {
+      raf = 0;
+      if (!scroller) return;
+      const b = scroller.getBoundingClientRect(), zone = 28;
+      const v = py < b.top + zone ? -Math.ceil((b.top + zone - py) / 3) : py > b.bottom - zone ? Math.ceil((py - b.bottom + zone) / 3) : 0;
+      if (!v) return;
+      const before = scroller.scrollTop;
+      scroller.scrollTop += Math.max(-16, Math.min(16, v));
+      if (scroller.scrollTop !== before) { paintAt(); raf = requestAnimationFrame(edge); }
+    };
+    const move = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      px = ev.clientX; py = ev.clientY;
+      paintAt();
+      if (!raf) raf = requestAnimationFrame(edge);
+    };
+    const end = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", end); document.removeEventListener("pointercancel", end);
+      if (raf) cancelAnimationFrame(raf);
+      document.body.classList.remove("nj-dt-drag");
+    };
+    document.addEventListener("pointermove", move); document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+  };
+  return (key) => ({
+    "data-dt-key": key,
+    onPointerDown: onPointerDown(key),
+    // keyboard-made clicks (detail 0) are never swallowed; Space/Enter go through onKeyDown anyway
+    onClickCapture: (e) => { if (swallowClick.current && e.detail !== 0) { e.preventDefault(); e.stopPropagation(); swallowClick.current = false; } },
+  });
+}
+
 // Space / Enter toggle it like a native checkbox, and `label` names it ("Select alarm X"):
 // row and header selection used to be mouse-only and announced as an unnamed "checkbox".
 function Check({ on, onClick, indeterminate, label }) {
@@ -581,7 +661,7 @@ function BreadcrumbScope() {
   return (
     <span className="tb-scope" ref={ref}>
       <span className="crumb-pick-wrap">
-        <button className={"crumb-pick" + (open === "b" ? " on" : "")} onClick={() => setOpen((o) => (o === "b" ? null : "b"))} title="Switch building" aria-haspopup="listbox" aria-expanded={open === "b"} aria-label={"Building: " + building.name + ". Switch building"}>
+        <button className={"crumb-pick" + (open === "b" ? " on" : "")} onClick={() => setOpen((o) => (o === "b" ? null : "b"))} title={building.name + " · switch building"} aria-haspopup="listbox" aria-expanded={open === "b"} aria-label={"Building: " + building.name + ". Switch building"}>
           <span className="crumb-pick-lbl">{building.name}</span> {caret}
         </button>
         {open === "b" && (
@@ -598,7 +678,7 @@ function BreadcrumbScope() {
       </span>
       <span className="tb-sep"><Icon name="chevron-right" size={16} color="var(--slate-300)" /></span>
       <span className="crumb-pick-wrap">
-        <button className={"crumb-pick" + (open === "d" ? " on" : "")} onClick={() => setOpen((o) => (o === "d" ? null : "d"))} title="Switch department" aria-haspopup="listbox" aria-expanded={open === "d"} aria-label={"Department: " + dept.name + ". Switch department"}>
+        <button className={"crumb-pick" + (open === "d" ? " on" : "")} onClick={() => setOpen((o) => (o === "d" ? null : "d"))} title={dept.name + " · switch department"} aria-haspopup="listbox" aria-expanded={open === "d"} aria-label={"Department: " + dept.name + ". Switch department"}>
           <span className="crumb-pick-lbl">{dept.name}</span> {caret}
         </button>
         {open === "d" && (
@@ -634,6 +714,8 @@ function Sidebar({ active }) {
   // picker is what it used to belong to. Scope lives in the top bar, on scoped screens only.
   const collapsed = useCollapsed();
   const compact = useDensity();
+  // larger text can run a label out of the fixed-width rail; it ellipsises, so name it in a tooltip
+  const bigText = useTextSize() !== "normal";
   const narrow = useNarrow();
   const mobile = useMobile();
   const overlay = narrow && !collapsed;
@@ -686,7 +768,7 @@ function Sidebar({ active }) {
           const isActive = active === n.id;
           const badge = n.id === "alarms" ? (ac.unack || null) : n.badge;
           return (
-            <button key={n.id} className={"sb-item" + (isActive ? " active" : "")} title={collapsed ? n.label : undefined}
+            <button key={n.id} className={"sb-item" + (isActive ? " active" : "")} title={collapsed || bigText ? n.label : undefined}
               aria-current={isActive ? "page" : undefined}
               onClick={() => { collapseStore.close(); if (n.id === "navigation" && window.__njGoPlan) { window.__njGoPlan(); } else if (n.id === window.__njRoute && window.__njResetRoute) { window.__njResetRoute(); } else if (window.__njNavigate) { window.__njNavigate(n.id); } }}>
               <span className="sb-item-l">
@@ -717,7 +799,7 @@ function Sidebar({ active }) {
             <button className="sb-um-item sb-um-danger" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); signOut(); }}><Icon name="log-out" size={16} /> Sign out</button>
           </div>
         )}
-        <button className={"sb-user" + (uMenu ? " open" : "")} onClick={() => setUMenu((v) => !v)} title="Account" aria-haspopup="menu" aria-expanded={uMenu}>
+        <button className={"sb-user" + (uMenu ? " open" : "")} onClick={() => setUMenu((v) => !v)} title={njSessionUser() + " · account"} aria-haspopup="menu" aria-expanded={uMenu}>
           <span className="sb-avatar">{njSessionUser().split(/[\s.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span>
           {!collapsed && (
             <div className="sb-user-id">
@@ -762,11 +844,11 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
         )}
         {/* the top bar carries the page title: it is the ONLY page title in the app
             (screens no longer render an in-page h1), so it is the document heading. */}
-        <h1 className="tb-title">{title}</h1>
+        <h1 className="tb-title" title={typeof title === "string" ? title : undefined}>{title}</h1>
         {crumbs.length > 0 && sep}
         {crumbs.map((c, i) => (
           <React.Fragment key={i}>
-            <span className={"tb-crumb" + (i === crumbs.length - 1 ? " cur" : "")}>{c}</span>
+            <span className={"tb-crumb" + (i === crumbs.length - 1 ? " cur" : "")} title={typeof c === "string" ? c : undefined}>{c}</span>
             {i < crumbs.length - 1 && sep}
           </React.Fragment>
         ))}
@@ -1051,4 +1133,4 @@ function njActivate(fn) {
   };
 }
 
-Object.assign(window, { NjTabs, njFlag, NJ_FLAG_DEFAULTS, njActivate, njCheckable, SEV, Dot, Badge, Check, KpiCard, Card, Sidebar, TopBar, AppShell, AlarmAnnunciator, NjClock, njFmtTs, njClockNow, NAV, FACILITY, FACILITY_OTHER, useCtx, setCtx, ctxStore, njPickContext, njDeptSystemFallback, njDeptHasSystem, njResolveArea, njDeptOffers, njGoArea, njGoSystem, AreaLink, njSev, njSystemStatus, themeStore, useTheme, njSetTheme, densityStore, useDensity, collapseStore, useCollapsed, useNarrow, useMobile, usePaged, useFitRows, NJ_FIT_ROWS, NjPager, RowsSelect, PageFoot });
+Object.assign(window, { useDragToggle, NjTabs, njFlag, NJ_FLAG_DEFAULTS, njActivate, njCheckable, SEV, Dot, Badge, Check, KpiCard, Card, Sidebar, TopBar, AppShell, AlarmAnnunciator, NjClock, njFmtTs, njClockNow, NAV, FACILITY, FACILITY_OTHER, useCtx, setCtx, ctxStore, njPickContext, njDeptSystemFallback, njDeptHasSystem, njResolveArea, njDeptOffers, njGoArea, njGoSystem, AreaLink, njSev, njSystemStatus, themeStore, useTheme, njSetTheme, densityStore, useDensity, collapseStore, useCollapsed, useNarrow, useMobile, usePaged, useFitRows, NJ_FIT_ROWS, NjPager, RowsSelect, PageFoot });

@@ -184,7 +184,8 @@ function WfDistributionCard({ reg }) {
 }
 
 // ───────────────────────── new registration setup ─────────────────────────
-// Batch is typed, not picked: batches are not tracked automatically yet (same as mortality).
+// Batch is picked from the system's batch list (DfBatchSelect, screens/fish-biology.jsx — the same
+// plain list as the mortality registration), not typed: typing was where batch ids got typos.
 // tanks follow the chosen department, from the shared register (lib/facility.jsx)
 const wfTanks = (deptId) => njDeptTanks(deptId).map((t) => "Tank " + t.n);
 
@@ -214,8 +215,7 @@ function WfSetup({ onStart, onCancel, onDirty }) {
       <div className="wf-setup">
         <div className="form-row">
           <label htmlFor="wf-batch">Batch</label>
-          <input maxLength={NJ_MAX.value} id="wf-batch" className="form-input dfx-mono" type="text" autoComplete="off" spellCheck={false}
-            value={f.batch} placeholder="e.g. 21-2-11-0-26-26" onChange={set("batch")} />
+          <window.DfBatchSelect id="wf-batch" value={f.batch} onChange={(v) => setF((s) => ({ ...s, batch: v }))} />
         </div>
         <div className="form-row">
           <label htmlFor="wf-dept">Department</label>

@@ -82,9 +82,12 @@ function FtdFish({ tank }) {
     { l: "Volume", v: tank.volume, unit: "m³" },
     { l: "Average weight", v: tank.avgWt, unit: "g", edit: true, min: 0, max: 8000, step: 0.1, tag: tank.tag, trend: true, ...njTankFishPen(tank, "aw") },
   ];
+  // Dead fish is NOT typed here: it is today's total of the tank's mortality registrations, so the
+  // counter and the register can never disagree. Counting happens through "Register mortality".
+  const mort = window.dfTankMortality ? dfTankMortality(useDfSaved(), tank) : { recs: [], today: 0 };
   const moveRows = [
     { h: "Fish movement · today" },
-    { l: "Dead fish", v: 0, unit: "", edit: true, min: 0, max: 100000, step: 1, tag: tank.tag },
+    { l: "Dead fish", v: mort.today.toLocaleString("nb-NO"), unit: "" },
     { l: "Fish extracted", v: 0, unit: "", edit: true, min: 0, max: 100000, step: 1, tag: tank.tag },
     { l: "Fish inserted", v: 0, unit: "", edit: true, min: 0, max: 100000, step: 1, tag: tank.tag },
   ];
@@ -97,11 +100,37 @@ function FtdFish({ tank }) {
     <React.Fragment>
       <ParamList rows={dataRows} tag={tank.tag} key={"fd" + tank.n} />
       <ParamList rows={moveRows} tag={tank.tag} key={"fm" + tank.n} />
+      <FtdRecentMortality tank={tank} recs={mort.recs} />
       <div className="ftd-note"><Icon name="info" size={14} /> Register counts as they occur; totals roll into the daily maneuver log.</div>
       <div className="ftd-actions">
         <button className="btn btn-secondary btn-sm" onClick={() => window.njOpenDeadfishRegistration && window.njOpenDeadfishRegistration(tank)}><Icon name="clipboard-list" size={14} /> Register mortality</button>
         <button className="btn btn-secondary btn-sm" onClick={resetTank}><Icon name="rotate-ccw" size={14} /> Reset tank</button>
       </div>
+    </React.Fragment>
+  );
+}
+/* ── the tank's latest mortality registrations (the register in Fish Biology → Mortality) ── */
+function FtdRecentMortality({ tank, recs }) {
+  const rows = recs.slice(0, 3);
+  return (
+    <React.Fragment>
+      <div className="param-group-h ftd-mort-h">
+        <span>Recent mortality</span>
+        {window.njOpenMortality && <button className="linkbtn ftd-mort-open" onClick={njOpenMortality}>Open Mortality <Icon name="chevron-right" size={12} /></button>}
+      </div>
+      {rows.length === 0 && <div className="param-row ftd-mort-empty">No mortality registered on Tank {tank.n}</div>}
+      {rows.map((r) => {
+        const causes = r.lines.map((l) => l.sub || l.cause).join(", ");
+        return (
+          <div className="param-row ftd-mort-row" key={r.id} title={"Batch " + r.batch + " · " + r.lines.map((l) => dfCauseLabel(l) + " " + l.n).join(", ")}>
+            <span className="ftd-mort-main">
+              <span className="ftd-mort-cause">{causes}</span>
+              <span className="ftd-mort-meta"><span className="data">{r.t}</span>{r.by ? " · " + r.by : ""}</span>
+            </span>
+            <span className="pv data">{dfSum(r.lines).toLocaleString("nb-NO")}</span>
+          </div>
+        );
+      })}
     </React.Fragment>
   );
 }

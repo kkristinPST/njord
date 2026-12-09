@@ -900,6 +900,42 @@ function TrendBtn({ id, name, unit, value, group, tag, title, className, manual 
   );
 }
 
+// Width of a piece of SVG text, in the chart's own user units, as the stylesheet draws it.
+// The hover readout used to cut signal names at a fixed character count, which says nothing
+// about how wide they are: a name of wide letters still ran into its value ("Backwash pump
+// filter 1…0.16 Hz"). A hidden SVG text with the same class is measured instead, so theme
+// fonts and text size are honoured. Cached, because the readout re-renders on every mouse move.
+const _njTW = { el: null, cache: new Map() };
+function njSvgTextW(str, cls) {
+  if (!str) return 0;
+  if (!_njTW.el || !document.body.contains(_njTW.el)) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.cssText = "position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden;pointer-events:none";
+    const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    svg.appendChild(t); document.body.appendChild(svg); _njTW.el = svg;
+  }
+  const root = document.documentElement;
+  const key = (root.getAttribute("data-theme") || "") + "|" + root.style.cssText + "|" + root.className + "|" + cls + "|" + str;
+  let w = _njTW.cache.get(key);
+  if (w == null) {
+    const t = _njTW.el.firstChild;
+    t.setAttribute("class", cls); t.textContent = str;
+    w = t.getComputedTextLength();
+    if (_njTW.cache.size > 600) _njTW.cache.clear();
+    _njTW.cache.set(key, w);
+  }
+  return w;
+}
+// the longest start of `str` (plus an ellipsis) that fits `maxW`
+function njSvgFit(str, cls, maxW) {
+  str = String(str || "");
+  if (njSvgTextW(str, cls) <= maxW) return str;
+  let lo = 0, hi = str.length;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (njSvgTextW(str.slice(0, mid).trimEnd() + "…", cls) <= maxW) lo = mid; else hi = mid - 1; }
+  return lo ? str.slice(0, lo).trimEnd() + "…" : "…";
+}
+
 // interpolate a sampled series [{t,v}] at time t
 function valAt(pts, t) {
   if (!pts.length) return 0;
@@ -1136,11 +1172,34 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
     const more = vis.length - shown.length;
     const rows = shown.map((s) => {
       const r = rngOf[s.pen.id], gap = njInGap(s.pts.gaps, hT), v = gap ? null : valAt(s.pts, hT);
-      return { pen: s.pen, v, y: gap ? null : yOf(v, r.mn, r.mx), dec: decOf(r) };
+      const vs = v == null ? "no data" : v.toFixed(decOf(r)).replace(/^-(0(?:\.0+)?)$/, "$1");
+      return { pen: s.pen, v, vs, y: gap ? null : yOf(v, r.mn, r.mx) };
     });
     // marker head: priority badge + time, the alarm text, its tag; then the values as usual
     const head = hovM ? 82 : 32;
-    const bw = 268, bh = head + rows.length * RH + (more > 0 ? 21 : 0) + (hovM ? 20 : 2);
+    // Name left, value right, measured, never overlapping. The box grows to fit the longest row
+    // up to a cap, so short names keep the familiar 268 and only a long one widens it; past the
+    // cap the NAME gives way (ellipsis), the value never does. A long unit is cut before it can
+    // squeeze the name out (it keeps at most about half the row).
+    const PADL = 28, PADR = 14, GAP = 14;
+    const bwMax = Math.max(268, Math.min(360, W - padL - padR - 8));
+    // the unit is drawn after a no-break space (a plain leading space would collapse)
+    const NBSP = String.fromCharCode(160);
+    const numCls = (r) => "mt-cross-val" + (r.v == null ? " nodata" : "");
+    const valW = (r) => njSvgTextW(r.vs, numCls(r)) + (r.v != null && r.pen.unit ? njSvgTextW(NBSP + r.pen.unit, "mt-cross-val mt-cross-unit") : 0);
+    let need = 268;
+    rows.forEach((r) => { need = Math.max(need, PADL + PADR + njSvgTextW(r.pen.name, "mt-cross-nm") + GAP + valW(r), PADL + PADR + njSvgTextW(r.pen.tag || "", "mt-cross-tag")); });
+    if (hovM) { const a = hovM.alarm || {}; need = Math.max(need, 28 + njSvgTextW(a.alarm || "", "mt-cross-alm")); }
+    const bw = Math.ceil(Math.min(bwMax, need));
+    const inner = bw - PADL - PADR;
+    rows.forEach((r) => {
+      const numW = njSvgTextW(r.vs, numCls(r));
+      r.unit = r.v != null && r.pen.unit ? NBSP + njSvgFit(r.pen.unit, "mt-cross-val mt-cross-unit", Math.max(24, inner * 0.5 - numW)) : "";
+      const avW = numW + (r.unit ? njSvgTextW(r.unit, "mt-cross-val mt-cross-unit") : 0);
+      r.nm = njSvgFit(r.pen.name, "mt-cross-nm", inner - GAP - avW);
+      r.tag = r.pen.tag ? njSvgFit(r.pen.tag, "mt-cross-tag", inner) : "";
+    });
+    const bh = head + rows.length * RH + (more > 0 ? 21 : 0) + (hovM ? 20 : 2);
     const cx = x(hT);
     const right = cx < (padL + W - padR) / 2;
     const bx = right ? Math.min(cx + 16, W - padR - bw) : Math.max(padL + 4, cx - 16 - bw);
@@ -1286,24 +1345,53 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
       )}
 
       {/* data gaps — EVERY visible pen's. A break in a thin, dimmed line is easy to miss, so each gap
-          is shaded; the focused pen's is stronger. Labels stagger by pen so two gaps at the same
-          time stay legible, and name the pen when more than one is plotted. */}
-      {vis.map((s, pi) => (s.pts.gaps || []).map((g, i) => {
+          is shaded (in the pen's colour along the top); the focused pen's is stronger. */}
+      {vis.map((s) => (s.pts.gaps || []).map((g, i) => {
         const isF = fpen && s.pen.id === fpen.pen.id;
-        const gx = x(g[0]), gw = Math.max(2, x(g[1]) - gx), mins = Math.round((g[1] - g[0]) / 60000);
-        const ly = padT + 30 + pi * 28;
-        const lx = Math.min(W - padR - 52, Math.max(padL + 52, gx + gw / 2));
-        const nm = s.pen.name.length > 16 ? s.pen.name.slice(0, 15) + "\u2026" : s.pen.name;
-        const dur = mins < 90 ? mins + " min" : (mins / 60).toFixed(1) + " h";
+        const gx = x(g[0]), gw = Math.max(2, x(g[1]) - gx);
         return (
           <g key={"gap" + s.pen.id + i} pointerEvents="none">
             <rect x={gx} y={padT} width={gw} height={H - padT - padB} className={"mt-gap" + (isF ? " focus" : "")} />
             <rect x={gx} y={padT} width={gw} height="3" fill={s.pen.color} opacity={isF ? 0.9 : 0.6} />
-            <text x={lx} y={ly} textAnchor="middle" className="mt-gaplbl">No data</text>
-            <text x={lx} y={ly + 12} textAnchor="middle" className="mt-gapsub">{(vis.length > 1 ? nm + " \u00b7 " : "") + dur}</text>
           </g>
         );
       }))}
+      {/* Their labels, one per cluster. A label per gap, staggered by pen, still printed "NO DATA
+          NO DATA" on top of each other when gaps sat close in time (two gaps of one pen, or several
+          pens dropping out together). Gaps whose labels would touch share one label that names the
+          signal and gap count, or the signals; each label is fitted to a width no wider than the
+          spacing between clusters, so neighbouring labels can never overlap. */}
+      {(() => {
+        const LW = 116;
+        const items = [];
+        vis.forEach((s) => (s.pts.gaps || []).forEach((g) => { const gx = x(g[0]), gw = Math.max(2, x(g[1]) - gx); items.push({ s, lx: gx + gw / 2, mins: (g[1] - g[0]) / 60000 }); }));
+        items.sort((a, b) => a.lx - b.lx);
+        const clusters = [];
+        items.forEach((it) => { const c = clusters[clusters.length - 1]; if (c && it.lx - c[c.length - 1].lx < LW + 4) c.push(it); else clusters.push([it]); });
+        const dur = (m) => (m < 90 ? Math.round(m) + " min" : (m / 60).toFixed(1) + " h");
+        // label centres: at the middle of their cluster, then nudged apart and inside the plot
+        // (clamping to the edges could otherwise stack two clusters near the same edge). The right
+        // bound keeps clear of the limit labels ("HH 7.4") printed at the plot's right edge.
+        const pos = clusters.map((c) => (c[0].lx + c[c.length - 1].lx) / 2);
+        for (let i = 0; i < pos.length; i++) pos[i] = Math.max(pos[i], padL + LW / 2, i ? pos[i - 1] + LW + 4 : -Infinity);
+        for (let i = pos.length - 1; i >= 0; i--) pos[i] = Math.min(pos[i], W - padR - LW / 2 - 46, i < pos.length - 1 ? pos[i + 1] - LW - 4 : Infinity);
+        return clusters.map((c, ci) => {
+          if (ci && pos[ci] < pos[ci - 1] + LW) return null;   // no room left at all: the shading still shows the gap
+          const pens = [...new Set(c.map((it) => it.s))];
+          let sub;
+          // the count / duration leads, so it survives when a long signal name is cut
+          if (pens.length > 1) sub = pens.length + " signals · " + pens.map((p) => p.pen.name).join(", ");
+          else sub = (c.length > 1 ? c.length + " gaps" : dur(c[0].mins)) + (vis.length > 1 ? " · " + pens[0].pen.name : "");
+          const lx = pos[ci];
+          const ly = padT + 30;
+          return (
+            <g key={"gapl" + ci} pointerEvents="none">
+              <text x={lx} y={ly} textAnchor="middle" className="mt-gaplbl">No data</text>
+              <text x={lx} y={ly + 12} textAnchor="middle" className="mt-gapsub">{njSvgFit(sub, "mt-gapsub", LW)}</text>
+            </g>
+          );
+        });
+      })()}
 
       {/* pens */}
       {vis.map((s) => {
@@ -1418,13 +1506,13 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
             : <text x={cross.bx + 14} y={cross.by + 21} className="mt-cross-ts">{fmtDayClock(hT)}</text>}
           {cross.rows.map((r, i) => {
             const ry = cross.by + cross.head + i * cross.RH + 10;
-            const nm = r.pen.name.length > 24 ? r.pen.name.slice(0, 23) + "\u2026" : r.pen.name;
+            // name, tag and unit were fitted to the box when it was sized (see cross above)
             return (
               <g key={r.pen.id}>
                 <circle cx={cross.bx + 18} cy={ry - 4} r="3.6" fill={r.pen.color} />
-                <text x={cross.bx + 28} y={ry} className="mt-cross-nm">{nm}</text>
-                {r.pen.tag && <text x={cross.bx + 28} y={ry + 13} className="mt-cross-tag">{r.pen.tag}</text>}
-                <text x={cross.bx + cross.bw - 14} y={ry} textAnchor="end" className={"mt-cross-val" + (r.v == null ? " nodata" : "")}>{r.v == null ? "no data" : r.v.toFixed(r.dec).replace(/^-(0(?:\.0+)?)$/, "$1")}{r.v != null && <tspan className="mt-cross-unit"> {r.pen.unit}</tspan>}</text>
+                <text x={cross.bx + 28} y={ry} className="mt-cross-nm">{r.nm}</text>
+                {r.tag && <text x={cross.bx + 28} y={ry + 13} className="mt-cross-tag">{r.tag}</text>}
+                <text x={cross.bx + cross.bw - 14} y={ry} textAnchor="end" className={"mt-cross-val" + (r.v == null ? " nodata" : "")}>{r.vs}{r.unit && <tspan className="mt-cross-unit">{r.unit}</tspan>}</text>
               </g>
             );
           })}
@@ -1448,17 +1536,20 @@ function MtMarkerHead({ m, x0, y0, w }) {
   const a = m.alarm || {};
   const sev = (window.SEV || {})[m.level] || { bg: "var(--slate-100)", text: "var(--slate-600)", label: m.level };
   const badge = m.discrete ? "EVENT" : String(sev.label || m.level || "").toUpperCase();
-  const bw = Math.round(badge.length * 6.6 + 14);
+  const bw = Math.round(njSvgTextW(badge, "mt-cross-badge") + 14);
+  // fitted to the box by measure, like the value rows below: a long alarm text or area name
+  // ("DPT2 Oxygen to Fish Tank 8") must end in an ellipsis, not run out past the box edge
   const title = a.alarm || "";
-  const nm = title.length > 34 ? title.slice(0, 33) + "…" : title;
-  const tag = a.tag && a.tag !== "—" ? a.tag : (a.meas && a.meas.tag) || "";
+  const nm = njSvgFit(title, "mt-cross-alm", w - 28);
+  const tag0 = a.tag && a.tag !== "—" ? a.tag : (a.meas && a.meas.tag) || "";
+  const tag = tag0 ? njSvgFit(tag0 + (a.area ? " · " + a.area : ""), "mt-cross-tag", w - 28) : "";
   return (
     <g>
       <rect x={x0 + 14} y={y0 + 10} width={bw} height="16" rx="3" fill={m.discrete ? "var(--slate-100)" : sev.bg} />
       <text x={x0 + 14 + bw / 2} y={y0 + 22} textAnchor="middle" className="mt-cross-badge" fill={m.discrete ? "var(--slate-600)" : sev.text}>{badge}</text>
       <text x={x0 + w - 14} y={y0 + 22} textAnchor="end" className="mt-cross-ts">{fmtDayClock(m.ts)}</text>
       <text x={x0 + 14} y={y0 + 45} className="mt-cross-alm">{nm}{nm !== title && <title>{title}</title>}</text>
-      {tag && <text x={x0 + 14} y={y0 + 62} className="mt-cross-tag">{tag}{a.area ? " · " + a.area : ""}</text>}
+      {tag && <text x={x0 + 14} y={y0 + 62} className="mt-cross-tag">{tag}</text>}
       <line x1={x0 + 1} x2={x0 + w - 1} y1={y0 + 74} y2={y0 + 74} stroke="var(--slate-200)" strokeWidth="1" />
     </g>
   );

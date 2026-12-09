@@ -60,14 +60,14 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
 .sidebar.collapsed .sb-nav { padding: 10px 12px; }
 .sb-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 38px; padding: 0 12px;
   border-radius: var(--r-md); border: none; background: transparent; color: var(--slate-350); width: 100%; text-align: left;
-  font-family: var(--font-sans); font-size: 14px; line-height: 20px; cursor: pointer; transition: background .12s, color .12s; }
+  font-family: var(--font-sans); font-size: calc(14px * var(--nj-tx, 1)); line-height: 20px; cursor: pointer; transition: background .12s, color .12s; }
 .sb-item:hover { background: var(--slate-800); color: #fff; }
 .sb-item.active { background: var(--slate-800); color: #fff; }
 .sidebar.collapsed .sb-item { justify-content: center; position: relative; }
 .sb-item-l { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.sb-label { font-size: 14px; font-weight: 500; white-space: nowrap; }
-.sb-item-r { display: flex; align-items: center; gap: 8px; }
-.sb-badge { font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: #fff; background: var(--critical-solid); border-radius: 999px; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
+.sb-label { font-size: calc(14px * var(--nj-tx, 1)); font-weight: 500; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sb-item-r { display: flex; align-items: center; gap: 8px; flex: none; }
+.sb-badge { font-family: var(--font-mono); font-size: calc(10px * var(--nj-tx, 1)); font-weight: 700; color: #fff; background: var(--critical-solid); border-radius: 999px; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
 .sb-badge-mini { position: absolute; top: 6px; right: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--critical); }
 .sb-user-wrap { position: relative; }
 .sb-user { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: none; border-top: 1px solid rgba(255,255,255,.08); background: none; cursor: pointer; text-align: left; font-family: var(--font-sans); transition: background .12s; }
@@ -78,20 +78,24 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
 .sb-user.open .sb-user-caret { transform: rotate(180deg); }
 .sb-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--slate-700); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: var(--font-mono); }
 .sb-avatar-sm { width: 30px; height: 30px; font-size: 12px; }
-.sb-user-name { font-size: 14px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sb-user-role { font-size: 12px; color: var(--slate-350); margin-top: 2px; white-space: nowrap; }
+.sb-user-name { font-size: calc(14px * var(--nj-tx, 1)); font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-user-role { font-size: calc(12px * var(--nj-tx, 1)); color: var(--slate-350); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* account menu (opens upward from the footer).
    The panel is ALWAYS dark chrome (--ink), in every theme, so its contents must not read from the
    slate ramp — that ramp inverts in the dark theme, which is why --slate-200 text turned into a
    near-black #28374F on a near-black panel. Everything inside uses fixed light values instead. */
 .sb-user-menu { position: absolute; left: 12px; right: 12px; bottom: calc(100% - 4px); background: var(--ink, #0F182B); border: 1px solid rgba(255,255,255,.16); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); padding: 6px; z-index: 60; }
 .sb-um-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 10px; border-bottom: 1px solid rgba(255,255,255,.12); margin-bottom: 6px; }
+/* with larger text the menu grows past the rail (as the collapsed fly-out already does) rather
+   than clipping "Shift Supervisor · on shift"; at normal size it is the rail's width as before */
+.sb-user-menu { right: auto; width: max-content; min-width: calc(100% - 24px); max-width: calc(100vw - 24px); }
+.sb-um-head > div { min-width: 0; }
 .sb-user-menu .sb-user-name { color: #F1F5FA; }
 .sb-user-menu .sb-user-role { color: #B9C4D6; }
-.sb-um-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 10px; border: none; background: none; color: #E6EBF3; font-family: var(--font-sans); font-size: 14px; font-weight: 500; border-radius: 7px; cursor: pointer; text-align: left; white-space: nowrap; transition: background .12s; }
+.sb-um-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 10px; border: none; background: none; color: #E6EBF3; font-family: var(--font-sans); font-size: calc(14px * var(--nj-tx, 1)); font-weight: 500; border-radius: 7px; cursor: pointer; text-align: left; white-space: nowrap; transition: background .12s; }
 .sb-um-item:hover { background: rgba(255,255,255,.10); color: #fff; }
 .sb-um-div { height: 1px; background: rgba(255,255,255,.12); margin: 6px 4px; }
-.sb-um-tog { margin-left: auto; font-size: 12px; font-weight: 700; color: #C3CEDE; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 2px 8px; }
+.sb-um-tog { margin-left: auto; font-size: calc(12px * var(--nj-tx, 1)); font-weight: 700; color: #C3CEDE; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 2px 8px; }
 .sb-um-tog.on { color: var(--primary-ink); background: var(--primary); border-color: var(--primary); }
 .sb-um-danger { color: #FF8078; }
 .sb-um-danger:hover { background: rgba(248,113,113,.18); color: #fff; }
@@ -100,10 +104,10 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
 .sidebar.collapsed .sb-user-menu { left: calc(100% + 6px); right: auto; bottom: 6px; min-width: 232px; }
 .sidebar.collapsed .sb-um-head { padding-right: 14px; }
 /* top-bar search trigger */
-.tb-search { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 10px; margin-right: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--slate-50, #F8FAFC); color: var(--slate-500); font-family: var(--font-sans); font-size: 14px; cursor: pointer; transition: border-color .12s, background .12s; }
+.tb-search { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 10px; margin-right: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--slate-50, #F8FAFC); color: var(--slate-500); font-family: var(--font-sans); font-size: calc(14px * var(--nj-tx, 1)); cursor: pointer; transition: border-color .12s, background .12s; }
 .tb-search:hover { border-color: var(--slate-300); background: #fff; }
 .tb-search-lbl { font-weight: 500; }
-.tb-search-kbd { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--slate-400); background: var(--surface); border: 1px solid var(--border); border-radius: 5px; padding: 2px 6px; }
+.tb-search-kbd { font-family: var(--font-mono); font-size: calc(12px * var(--nj-tx, 1)); font-weight: 600; color: var(--slate-400); background: var(--surface); border: 1px solid var(--border); border-radius: 5px; padding: 2px 6px; }
 /* command palette */
 .cmdk-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(15,24,43,.45); display: flex; align-items: flex-start; justify-content: center; padding-top: min(14vh, 120px); }
 .cmdk { width: min(640px, 92vw); background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.35); overflow: hidden; display: flex; flex-direction: column; max-height: 66vh; }
@@ -169,10 +173,10 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
    Squeeze is handled by flex-shrink weights instead — scope first, then crumb, then title. */
 .topbar-l { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; white-space: nowrap; }
 .tb-status { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-.tb-crumb { flex: 0 4 auto; font-size: 14px; color: var(--slate-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tb-crumb { flex: 0 4 auto; font-size: calc(14px * var(--nj-tx, 1)); color: var(--slate-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .tb-crumb.cur { color: var(--fg); font-weight: 600; }
 .tb-sep { color: var(--slate-300); display: inline-flex; flex: none; }
-.tb-title { margin: 0; flex: 0 6 auto; min-width: 0; font-family: var(--font-sans); font-size: 18px; font-weight: 700; letter-spacing: -0.25px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-title { margin: 0; flex: 0 6 auto; min-width: 0; font-family: var(--font-sans); font-size: calc(18px * var(--nj-tx, 1)); font-weight: 700; letter-spacing: -0.25px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* below this width all three cannot coexist: drop the title (the sidebar shows it) rather than
    ellipsising every part of the header to three characters each */
 @media (max-width: 1180px) { .topbar-l.has-scope .tb-title, .topbar-l.has-scope .tb-scope + .tb-sep { display: none } }
@@ -187,7 +191,7 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
    "Buildi… › D…" hides WHICH department the screen is about, which is shown nowhere else. */
 .tb-scope { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; }
 .crumb-pick-wrap { position: relative; display: inline-flex; min-width: 0; }
-.crumb-pick { display: inline-flex; align-items: center; gap: 4px; min-width: 32px; overflow: hidden; white-space: nowrap; font-family: var(--font-sans); font-size: 14px; font-weight: 600;
+.crumb-pick { display: inline-flex; align-items: center; gap: 4px; min-width: 32px; overflow: hidden; white-space: nowrap; font-family: var(--font-sans); font-size: calc(14px * var(--nj-tx, 1)); font-weight: 600;
   color: var(--slate-600); background: transparent; border: 1px solid transparent; border-radius: var(--r-sm); padding: 4px 8px; cursor: pointer; }
 /* the label ellipsises, the chevron never does — the button is a flex container, so
    text-overflow has to live on an inner span (see BreadcrumbScope). The label carries ALL
@@ -205,11 +209,11 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
 .crumb-pick.on { background: var(--slate-100); color: var(--fg); border-color: var(--slate-200); }
 .crumb-menu { left: 0; right: auto; min-width: 230px; }
 .ctx-menu { position: absolute; top: calc(100% + 8px); right: 0; background: var(--surface); border: 1px solid var(--slate-200); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); padding: 8px; min-width: 290px; z-index: 50; max-height: 70vh; overflow: hidden auto; }
-.ctx-bld { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--slate-400); padding: 10px 10px 6px; }
-.ctx-dept { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; border: none; background: transparent; border-radius: var(--r-md); padding: 10px 10px; cursor: pointer; font-family: var(--font-sans); font-size: 14px; color: var(--fg); font-weight: 600; }
+.ctx-bld { font-size: calc(10px * var(--nj-tx, 1)); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--slate-400); padding: 10px 10px 6px; }
+.ctx-dept { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; border: none; background: transparent; border-radius: var(--r-md); padding: 10px 10px; cursor: pointer; font-family: var(--font-sans); font-size: calc(14px * var(--nj-tx, 1)); color: var(--fg); font-weight: 600; }
 .ctx-dept:hover { background: var(--slate-50); }
 .ctx-dept.active { background: var(--primary-bg); color: var(--primary-text); }
-.ctx-dept .meta { font-size: 12px; color: var(--slate-400); font-weight: 400; }
+.ctx-dept .meta { font-size: calc(12px * var(--nj-tx, 1)); color: var(--slate-400); font-weight: 400; }
 .ctx-dept.active .meta { color: var(--primary-text); }
 .topbar-r { display: flex; align-items: center; gap: 10px; flex: none; }
 .tb-div { width: 1px; align-self: stretch; margin: 14px 2px; background: var(--border); }
@@ -218,13 +222,13 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
 .tb-bell-dot { position: absolute; top: 5px; right: 6px; width: 8px; height: 8px; border-radius: 50%;
   background: var(--critical-solid); box-shadow: 0 0 0 2px var(--surface); }
 .tb-annun { display: inline-flex; align-items: center; gap: 6px; }
-.tb-pill { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+.tb-pill { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: calc(12px * var(--nj-tx, 1)); font-weight: 700;
   padding: 4px 10px; border-radius: var(--r-pill); border: none; cursor: pointer; }
 .tb-pill:hover { filter: brightness(0.96); }
 .tb-pill .d { width: 7px; height: 7px; border-radius: 50%; }
 .tb-icnbtn { display: flex; color: var(--slate-600); background: none; border: none; padding: 4px; border-radius: var(--r-sm); cursor: pointer; }
 .tb-icnbtn:hover { background: var(--slate-100); color: var(--fg); }
-.tb-clock { color: var(--slate-500); font-size: 13px; font-weight: 500; white-space: nowrap; letter-spacing: .2px; }
+.tb-clock { color: var(--slate-500); font-size: calc(13px * var(--nj-tx, 1)); font-weight: 500; white-space: nowrap; letter-spacing: .2px; }
 
 /* ---- persistent alarm annunciator ribbon (ISA-18.2) ---- */
 /* two rows: line 1 = severity + alarm name + actions, line 2 = tag / area / age.
@@ -426,6 +430,14 @@ body.nj-text-lg .dock-drawer, body.nj-text-xl .dock-drawer,
 body.nj-text-lg .nj-toast, body.nj-text-xl .nj-toast,
 /* the alarm banner sits above .content but is the line operators most need to read */
 body.nj-text-lg .annun, body.nj-text-xl .annun { zoom: var(--nj-ts); }
+/* The shell (top bar, sidebar and its menus) scales its TEXT only, never by zoom: icons, the
+   64px bar, the 240/72px rail and every padding stay put, so the frame operators find things
+   by never moves. Each shell font-size is written as calc(Npx * var(--nj-tx, 1)); labels that
+   could now run out of room ellipsise and carry a title. --nj-tx is set on the shell itself,
+   not on body, so nothing inside the zoomed .content scales twice (e.g. the navshow sidebar). */
+body.nj-text-lg .topbar, body.nj-text-lg .sidebar { --nj-tx: 1.09; }
+body.nj-text-xl .topbar, body.nj-text-xl .sidebar { --nj-tx: 1.18; }
+.content .sidebar { --nj-tx: 1; }
 body.nj-text-lg .dlg, body.nj-text-xl .dlg { max-height: calc((100vh - 72px) / var(--nj-ts)); }
 body.nj-text-lg .ad-drawer, body.nj-text-xl .ad-drawer { height: calc(100vh / var(--nj-ts)); width: calc(min(440px, 94vw) / var(--nj-ts)); }
 body.nj-text-lg .dock-drawer, body.nj-text-xl .dock-drawer { width: calc(412px / var(--nj-ts)); max-width: calc(92vw / var(--nj-ts)); }

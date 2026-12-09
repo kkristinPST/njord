@@ -141,7 +141,8 @@ function TankFish({ t, k, label, value, unit, disp }) {
   );
 }
 
-function TankPanel({ t, onParams }) {
+// rowHasAlarms: whether ANY card in the same row has equipment alarms (see TankAlarmFoot)
+function TankPanel({ t, onParams, rowHasAlarms = true }) {
   if (window.useMimicAlarms) useMimicAlarms();
   const o2col = o2Color(t.o2, t);
   const eqAl = njTankEqAlarms(t);
@@ -193,7 +194,7 @@ function TankPanel({ t, onParams }) {
         <Icon name="sliders-horizontal" size={16} /> Parameters
       </button>
 
-      <TankAlarmFoot alarms={eqAl} />
+      <TankAlarmFoot alarms={eqAl} placeholder={rowHasAlarms} />
     </div>
   );
 }
@@ -204,9 +205,11 @@ function TankPanel({ t, onParams }) {
 // the worst alarm (priority shape + text + tag) and "+N" for the rest; the full list is in the
 // +N tooltip and one tap away in the alarm list, where all of them are highlighted.
 // With no alarm the footer is EMPTY: "No equipment alarms" on every healthy card was noise. It
-// keeps its height, so the cards in the row still line up.
-function TankAlarmFoot({ alarms }) {
-  if (!alarms.length) return <div className="tank-alfoot none" aria-hidden="true" />;
+// keeps its height, so the cards in the row still line up, but only while some card in the row
+// HAS a footer to line up with: when no tank has an alarm the empty band is just a gap at the
+// bottom of every card, so the row passes placeholder={false} and there is no footer at all.
+function TankAlarmFoot({ alarms, placeholder = true }) {
+  if (!alarms.length) return placeholder ? <div className="tank-alfoot none" aria-hidden="true" /> : null;
   const a = alarms[0], more = alarms.length - 1;
   return (
     <div className={"tank-alfoot " + a.level}>
@@ -256,7 +259,10 @@ function PumpStat({ tag, label, value, unit, glyph, alarm }) {
 }
 
 function TankScreen() {
+  // re-render with the alarm list: whether the row needs footer placeholders depends on it
+  if (window.useMimicAlarms) useMimicAlarms();
   const [dockTank, setDockTank] = React.useState(null);
+  const rowHasAlarms = TANK_PANELS.some((t) => njTankEqAlarms(t).length > 0);
   const tank = TANK_PANELS.find((t) => t.n === dockTank);
   const Dock = window.FishTankDock;
   React.useEffect(() => {
@@ -292,7 +298,7 @@ function TankScreen() {
           </div>
         </div>
         <div className="tank-row">
-          {TANK_PANELS.map((t) => <TankPanel key={t.n} t={t} onParams={setDockTank} />)}
+          {TANK_PANELS.map((t) => <TankPanel key={t.n} t={t} onParams={setDockTank} rowHasAlarms={rowHasAlarms} />)}
         </div>
 
         <div className="card pump-card">

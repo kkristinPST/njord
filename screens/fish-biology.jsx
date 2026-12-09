@@ -62,7 +62,7 @@ function CauseCard({ action }) {
 // asked for this shape: a tank rarely dies of a single cause, and re-picking the tank and re-typing
 // the batch for every cause was the slowest part of the old one-line-per-cause form.
 // The seed history lives in lib/mortality-causes.jsx (DF_HISTORY, by department + tank number) so
-// the mobile sheet offers the same recent batches; here each record gets the desktop's tank label.
+// the batch list (dfBatchList) is the same on mobile; here each record gets the desktop's tank label.
 const dfLoc = (deptId, n) => { const t = njDeptTanks(deptId).find((x) => x.n === n); return t ? t.bld + " · " + t.dept.split(" · ")[0] + " · Tank " + n : "Tank " + n; };
 const DEADFISH = DF_HISTORY.map((d) => ({ ...d, loc: dfLoc(d.deptId, d.n) }));
 const dfSum = (lines) => lines.reduce((a, l) => a + (l.n || 0), 0);
@@ -94,13 +94,23 @@ function dfSave({ id, t, loc, batch, lines }) {
     rec = { ...rec, lines: dfMergeLines(rec.lines.concat(lines)) };
     dfSaved.list = dfSaved.list.map((r) => (r.id === id ? rec : r));
   } else {
-    rec = { id: "df" + ++dfSeq, t, loc, deptId: tk.deptId, n: tk.n, batch, lines: dfMergeLines(lines), fresh: true };
+    rec = { id: "df" + ++dfSeq, t, loc, deptId: tk.deptId, n: tk.n, batch, by: window.njSessionUser ? njSessionUser() : "", lines: dfMergeLines(lines), fresh: true };
     dfSaved.list = [rec].concat(dfSaved.list);
   }
   dfSaved.subs.forEach((f) => f());
   return rec;
 }
 function dfShortTs(ms) { const d = new Date(ms), p = (n) => String(n).padStart(2, "0"); return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
+// One tank's registrations (newest first) and today's total, for the Fish Tank dock: its
+// "Dead fish · today" is DERIVED from the register, so a registration made anywhere (the dock's
+// dialog, the full form, "+ Cause") shows up there at once. `list` is useDfSaved()'s list.
+function dfTankMortality(list, tank) {
+  const tk = DF_TANKS.find((t) => t.id === tank.tag) || DF_TANKS.find((t) => t.n === tank.n);
+  const recs = tk ? list.filter((r) => r.deptId === tk.deptId && r.n === tk.n) : [];
+  const day = dfShortTs(window.njClockNow ? njClockNow() : Date.now()).split(" ")[0];
+  const today = recs.filter((r) => r.t.split(" ")[0] === day).reduce((a, r) => a + dfSum(r.lines), 0);
+  return { recs, today };
+}
 
 function RegistrationsCard({ action, limit = 8 }) {
   const rows = useDfSaved().slice(0, limit);
@@ -322,7 +332,7 @@ function dfRecentPush(c) {
   try { localStorage.setItem(njUserKey(DF_RECENT_LS), JSON.stringify(list)); } catch (e) {}
 }
 
-function DfCausePicker({ row, line, onPick }) {
+function DfCausePicker({ row, line, onPick, invalid }) {
   const [open, setOpen] = React.useState(false);
   const [q, setQ] = React.useState("");
   const [pos, setPos] = React.useState(null);
@@ -373,7 +383,7 @@ function DfCausePicker({ row, line, onPick }) {
     .filter((c) => DF_CAUSE_TREE.some((g) => g.cause === c.cause && (!c.sub || (g.subs || []).includes(c.sub)))).slice(0, Math.max(4, recent.length));
   return (
     <div className="dfx-cp-wrap" ref={ref}>
-      <button type="button" ref={btnRef} className={"form-input sel dfx-causebtn" + (label ? "" : " dfx-ph")} aria-haspopup="listbox" aria-expanded={open}
+      <button type="button" ref={btnRef} className={"form-input sel dfx-causebtn" + (label ? "" : " dfx-ph") + (invalid ? " dfx-bad" : "")} aria-haspopup="listbox" aria-expanded={open} aria-invalid={invalid || undefined}
         aria-label={`Cause of death, line ${line}${label ? ": " + label : ""}`} aria-required="true" title={label || "Select cause"} onClick={() => (open ? setOpen(false) : openNow())}>
         <span className="dfx-causetxt">{row.cause ? <React.Fragment><span className="dfx-cause-1">{row.cause}</span>{row.sub && <span className="dfx-cause-2">{row.sub}</span>}</React.Fragment> : "Select cause…"}</span>
         <Icon name="chevron-down" size={14} color="var(--slate-400)" />
@@ -422,41 +432,28 @@ function DfCausePicker({ row, line, onPick }) {
     </div>
   );
 }
-// Batch is PICKED, preselected with the tank's current batch (dfBatchOptions, lib/mortality-causes.jsx):
-// operators asked for it — typing 21-2-11-0-26-26 from the tank card on every registration was
-// slow and the one field that got typos. Batches are not tracked per tank yet, so "Other batch…"
-// still lets the operator type one the list does not know (a split, or a batch moved in today).
-const DF_OTHER = "__other";
-function dfBatchesFor(loc) {
-  const tk = DF_TANKS.find((t) => t.label === loc);
-  return tk ? dfBatchOptions(tk.deptId, tk.n, dfSaved.list) : { current: "", inTank: [], recent: [] };
+// Batch is PICKED from the system's batch list (dfBatchList, lib/mortality-causes.jsx): typing
+// 21-2-11-0-26-26 on every registration was slow and the one field that got typos. The system does
+// not know which batch is in which tank, so the list is plain batch numbers, starts empty and does
+// not wait for the tank. No "Other batch…": a batch that is not on the list is added to the batch
+// register (Manage Batches), not typed into one registration. Also used by the welfare form.
+function DfBatchSelect({ id, value, onChange, invalid, className }) {
+  const list = dfBatchList();
+  return (
+    <select id={id} className={"form-input dfx-mono" + (value ? "" : " dfx-ph") + (invalid ? " dfx-bad" : "") + (className ? " " + className : "")}
+      value={value} aria-invalid={invalid || undefined} onChange={(ev) => onChange(ev.target.value)}>
+      <option value="">Select batch…</option>
+      {list.map((b) => <option key={b} value={b}>{b}</option>)}
+      {value && !list.includes(value) && <option value={value}>{value}</option>}
+    </select>
+  );
 }
-function DfBatchPick({ e, api }) {
-  const o = dfBatchesFor(e.loc);
-  const known = o.inTank.concat(o.recent).some((b) => b.id === e.batch);
-  // typing mode: chosen "Other", or the entry holds a batch the list does not offer
-  const typing = !!e.batchOther || (!!e.batch && !known);
-  const dept = (DF_TANKS.find((t) => t.label === e.loc) || {}).dept;
+function DfBatchPick({ e, api, invalid }) {
   const id = `dfe-batch-${e.key}`;
   return (
     <React.Fragment>
       <label htmlFor={id}>Batch <span className="req">required</span></label>
-      <select id={id} className={"form-input dfx-mono" + (e.batch || typing ? "" : " dfx-ph")} disabled={!e.loc} title={e.loc ? undefined : "Pick the tank first"}
-        value={typing ? DF_OTHER : e.batch}
-        onChange={(ev) => {
-          const v = ev.target.value;
-          if (v === DF_OTHER) { api.updEntry(e.key, { batch: "", batchOther: true }); setTimeout(() => { const i = document.getElementById(id + "-other"); if (i) i.focus(); }, 30); }
-          else api.updEntry(e.key, { batch: v, batchOther: false });
-        }}>
-        <option value="">{e.loc ? "Select batch…" : "Pick a tank first"}</option>
-        {o.inTank.length > 0 && <optgroup label="In this tank">{o.inTank.map((b) => <option key={b.id} value={b.id}>{b.id} · {b.note}</option>)}</optgroup>}
-        {o.recent.length > 0 && <optgroup label={"Recent in " + (dept || "this department")}>{o.recent.map((b) => <option key={b.id} value={b.id}>{b.id} · {b.note}</option>)}</optgroup>}
-        {e.loc && <option value={DF_OTHER}>Other batch…</option>}
-      </select>
-      {typing && (
-        <input maxLength={NJ_MAX.value} id={id + "-other"} className="form-input dfx-mono dfx-batch-other" type="text" autoComplete="off" spellCheck={false}
-          aria-label="Batch id" value={e.batch} placeholder="Type the batch id, e.g. 21-2-11-0-26-26" onChange={(ev) => api.updEntry(e.key, { batch: ev.target.value })} />
-      )}
+      <DfBatchSelect id={id} value={e.batch} invalid={invalid} onChange={(v) => api.updEntry(e.key, { batch: v })} />
     </React.Fragment>
   );
 }
@@ -483,14 +480,39 @@ function DfCount({ id, value, onChange, label, invalid }) {
 // are entered ONCE per entry; "Add another cause" appends a line under them. Shared by the full
 // page (several tanks in one pass) and the Fish Tank dock's dialog (one tank, locked).
 // `init` pre-fills the first entry: { loc } from the dock, { loc, batch } when adding to a registration.
+//
+// Validation waits for Register. Operators often type the count FIRST and pick the tank, batch and
+// cause after; warning "not registered · pick a cause" the moment a count was typed told them off
+// for filling the form in their own order. So nothing is flagged while filling in. Register checks
+// everything, and only then are the missing fields marked (kept live until fixed). Register writes
+// all or nothing: a line with a count but no cause is a mistake to fix, not something to drop.
 const dfN = (l) => parseInt(l.n, 10) || 0;
 const dfLineReady = (e, l) => !!(e.loc && e.batch.trim() && l.cause && dfN(l) > 0);
+const dfLineBlank = (l) => !l.cause && l.n === "" && !(l.comment || "").trim();
 const dfSameCause = (a, b) => !!a.cause && a.cause === b.cause && (a.sub || "") === (b.sub || "");
+// Has the operator put anything into this entry? (a tank prefilled by the dialog does not count)
+const dfEntryUsed = (e, prefilled) => (!prefilled && !!e.loc) || !!e.batch.trim() || e.lines.some((l) => !dfLineBlank(l));
+// What blocks Register for one entry: { needs: ["tank", "batch"], lines: { lineKey: { t, cause, count } }, n }.
+// `required`: the entry must be complete even when nothing is in it (the dialog's, or an empty form).
+function dfEntryIssues(e, required) {
+  const out = { needs: [], lines: {}, n: 0 };
+  if (!required && !dfEntryUsed(e, false)) return out; // an untouched extra tank is ignored
+  out.needs = [!e.loc && "tank", !e.batch.trim() && "batch"].filter(Boolean);
+  const filled = e.lines.filter((l) => !dfLineBlank(l));
+  (filled.length ? filled : e.lines.slice(0, 1)).forEach((l) => {
+    const noCause = !l.cause, noCount = dfN(l) <= 0;
+    const t = noCause && noCount ? "Pick a cause and enter a count" : noCause ? "Pick a cause" : l.n === "" ? "Enter a count" : noCount ? "Count must be more than 0" : null;
+    if (t) out.lines[l.key] = { t, cause: noCause, count: noCount };
+  });
+  out.n = out.needs.length + Object.keys(out.lines).length;
+  return out;
+}
 function useDeadfishEntries(init) {
   const seq = React.useRef(0);
   const newLine = () => ({ key: ++seq.current, cause: "", sub: "", n: "", comment: "" });
   const newEntry = (loc, batch) => ({ key: ++seq.current, loc: loc || "", batch: batch || "", lines: [newLine()] });
   const [entries, setEntries] = React.useState(() => [newEntry(init && init.loc, init && init.batch)]);
+  const [tried, setTried] = React.useState(false); // Register was pressed: show what is missing
   const mapE = (ek, f) => setEntries((es) => es.map((e) => (e.key === ek ? f(e) : e)));
   // a new line's cause picker takes focus, so "Add another cause" → pick → count is one motion
   const focusLine = (lk) => setTimeout(() => { const b = document.querySelector(`[data-dfl="${lk}"] .dfx-causebtn`); if (b) b.focus(); }, 30);
@@ -502,14 +524,28 @@ function useDeadfishEntries(init) {
     addEntry: () => { const e = newEntry(); setEntries((es) => [...es, e]); setTimeout(() => { const s = document.getElementById(`dfe-loc-${e.key}`); if (s) s.focus(); }, 30); },
     removeEntry: (ek) => { const fresh = newEntry(); setEntries((es) => (es.length > 1 ? es.filter((e) => e.key !== ek) : [fresh])); },
     // after a save in the dialog: the same tank and batch, one empty cause line
-    restart: (loc, batch) => { const e = newEntry(loc, batch); setEntries([e]); focusLine(e.lines[0].key); },
+    restart: (loc, batch) => { const e = newEntry(loc, batch); setEntries([e]); setTried(false); focusLine(e.lines[0].key); },
   };
+  // the first entry is required when no entry holds anything, so an empty Register says what to fill
+  const anyUsed = entries.some((e) => dfEntryUsed(e, !!init));
+  const issues = {};
+  entries.forEach((e, i) => { issues[e.key] = dfEntryIssues(e, !!init || (!anyUsed && i === 0)); });
+  const problems = entries.reduce((a, e) => a + issues[e.key].n, 0);
   const readyLines = entries.flatMap((e) => e.lines.filter((l) => dfLineReady(e, l)).map((l) => ({ e, l })));
-  // The headline total only counts what WILL be written: a count on a line missing its cause, or
-  // on a tank with no batch, is shown as "will not be registered" and kept out of the total.
-  const total = readyLines.reduce((a, x) => a + dfN(x.l), 0);
-  const dropped = entries.reduce((a, e) => a + e.lines.filter((l) => dfN(l) > 0 && !dfLineReady(e, l)).reduce((s, l) => s + dfN(l), 0), 0);
-  const locCount = new Set(readyLines.map((x) => x.e.loc)).size;
+  // the headline total is every count typed: nothing is silently left out any more (Register
+  // refuses an incomplete form instead of writing part of it)
+  const total = entries.reduce((a, e) => a + e.lines.reduce((s, l) => s + dfN(l), 0), 0);
+  // the footer's "N cause lines across M tanks" follows what is typed, like the total
+  const typedLines = entries.flatMap((e) => e.lines.filter((l) => !dfLineBlank(l)).map((l) => ({ e, l })));
+  const locCount = new Set(typedLines.filter((x) => x.e.loc).map((x) => x.e.loc)).size;
+  // Register pressed: true when the form can be written; otherwise mark what is missing and put
+  // the focus on the first of it
+  const check = () => {
+    if (problems === 0 && readyLines.length > 0) return true;
+    setTried(true);
+    setTimeout(() => { const el = document.querySelector('.dfe [aria-invalid="true"]'); if (el) el.focus(); }, 30);
+    return false;
+  };
   // what Register writes: one registration per tank + batch (two entries naming the same pair are
   // one registration), duplicate cause lines folded together
   const payload = () => {
@@ -523,21 +559,21 @@ function useDeadfishEntries(init) {
     return gs.map((g) => ({ ...g, lines: dfMergeLines(g.lines) }));
   };
   const typed = entries.some((e) => (!init && (e.loc || e.batch.trim())) || e.lines.some((l) => l.cause || l.n !== "" || (l.comment || "").trim()));
-  return { entries, api, total, dropped, locCount, lineCount: readyLines.length, payload, typed };
+  return { entries, api, total, locCount, lineCount: typedLines.length, payload, typed, check, problems: tried ? problems : 0, issues: tried ? issues : null };
 }
 
 // One entry: tank + batch once, then its cause lines. The cause lines are a compact row each
 // (cause · count · note · remove) that wraps on a narrow card; labels sit on the first line only —
 // repeating "Cause of death / Count / Comment" on every line was the visual noise operators skipped.
-function DfEntry({ e, idx, many, api, locOptions, lockedLoc, lockedBatch, existing, sameAs }) {
-  const hasCounts = e.lines.some((l) => dfN(l) > 0);
-  const needs = [!e.loc && "tank", !e.batch.trim() && "batch"].filter(Boolean);
-  const sub = e.lines.filter((l) => dfLineReady(e, l));
+// `iss`: this entry's issues once Register was pressed (null before: nothing is flagged while filling in).
+function DfEntry({ e, idx, many, api, locOptions, lockedLoc, lockedBatch, existing, sameAs, iss }) {
+  const needs = iss ? iss.needs : [];
+  const sub = e.lines.filter((l) => !dfLineBlank(l));
   const subN = sub.reduce((a, l) => a + dfN(l), 0);
   const ord = many ? ` ${idx + 1}` : "";
   const lineNote = (l, i) => {
-    if (l.n !== "" && dfN(l) <= 0) return { warn: true, t: "Count must be more than 0" };
-    if (dfN(l) > 0 && !l.cause) return { warn: true, t: "Not registered · pick a cause" };
+    const bad = iss && iss.lines[l.key];
+    if (bad) return { warn: true, t: bad.t };
     const j = e.lines.findIndex((o, k) => k < i && dfSameCause(o, l));
     if (j >= 0) return { t: `Same cause as line ${j + 1} · the counts will be added together` };
     const ex = existing && existing.find((o) => dfSameCause(o, l));
@@ -545,7 +581,7 @@ function DfEntry({ e, idx, many, api, locOptions, lockedLoc, lockedBatch, existi
     return null;
   };
   return (
-    <section className={"dfe" + (hasCounts && needs.length ? " warn" : "")} aria-label={lockedLoc ? "Mortality for " + lockedLoc : "Tank" + ord}>
+    <section className={"dfe" + (iss && iss.n ? " warn" : "")} aria-label={lockedLoc ? "Mortality for " + lockedLoc : "Tank" + ord}>
       <div className="dfe-head">
         <div className="dfe-fields">
           <div className="form-row dfe-loc">
@@ -553,7 +589,7 @@ function DfEntry({ e, idx, many, api, locOptions, lockedLoc, lockedBatch, existi
               ? <React.Fragment><span className="dfe-lab">Tank</span><span className="dfe-locked" title="Registering to the tank you opened this from"><Icon name="lock" size={12} color="var(--slate-400)" />{lockedLoc}</span></React.Fragment>
               : <React.Fragment>
                   <label htmlFor={`dfe-loc-${e.key}`}>Tank{ord} <span className="req">required</span></label>
-                  <select id={`dfe-loc-${e.key}`} className={"form-input" + (e.loc ? "" : " dfx-ph")} value={e.loc} onChange={(ev) => api.updEntry(e.key, { loc: ev.target.value, batch: dfBatchesFor(ev.target.value).current, batchOther: false })}>
+                  <select id={`dfe-loc-${e.key}`} className={"form-input" + (e.loc ? "" : " dfx-ph") + (needs.includes("tank") ? " dfx-bad" : "")} aria-invalid={needs.includes("tank") || undefined} value={e.loc} onChange={(ev) => api.updEntry(e.key, { loc: ev.target.value })}>
                     <option value="">Select tank…</option>
                     {(() => {
                       const opts = locOptions.filter((t) => t.inScope || t.label === e.loc);
@@ -569,13 +605,13 @@ function DfEntry({ e, idx, many, api, locOptions, lockedLoc, lockedBatch, existi
             {lockedBatch
               ? <React.Fragment><span className="dfe-lab">Batch</span><span className="dfe-locked data"><Icon name="lock" size={12} color="var(--slate-400)" />{e.batch}</span></React.Fragment>
               : <React.Fragment>
-                  <DfBatchPick e={e} api={api} />
+                  <DfBatchPick e={e} api={api} invalid={needs.includes("batch")} />
                 </React.Fragment>}
           </div>
         </div>
         {many && <button className="dfx-x" title="Remove this tank" aria-label={`Remove tank${ord}`} onClick={() => api.removeEntry(e.key)}><Icon name="trash-2" size={16} /></button>}
       </div>
-      {hasCounts && needs.length > 0 && <div className="dfl-warn dfe-warn"><Icon name="alert-triangle" size={12} /> <span>Not registered · add the {needs.join(" and ")}</span></div>}
+      {needs.length > 0 && <div className="dfl-warn dfe-warn"><Icon name="alert-triangle" size={12} /> <span>Select the {needs.join(" and ")}</span></div>}
       {sameAs >= 0 && <div className="dfe-note"><Icon name="info" size={12} /> Same tank and batch as tank {sameAs + 1} · registered together as one registration</div>}
 
       <div className="dfe-lines" role="group" aria-label={"Causes of death" + (lockedLoc ? "" : ", tank" + ord)}>
@@ -586,11 +622,11 @@ function DfEntry({ e, idx, many, api, locOptions, lockedLoc, lockedBatch, existi
               <span className="dfl-idx data" aria-hidden="true">{i + 1}</span>
               <div className="dfl-f dfl-f-cause">
                 {i === 0 && <span className="dfl-lab">Cause of death</span>}
-                <DfCausePicker row={l} line={i + 1} onPick={(v) => api.updLine(e.key, l.key, v)} />
+                <DfCausePicker row={l} line={i + 1} invalid={!!(iss && iss.lines[l.key] && iss.lines[l.key].cause)} onPick={(v) => api.updLine(e.key, l.key, v)} />
               </div>
               <div className="dfl-f dfl-f-n">
                 {i === 0 && <label className="dfl-lab" htmlFor={`dfl-n-${l.key}`}>Count</label>}
-                <DfCount id={`dfl-n-${l.key}`} label={`Count, cause line ${i + 1}`} invalid={!!(note && note.warn && l.n !== "" && dfN(l) <= 0)}
+                <DfCount id={`dfl-n-${l.key}`} label={`Count, cause line ${i + 1}`} invalid={!!(iss && iss.lines[l.key] && iss.lines[l.key].count)}
                   value={l.n} onChange={(v) => api.updLine(e.key, l.key, { n: v })} />
               </div>
               <div className="dfl-f dfl-f-c">
@@ -626,7 +662,7 @@ function DeadfishForm({ onBack }) {
   const atLabel = isNaN(atMs) ? "now" : (window.njFmtTs ? njFmtTs(atMs) : at);
   const many = f.entries.length > 1;
   const register = () => {
-    if (future) return;
+    if (future || !f.check()) return;
     const gs = f.payload();
     gs.forEach((g) => dfSave({ ...g, t: dfShortTs(isNaN(atMs) ? nowMs : atMs) }));
     njToast(`Registered ${f.total} mortalities across ${gs.length} tank${gs.length === 1 ? "" : "s"} · ${f.lineCount} cause line${f.lineCount === 1 ? "" : "s"} · ${atLabel}.`, "Mortality", onBack);
@@ -654,7 +690,7 @@ function DeadfishForm({ onBack }) {
         <DfScopeBar scope={scope} setScope={setScope} options={DF_TANKS} />
         {f.entries.map((e, i) => {
           const sameAs = e.loc && e.batch.trim() ? f.entries.findIndex((o, k) => k < i && o.loc === e.loc && o.batch.trim() === e.batch.trim()) : -1;
-          return <DfEntry key={e.key} e={e} idx={i} many={many} api={f.api} locOptions={locs} sameAs={sameAs} />;
+          return <DfEntry key={e.key} e={e} idx={i} many={many} api={f.api} locOptions={locs} sameAs={sameAs} iss={f.issues && f.issues[e.key]} />;
         })}
         <div className="dfl-foot">
           <button className="btn btn-secondary btn-sm" onClick={f.api.addEntry}><Icon name="plus" size={14} /> Add another tank</button>
@@ -666,12 +702,12 @@ function DeadfishForm({ onBack }) {
         <div className="dfx-summary" role="status" aria-live="polite">
           <span className="dfx-tot-wrap"><span className="dfx-tot data">{f.total.toLocaleString("nb-NO")}</span><span className="dfx-tot-l">total mortalities</span></span>
           <span className="dfx-foot-sep" aria-hidden="true">·</span>
-          <span className="dfx-foot-meta">{f.lineCount} cause line{f.lineCount === 1 ? "" : "s"} across {f.locCount} tank{f.locCount === 1 ? "" : "s"}</span>
-          {f.dropped > 0 && <span className="dfx-foot-warn"><Icon name="alert-triangle" size={14} /> <span>{f.dropped} on incomplete lines will not be registered</span></span>}
+          <span className="dfx-foot-meta">{f.lineCount} cause line{f.lineCount === 1 ? "" : "s"}{f.locCount > 0 && <React.Fragment> across {f.locCount} tank{f.locCount === 1 ? "" : "s"}</React.Fragment>}</span>
+          {f.problems > 0 && <span className="dfx-foot-warn"><Icon name="alert-triangle" size={14} /> <span>Complete the marked fields to register</span></span>}
         </div>
         <div className="dfx-foot-r">
           <button className="btn btn-secondary" onClick={leave}>Cancel</button>
-          <button className="btn btn-primary" disabled={f.lineCount === 0 || future} title={future ? "The registration time is in the future" : undefined} onClick={register}><Icon name="check" size={16} /> Register</button>
+          <button className="btn btn-primary" disabled={future} title={future ? "The registration time is in the future" : undefined} onClick={register}><Icon name="check" size={16} /> Register</button>
         </div>
       </div>
     </React.Fragment>
@@ -689,10 +725,11 @@ function DeadfishRegisterDialog({ tank, record }) {
   const name = hit ? "Tank " + hit.n : dfTankName(loc);
   const [attach, setAttach] = React.useState(record || null); // the registration being added to
   const [done, setDone] = React.useState(null);               // { rec, added } after a save
-  const f = useDeadfishEntries({ loc, batch: record ? record.batch : dfBatchesFor(loc).current });
+  const f = useDeadfishEntries({ loc, batch: record ? record.batch : "" });
   const e = f.entries[0];
   const nowMs = window.njClockNow ? njClockNow() : Date.now();
   const register = () => {
+    if (!f.check()) return;
     const g = f.payload()[0];
     if (!g) return;
     const rec = dfSave({ id: attach && attach.batch === g.batch ? attach.id : null, t: dfShortTs(nowMs), loc, batch: g.batch, lines: g.lines });
@@ -748,7 +785,7 @@ function DeadfishRegisterDialog({ tank, record }) {
       <div className="dlg-body dfx-dlg-body">
         <p className="caption" style={{ margin: "0 0 12px" }}>
           {attach ? <React.Fragment>Adding causes to the registration of {attach.t}. Tank and batch stay as they are.</React.Fragment>
-            : <React.Fragment>Enter the batch once, then a line per cause of death. Registered {window.njFmtTs ? njFmtTs(nowMs) : "now"}.</React.Fragment>}
+            : <React.Fragment>Select the batch once, then a line per cause of death. Registered {window.njFmtTs ? njFmtTs(nowMs) : "now"}.</React.Fragment>}
         </p>
         {attach && (
           <div className="dfd-prev">
@@ -758,18 +795,18 @@ function DeadfishRegisterDialog({ tank, record }) {
           </div>
         )}
         <div className="card dfx-card">
-          <DfEntry e={e} idx={0} api={f.api} locOptions={DF_TANKS} lockedLoc={loc} lockedBatch={!!attach} existing={attach && attach.lines} sameAs={-1} />
+          <DfEntry e={e} idx={0} api={f.api} locOptions={DF_TANKS} lockedLoc={loc} lockedBatch={!!attach} existing={attach && attach.lines} sameAs={-1} iss={f.issues && f.issues[e.key]} />
         </div>
       </div>
       <div className="dlg-foot dlg-foot-split">
         <span className="dfx-summary" role="status" aria-live="polite">
           <span className="dfx-tot-wrap"><span className="dfx-tot data">{f.total.toLocaleString("nb-NO")}</span><span className="dfx-tot-l">{attach ? "to add" : "total mortalities"}</span></span>
-          {f.dropped > 0 && <span className="dfx-foot-warn"><Icon name="alert-triangle" size={14} /> <span>{f.dropped} on incomplete lines will not be registered</span></span>}
+          {f.problems > 0 && <span className="dfx-foot-warn"><Icon name="alert-triangle" size={14} /> <span>Complete the marked fields</span></span>}
           {!attach && <button className="linkbtn" onClick={() => { closeDialog(); window.__njDeadfishPending = true; window.__njNavigate && window.__njNavigate("biology"); }}>Register several tanks <Icon name="chevron-right" size={14} /></button>}
         </span>
         <span style={{ display: "flex", gap: 10 }}>
           <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-          <button className="btn btn-primary" disabled={f.lineCount === 0} onClick={register}><Icon name="check" size={16} /> Register</button>
+          <button className="btn btn-primary" onClick={register}><Icon name="check" size={16} /> Register</button>
         </span>
       </div>
     </Dialog>
@@ -830,7 +867,8 @@ function OverviewTab({ onGoto }) {
 
 function FishBiologyScreen() {
   if (njNoSite()) return <NjNoSitePage active="biology" title="Fish Biology" icon="fish" what="No fish registered" body="Welfare, mortality and batch data appear here once tanks are commissioned and stocked." />;
-  const [tab, setTab] = React.useState(window.__njDeadfishPending ? "Mortality" : "Overview");
+  // __njBioTab: a link from elsewhere (the Fish Tank dock's "Open Mortality") picks the tab
+  const [tab, setTab] = React.useState(() => { const t = window.__njBioTab; window.__njBioTab = null; return window.__njDeadfishPending ? "Mortality" : (t || "Overview"); });
   const subs = { Overview: "Welfare and mortality at a glance", Mortality: "Mortality registrations and their causes", Welfare: "Welfare registrations, fish scoring and indicator reports" };
   return (
     <AppShell active="biology" title="Fish Biology" crumbs={[tab]} statusLevel="ok" scope="facility">
@@ -858,4 +896,6 @@ function njOpenDeadfishRegistration(tank, opts) {
   if (window.__njNavigate) window.__njNavigate("biology");
 }
 
-Object.assign(window, { FishBiologyScreen, njOpenDeadfishRegistration, DeadfishRegisterDialog });
+function njOpenMortality() { window.__njBioTab = "Mortality"; if (window.__njNavigate) window.__njNavigate("biology"); }
+
+Object.assign(window, { FishBiologyScreen, njOpenDeadfishRegistration, njOpenMortality, DeadfishRegisterDialog, DfBatchSelect, useDfSaved, dfTankMortality, dfSum });
