@@ -946,9 +946,7 @@ textarea.form-input { resize: vertical; min-height: 70px; font-family: var(--fon
 
 /* ---------- RAS process mimic v2 (faithful P&ID) ---------- */
 .rasm-card { overflow: visible; }
-.rasm-body { padding: 14px 16px 8px; background:
-  linear-gradient(var(--slate-100) 1px, transparent 1px) 0 0 / 100% 34px,
-  var(--surface); }
+.rasm-body { padding: 14px 16px 8px; background: var(--surface); }   /* the ruled grid is gone: see .rasm in local.css */
 .rasm { width: 100%; height: auto; display: block; }
 .rasm text { -webkit-user-select: none; user-select: none; }
 .rasm-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 700; fill: var(--fg); letter-spacing: 0;

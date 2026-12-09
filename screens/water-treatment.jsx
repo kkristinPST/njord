@@ -60,192 +60,184 @@ function WtBlock({ x, y, w, h, label, onClick }) {
   );
 }
 
+/* ───────────── layout grid ───────────── */
+// main raw-water line runs at y = main: intake → pump → filter skid → UV → heat exchanger.
+// The exchanger's raw side leaves through its top (make-up water), its drain side enters at the
+// bottom (from the growth drain pump) and leaves right through the booster to the Fish Barrier.
+const WT = {
+  main: 380, flagL: 40, flagR: 1296, flagW: 120,
+  pump: 230,                                   // column of the intake + loop pumps
+  skid: { x: 430, y: 290, w: 96, h: 180 },
+  uv: { x: 580, w: 120, h: 40 },
+  hx: { x: 870, s: 58 },                       // centre x = 899
+  booster: 1030,
+  mk: { x: 960, rows: [170, 270], valve: 1130 },
+  rows: { a: 560, b: 700, c: 840 },
+  hp: { x: 1000, y: 655, w: 150, h: 230 },
+  ch: { x: 1009, y: 440, w: 132, h: 84 },
+  gly: { sup: 1040, ret: 1110 },
+};
+const WT_HXC = WT.hx.x + WT.hx.s / 2;
+
 /* ───────────── pipe network (gray hairlines, status carries color) ───────────── */
 // fluid-tagged pipe network (NJ_FLUIDS): raw = intake / make-up water, proc = treated water
-// to the departments, drain = booster discharge to the fish barrier, glycol = heat-control loop.
-const WTM_PIPES = [
-  // intake → filter skid
-  { k: "raw", d: "M138,430 H300" },
-  { k: "raw", d: "M321,430 H360 V360 H392" },
-  // filter skid → UV → after-filter → heat exchanger
-  { k: "raw", d: "M436,175 V152 H500" },
-  { k: "raw", d: "M620,152 H690 V300 H699" },
-  // heat exchanger → drain booster pump → fish barrier
-  { k: "drain", d: "M757,300 H869" },
-  { k: "drain", d: "M911,300 H963" },
-  // heat exchanger top → make-up manifold → DPT1 / DPT2 valves
-  { k: "proc", d: "M728,271 V100 H1140 V345" },
-  { k: "proc", d: "M1140,210 H1188" }, { k: "proc", d: "M1140,345 H1188" },
-  { k: "proc", d: "M1262,210 H1300" }, { k: "proc", d: "M1262,345 H1300" },
-  // chiller stub + chiller → shunt valve
-  { k: "glycol", d: "M1126,388 V345" }, { k: "glycol", d: "M1120,472 V509" },
-  // bottom heat-control loop
-  { k: "glycol", d: "M115,585 H224" }, { k: "glycol", d: "M276,585 H392" },
-  { k: "glycol", d: "M115,700 H224" }, { k: "glycol", d: "M276,700 H620" },
-  { k: "glycol", d: "M115,805 H224" }, { k: "glycol", d: "M276,805 H620" },
-  // right-edge outputs
-  { k: "glycol", d: "M1233,700 H1300" }, { k: "glycol", d: "M1233,805 H1300" },
-  // heat pump ↔ loop (schematic)
-  { k: "glycol", d: "M1015,705 V675" },
-];
+// to the departments, drain = drain water through the exchanger to the fish barrier,
+// glycol = heat-control loops.
+const WTM_PIPES = (() => {
+  const fl = WT.flagL + WT.flagW, hxTop = WT.main - WT.hx.s / 2, hxBot = WT.main + WT.hx.s / 2;
+  const chBot = WT.ch.y + WT.ch.h;
+  return [
+    // intake → pump → filter skid → UV → heat exchanger (one straight run; symbols drawn over it)
+    { k: "raw", d: `M${fl},${WT.main} H${WT.hx.x}` },
+    // heat exchanger top → make-up header → DPT1 / DPT2 valves → flags
+    { k: "proc", d: `M${WT_HXC},${hxTop} V${WT.mk.rows[0]} H${WT.flagR}` },
+    { k: "proc", d: `M${WT.mk.x},${WT.mk.rows[0]} V${WT.mk.rows[1]} H${WT.flagR}` },
+    // drain pump (growth) → exchanger bottom; exchanger → drain booster pump → Fish Barrier
+    { k: "drain", d: `M${fl},${WT.rows.a} H${WT_HXC} V${hxBot}` },
+    { k: "drain", d: `M${WT.hx.x + WT.hx.s},${WT.main} H${WT.flagR}` },
+    // energy-system circulation loops through the heat pump, back to the RAS
+    { k: "glycol", d: `M${fl},${WT.rows.b} H${WT.flagR}` },
+    { k: "glycol", d: `M${fl},${WT.rows.c} H${WT.flagR}` },
+    // chiller glycol: supply down through the shunt valve to the heat pump, return back up
+    { k: "glycol", d: `M${WT.gly.sup},${chBot} V${WT.hp.y}` },
+    { k: "glycol", d: `M${WT.gly.ret},${WT.hp.y} V${chBot}` },
+  ];
+})();
 
 function WaterTreatmentMimic() {
   const open = (t) => () => openEquipment(t);
-  const eq = (tag, name, kind, extra) => () => openEquipment(njBuildEquip(tag, name, kind, extra));
+  const fy = (cy) => cy - 17, M = WT.main, R = WT.rows;
+  const sum = [
+    { x: 40, y: 40, desc: ["Total flow: plant"], v: "65.6", u: "m³/h", tag: "WIN0-FT-PLANT", n: "Total flow: plant" },
+    { x: 40, y: 104, desc: ["Total flow: Building 1"], v: "14.0", u: "m³/h", tag: "WIN0-FT-B1", n: "Total flow Building 1" },
+    { x: 40, y: 168, desc: ["Total flow: Building 2"], v: "51.6", u: "m³/h", tag: "WIN0-FT-B2", n: "Total flow Building 2" },
+    { x: 200, y: 40, t: "UTE0-TT1", desc: ["Outdoor temperature"], v: "15.0", u: "°C", tag: "UTE0-TT1", n: "Outdoor temperature" },
+    { x: 200, y: 104, t: "HTL0-JK1", desc: ["Compressor air pressure"], v: "5.2", u: "bar", tag: "HTL0-JK1", n: "Compressor air pressure" },
+    { x: 200, y: 168, t: "DPT1-WIN0-TT1", desc: ["Intake water temperature"], v: "6.2", u: "°C", tag: "DPT1-WIN0-TT1", n: "Intake water temperature" },
+  ];
+  const chList = [
+    { v: "7.5", tag: "DPT2-ENS1-TT3", d: "Glycol temp: chiller", n: "Glycol temperature: chiller" },
+    { v: "8.6", tag: "DPT2-ENS1-TT1", d: "Glycol temp: chiller return", n: "Glycol temperature: chiller return" },
+    { v: "9.2", tag: "DPT2-ENS1-TT2", d: "Process water supply: chiller", n: "Process water temperature supply: chiller" },
+    { v: "7.8", tag: "DPT2-ENS1-TT4", d: "Process water after chiller", n: "Process water temperature after chiller" },
+  ];
   return (
-    <svg className="rasm" viewBox="0 0 1456 884" role="img" aria-label="Water treatment process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1456 950" role="img" aria-label="Water treatment process mimic" preserveAspectRatio="xMidYMid meet">
       {WTM_PIPES.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
 
       {/* ───── summary readouts (top-left) ───── */}
-      <Tag2 x={40} y={24} anchor="start" desc={["Total flow: plant"]} />
-      <RD x={40} y={44} w={86} value="65.6" unit="m³/h" tag="WIN0-FT-PLANT" name="Total flow: plant" group="Water Treatment" />
-      <Tag2 x={40} y={94} anchor="start" desc={["Total flow: Building 1"]} />
-      <RD x={40} y={114} w={86} value="14.0" unit="m³/h" tag="WIN0-FT-B1" name="Total flow Building 1" group="Water Treatment" />
-      <Tag2 x={40} y={164} anchor="start" desc={["Total flow: Building 2"]} />
-      <RD x={40} y={184} w={86} value="51.6" unit="m³/h" tag="WIN0-FT-B2" name="Total flow Building 2" group="Water Treatment" />
+      {sum.map((s) => (
+        <g key={s.tag}>
+          <Tag2 x={s.x} y={s.y} anchor="start" tag={s.t} desc={s.desc} />
+          <RD x={s.x} y={s.y + 20} value={s.v} unit={s.u} tag={s.tag} name={s.n} group="Water Treatment" />
+        </g>
+      ))}
 
-      <Tag2 x={224} y={26} anchor="start" tag="UTE0-TT1" desc={["Outdoor temperature"]} />
-      <RD x={224} y={47} w={78} value="15.0" unit="°C" tag="UTE0-TT1" name="Outdoor temperature" group="Water Treatment" />
-      <Tag2 x={224} y={110} anchor="start" tag="HTL0-JK1" desc={["Compressor air pressure"]} />
-      <RD x={224} y={131} w={78} value="5.2" unit="bar" tag="HTL0-JK1" name="Compressor air pressure" group="Water Treatment" />
-      <Tag2 x={224} y={194} anchor="start" tag="DPT1-WIN0-TT1" desc={["Intake water temperature"]} />
-      <RD x={224} y={215} w={78} value="6.2" unit="°C" tag="DPT1-WIN0-TT1" name="Intake water temperature" group="Water Treatment" />
+      {/* ───── off-page connectors: inputs left, outputs right ───── */}
+      <Flag x={WT.flagL} y={fy(M)} w={WT.flagW} label="Intake water" />
+      <Flag x={WT.flagL} y={fy(R.a)} w={WT.flagW} label="RAS DPT2" />
+      <Flag x={WT.flagL} y={fy(R.b)} w={WT.flagW} label="RAS DPT2" />
+      <Flag x={WT.flagL} y={fy(R.c)} w={WT.flagW} label="RAS DPT1" />
+      <Flag x={WT.flagR} y={fy(WT.mk.rows[0])} w={WT.flagW} label="Make-up DPT1" />
+      <Flag x={WT.flagR} y={fy(WT.mk.rows[1])} w={WT.flagW} label="Make-up DPT2" />
+      <Flag x={WT.flagR} y={fy(M)} w={WT.flagW} label="Fish Barrier" />
+      <Flag x={WT.flagR} y={fy(R.b)} w={WT.flagW} label="RAS DPT2" />
+      <Flag x={WT.flagR} y={fy(R.c)} w={WT.flagW} label="RAS DPT1" />
 
-      {/* ───── intake ───── */}
-      <Flag x={42} y={413} label="Intake water" dir="r" />
-      <RD x={270} y={380} value="0" unit="Hz" tag="WIN0-PBS0-PU1" name="Intake pump speed" group="Water Treatment" />
-      <Eq tag="WIN0-PBS0-PU1" title="Intake pump to plant" onClick={open("WIN0-PBS0-PU1")}><SymPump cx={300} cy={430} running={false} /></Eq>
-      <ModeChip tag="WIN0-PBS0-PU1" x={260} y={422} mode="M" />
-      <SymTrend cx={330} cy={430} tag="WIN0-PBS0-PU1" name="Intake pump to plant" group="Water Treatment" running={false} />
-      <Tag2 x={300} y={466} tag="WIN0-PBS0-PU1" desc={["Intake pump to plant"]} />
+      {/* ───── intake pump ───── */}
+      <RD x={WT.pump - 36} y={M - 56} value="0" unit="Hz" tag="WIN0-PBS0-PU1" name="Intake pump speed" group="Water Treatment" />
+      <Unit kind="pump" cx={WT.pump} cy={M} running={false} tag="WIN0-PBS0-PU1" mode="M" name="Intake pump to plant" group="Water Treatment" onClick={open("WIN0-PBS0-PU1")} />
+      <Tag2 x={WT.pump} y={M + 36} tag="WIN0-PBS0-PU1" desc={["Intake pump to plant"]} />
+      <Tag2 x={300} y={M - 62} anchor="start" tag="DPT0-WIN0-PT1" desc={["Pressure before", "filter skid"]} />
+      <RD x={300} y={M - 29} value="1.8" unit="bar" tag="DPT0-WIN0-PT1" name="Pressure before filter skid" group="Filter Skid" />
 
       {/* ───── filter skid ───── */}
-      <Tag2 x={420} y={96} tag="DPT0-WIN0-PT3" desc={["Differential pressure", "across skid"]} />
-      <RD x={390} y={130} value="0.03" unit="bar" tag="DPT0-WIN0-PT3" name="Differential pressure across filter skid" group="Filter Skid" />
-
-      <Tag2 x={300} y={284} tag="DPT0-WIN0-PT1" desc={["Pressure before", "filter skid"]} />
-      <RD x={270} y={320} value="1.8" unit="bar" tag="DPT0-WIN0-PT1" name="Pressure before filter skid" group="Filter Skid" />
-
+      <Tag2 x={442} y={218} anchor="start" tag="DPT0-WIN0-PT3" desc={["Differential pressure", "across skid"]} />
+      <RD x={442} y={255} value="0.03" unit="bar" tag="DPT0-WIN0-PT3" name="Differential pressure across filter skid" group="Filter Skid" />
       <Eq tag="WIN0-FIL0" title="Filter skid" onClick={open(njBuildEquip("WIN0-FIL0", "Filter skid", "drumfilter", { primary: { l: "ΔP", v: "0.03", u: "bar" }, readouts: [{ l: "Differential pressure", v: "0.03", u: "bar", tag: "DPT0-WIN0-PT3" }] }))}>
-        <rect className="wtm-skid" x={388} y={175} width={96} height={216} rx="8" />
-        <WtFilterVessel cx={414} top={192} h={182} />
-        <WtFilterVessel cx={460} top={192} h={182} />
+        <rect className="wtm-skid" x={WT.skid.x} y={WT.skid.y} width={WT.skid.w} height={WT.skid.h} rx="8" />
+        <WtFilterVessel cx={WT.skid.x + 26} top={WT.skid.y + 14} h={WT.skid.h - 28} />
+        <WtFilterVessel cx={WT.skid.x + 70} top={WT.skid.y + 14} h={WT.skid.h - 28} />
       </Eq>
-      <Tag2 x={436} y={406} tag="WIN0-FIL0" desc={["Filter skid"]} />
+      <Tag2 x={WT.skid.x + WT.skid.w / 2} y={WT.skid.y + WT.skid.h + 20} tag="WIN0-FIL0" desc={["Filter skid"]} />
 
       {/* ───── inlet UV ───── */}
-      <Tag2 x={560} y={86} tag="WIN0-UV1" desc={["Inlet UV", "Stopped by warning"]} />
+      <Tag2 x={WT.uv.x + WT.uv.w / 2} y={M - 62} tag="WIN0-UV1" desc={["Inlet UV", "Stopped by warning"]} />
       <Eq tag="WIN0-UV1" title="Inlet UV reactor" onClick={open(njBuildEquip("WIN0-UV1", "Inlet UV reactor", "drumfilter", { primary: { l: "Dose", v: "0.0", u: "mj/cm²" }, readouts: [{ l: "UV dose", v: "0.0", u: "mj/cm²", tag: "WIN0-UV1-QT1" }] }))}>
-        <WtUvReactor x={500} y={130} />
+        <WtUvReactor x={WT.uv.x} y={M - WT.uv.h / 2} w={WT.uv.w} h={WT.uv.h} />
       </Eq>
-      <RD x={530} y={178} w={84} value="0.0" unit="mj/cm²" tag="WIN0-UV1-QT1" name="Inlet UV dose" group="Filter Skid" />
+      <RD x={WT.uv.x + 10} y={M + 30} value="0.0" unit="mj/cm²" tag="WIN0-UV1-QT1" name="Inlet UV dose" group="Filter Skid" />
+
+      <Tag2 x={725} y={M - 62} anchor="start" tag="DPT0-WIN0-PT2" desc={["Pressure after", "filter skid"]} />
+      <RD x={725} y={M - 29} value="1.8" unit="bar" tag="DPT0-WIN0-PT2" name="Pressure after filter skid" group="Filter Skid" />
 
       {/* ───── heat exchanger ───── */}
       <Eq tag="WIN0-HEX0" title="Heat exchanger" onClick={open(njBuildEquip("WIN0-HEX0", "Heat exchanger", "drumfilter", { primary: { l: "Temp out", v: "7.2", u: "°C" }, readouts: [{ l: "Make-up water temp after exchanger", v: "7.2", u: "°C", tag: "DPT1-WIN0-TT2" }] }))}>
-        <WtHeatExchanger x={699} y={271} />
+        <WtHeatExchanger x={WT.hx.x} y={M - WT.hx.s / 2} s={WT.hx.s} />
       </Eq>
-      <Tag2 x={728} y={348} tag="WIN0-HEX0" desc={["Heat exchanger"]} />
-
-      <Tag2 x={620} y={222} tag="DPT0-WIN0-PT2" desc={["Pressure after", "filter skid"]} />
-      <RD x={590} y={252} value="1.8" unit="bar" tag="DPT0-WIN0-PT2" name="Pressure after filter skid" group="Filter Skid" />
-
-      <Tag2 x={790} y={186} tag="DPT1-WIN0-TT2" desc={["Make-up water temp", "after exchanger"]} />
-      <RD x={760} y={222} value="7.2" unit="°C" tag="DPT1-WIN0-TT2" name="Make-up water temp after exchanger" group="Heat Control" />
+      <Tag2 x={WT.hx.x - 8} y={M + 46} anchor="end" tag="WIN0-HEX0" desc={["Heat exchanger"]} />
+      <Tag2 x={800} y={228} anchor="start" tag="DPT1-WIN0-TT2" desc={["Make-up temp", "after exchanger"]} />
+      <RD x={800} y={262} value="7.2" unit="°C" tag="DPT1-WIN0-TT2" name="Make-up water temp after exchanger" group="Heat Control" />
 
       {/* ───── drain booster pump → fish barrier ───── */}
-      <RD x={788} y={268} value="0" unit="Hz" tag="DPT0-ENS0-PU1" name="Drain water booster pump speed" group="Heat Control" />
-      <Eq tag="DPT0-ENS0-PU1" title="Drain water booster pump" onClick={open("DPT0-ENS0-PU1")}><SymPump cx={890} cy={314} running={false} /></Eq>
-      <ModeChip tag="DPT0-ENS0-PU1" x={850} y={306} mode="M" />
-      <SymTrend cx={920} cy={314} tag="DPT0-ENS0-PU1" name="Drain water booster pump" group="Heat Control" running={false} />
-      <Tag2 x={890} y={350} tag="DPT0-ENS0-PU1" desc={["Drain water booster pump"]} />
-      <Flag x={963} y={297} label="Fish Barrier" dir="r" />
+      <Unit kind="pump" cx={WT.booster} cy={M} running={false} tag="DPT0-ENS0-PU1" mode="M" name="Drain water booster pump" group="Heat Control" onClick={open("DPT0-ENS0-PU1")} />
+      <RD x={WT.booster + 50} y={M - 30} value="0" unit="Hz" tag="DPT0-ENS0-PU1" name="Drain water booster pump speed" group="Heat Control" />
+      <Tag2 x={WT.booster + 26} y={M + 16} anchor="start" tag="DPT0-ENS0-PU1" desc={["Drain water booster pump"]} />
 
-      {/* ───── make-up water DPT1 ───── */}
-      <Tag2 x={1076} y={120} tag="DPT1-ENS0-FT3" desc={["Make-up water", "flow: start feeding"]} />
-      <RD x={1044} y={166} w={66} value="4.6" unit="m³/h" tag="DPT1-ENS0-FT3" name="Make-up water flow: start feeding" group="Heat Control" />
-      <Tag2 x={1245} y={120} tag="DPT1-ENS0-RV1" desc={["Make-up water valve", "start feeding"]} />
-      <RD x={1213} y={166} w={58} value="23" unit="%" tag="DPT1-ENS0-RV1" name="Make-up water valve: start feeding" group="Heat Control" />
-      <Eq tag="DPT1-ENS0-RV1" title="Make-up valve DPT1" onClick={open(njBuildEquip("DPT1-ENS0-RV1", "Make-up water valve: start feeding", "valve", { primary: { l: "Opening", v: "23", u: "%" }, readouts: [{ l: "Valve opening", v: "23", u: "%", tag: "DPT1-ENS0-RV1" }] }))}>
-        <SymValve cx={1205} cy={210} running={true} /><SymValve cx={1240} cy={210} running={true} />
-      </Eq>
-      <ModeChip tag="DPT1-ENS0-RV1" x={1257} y={202} mode="M" />
-      <Flag x={1300} y={193} label="Make-up DPT1" dir="r" />
+      {/* ───── make-up water DPT1 / DPT2 ───── */}
+      {[
+        { y: WT.mk.rows[0], ft: "DPT1-ENS0-FT3", fv: "4.6", rv: "DPT1-ENS0-RV1", op: "23", d: "start feeding", short: "DPT1" },
+        { y: WT.mk.rows[1], ft: "DPT2-ENS0-FT3", fv: "9.4", rv: "DPT2-ENS0-RV1", op: "32", d: "growth", short: "DPT2" },
+      ].map((r) => (
+        <g key={r.rv}>
+          <Tag2 x={975} y={r.y - 62} anchor="start" tag={r.ft} desc={["Make-up flow", r.d]} />
+          <RD x={975} y={r.y - 29} value={r.fv} unit="m³/h" tag={r.ft} name={"Make-up water flow: " + r.d} group="Heat Control" />
+          <Unit kind="valve" cx={WT.mk.valve} cy={r.y} running={true} tag={r.rv} mode="M" name={"Make-up water valve: " + r.d} title={"Make-up valve " + r.short}
+            onClick={open(njBuildEquip(r.rv, "Make-up water valve: " + r.d, "valve", { primary: { l: "Opening", v: r.op, u: "%" }, readouts: [{ l: "Valve opening", v: r.op, u: "%", tag: r.rv }] }))} />
+          <Tag2 x={1160} y={r.y - 62} anchor="start" tag={r.rv} desc={["Make-up valve", r.d]} />
+          <RD x={1160} y={r.y - 29} value={r.op} unit="%" tag={r.rv} name={"Make-up water valve: " + r.d} group="Heat Control" />
+        </g>
+      ))}
 
-      {/* ───── make-up water DPT2 ───── */}
-      <Tag2 x={1076} y={255} tag="DPT2-ENS0-FT3" desc={["Make-up water", "flow: growth"]} />
-      <RD x={1104} y={301} w={66} value="9.4" unit="m³/h" tag="DPT2-ENS0-FT3" name="Make-up water flow: growth" group="Heat Control" />
-      <Tag2 x={1245} y={255} tag="DPT2-ENS0-RV1" desc={["Make-up water valve", "growth"]} />
-      <RD x={1213} y={301} w={58} value="32" unit="%" tag="DPT2-ENS0-RV1" name="Make-up water valve: growth" group="Heat Control" />
-      <Eq tag="DPT2-ENS0-RV1" title="Make-up valve DPT2" onClick={open(njBuildEquip("DPT2-ENS0-RV1", "Make-up water valve: growth", "valve", { primary: { l: "Opening", v: "32", u: "%" }, readouts: [{ l: "Valve opening", v: "32", u: "%", tag: "DPT2-ENS0-RV1" }] }))}>
-        <SymValve cx={1205} cy={345} running={true} /><SymValve cx={1240} cy={345} running={true} />
-      </Eq>
-      <ModeChip tag="DPT2-ENS0-RV1" x={1257} y={337} mode="M" />
-      <Flag x={1300} y={328} label="Make-up DPT2" dir="r" />
+      {/* ───── chiller / heat pump + glycol to the heat pump ───── */}
+      <WtChiller x={WT.ch.x} y={WT.ch.y} w={WT.ch.w} h={WT.ch.h} onClick={open(njBuildEquip("DPT2-ENS1", "Chiller / heat pump", "drumfilter", { primary: { l: "Glycol temp", v: "7.5", u: "°C" }, readouts: [{ l: "Glycol temperature, chiller", v: "7.5", u: "°C", tag: "DPT2-ENS1-TT3" }] }))} />
+      {chList.map((s, i) => (
+        <g key={s.tag}>
+          <RD x={1160} y={440 + i * 40} value={s.v} unit="°C" tag={s.tag} name={s.n} group="Heat Control" />
+          <Tag2 x={1258} y={448 + i * 40} anchor="start" tag={s.tag} desc={[s.d]} />
+        </g>
+      ))}
+      <Unit kind="valve" vertical cx={WT.gly.sup} cy={597} running={true} tag="DPT2-ENS1-MV1" name="Chiller shunt valve"
+        onClick={open(njBuildEquip("DPT2-ENS1-MV1", "Chiller shunt valve", "valve", { primary: { l: "Opening", v: "0", u: "%" }, readouts: [{ l: "Valve opening", v: "0", u: "%", tag: "DPT2-ENS1-MV1" }] }))} />
+      <RD x={930} y={548} value="0" unit="%" tag="DPT2-ENS1-MV1" name="Chiller shunt valve opening" group="Heat Control" />
+      <Tag2 x={1004} y={600} anchor="end" tag="DPT2-ENS1-MV1" desc={["Chiller shunt valve"]} />
 
-      {/* ───── chiller / heat pump ───── */}
-      <WtChiller x={1060} y={388} onClick={open(njBuildEquip("DPT2-ENS1", "Chiller / heat pump", "drumfilter", { primary: { l: "Glycol temp", v: "7.5", u: "°C" }, readouts: [{ l: "Glycol temperature, chiller", v: "7.5", u: "°C", tag: "DPT2-ENS1-TT3" }] }))} />
-      <Tag2 x={1278} y={452} tag="DPT2-ENS1-TT3" desc={["Glycol temperature", "chiller"]} />
-      <RD x={1248} y={488} w={58} value="7.5" unit="°C" tag="DPT2-ENS1-TT3" name="Glycol temperature: chiller" group="Heat Control" />
+      {/* ───── heat-control rows ───── */}
+      {[
+        { y: R.a, pu: "DPT2-ENS0-PU2", hz: "0", run: false, pn: "Drain pump: growth", pd: ["Drain pump: growth"], pt: "Drain pump speed: growth",
+          ft: "DPT2-ENS0-FT2", fv: "0.0", fd: ["Drain water flow to", "exchanger: growth"], fn: "Drain water flow to exchanger: growth" },
+        { y: R.b, pu: "DPT2-ENS0-PU1", hz: "60", run: true, pn: "Energy system circulation pump: growth", pd: ["Energy system circ", "pump: growth"], pt: "Energy circ pump speed: growth",
+          ft: "DPT2-ENS0-FT1", fv: "16.8", fd: ["Circulated flow to", "heat pump: growth"], fn: "Circulated flow to heat pump: growth",
+          ts: "DPT2-SMP0-TT1", tv: "11.6", tn: "Temperature pump sump: DPT2", to: "DPT2-ENS0-TT1", tov: "15.2", tod: ["Temperature to growth", "after heat pump"], ton: "Temperature to growth after heat pump" },
+        { y: R.c, pu: "DPT1-ENS0-PU1", hz: "50", run: true, pn: "Energy system circulation pump: start feeding", pd: ["Energy system circ", "pump: start feeding"], pt: "Energy circ pump speed: start feeding",
+          ft: "DPT1-ENS0-FT1", fv: "17.5", fd: ["Circulated flow to", "heat pump: start feeding"], fn: "Circulated flow to heat pump: start feeding",
+          ts: "DPT1-SMP0-TT1", tv: "12.2", tn: "Temperature pump sump: DPT1", to: "DPT1-ENS0-TT1", tov: "14.8", tod: ["Temperature to", "start feeding"], ton: "Temperature to start feeding" },
+      ].map((r) => (
+        <g key={r.pu}>
+          <RD x={WT.pump - 36} y={r.y - 56} value={r.hz} unit="Hz" tag={r.pu} name={r.pt} group="Heat Control" />
+          <Unit kind="pump" cx={WT.pump} cy={r.y} running={r.run} tag={r.pu} mode="M" name={r.pn} group="Heat Control" onClick={open(r.pu)} />
+          <Tag2 x={WT.pump} y={r.y + 36} tag={r.pu} desc={r.pd} />
+          <Tag2 x={330} y={r.y - 62} anchor="start" tag={r.ft} desc={r.fd} />
+          <RD x={330} y={r.y - 29} value={r.fv} unit="m³/h" tag={r.ft} name={r.fn} group="Heat Control" />
+          {r.ts && <Tag2 x={520} y={r.y - 62} anchor="start" tag={r.ts} desc={["Temperature", "pump sump"]} />}
+          {r.ts && <RD x={520} y={r.y - 29} value={r.tv} unit="°C" tag={r.ts} name={r.tn} group="Heat Control" />}
+          {r.to && <Tag2 x={1180} y={r.y - 62} anchor="start" tag={r.to} desc={r.tod} />}
+          {r.to && <RD x={1180} y={r.y - 29} value={r.tov} unit="°C" tag={r.to} name={r.ton} group="Heat Control" />}
+        </g>
+      ))}
 
-      <Eq tag="DPT2-ENS1-MV1" title="Chiller shunt valve" onClick={open(njBuildEquip("DPT2-ENS1-MV1", "Chiller shunt valve", "valve", { primary: { l: "Opening", v: "0", u: "%" }, readouts: [{ l: "Valve opening", v: "0", u: "%", tag: "DPT2-ENS1-MV1" }] }))}>
-        <SymValve cx={1120} cy={525} running={true} />
-      </Eq>
-      <RD x={1042} y={513} w={50} value="0" unit="%" tag="DPT2-ENS1-MV1" name="Chiller shunt valve opening" group="Heat Control" />
-      <Tag2 x={1120} y={560} tag="DPT2-ENS1-MV1" desc={["Chiller shunt valve"]} />
-
-      <Tag2 x={1300} y={538} tag="DPT2-ENS1-TT4" desc={["Process water temp", "after chiller"]} />
-      <RD x={1270} y={574} w={58} value="7.8" unit="°C" tag="DPT2-ENS1-TT4" name="Process water temperature after chiller" group="Heat Control" />
-
-      {/* mid temps (between chiller and bottom loop) */}
-      <Tag2 x={830} y={548} tag="DPT2-ENS1-TT2" desc={["Process water temp", "supply: chiller"]} />
-      <RD x={800} y={584} w={58} value="9.2" unit="°C" tag="DPT2-ENS1-TT2" name="Process water temperature supply: chiller" group="Heat Control" />
-      <Tag2 x={980} y={548} tag="DPT2-ENS1-TT1" desc={["Glycol temperature", "chiller return"]} />
-      <RD x={950} y={584} w={58} value="8.6" unit="°C" tag="DPT2-ENS1-TT1" name="Glycol temperature: chiller return" group="Heat Control" />
-
-      {/* ───── bottom heat-control loop ───── */}
-      <Flag x={28} y={568} label="RAS DPT2" dir="r" />
-      <Flag x={28} y={683} label="RAS DPT2" dir="r" />
-      <Flag x={28} y={788} label="RAS DPT1" dir="r" />
-
-      {/* row A: drain pump (growth, stopped) */}
-      <RD x={140} y={573} value="0" unit="Hz" tag="DPT2-ENS0-PU2" name="Drain pump speed: growth" group="Heat Control" />
-      <Eq tag="DPT2-ENS0-PU2" title="Drain pump: growth" onClick={open("DPT2-ENS0-PU2")}><SymPump cx={250} cy={585} running={false} /></Eq>
-      <ModeChip tag="DPT2-ENS0-PU2" x={210} y={577} mode="M" />
-      <SymTrend cx={280} cy={585} tag="DPT2-ENS0-PU2" name="Drain pump: growth" group="Heat Control" running={false} />
-      <Tag2 x={250} y={621} tag="DPT2-ENS0-PU2" desc={["Drain pump: growth"]} />
-      <Tag2 x={455} y={545} tag="DPT2-ENS0-FT2" desc={["Drain water flow to", "exchanger: growth"]} />
-      <RD x={425} y={581} w={66} value="0.0" unit="m³/h" tag="DPT2-ENS0-FT2" name="Drain water flow to exchanger: growth" group="Heat Control" />
-
-      {/* row B: circulation pump (growth, running) */}
-      <RD x={140} y={688} value="60" unit="Hz" tag="DPT2-ENS0-PU1" name="Energy circ pump speed: growth" group="Heat Control" />
-      <Eq tag="DPT2-ENS0-PU1" title="Energy system circulation pump: growth" onClick={open("DPT2-ENS0-PU1")}><SymPump cx={250} cy={700} running={true} /></Eq>
-      <ModeChip tag="DPT2-ENS0-PU1" x={210} y={692} mode="M" />
-      <SymTrend cx={280} cy={700} tag="DPT2-ENS0-PU1" name="Energy system circ pump: growth" group="Heat Control" running={true} />
-      <Tag2 x={250} y={736} tag="DPT2-ENS0-PU1" desc={["Energy system circ", "pump: growth"]} />
-      <Tag2 x={455} y={660} tag="DPT2-ENS0-FT1" desc={["Circulated flow to", "heat pump: growth"]} />
-      <RD x={425} y={696} w={66} value="16.8" unit="m³/h" tag="DPT2-ENS0-FT1" name="Circulated flow to heat pump: growth" group="Heat Control" />
-      <Tag2 x={662} y={660} tag="DPT2-SMP0-TT1" desc={["Temperature", "pump sump"]} />
-      <RD x={632} y={696} w={58} value="11.6" unit="°C" tag="DPT2-SMP0-TT1" name="Temperature pump sump: DPT2" group="Heat Control" />
-      <Tag2 x={1205} y={660} tag="DPT2-ENS0-TT1" desc={["Temperature to growth", "after heat pump"]} />
-      <RD x={1175} y={696} w={58} value="15.2" unit="°C" tag="DPT2-ENS0-TT1" name="Temperature to growth after heat pump" group="Heat Control" />
-      <Flag x={1300} y={683} label="RAS DPT2" dir="r" />
-
-      {/* row C: circulation pump (start feeding, running) */}
-      <RD x={140} y={793} value="50" unit="Hz" tag="DPT1-ENS0-PU1" name="Energy circ pump speed: start feeding" group="Heat Control" />
-      <Eq tag="DPT1-ENS0-PU1" title="Energy system circulation pump: start feeding" onClick={open("DPT1-ENS0-PU1")}><SymPump cx={250} cy={805} running={true} /></Eq>
-      <ModeChip tag="DPT1-ENS0-PU1" x={210} y={797} mode="M" />
-      <SymTrend cx={280} cy={805} tag="DPT1-ENS0-PU1" name="Energy system circ pump: start feeding" group="Heat Control" running={true} />
-      <Tag2 x={250} y={841} tag="DPT1-ENS0-PU1" desc={["Energy system circ", "pump: start feeding"]} />
-      <Tag2 x={455} y={765} tag="DPT1-ENS0-FT1" desc={["Circulated flow to", "heat pump: start feeding"]} />
-      <RD x={425} y={801} w={66} value="17.5" unit="m³/h" tag="DPT1-ENS0-FT1" name="Circulated flow to heat pump: start feeding" group="Heat Control" />
-      <Tag2 x={662} y={765} tag="DPT1-SMP0-TT1" desc={["Temperature", "pump sump"]} />
-      <RD x={632} y={801} w={58} value="12.2" unit="°C" tag="DPT1-SMP0-TT1" name="Temperature pump sump: DPT1" group="Heat Control" />
-      <Tag2 x={1205} y={765} tag="DPT1-ENS0-TT1" desc={["Temperature to", "start feeding"]} />
-      <RD x={1175} y={801} w={58} value="14.8" unit="°C" tag="DPT1-ENS0-TT1" name="Temperature to start feeding" group="Heat Control" />
-      <Flag x={1300} y={788} label="RAS DPT1" dir="r" />
-
-      {/* heat pump */}
-      <WtBlock x={940} y={708} w={150} h={96} label="Heat pump" onClick={open(njBuildEquip("DPT0-ENS0-HP1", "Heat pump", "drumfilter", { primary: { l: "Temp to growth", v: "15.2", u: "°C" }, readouts: [{ l: "Temperature to growth after heat pump", v: "15.2", u: "°C", tag: "DPT2-ENS0-TT1" }] }))} />
+      {/* heat pump: both circulation loops pass through it */}
+      <WtBlock x={WT.hp.x} y={WT.hp.y} w={WT.hp.w} h={WT.hp.h} label="Heat pump" onClick={open(njBuildEquip("DPT0-ENS0-HP1", "Heat pump", "drumfilter", { primary: { l: "Temp to growth", v: "15.2", u: "°C" }, readouts: [{ l: "Temperature to growth after heat pump", v: "15.2", u: "°C", tag: "DPT2-ENS0-TT1" }] }))} />
     </svg>
   );
 }

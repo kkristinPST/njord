@@ -18,15 +18,29 @@ function OvVessel({ x, y, w, h, fill = 0.55 }) {
   );
 }
 
-// pump / fan cluster in the RAS layout: value readout above, mode chip + trend icon, tag below
-function OvPump({ cx, cy, tag, name, group, value, unit = "Hz", running, mode = "A", fan, onClick }) {
+// pump / fan with its indicators (shared Unit rule) and its speed readout + tag. `lab` says where the
+// label block goes: "above" / "below" (pipe runs through horizontally) or "right" (pipe enters from below)
+function OvPump({ cx, cy, tag, name, group, value, unit = "Hz", running, mode = "A", fan, onClick, lab = "above" }) {
+  const rdW = njRdWidth(value, unit);
   return (
     <g>
-      <Eq tag={tag} title={name} onClick={onClick}>{fan ? <SymFan cx={cx} cy={cy} running={running} /> : <SymPump cx={cx} cy={cy} running={running} />}</Eq>
-      <ModeChip tag={tag} x={cx - 40} y={cy - 8} mode={mode} />
-      <SymTrend cx={cx + 30} cy={cy} tag={tag} name={name} group={group} running={running} />
-      <RD x={cx - 33} y={cy - 50} w={66} value={value} unit={unit} tag={tag} name={name + " speed"} group={group} />
-      <Tag2 x={cx} y={cy + 37} tag={tag} desc={[name]} />
+      <Unit kind={fan ? "fan" : "pump"} cx={cx} cy={cy} running={running} tag={tag} mode={mode} name={name} group={group} onClick={onClick} />
+      {lab === "right" ? (
+        <React.Fragment>
+          <Tag2 x={cx + 50} y={cy - 5} anchor="start" tag={tag} desc={[name]} />
+          <RD x={cx + 50} y={cy + 15} value={value} unit={unit} tag={tag} name={name + " speed"} group={group} />
+        </React.Fragment>
+      ) : lab === "below" ? (
+        <React.Fragment>
+          <RD x={cx - rdW / 2} y={cy + 35} value={value} unit={unit} tag={tag} name={name + " speed"} group={group} />
+          <Tag2 x={cx} y={cy + 80} tag={tag} desc={[name]} />
+        </React.Fragment>
+      ) : (
+        <React.Fragment>
+          <Tag2 x={cx} y={cy - 82} tag={tag} desc={[name]} />
+          <RD x={cx - rdW / 2} y={cy - 54} value={value} unit={unit} tag={tag} name={name + " speed"} group={group} />
+        </React.Fragment>
+      )}
     </g>
   );
 }
@@ -56,118 +70,116 @@ function OvGauge({ x, y, title, items, max, dec = 1 }) {
 
 // fluid-tagged pipe network (NJ_FLUIDS)
 const OV_PIPES = [
-  { k: "o2",    d: "M136,95 H660 V290 H703" },   // O₂ tank inlet → cone shoulder (clear of the readout)
-  { k: "gas",   d: "M395,182 H448 V240" },       // degasser off-gas → extraction fan
-  { k: "raw",   d: "M136,320 H300" },            // raw water · EP → degasser
-  { k: "proc",  d: "M360,450 V492" },            // degasser → oxygenation pump
-  { k: "proc",  d: "M420,450 V470 H540 V492" },  // degasser → main pump
-  { k: "proc",  d: "M360,532 V560 H690 V342" },  // oxygenation pump → cone bottom
-  { k: "proc",  d: "M540,532 V548 H720 V342" },  // main pump → cone bottom
-  { k: "proc",  d: "M711,312 H820" },            // cone → header sensors
-  { k: "proc",  d: "M886,300 H1090" },           // header sensors → fish tank
-  { k: "proc",  d: "M1230,392 V530 H520 V566" }, // fish tank → sump (pre-filter)
-  { k: "proc",  d: "M580,626 H630" },            // sump pre → drum filter
-  { k: "proc",  d: "M740,626 H790" },            // drum filter → sump (post-filter)
-  { k: "drain", d: "M900,626 H978" },            // sump post → drain pump
-  { k: "drain", d: "M1042,626 H1180" },          // drain pump → drain HX
-  { k: "drain", d: "M850,686 V750 H978", idle: true }, // sump post → slaughterhouse pump (idle)
-  { k: "drain", d: "M820,686 V689 H1180" },      // sump post → fish barrier (gravity)
+  { k: "o2",    d: "M180,60 H780 V360 H709" },     // O₂ tank → cone shoulder
+  { k: "raw",   d: "M180,300 H300" },              // raw water · EP → degasser valve → degasser
+  { k: "gas",   d: "M385,200 V170" },              // degasser off-gas → extraction fan
+  { k: "proc",  d: "M470,300 H700 V327" },         // degasser → oxygenation pump → cone inlet (top neck)
+  { k: "proc",  d: "M385,400 V560 H1090" },        // degasser → main pump → header → fish tank
+  { k: "proc",  d: "M700,393 V560" },              // cone outlet → header
+  { k: "proc",  d: "M1230,630 V645 H510 V700" },   // fish tank → sump (pre-filter)
+  { k: "proc",  d: "M580,760 H630" },              // sump pre → drum filter
+  { k: "proc",  d: "M740,760 H790" },              // drum filter → sump (post-filter)
+  { k: "drain", d: "M900,760 H1180" },             // sump post → drain pump → drain HX
+  { k: "drain", d: "M900,810 H1180" },             // sump post → fish barrier (gravity)
+  { k: "drain", d: "M940,810 V880 H1180", idle: true }, // sump post → slaughterhouse pump (idle)
 ];
 
 function OvMimic() {
   return (
-    <svg className="rasm ov-mimic" viewBox="0 0 1500 820" role="img" aria-label="DPT2 process overview mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm ov-mimic" viewBox="0 0 1500 1010" role="img" aria-label="DPT2 process overview mimic" preserveAspectRatio="xMidYMid meet">
       {OV_PIPES.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k + (p.idle ? " fl-idle" : "")} />)}
 
-      {/* inlets */}
-      <Flag x={40} y={78} label="O₂ tank" dir="r" />
-      <Flag x={40} y={303} label="Raw water · EP" dir="r" />
+      {/* inlets (left edge) */}
+      <Flag x={40} y={43} w={140} label="O₂ tank" dir="r" />
+      <Flag x={40} y={283} w={140} label="Raw water · EP" dir="r" />
 
-      {/* raw-water degasser valve readout */}
-      <RD x={200} y={303} w={62} value="81.3" unit="%" tag="DPT2-STR0-RV1" name="Degasser valve" group="Overview" />
-      <Tag2 x={231} y={352} tag="DPT2-STR0-RV1" desc={["Degasser valve"]} />
+      {/* raw-water degasser valve */}
+      <Tag2 x={240} y={236} tag="DPT2-STR0-RV1" desc={["Degasser valve"]} />
+      <RD x={204} y={256} value="81.3" unit="%" tag="DPT2-STR0-RV1" name="Degasser valve" group="Overview" />
+      <Unit kind="valve" cx={240} cy={300} running tag="DPT2-STR0-RV1" name="Degasser valve" />
 
-      {/* CO₂ degasser + fan */}
+      {/* CO₂ degasser + extraction fan */}
       <Eq tag="DPT2-STR0-LT1" title="CO₂ Degasser" onClick={ovEq("DPT2-STR0-LT1", "CO₂ Degasser", "vessel", { primary: { l: "Level", v: "89.8", u: "cm" }, canStartStop: false, noMode: true,
         readouts: [{ l: "Degasser level", v: "89.8", u: "cm", tag: "DPT2-STR0-LT1" }, { l: "Degasser valve", v: "81.3", u: "%", tag: "DPT2-STR0-RV1" }],
         trend: { label: "Degasser level", base: 90, amp: 6, seed: 2.2, unit: "cm", hi: 120, lo: 0 },
         limits: [{ l: "CO₂ degasser level · STR0-LT1", v: "120.0", u: "cm", hi: 120, lo: 0, step: 1 }] })}>
-        <OvVessel x={300} y={240} w={170} h={210} fill={0.42} />
+        <OvVessel x={300} y={200} w={170} h={200} fill={0.42} />
       </Eq>
-      <RD x={352} y={330} w={66} value="89.8" unit="cm" tag="DPT2-STR0-LT1" name="Degasser level" group="Overview" />
-      <Tag2 x={385} y={432} tag="DPT2-STR0" desc={["CO₂ degasser"]} />
-      <OvPump cx={385} cy={200} tag="DPT2-STR0-AV1" name="Degasser fan" group="Overview" value="Run" unit="" running mode="A" fan
+      <Tag2 x={385} y={230} tag="DPT2-STR0" desc={["CO₂ degasser"]} />
+      <RD x={349} y={262} value="89.8" unit="cm" tag="DPT2-STR0-LT1" name="Degasser level" group="Overview" />
+      <OvPump cx={385} cy={150} lab="right" tag="DPT2-STR0-AV1" name="Degasser fan" group="Overview" value="Run" unit="" running mode="A" fan
         onClick={ovEq("DPT2-STR0-AV1", "CO₂ Degasser Fan", "fan", { primary: { l: "Status", v: "Running" },
           readouts: [{ l: "Run command", v: "On" }, { l: "Degasser valve", v: "81.3", u: "%" }] })} />
 
       {/* pumps */}
-      <OvPump cx={360} cy={512} tag="DPT2-DOX0-PU1" name="Oxygenation pump" group="Overview" value="42" unit="Hz" running mode="A"
+      <OvPump cx={560} cy={300} tag="DPT2-DOX0-PU1" name="Oxygenation pump" group="Overview" value="42" unit="Hz" running mode="A"
         onClick={ovEq("DPT2-DOX0-PU1", "Oxygenation Pump", "pump", { primary: { l: "Speed", v: "42", u: "Hz" },
           readouts: [{ l: "Speed", v: "42", u: "Hz", tag: "DPT2-DOX0-PU1" }, { l: "O₂ cone pressure", v: "2.67", u: "bar", tag: "DPT2-DOX0-PT1" }],
           setpoints: [{ key: "s", l: "Cone pressure setpoint", v: 2.7, u: "bar", step: 0.05, min: 0, max: 6 }],
           trend: { label: "Pump speed", base: 42, amp: 5, seed: 1.4, unit: "Hz", hi: 60 } })} />
-      <OvPump cx={540} cy={512} tag="DPT2-SMP0-PU1" name="Main pump" group="Overview" value="33" unit="Hz" running mode="A"
+      <OvPump cx={540} cy={560} tag="DPT2-SMP0-PU1" name="Main pump" group="Overview" value="33" unit="Hz" running mode="A"
         onClick={ovEq("DPT2-SMP0-PU1", "Main Pump", "pump", { primary: { l: "Speed", v: "33", u: "Hz" },
           readouts: [{ l: "Speed", v: "33", u: "Hz", tag: "DPT2-SMP0-PU1" }, { l: "Header temperature", v: "11.6", u: "°C", tag: "DPT2-SMP0-TT1" }, { l: "Make-up water", v: "0.22", u: "bar", tag: "DPT2-SMP0-PT1" }],
           setpoints: [{ key: "f", l: "Flow setpoint", v: 33, u: "Hz", step: 0.5, min: 0, max: 60 }],
           trend: { label: "Pump speed", base: 33, amp: 4, seed: 3.1, unit: "Hz", hi: 60 } })} />
 
-      {/* O₂ cone */}
+      {/* O₂ cone: water in at the top neck, oxygen into the shoulder, outlet at the bottom */}
       <Eq tag="DPT2-DOX0-PT1" title="O₂ Cone" onClick={ovEq("DPT2-DOX0-PT1", "Oxygen Cone", "vessel", { primary: { l: "Cone pressure", v: "2.67", u: "bar" }, canStartStop: false, noMode: true,
         trend: { label: "Cone pressure", base: 2.67, amp: 0.3, seed: 2.0, unit: "bar", hi: 6 },
         limits: [{ l: "O₂ cone pressure · DOX0-PT1", v: "5.00", u: "bar", hi: 5, lo: 0, step: 0.1 }] })}>
-        <SymCone cx={705} cy={312} s={1.5} />
+        <SymCone cx={700} cy={360} s={1.5} />
       </Eq>
-      <RD x={672} y={250} w={66} value="2.67" unit="bar" tag="DPT2-DOX0-PT1" name="O₂ cone pressure" group="Overview" />
-      <Tag2 x={670} y={330} anchor="end" tag="DPT2-DOX0" desc={["O₂ cone"]} />
+      <RD x={588} y={348} value="2.67" unit="bar" tag="DPT2-DOX0-PT1" name="O₂ cone pressure" group="Overview" />
+      <Tag2 x={624} y={396} tag="DPT2-DOX0" desc={["O₂ cone"]} />
 
       {/* header sensors */}
-      <RD x={820} y={252} w={66} value="11.6" unit="°C" tag="DPT2-SMP0-TT1" name="Header temperature" group="Overview" />
-      <RD x={820} y={286} w={66} value="0.22" unit="bar" tag="DPT2-SMP0-PT1" name="Make-up water pressure" group="Overview" />
-      <Tag2 x={853} y={330} tag="DPT2-SMP0" desc={["Header sensors"]} />
+      <Tag2 x={846} y={490} tag="DPT2-SMP0" desc={["Header sensors"]} />
+      <RD x={760} y={520} value="11.6" unit="°C" tag="DPT2-SMP0-TT1" name="Header temperature" group="Overview" />
+      <RD x={860} y={520} value="0.22" unit="bar" tag="DPT2-SMP0-PT1" name="Make-up water pressure" group="Overview" />
 
       {/* fish tank + per-cell gauges */}
+      <Tag2 x={1230} y={380} tag="DPT2-FTA0" desc={["Fish tank · 4 cells"]} />
       <Eq title="Fish Tank · DPT2" onClick={() => { setCtx("b3", "b3-d2"); window.__njNavSub = "Fish Tank"; if (window.__njDeptTab) window.__njDeptTab("Fish Tank"); }}>
-        <OvVessel x={1090} y={150} w={280} h={242} fill={0.62} />
+        <OvVessel x={1090} y={400} w={280} h={230} fill={0.62} />
       </Eq>
-      <OvGauge x={1108} y={186} title="OXYGEN · %sat" items={[90.4, 84.9, 81.6, 81.8]} max={110} dec={1} />
-      <OvGauge x={1258} y={186} title="LEVEL · cm" items={[173, 170, 172, 176]} max={210} dec={0} />
-      <Tag2 x={1230} y={410} tag="DPT2-FTA0" desc={["Fish tank · 4 cells"]} />
+      <OvGauge x={1108} y={436} title="OXYGEN · %sat" items={[90.4, 84.9, 81.6, 81.8]} max={110} dec={1} />
+      <OvGauge x={1258} y={436} title="LEVEL · cm" items={[173, 170, 172, 176]} max={210} dec={0} />
 
       {/* drain / filter train */}
-      <RD x={366} y={612} w={62} value="11.5" unit="°C" tag="DPT2-SMP1-TT1" name="Drain temperature" group="Overview" />
+      <RD x={340} y={748} value="11.5" unit="°C" tag="DPT2-SMP1-TT1" name="Drain temperature" group="Overview" />
+      <Tag2 x={376} y={795} tag="DPT2-SMP1-TT1" desc={["Drain temperature"]} />
       <Eq tag="DPT2-SMP1" title="Sump · pre-filter" onClick={ovEq("DPT2-SMP1-LT1", "Sump · pre-filter", "vessel", { primary: { l: "Level", v: "52.8", u: "cm" }, canStartStop: false, noMode: true,
         readouts: [{ l: "Level", v: "52.8", u: "cm", tag: "DPT2-SMP1-LT1" }], trend: { label: "Sump level", base: 53, amp: 8, seed: 1.1, unit: "cm", hi: 120, lo: 0 } })}>
-        <SumpBasin x={440} y={566} w={140} h={120} />
+        <SumpBasin x={440} y={700} w={140} h={120} />
       </Eq>
-      <RD x={477} y={586} w={66} value="52.8" unit="cm" tag="DPT2-SMP1-LT1" name="Sump pre-filter level" group="Overview" />
-      <Tag2 x={510} y={702} tag="DPT2-SMP1" desc={["Sump · pre-filter"]} />
+      <RD x={474} y={712} value="52.8" unit="cm" tag="DPT2-SMP1-LT1" name="Sump pre-filter level" group="Overview" />
+      <Tag2 x={510} y={840} tag="DPT2-SMP1" desc={["Sump · pre-filter"]} />
 
       <Eq tag="DPT2-FIL0" title="Drum filter" onClick={ovEq("DPT2-FIL0", "Drum filter", "drumfilter", { primary: { l: "Differential", v: "10", u: "cm" },
         readouts: [{ l: "Level before", v: "52.8", u: "cm" }, { l: "Level after", v: "42.4", u: "cm" }] })}>
-        <OvVessel x={630} y={566} w={110} h={120} fill={0.5} />
+        <OvVessel x={630} y={700} w={110} h={120} fill={0.5} />
       </Eq>
-      <Tag2 x={685} y={702} tag="DPT2-FIL0" desc={["Drum filter"]} />
+      <Tag2 x={685} y={840} tag="DPT2-FIL0" desc={["Drum filter"]} />
 
       <Eq tag="DPT2-SMP2" title="Sump · post-filter" onClick={ovEq("DPT2-SMP2-LT1", "Sump · post-filter", "vessel", { primary: { l: "Level", v: "42.4", u: "cm" }, canStartStop: false, noMode: true,
         readouts: [{ l: "Level", v: "42.4", u: "cm", tag: "DPT2-SMP2-LT1" }], trend: { label: "Sump level", base: 42, amp: 6, seed: 2.7, unit: "cm", hi: 120, lo: 0 } })}>
-        <SumpBasin x={790} y={566} w={110} h={120} />
+        <SumpBasin x={790} y={700} w={110} h={120} />
       </Eq>
-      <RD x={812} y={586} w={66} value="42.4" unit="cm" tag="DPT2-SMP2-LT1" name="Sump post-filter level" group="Overview" />
-      <Tag2 x={845} y={702} tag="DPT2-SMP2" desc={["Sump · post-filter"]} />
+      <RD x={809} y={712} value="42.4" unit="cm" tag="DPT2-SMP2-LT1" name="Sump post-filter level" group="Overview" />
+      <Tag2 x={845} y={840} tag="DPT2-SMP2" desc={["Sump · post-filter"]} />
 
-      <OvPump cx={1008} cy={626} tag="DPT2-ENS0-PU1" name="Drain pump" group="Overview" value="60" unit="Hz" running mode="A"
+      <OvPump cx={1008} cy={760} tag="DPT2-ENS0-PU1" name="Drain pump" group="Overview" value="60" unit="Hz" running mode="A"
         onClick={ovEq("DPT2-ENS0-PU1", "Drain Pump", "pump", { primary: { l: "Speed", v: "60", u: "Hz" },
           readouts: [{ l: "Speed", v: "60", u: "Hz", tag: "DPT2-ENS0-PU1" }], setpoints: [{ key: "f", l: "Speed setpoint", v: 60, u: "Hz", step: 0.5, min: 0, max: 60 }],
           trend: { label: "Pump speed", base: 60, amp: 0, seed: 1, unit: "Hz", hi: 60 } })} />
-      <OvPump cx={1008} cy={750} tag="DPT2-EFL0-PU1" name="Slaughterhouse pump" group="Overview" value="0" unit="Hz" running={false} mode="A"
+      <OvPump cx={1008} cy={880} lab="below" tag="DPT2-EFL0-PU1" name="Slaughterhouse pump" group="Overview" value="0" unit="Hz" running={false} mode="A"
         onClick={ovEq("DPT2-EFL0-PU1", "Slaughterhouse Pump", "pump", { primary: { l: "Speed", v: "0", u: "Hz" }, status: "low",
           readouts: [{ l: "Speed", v: "0", u: "Hz", tag: "DPT2-EFL0-PU1" }], setpoints: [{ key: "f", l: "Speed setpoint", v: 0, u: "Hz", step: 0.5, min: 0, max: 60 }] })} />
 
-      {/* outlets */}
-      <Flag x={1180} y={609} label="Drain HX" dir="r" />
-      <Flag x={1180} y={672} label="Fish barrier" dir="r" />
-      <Flag x={1180} y={735} label="Slaughterhouse" dir="r" />
+      {/* outlets (right edge) */}
+      <Flag x={1180} y={743} w={140} label="Drain HX" dir="r" />
+      <Flag x={1180} y={793} w={140} label="Fish barrier" dir="r" />
+      <Flag x={1180} y={863} w={140} label="Slaughterhouse" dir="r" />
     </svg>
   );
 }

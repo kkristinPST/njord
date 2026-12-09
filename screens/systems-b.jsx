@@ -13,25 +13,25 @@ function SortingMimic() {
     { cy: 310, inlet: "Fish Tank DPT2", outlet: "RAS DPT2", tag: "DPT2-FTA0-PU1", name: "Drain pump DPT2", mode: "A" },
     { cy: 500, inlet: "RAS DPT2", outlet: "Sorting", tag: "DPT2-FHA0-PU1", name: "Sorting water pump", mode: "M" },
   ];
+  // one pump per row, inline on its run: tag + name above, speed readout below
+  const PX = 440, FL = 40, FR = 1040, WL = 150, WR = 120;
   return (
     <svg className="rasm" viewBox="0 0 1200 610" role="img" aria-label="Sorting process mimic" preserveAspectRatio="xMidYMid meet">
-      {ROWS.map((r) => <path key={"p" + r.tag} d={`M184,${r.cy} H1000`} className="rasm-pipe fl-proc" />)}
+      {ROWS.map((r) => <path key={"p" + r.tag} d={`M${FL + WL},${r.cy} H${FR}`} className="rasm-pipe fl-proc" />)}
 
       {ROWS.map((r) => (
         <React.Fragment key={r.tag}>
-          <SlFlag x={20} y={r.cy - 17} w={150} label={r.inlet} />
-          <SlFlag x={1000} y={r.cy - 17} w={120} label={r.outlet} />
-          <RD x={468} y={r.cy - 58} w={58} value="0" unit="Hz" tag={r.tag} name={r.name + " speed"} group="Sorting" />
-          <Eq tag={r.tag} title={r.name} onClick={open(pumpEq(r.tag, r.name))}><SymPump cx={500} cy={r.cy} running={false} /></Eq>
-          <ModeChip tag={r.tag} x={448} y={r.cy - 9} mode={r.mode} />
-          <SymTrend cx={532} cy={r.cy} tag={r.tag} name={r.name} group="Sorting" running={false} />
-          <Tag2 x={500} y={r.cy + 66} tag={r.tag} desc={[r.name]} />
+          <Flag x={FL} y={r.cy - 17} w={WL} label={r.inlet} dir="r" />
+          <Flag x={FR} y={r.cy - 17} w={WR} label={r.outlet} dir="r" />
+          <Tag2 x={PX} y={r.cy - 56} tag={r.tag} desc={[r.name]} />
+          <Unit kind="pump" cx={PX} cy={r.cy} running={false} tag={r.tag} mode={r.mode} name={r.name} group="Sorting" onClick={open(pumpEq(r.tag, r.name))} />
+          <RD x={PX - 36} y={r.cy + 32} value="0" unit="Hz" tag={r.tag} name={r.name + " speed"} group="Sorting" />
         </React.Fragment>
       ))}
 
-      {/* sorting water pressure */}
-      <Tag2 x={800} y={452} tag="DPT2-FHA0-PT1" desc={["Sorting water pressure"]} />
-      <RD x={768} y={470} w={64} value="0.3" unit="bar" tag="DPT2-FHA0-PT1" name="Sorting water pressure" group="Sorting" />
+      {/* sorting water pressure — on the sorting-water run, downstream of the pump */}
+      <Tag2 x={780} y={426} tag="DPT2-FHA0-PT1" desc={["Sorting water pressure"]} />
+      <RD x={744} y={452} value="0.3" unit="bar" tag="DPT2-FHA0-PT1" name="Sorting water pressure" group="Sorting" />
     </svg>
   );
 }
@@ -75,7 +75,7 @@ function SortingScreen() {
 // shared bank of 4 incubation cabinets. Reuses the exact SymPump / SymValve / SymMotor /
 // RD / Tag2 / Eq / Flag / SumpBasin / StripperColumn / ModeChip primitives.
 
-// solid directional check valve (▶) — sits beside the emergency bowtie valve
+/// solid directional check valve (▶) — sits beside the emergency bowtie valve
 function HxCheck({ cx, cy, s = 1 }) {
   return <path d={`M${cx - 9 * s},${cy - 9 * s} L${cx + 9 * s},${cy} L${cx - 9 * s},${cy + 9 * s} Z`} fill="#2b3647" />;
 }
@@ -88,17 +88,19 @@ function HxRota({ cx, cy }) {
     </g>
   );
 }
-// UV-filter body — horizontal lamp chamber with an inline W/m² readout
+// UV-filter body — horizontal lamp chamber, inline on the circulation run, irradiance readout
+// inside its frame; mode chip + alarm badge by the shared box rule
 function HxUv({ x, y, tag, name, value, mode }) {
+  const w = 128, h = 54;
   return (
     <g>
-      <Eq tag={tag} title={name} onClick={() => openEquipment(njBuildEquip(tag, name, "sensor", { primary: { l: "Irradiance", v: value, u: "W/m²" }, readouts: [{ l: "UV irradiance", v: value, u: "W/m²", tag }] }))}>
-        <rect className="rasm-box" x={x} y={y} width={128} height={54} rx="6" />
-        <line x1={x + 10} y1={y + 12} x2={x + 118} y2={y + 12} stroke="var(--sc-line)" strokeWidth="2" />
-        <line x1={x + 10} y1={y + 42} x2={x + 118} y2={y + 42} stroke="var(--sc-line)" strokeWidth="2" />
+      <Eq tag={tag} title={name} mark={njBoxMark(x, y, w, h)} onClick={() => openEquipment(njBuildEquip(tag, name, "sensor", { primary: { l: "Irradiance", v: value, u: "W/m²" }, readouts: [{ l: "UV irradiance", v: value, u: "W/m²", tag }] }))}>
+        <rect className="rasm-box" x={x} y={y} width={w} height={h} rx="6" />
+        <line x1={x + 10} y1={y + 8} x2={x + 118} y2={y + 8} stroke="var(--sc-line)" strokeWidth="2" />
+        <line x1={x + 10} y1={y + 46} x2={x + 118} y2={y + 46} stroke="var(--sc-line)" strokeWidth="2" />
       </Eq>
-      <RD x={x + 20} y={y + 15} w={88} value={value} unit="W/m²" tag={tag} name={name} group="Hatchery" />
-      <ModeChip x={x + 130} y={y + 37} mode={mode} />
+      <RD x={x + 8} y={y + 15} w={88} value={value} unit="W/m²" tag={tag} name={name} group="Hatchery" />
+      <BoxMarks x={x} y={y} w={w} h={h} tag={tag} mode={mode} name={name} group="Hatchery" trend={false} />
     </g>
   );
 }
@@ -117,86 +119,84 @@ function HxCabinet({ x, y, w, h }) {
   );
 }
 
-// one degasser loop, offset vertically by `oy`. `c` = per-loop live values.
-function HxLoop({ oy, c }) {
+// Shared grid of the Hatchery sheet. Inlets on the left edge, the two exchanger returns on the
+// right edge; each loop's sump feeds a suction header (HX_COL.hdr) that branches to three
+// inline pumps (HX_COL.pump). Loop 2 is loop 1 mirrored about the cabinet bank, so both
+// degassers sit next to the manifold they feed.
+const HX_COL = { fl: 40, fw: 150, rota: 245, sx: 300, sw: 230, sh: 150, agit: 350, hdr: 570, pump: 640, ft: 760, uv: 900, dx: 1100, dw: 94, riser: 1250, fr: 1640 };
+// one degasser loop. `r` = the loop's row y's, `c` = per-loop live values.
+//   A top-exchanger pump row · B drain-exchanger pump row · C circulation row · D make-up row
+function HxLoop({ r, c }) {
   const run = c.running, mode = run ? "A" : "M";
   const open = (t) => () => openEquipment(t);
-  const Y = (r) => oy + r;
+  const X = HX_COL, sR = X.sx + X.sw, dR = X.dx + X.dw, dcx = X.dx + X.dw / 2;
   const pipes = [
-    { k: "raw",   d: `M136,${Y(37)} H585` },                    // Spedevann → emergency valve
-    { k: "raw",   d: `M628,${Y(37)} H1214 V${Y(72)}` },         // valve → vacuum degasser top
-    { k: "proc",  d: `M136,${Y(167)} H360` },                   // Toppveksler inlet → sump
-    { k: "raw",   d: `M136,${Y(212)} H299` }, { k: "raw", d: `M331,${Y(212)} H360` }, // Spylevann → rotameter → sump
-    { k: "proc",  d: `M550,${Y(210)} H655` },                   // sump → circulation pump
-    { k: "proc",  d: `M690,${Y(189)} V${Y(95)} H882` },         // circ pump → riser → flowmeter
-    { k: "proc",  d: `M958,${Y(95)} H1000` },                   // flowmeter → UV filter
-    { k: "proc",  d: `M1128,${Y(95)} H1214 V${Y(72)}` },        // UV filter → degasser top
-    { k: "proc",  d: `M1261,${Y(118)} H1320` },                  // degasser → cabinet feed
-    { k: "proc",  d: `M550,${Y(255)} H655` }, { k: "proc", d: `M725,${Y(268)} H800` }, // sump → toppveksler pump → outlet
-    { k: "drain", d: `M550,${Y(340)} H655` }, { k: "drain", d: `M725,${Y(352)} H800` }, // sump → avløpsveksler pump → outlet
+    { k: "raw",   d: `M${X.fl + X.fw},${r.D} H${X.dx}` },                         // make-up → emergency valve → degasser
+    { k: "proc",  d: `M${X.fl + X.fw},${r.top} H${X.sx}` },                       // top exchanger → sump
+    { k: "raw",   d: `M${X.fl + X.fw},${r.flush} H${X.rota - 16}` },              // flush water → rotameter
+    { k: "raw",   d: `M${X.rota + 16},${r.flush} H${X.sx}` },                     //   rotameter → sump
+    { k: "proc",  d: `M${sR},${r.B} H${X.hdr}` },                                 // sump → suction header
+    { k: "proc",  d: `M${X.hdr},${Math.min(r.A, r.C)} V${Math.max(r.A, r.C)}` },  // suction header
+    { k: "proc",  d: `M${X.hdr},${r.C} H${X.dx}` },                               // circ pump → flowmeter → UV → degasser
+    { k: "proc",  d: `M${X.hdr},${r.A} H${X.fr}` },                               // top exchanger pump → top exchanger
+    { k: "drain", d: `M${X.hdr},${r.B} H${X.fr}` },                               // drain exchanger pump → drain exchanger
+    { k: "proc",  d: `M${dR},${r.out} H${X.riser} V${r.bus}` },                   // degasser → cabinet manifold
   ];
+  const degRdY = r.down ? r.degY + r.degH + 8 : r.degY - 33;
   return (
     <g>
-      {pipes.map((p, i) => <path key={"hp" + oy + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
+      {pipes.map((p, i) => <path key={"hp" + r.D + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
 
-      {/* inlets */}
-      <Flag x={40} y={Y(20)} label="Make-up water" dir="r" />
-      <Flag x={40} y={Y(150)} label="Top exchanger" dir="r" />
-      <Flag x={40} y={Y(195)} label="Flush water" dir="r" />
-      <HxRota cx={315} cy={Y(212)} />
+      {/* inlets (left edge, one column) */}
+      <Flag x={X.fl} y={r.D - 17} w={X.fw} label="Make-up water" dir="r" />
+      <Flag x={X.fl} y={r.top - 17} w={X.fw} label="Top exchanger" dir="r" />
+      <Flag x={X.fl} y={r.flush - 17} w={X.fw} label="Flush water" dir="r" />
+      <HxRota cx={X.rota} cy={r.flush} />
 
-      {/* emergency water valve */}
-      <Eq tag={`DPT1-ENS${c.n}-V1`} title={`Emergency water valve · DPT1-ENS${c.n}-V1`} onClick={open(njBuildEquip(`DPT1-ENS${c.n}-V1`, "Emergency water valve", "valve", { primary: { l: "State", v: "Closed", u: "" } }))}>
-        <SymValve cx={597} cy={Y(37)} running={false} />
-      </Eq>
-      <HxCheck cx={628} cy={Y(37)} />
-      <ModeChip tag={`DPT1-ENS${c.n}-V1`} x={640} y={Y(29)} mode="M" />
-      <Tag2 x={597} y={Y(2)} tag={`DPT1-ENS${c.n}-V1`} desc={["Emergency water valve"]} />
+      {/* emergency water valve + check valve on the make-up run */}
+      <Tag2 x={420} y={r.D - 46} tag={`DPT1-ENS${c.n}-V1`} desc={["Emergency water valve"]} />
+      <Unit kind="valve" cx={420} cy={r.D} running={false} tag={`DPT1-ENS${c.n}-V1`} mode="M" name="Emergency water valve"
+        title={`Emergency water valve · DPT1-ENS${c.n}-V1`} onClick={open(njBuildEquip(`DPT1-ENS${c.n}-V1`, "Emergency water valve", "valve", { primary: { l: "State", v: "Closed", u: "" } }))} />
+      <HxCheck cx={462} cy={r.D} />
 
-      {/* pump sump + agitator */}
-      <Eq tag={`DPT1-SMP${c.n}`} title={`Pump sump · DPT1-SMP${c.n}`} onClick={open(`DPT1-SMP${c.n}`)}><SumpBasin x={360} y={Y(165)} w={190} h={95} /></Eq>
-      <Eq title="Agitator" onClick={open(njBuildEquip(`DPT1-SMP${c.n}-AG1`, "Sump agitator", "motor"))}>
-        <rect className="rasm-box" x={393} y={Y(150)} width={44} height={34} rx="4" />
-        <SymMotor cx={415} cy={Y(167)} s={0.42} running={run} />
-      </Eq>
-      <RD x={456} y={Y(292)} w={70} value={c.smpLt} unit="cm" tag={`DPT1-SMP${c.n}-LT1`} name="Level pump sump" group="Hatchery" />
-      <Tag2 x={491} y={Y(338)} tag={`DPT1-SMP${c.n}-LT1`} desc={["Level sensor", "pump sump"]} />
-      <RD x={456} y={Y(372)} w={70} value={c.smpTt} unit="°C" tag={`DPT1-SMP${c.n}-TT1`} name="Pump sump temperature" group="Hatchery" />
+      {/* pump sump + agitator (agitator motor sits on the sump lid) */}
+      <Eq tag={`DPT1-SMP${c.n}`} title={`Pump sump · DPT1-SMP${c.n}`} onClick={open(`DPT1-SMP${c.n}`)}><SumpBasin x={X.sx} y={r.sumpY} w={X.sw} h={X.sh} /></Eq>
+      <Unit kind="motor" cx={X.agit} cy={r.sumpY} running={run} title="Agitator" onClick={open(njBuildEquip(`DPT1-SMP${c.n}-AG1`, "Sump agitator", "motor"))} />
+      <RD x={420} y={r.sumpY + 55} value={c.smpLt} unit="cm" tag={`DPT1-SMP${c.n}-LT1`} name="Level pump sump" group="Hatchery" />
+      <RD x={420} y={r.sumpY + 95} value={c.smpTt} unit="°C" tag={`DPT1-SMP${c.n}-TT1`} name="Pump sump temperature" group="Hatchery" />
+      <Tag2 x={X.sx + X.sw / 2} y={r.sumpY + X.sh + 22} tag={`DPT1-SMP${c.n}`} desc={["Pump sump · level, temperature"]} />
 
       {/* circulation pump */}
-      <Eq tag={`DPT1-SMP${c.n}-PU1`} title={`Circulation pump · DPT1-SMP${c.n}-PU1`} onClick={open(`DPT1-SMP${c.n}-PU1`)}><SymPump cx={690} cy={Y(210)} running={run} /></Eq>
-      <ModeChip tag={`DPT1-SMP${c.n}-PU1`} x={650} y={Y(202)} mode={mode} />
-      <SymTrend cx={722} cy={Y(210)} tag={`DPT1-SMP${c.n}-PU1`} name="Circulation pump" group="Hatchery" running={run} />
-      <RD x={657} y={Y(158)} value={c.circHz} unit="Hz" tag={`DPT1-SMP${c.n}-PU1`} name="Circulation pump speed" group="Hatchery" />
-      <Tag2 x={690} y={Y(122)} tag={`DPT1-SMP${c.n}-PU1`} desc={["Circulation pump"]} />
+      <RD x={X.pump - 36} y={r.C - 55} value={c.circHz} unit="Hz" tag={`DPT1-SMP${c.n}-PU1`} name="Circulation pump speed" group="Hatchery" />
+      <Unit kind="pump" cx={X.pump} cy={r.C} running={run} tag={`DPT1-SMP${c.n}-PU1`} mode={mode} name="Circulation pump" group="Hatchery"
+        title={`Circulation pump · DPT1-SMP${c.n}-PU1`} onClick={open(`DPT1-SMP${c.n}-PU1`)} />
+      <Tag2 x={X.pump} y={r.C + 38} tag={`DPT1-SMP${c.n}-PU1`} desc={["Circulation pump"]} />
 
-      {/* flow meter */}
-      <RD x={857} y={Y(83)} w={72} value={c.flow} unit="l/m" tag={`DPT1-SMP${c.n}-FT1`} name="Circulation flow" group="Hatchery" />
-      <Tag2 x={893} y={Y(50)} tag={`DPT1-SMP${c.n}-FT1`} desc={["Flowmeter sirkulasjon"]} />
+      {/* flow meter (beside the run, not on it) */}
+      <Tag2 x={X.ft + 36} y={r.C - 72} tag={`DPT1-SMP${c.n}-FT1`} desc={["Flowmeter sirkulasjon"]} />
+      <RD x={X.ft} y={r.C - 40} value={c.flow} unit="l/m" tag={`DPT1-SMP${c.n}-FT1`} name="Circulation flow" group="Hatchery" />
 
       {/* UV filter */}
-      <HxUv x={1000} y={Y(68)} tag={`DPT1-DUV${c.n}-UV1`} name="UV-filter" value={c.uv} mode={mode} />
-      <Tag2 x={1064} y={Y(50)} tag={`DPT1-DUV${c.n}-UV1`} desc={["UV-filter"]} />
+      <Tag2 x={X.uv + 64} y={r.C - 50} tag={`DPT1-DUV${c.n}-UV1`} desc={["UV-filter"]} />
+      <HxUv x={X.uv} y={r.C - 27} tag={`DPT1-DUV${c.n}-UV1`} name="UV-filter" value={c.uv} mode={mode} />
 
       {/* vacuum degasser */}
-      <Eq tag={`DPT1-STR${c.n}`} title={`Vacuum degasser · DPT1-STR${c.n}`} onClick={open(`DPT1-STR${c.n}`)}><StripperColumn x={1167} y={Y(72)} w={94} h={112} /></Eq>
-      <RD x={1181} y={Y(196)} w={66} value={c.str} unit="cm" tag={`DPT1-STR${c.n}-LT1`} name="Level vacuum degasser" group="Hatchery" />
-      <Tag2 x={1214} y={Y(242)} tag={`DPT1-STR${c.n}-LT1`} desc={["Level sensor", "vacuum lufter"]} />
+      <Eq tag={`DPT1-STR${c.n}`} title={`Vacuum degasser · DPT1-STR${c.n}`} onClick={open(`DPT1-STR${c.n}`)}><StripperColumn x={X.dx} y={r.degY} w={X.dw} h={r.degH} /></Eq>
+      <RD x={dcx - 36} y={degRdY} value={c.str} unit="cm" tag={`DPT1-STR${c.n}-LT1`} name="Level vacuum degasser" group="Hatchery" />
+      <Tag2 x={X.dx - 10} y={degRdY + 10} anchor="end" tag={`DPT1-STR${c.n}-LT1`} desc={["Level vacuum degasser"]} />
 
-      {/* heat-exchanger circulation pumps */}
-      <Eq tag={`DPT1-ENS${c.n}-PU1`} title={`Top exchanger pump · DPT1-ENS${c.n}-PU1`} onClick={open(`DPT1-ENS${c.n}-PU1`)}><SymPump cx={690} cy={Y(268)} running={run} s={1} /></Eq>
-      <ModeChip tag={`DPT1-ENS${c.n}-PU1`} x={650} y={Y(260)} mode={mode} />
-      <SymTrend cx={722} cy={Y(268)} tag={`DPT1-ENS${c.n}-PU1`} name="Top exchanger pump" group="Hatchery" running={run} />
-      <RD x={560} y={Y(256)} value={c.topHz} unit="Hz" tag={`DPT1-ENS${c.n}-PU1`} name="Top exchanger pump speed" group="Hatchery" />
-      <Tag2 x={690} y={Y(297)} tag={`DPT1-ENS${c.n}-PU1`} desc={["Top exchanger pump"]} />
-      <Flag x={800} y={Y(251)} label="Top exchanger" dir="r" />
+      {/* heat-exchanger circulation pumps → off-page returns (right edge) */}
+      <RD x={X.pump - 36} y={r.A - 55} value={c.topHz} unit="Hz" tag={`DPT1-ENS${c.n}-PU1`} name="Top exchanger pump speed" group="Hatchery" />
+      <Unit kind="pump" cx={X.pump} cy={r.A} running={run} tag={`DPT1-ENS${c.n}-PU1`} mode={mode} name="Top exchanger pump" group="Hatchery"
+        title={`Top exchanger pump · DPT1-ENS${c.n}-PU1`} onClick={open(`DPT1-ENS${c.n}-PU1`)} />
+      <Tag2 x={X.pump} y={r.A + 38} tag={`DPT1-ENS${c.n}-PU1`} desc={["Top exchanger pump"]} />
+      <Flag x={X.fr} y={r.A - 17} w={X.fw} label="Top exchanger" dir="r" />
 
-      <Eq tag={`DPT1-ENS${c.n}-PU2`} title={`Drain exchanger pump · DPT1-ENS${c.n}-PU2`} onClick={open(`DPT1-ENS${c.n}-PU2`)}><SymPump cx={690} cy={Y(352)} running={run} s={1} /></Eq>
-      <ModeChip tag={`DPT1-ENS${c.n}-PU2`} x={650} y={Y(344)} mode={mode} />
-      <SymTrend cx={722} cy={Y(352)} tag={`DPT1-ENS${c.n}-PU2`} name="Drain exchanger pump" group="Hatchery" running={run} />
-      <RD x={657} y={Y(378)} value={c.avlHz} unit="Hz" tag={`DPT1-ENS${c.n}-PU2`} name="Drain exchanger pump speed" group="Hatchery" />
-      <Tag2 x={690} y={Y(418)} tag={`DPT1-ENS${c.n}-PU2`} desc={["Drain exchanger pump"]} />
-      <Flag x={800} y={Y(335)} label="Drain exchanger" dir="r" />
+      <RD x={X.pump - 36} y={r.B - 55} value={c.avlHz} unit="Hz" tag={`DPT1-ENS${c.n}-PU2`} name="Drain exchanger pump speed" group="Hatchery" />
+      <Unit kind="pump" cx={X.pump} cy={r.B} running={run} tag={`DPT1-ENS${c.n}-PU2`} mode={mode} name="Drain exchanger pump" group="Hatchery"
+        title={`Drain exchanger pump · DPT1-ENS${c.n}-PU2`} onClick={open(`DPT1-ENS${c.n}-PU2`)} />
+      <Tag2 x={X.pump} y={r.B + 38} tag={`DPT1-ENS${c.n}-PU2`} desc={["Drain exchanger pump"]} />
+      <Flag x={X.fr} y={r.B - 17} w={X.fw} label="Drain exchanger" dir="r" />
     </g>
   );
 }
@@ -204,33 +204,36 @@ function HxLoop({ oy, c }) {
 function HatcheryMimic() {
   const loop1 = { n: 1, running: false, circHz: "0", flow: "0", uv: "0.1", str: "3.8", smpLt: "0.0", smpTt: "14.4", topHz: "0", avlHz: "0" };
   const loop2 = { n: 2, running: true, circHz: "30", flow: "126", uv: "34.3", str: "60.8", smpLt: "48.0", smpTt: "9.9", topHz: "30", avlHz: "26" };
-  // shared cabinet bank + connecting bus (loop1 feeds top manifold, loop2 the bottom)
-  const cabX = [1360, 1436, 1512, 1588], cabW = 64, cabY = 372, cabH = 216;
-  const busPipes = [
-    "M1320,158 H1340 V320", "M1340,320 H1652",             // loop1 degasser → top bus
-    "M1320,628 H1340 V648", "M1340,648 H1652",             // loop2 degasser → bottom bus
-  ];
+  // loop rows; loop 2 mirrors loop 1 about y = 520 (the middle of the cabinet bank)
+  const R1 = { A: 100, B: 220, C: 340, D: 460, top: 200, flush: 260, sumpY: 150, degY: 290, degH: 190, out: 470, bus: 310, down: true };
+  const R2 = { A: 940, B: 820, C: 700, D: 580, top: 780, flush: 840, sumpY: 740, degY: 560, degH: 190, out: 570, bus: 730, down: false };
+  // shared cabinet bank: loop 1 feeds the top manifold, loop 2 the bottom one; each drop carries
+  // its two isolation valves in series
+  const cabX = [1308, 1384, 1460, 1536], cabW = 64, cabY = 420, cabH = 200;
+  const last = cabX[cabX.length - 1] + cabW / 2;
   return (
-    <svg className="rasm" viewBox="0 0 1700 980" role="img" aria-label="Hatchery vacuum-degasser process mimic" preserveAspectRatio="xMidYMid meet">
-      <HxLoop oy={40} c={loop1} />
-      <HxLoop oy={510} c={loop2} />
+    <svg className="rasm" viewBox="0 0 1830 1040" role="img" aria-label="Hatchery vacuum-degasser process mimic" preserveAspectRatio="xMidYMid meet">
+      <path d={`M${HX_COL.riser},${R1.bus} H${last}`} className="rasm-pipe fl-proc" />
+      <path d={`M${HX_COL.riser},${R2.bus} H${last}`} className="rasm-pipe fl-proc" />
+      <HxLoop r={R1} c={loop1} />
+      <HxLoop r={R2} c={loop2} />
 
       {/* shared incubation cabinet bank */}
-      {busPipes.map((d, i) => <path key={"bus" + i} d={d} className="rasm-pipe fl-proc" />)}
-      {cabX.map((x, i) => (
-        <g key={"cab" + i}>
-          {/* top valve pair (from loop 1) */}
-          <path d={`M${x + cabW / 2},320 V352`} className="rasm-pipe fl-proc" />
-          <SymValve cx={x + cabW / 2 - 15} cy={340} s={0.72} running={false} />
-          <SymValve cx={x + cabW / 2 + 15} cy={340} s={0.72} running={false} />
-          <HxCabinet x={x} y={cabY} w={cabW} h={cabH} />
-          {/* bottom valve pair (from loop 2) */}
-          <path d={`M${x + cabW / 2},${cabY + cabH} V648`} className="rasm-pipe fl-proc" />
-          <SymValve cx={x + cabW / 2 - 15} cy={628} s={0.72} running={false} />
-          <SymValve cx={x + cabW / 2 + 15} cy={628} s={0.72} running={false} />
-        </g>
-      ))}
-      <text className="rasm-flag" x={1474} y={300} textAnchor="middle" style={{ fontWeight: 700 }}>Incubation cabinets</text>
+      {cabX.map((x, i) => {
+        const cx = x + cabW / 2;
+        return (
+          <g key={"cab" + i}>
+            <path d={`M${cx},${R1.bus} V${cabY}`} className="rasm-pipe fl-proc" />
+            <path d={`M${cx},${cabY + cabH} V${R2.bus}`} className="rasm-pipe fl-proc" />
+            <SymValve cx={cx} cy={R1.bus + 35} vertical running={false} />
+            <SymValve cx={cx} cy={R1.bus + 75} vertical running={false} />
+            <HxCabinet x={x} y={cabY} w={cabW} h={cabH} />
+            <SymValve cx={cx} cy={R2.bus - 75} vertical running={false} />
+            <SymValve cx={cx} cy={R2.bus - 35} vertical running={false} />
+          </g>
+        );
+      })}
+      <text className="rasm-flag" x={(cabX[0] + last + cabW / 2) / 2} y={R1.bus - 18} textAnchor="middle" style={{ fontWeight: 700 }}>Incubation cabinets</text>
     </svg>
   );
 }

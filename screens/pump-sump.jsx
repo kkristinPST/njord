@@ -3,8 +3,8 @@
 //   • equipment (pumps / cones / valves) → click for popup
 //   • every value readout shows an ALWAYS-ON trend icon to its right (RD from ras-mimic.jsx)
 //   • consistent status coloring — green body = running, dark = stopped (pumps + valves)
-// Reuses globals: SymPump, SymValve, SymCone, RD, Tag2, ModeChip, Eq (ras-mimic.jsx) + SlFlag,
-// SlTank (sludge-treatment.jsx). Loaded AFTER systems-a.jsx so it overrides the old Pump Sump.
+// Reuses globals: Unit, SymValve, SymCone, RD, Tag2, Eq, Flag (ras-mimic.jsx) + SlTank
+// (sludge-treatment.jsx). Loaded AFTER systems-a.jsx so it overrides the old Pump Sump.
 
 /* ───────────── pump-sump-specific helpers ───────────── */
 // colored alarm/forced status square with an X glyph (analysis cabinet)
@@ -16,199 +16,187 @@ function PsStatusMark({ x, y, tag }) {
   if (!al) return null;
   return <AbnormalRing at={[x + 8.5, y + 8.5]} tone={njAlarmTone(al)} unack={al.state === "unack"} level={al.level} />;
 }
-// oxygenation pump column: kW + Hz readouts stacked above, pump, mode, label below
-function PsOxyPump({ cx, n, kw, hz, running }) {
-  const open = () => openEquipment(njBuildEquip("DPT3-DOX0-PU" + n, "Oxygenation pump " + n, "pump",
-    { primary: { l: "Power", v: kw, u: "kW" }, running, readouts: [{ l: "Power", v: kw, u: "kW", tag: "DPT3-DOX0-PU" + n }, { l: "Speed", v: hz, u: "Hz" }] }));
+// ── layout grid (one place, so pipes and symbols cannot drift apart) ──
+// oxygenation: suction riser xs → pump xp → discharge riser xd, one row per pump; the middle
+// row continues as the water header (y = hdr) to the five cones.
+const PS_OX = { xs: 380, xp: 460, xd: 630, rows: [140, 240, 340], hdr: 240 };
+// cones: O2 bus at y=bus; per cone a parallel pair of dose valves on horizontal branches (a
+// ladder left of the cone) joined on the cone's centre line, which takes the water header and
+// drops into the neck. Outlets drop from the cone foot to the collector at y=col.
+const PS_CONE = { xs: [800, 905, 1010, 1115, 1220], cy: 290, s: 1.05, bus: 60, va: 150, vb: 190, ladder: 48, col: 360 };
+// lift pumps: sump → manifold xm → valve xv → pump xp → collector xc → Fish Tanks
+const PS_LIFT = { xm: 860, xv: 920, xp: 1000, xc: 1170, rows: [520, 590, 660, 730, 800], sort: 880 };
+// off-page connector columns (left = inputs, right = outputs), one width
+const PS_FLAG = { l: 40, r: 1296, w: 120 };
+const PS_IN = [530, 600, 670, 740];
+
+// oxygenation pump row: suction from the left, discharge to the right; kW + Hz as a list
+// above the discharge run, label under the pump
+function PsOxyPump({ cy, n, kw, hz, running }) {
+  const cx = PS_OX.xp, tag = "DPT3-DOX0-PU" + n;
+  const open = () => openEquipment(njBuildEquip(tag, "Oxygenation pump " + n, "pump",
+    { primary: { l: "Power", v: kw, u: "kW" }, running, readouts: [{ l: "Power", v: kw, u: "kW", tag }, { l: "Speed", v: hz, u: "Hz" }] }));
   return (
     <g>
-      <RD x={cx - 30} y={282} w={60} value={kw} unit="kW" tag={"DPT3-DOX0-PU" + n + "-PWR"} name={"Oxygenation pump " + n + " power"} group="Oxygenation" />
-      <RD x={cx - 30} y={309} w={60} value={hz} unit="Hz" tag={"DPT3-DOX0-PU" + n} name={"Oxygenation pump " + n + " speed"} group="Oxygenation" />
-      <Eq tag={"DPT3-DOX0-PU" + n} title={"Oxygenation pump " + n} onClick={open}><SymPump cx={cx} cy={358} running={running} /></Eq>
-      <ModeChip tag={"DPT3-DOX0-PU" + n} x={cx - 40} y={350} mode="A" />
-      <SymTrend cx={cx + 30} cy={358} tag={"DPT3-DOX0-PU" + n} name={"Oxygenation pump " + n} group="Oxygenation" running={running} />
-      <Tag2 x={cx} y={398} tag={"DPT3-DOX0-PU" + n} desc={["Oxygenation", "pump " + n]} />
+      <RD x={cx + 52} y={cy - 58} value={kw} unit="kW" tag={tag + "-PWR"} name={"Oxygenation pump " + n + " power"} group="Oxygenation" />
+      <RD x={cx + 52} y={cy - 30} value={hz} unit="Hz" tag={tag} name={"Oxygenation pump " + n + " speed"} group="Oxygenation" />
+      <Unit kind="pump" cx={cx} cy={cy} running={running} tag={tag} mode="A" name={"Oxygenation pump " + n} group="Oxygenation" onClick={open} />
+      <Tag2 x={cx} y={cy + 36} tag={tag} desc={["Oxygenation", "pump " + n]} />
     </g>
   );
 }
-// oxygen cone unit: a pair of dose valves above the cone + label
-function PsCone({ cx, cy, n }) {
+// oxygen cone: the dose-valve pair on the ladder left of it, label to its right
+function PsCone({ cx, n }) {
+  const vx = cx - PS_CONE.ladder / 2;
   return (
     <g>
-      <SymValve cx={cx - 13} cy={cy - 54} s={0.78} running={true} />
-      <SymValve cx={cx + 13} cy={cy - 54} s={0.78} running={true} />
+      <SymValve cx={vx} cy={PS_CONE.va} running={true} />
+      <SymValve cx={vx} cy={PS_CONE.vb} running={true} />
       <Eq tag={"DPT3-DOX0-CN" + n} title={"O₂ cone " + n} onClick={() => openEquipment(njBuildEquip("DPT3-DOX0-CN" + n, "O₂ cone " + n, "vessel", { canStartStop: false, primary: { l: "Pressure", v: "2.0", u: "bar" }, readouts: [{ l: "Cone pressure", v: "2.0", u: "bar", tag: "DPT3-DOX0-PT1" }] }))}>
-        <SymCone cx={cx} cy={cy} s={0.92} />
+        <SymCone cx={cx} cy={PS_CONE.cy} s={PS_CONE.s} />
       </Eq>
-      <text className="slm-cap" x={cx} y={cy + 38} textAnchor="middle">{"Cone " + n}</text>
+      <text className="slm-cap" x={cx + 16} y={PS_CONE.cy + 5}>{"Cone " + n}</text>
     </g>
   );
 }
-// lift pump row: label left, Hz above, green inlet valve + pump, mode chip
-function PsLiftPump({ cy, n, hz, running }) {
+// lift pump row (also the sorting water pump): inlet valve, pump, Hz above the discharge run,
+// label below it
+function PsLiftPump({ cy, tag, name, group, hz, running, mode = "A", onClick }) {
+  const cx = PS_LIFT.xp;
   return (
     <g>
-      <Tag2 x={904} y={cy - 6} anchor="end" tag={"DPT3-SMP0-PU" + n} desc={["Lift pump " + n]} />
-      <RD x={920} y={cy - 12} w={58} value={hz} unit="Hz" tag={"DPT3-SMP0-PU" + n} name={"Lift pump " + n + " speed"} group="Pump Sump" />
-      <SymValve cx={1058} cy={cy} s={0.74} running={running} />
-      <Eq tag={"DPT3-SMP0-PU" + n} title={"Lift pump " + n} onClick={() => openEquipment("DPT3-SMP0-PU" + n)}><SymPump cx={1095} cy={cy} running={running} /></Eq>
-      <ModeChip tag={"DPT3-SMP0-PU" + n} x={1010} y={cy - 8} mode="A" />
-      <SymTrend cx={1132} cy={cy} tag={"DPT3-SMP0-PU" + n} name={"Lift pump " + n} group="Pump Sump" running={running} />
+      <SymValve cx={PS_LIFT.xv} cy={cy} running={running} />
+      <Unit kind="pump" cx={cx} cy={cy} running={running} tag={tag} mode={mode} name={name} group={group} onClick={onClick || (() => openEquipment(tag))} />
+      <RD x={cx + 50} y={cy - 30} value={hz} unit="Hz" tag={tag} name={name + " speed"} group={group} />
+      <Tag2 x={cx + 26} y={cy + 16} anchor="start" tag={tag} desc={[name]} />
     </g>
   );
 }
 
 /* ───────────── pipe network (gray hairlines) ───────────── */
 // fluid-tagged pipe network (NJ_FLUIDS): returns/process water, oxygen gas to the cones.
-const PSM_PIPES = [
-  // left inputs → sump (returns from the loops)
-  { k: "proc", d: "M126,505 H330" }, { k: "proc", d: "M126,542 H330" },
-  { k: "proc", d: "M104,622 H330" }, { k: "proc", d: "M104,695 H330" },
-  // sump → oxygenation pumps (riser + manifold)
-  { k: "proc", d: "M500,485 V388 H425" }, { k: "proc", d: "M425,388 H663" },
-  { k: "proc", d: "M425,336 V388" }, { k: "proc", d: "M548,336 V388" }, { k: "proc", d: "M663,336 V388" },
-  // oxy pumps → cone feed
-  { k: "proc", d: "M425,290 V250 H1145" }, { k: "proc", d: "M548,290 V250" }, { k: "proc", d: "M663,290 V250" },
-  // oxygen bus (from the Oxygen flag) → the dose-valve pair on every cone
-  { k: "o2", d: "M805,205 V165 H1198" },
-  { k: "o2", d: "M1172,165 V189" }, { k: "o2", d: "M1198,165 V189" },
-  { k: "o2", d: "M1097,165 V226" }, { k: "o2", d: "M1123,165 V226" },
-  { k: "o2", d: "M1022,165 V263" }, { k: "o2", d: "M1048,165 V263" },
-  { k: "o2", d: "M947,165 V300" },  { k: "o2", d: "M973,165 V300" },
-  { k: "o2", d: "M872,165 V337" },  { k: "o2", d: "M898,165 V337" },
-  // dose valves → dogleg into the cone's neck (the neck is only ±3.5 wide; the valve pair
-  // sits at cx±13, so the drops have to come in horizontally, not straight down)
-  { k: "o2", d: "M1172,213 V221 H1185" }, { k: "o2", d: "M1198,213 V221 H1185" },
-  { k: "o2", d: "M1097,250 V258 H1110" }, { k: "o2", d: "M1123,250 V258 H1110" },
-  { k: "o2", d: "M1022,287 V295 H1035" }, { k: "o2", d: "M1048,287 V295 H1035" },
-  { k: "o2", d: "M947,324 V332 H960" },  { k: "o2", d: "M973,324 V332 H960" },
-  { k: "o2", d: "M872,361 V369 H885" },  { k: "o2", d: "M898,361 V369 H885" },
-  // water header → each cone's neck (the five cones run in parallel, not in series)
-  { k: "proc", d: "M1145,250 V228 H1185" },
-  { k: "proc", d: "M1070,250 V265 H1110" },
-  { k: "proc", d: "M995,250 V302 H1035" },
-  { k: "proc", d: "M920,250 V339 H960" },
-  { k: "proc", d: "M845,250 V376 H885" },
-  // combined neck drop into each cone
-  { k: "proc", d: "M1185,221 V235" }, { k: "proc", d: "M1110,258 V272" },
-  { k: "proc", d: "M1035,295 V309" }, { k: "proc", d: "M960,332 V346" },
-  { k: "proc", d: "M885,369 V383" },
-  // cone outlets → collector bus → fish tanks
-  { k: "proc", d: "M1185,276 H1260" },
-  { k: "proc", d: "M1110,312 H1260" }, { k: "proc", d: "M1035,349 H1260" },
-  { k: "proc", d: "M960,386 H1260" },  { k: "proc", d: "M885,423 H1260" },
-  { k: "proc", d: "M1260,423 V255" },
-  { k: "proc", d: "M1260,255 H1320" },
-  // header downpipe into sump
-  { k: "proc", d: "M613,525 V618" },
-  // sump → lift-pump draw manifold → each pump → fish-tanks bus. One run per row, straight
-  // through the inlet valve and the pump disc (both symbols are drawn over the pipe), so no
-  // stub can fall short of a symbol edge
-  { k: "proc", d: "M660,540 H1020" }, { k: "proc", d: "M1020,470 V750" },
-  { k: "proc", d: "M1020,470 H1162" }, { k: "proc", d: "M1020,540 H1162" }, { k: "proc", d: "M1020,610 H1162" },
-  { k: "proc", d: "M1020,680 H1162" }, { k: "proc", d: "M1020,750 H1162" },
-  { k: "proc", d: "M1162,470 V750" }, { k: "proc", d: "M1162,610 H1320" },
-  // sump → analysis pump (up and over the pump's mode chip into its top)
-  { k: "proc", d: "M660,505 H715 V410 H790 V419" },
-  // sump → sorting water pump → sorting (one run through the valve and pump)
-  { k: "proc", d: "M540,790 V835 H1320" },
-];
+const PSM_PIPES = (() => {
+  const P = [], fl = PS_FLAG.l + PS_FLAG.w, C = PS_CONE, L = PS_LIFT, O = PS_OX;
+  const last = C.xs[C.xs.length - 1];
+  // left inputs → sump wall (returns from the loops)
+  PS_IN.forEach((y) => P.push({ k: "proc", d: `M${fl},${y} H300` }));
+  // sump → suction riser → oxygenation pumps → discharge riser; the middle row runs on as the water header
+  P.push({ k: "proc", d: `M${O.xs},480 V${O.rows[0]}` });
+  P.push({ k: "proc", d: `M${O.xd},${O.rows[0]} V${O.rows[2]}` });
+  O.rows.forEach((y) => P.push({ k: "proc", d: `M${O.xs},${y} H${O.xd}` }));
+  P.push({ k: "proc", d: `M${O.xd},${O.hdr} H${last}` });
+  // oxygen bus from the Oxygen flag → per-cone ladder (two dose valves in parallel) → cone feed
+  P.push({ k: "o2", d: `M${fl},${C.bus} H${last - C.ladder}` });
+  C.xs.forEach((cx) => {
+    const xl = cx - C.ladder, neck = Math.round(C.cy - 22.6 * C.s), foot = Math.round(C.cy + 22.5 * C.s);
+    P.push({ k: "o2", d: `M${xl},${C.bus} V${C.vb} H${cx}` });
+    P.push({ k: "o2", d: `M${xl},${C.va} H${cx}` });
+    P.push({ k: "o2", d: `M${cx},${C.va} V${O.hdr}` });
+    P.push({ k: "proc", d: `M${cx},${O.hdr} V${neck}` });
+    P.push({ k: "proc", d: `M${cx},${foot} V${C.col}` });
+  });
+  // cone outlets → collector → Fish Tanks
+  P.push({ k: "proc", d: `M${C.xs[0]},${C.col} H${PS_FLAG.r}` });
+  // header box downpipe into the sump
+  P.push({ k: "proc", d: "M473,470 V560" });
+  // sump → analysis pump → analysis cabinet
+  P.push({ k: "proc", d: "M600,480 V420 H760" });
+  // sump → lift-pump manifold → each pump (through its inlet valve) → collector → Fish Tanks.
+  // The middle row is the sump draw line itself and runs on to the flag.
+  P.push({ k: "proc", d: `M620,${L.rows[2]} H${PS_FLAG.r}` });
+  P.push({ k: "proc", d: `M${L.xm},${L.rows[0]} V${L.rows[4]}` });
+  P.push({ k: "proc", d: `M${L.xc},${L.rows[0]} V${L.rows[4]}` });
+  L.rows.forEach((y, i) => { if (i !== 2) P.push({ k: "proc", d: `M${L.xm},${y} H${L.xc}` }); });
+  // sump floor → sorting water pump → Sorting
+  P.push({ k: "proc", d: `M560,810 V${L.sort} H${PS_FLAG.r}` });
+  return P;
+})();
 
 function PumpSumpMimic2() {
   const open = (t) => () => openEquipment(t);
+  const F = PS_FLAG, fy = (cy) => cy - 17;
+  const cab = [
+    { v: "2", u: "mg/L", tag: "DPT3-SMP0-QT1", n: "CO₂ in pump sump" },
+    { v: "99.0", u: "%", tag: "DPT3-SMP0-QT2", n: "O₂ saturation in pump sump" },
+    { v: "7.4", u: "pH", tag: "DPT3-SMP0-QT3", n: "pH 1 in pump sump" },
+    { v: "7.4", u: "pH", tag: "DPT3-SMP0-QT4", n: "pH 2 in pump sump" },
+  ];
   return (
-    <svg className="rasm" viewBox="0 0 1456 900" role="img" aria-label="Pump sump process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1456 950" role="img" aria-label="Pump sump process mimic" preserveAspectRatio="xMidYMid meet">
       {PSM_PIPES.map((q, i) => <path key={"p" + i} d={q.d} className={"rasm-pipe fl-" + q.k} />)}
 
-      {/* ───── oxygen supply + cones ───── */}
-      <SlFlag x={695} y={188} w={110} label="Oxygen" />
-      <PsCone cx={1185} cy={255} n={1} />
-      <PsCone cx={1110} cy={292} n={2} />
-      <PsCone cx={1035} cy={329} n={3} />
-      <PsCone cx={960} cy={366} n={4} />
-      <PsCone cx={885} cy={403} n={5} />
-      <SlFlag x={1320} y={232} w={110} label="Fish Tanks" />
+      {/* ───── off-page connectors: inputs left, outputs right ───── */}
+      <Flag x={F.l} y={fy(PS_CONE.bus)} w={F.w} label="Oxygen" />
+      <Flag x={F.l} y={fy(PS_IN[0])} w={F.w} label="Drain exchanger" />
+      <Flag x={F.l} y={fy(PS_IN[1])} w={F.w} label="Top exchanger" />
+      <Flag x={F.l} y={fy(PS_IN[2])} w={F.w} label="MBBR" />
+      <Flag x={F.l} y={fy(PS_IN[3])} w={F.w} label="Lye" />
+      <Flag x={F.r} y={fy(PS_CONE.col)} w={F.w} label="Fish Tanks" />
+      <Flag x={F.r} y={fy(PS_LIFT.rows[2])} w={F.w} label="Fish Tanks" />
+      <Flag x={F.r} y={fy(PS_LIFT.sort)} w={F.w} label="Sorting" />
 
       {/* ───── oxygenation pumps ───── */}
-      <Tag2 x={548} y={232} tag="DPT3-DOX0-PT1" desc={["Oxygen cone pressure"]} />
-      <RD x={518} y={252} w={60} value="2.0" unit="bar" tag="DPT3-DOX0-PT1" name="Oxygen cone pressure" group="Oxygenation" />
-      <PsOxyPump cx={425} n={1} kw="0.0" hz="0" running={false} />
-      <PsOxyPump cx={548} n={2} kw="17.4" hz="39" running={true} />
-      <PsOxyPump cx={663} n={3} kw="0.0" hz="0" running={false} />
+      <PsOxyPump cy={PS_OX.rows[0]} n={1} kw="0.0" hz="0" running={false} />
+      <PsOxyPump cy={PS_OX.rows[1]} n={2} kw="17.4" hz="39" running={true} />
+      <PsOxyPump cy={PS_OX.rows[2]} n={3} kw="0.0" hz="0" running={false} />
 
-      {/* ───── left inputs ───── */}
-      <SlFlag x={8} y={488} w={118} label="Drain exchanger" />
-      <SlFlag x={8} y={525} w={118} label="Top exchanger" />
-      <SlFlag x={8} y={605} w={96} label="MBBR" />
-      <SlFlag x={8} y={678} w={96} label="Lye" />
-
-      {/* ───── analysis cabinet (sensor cluster) ───── */}
-      <PsStatusMark x={455} y={437} tag="DPT3-SMP0-QT1" />
-      <RD x={481} y={435} w={70} value="2" unit="mg/L" tag="DPT3-SMP0-QT1" name="CO₂ in pump sump" group="Analysis" />
-      <PsStatusMark x={455} y={461} tag="DPT3-SMP0-QT2" />
-      <RD x={481} y={459} w={70} value="99.0" unit="%" tag="DPT3-SMP0-QT2" name="O₂ saturation in pump sump" group="Analysis" />
-      <PsStatusMark x={455} y={485} tag="DPT3-SMP0-QT3" />
-      <RD x={481} y={483} w={70} value="7.4" unit="pH" tag="DPT3-SMP0-QT3" name="pH 1 in pump sump" group="Analysis" />
-      <PsStatusMark x={455} y={509} tag="DPT3-SMP0-QT4" />
-      <RD x={481} y={507} w={70} value="7.4" unit="pH" tag="DPT3-SMP0-QT4" name="pH 2 in pump sump" group="Analysis" />
-
-      {/* header / degasser box + analysis pump */}
-      <rect className="wtm-skid" x={590} y={455} width={46} height={70} rx="6" />
-      <Eq tag="DPT3-SMP0-PU6" title="Analysis pump" onClick={open("DPT3-SMP0-PU6")}><SymPump cx={790} cy={440} running={true} /></Eq>
-      <ModeChip tag="DPT3-SMP0-PU6" x={750} y={432} mode="A" />
-      <SymTrend cx={820} cy={440} tag="DPT3-SMP0-PU6" name="Analysis pump" group="Pump Sump" running={true} />
-      <Tag2 x={790} y={480} tag="DPT3-SMP0-PU6" desc={["Analysis pump"]} />
+      {/* ───── cones ───── */}
+      {PS_CONE.xs.map((cx, i) => <PsCone key={i} cx={cx} n={i + 1} />)}
+      <RD x={650} y={252} value="2.0" unit="bar" tag="DPT3-DOX0-PT1" name="Oxygen cone pressure" group="Oxygenation" />
+      <Tag2 x={650} y={296} anchor="start" tag="DPT3-DOX0-PT1" desc={["Oxygen cone pressure"]} />
 
       {/* ───── pump sump (tank) ───── */}
       <Eq tag="DPT3-SMP0-LT1" title="Pump sump" onClick={open(njBuildEquip("DPT3-SMP0-LT1", "Pump sump", "vessel", { canStartStop: false, primary: { l: "Level", v: "259", u: "cm" }, readouts: [{ l: "Level in pump sump", v: "259", u: "cm", tag: "DPT3-SMP0-LT1" }] }))}>
-        <SlTank x={330} y={485} w={330} h={305} />
+        <SlTank x={300} y={480} w={320} h={330} />
       </Eq>
       {/* level gauge inside */}
-      <rect x={624} y={620} width={14} height={160} rx="2" fill="var(--sc-fill-lite)" stroke="var(--sc-line)" strokeWidth="1" />
-      <path d="M626,652 l10,6 l-10,6 Z" fill="var(--ink)" />
-
-      <Tag2 x={716} y={585} tag="DPT3-SMP0-LT1" desc={["Level in pump sump"]} />
-      <RD x={672} y={608} w={72} value="259" unit="cm" tag="DPT3-SMP0-LT1" name="Level in pump sump" group="Pump Sump" />
+      <rect x={596} y={600} width={14} height={180} rx="2" fill="var(--sc-fill-lite)" stroke="var(--sc-line)" strokeWidth="1" />
+      <path d="M598,636 l10,6 l-10,6 Z" fill="var(--ink)" />
+      {/* header box above the sump, dropping into it */}
+      <rect className="wtm-skid" x={450} y={420} width={46} height={50} rx="6" />
 
       {/* sump internal pumps */}
-      <RD x={348} y={702} w={58} value="42" unit="Hz" tag="DPT3-ENS0-PU1" name="Top exchanger pump speed" group="Pump Sump" />
-      <Eq tag="DPT3-ENS0-PU1" title="Top exchanger pump" onClick={open("DPT3-ENS0-PU1")}><SymPump cx={378} cy={755} running={true} /></Eq>
-      <ModeChip tag="DPT3-ENS0-PU1" x={338} y={747} mode="A" />
-      <SymTrend cx={408} cy={755} tag="DPT3-ENS0-PU1" name="Top exchanger pump" group="Pump Sump" running={true} />
-      <Tag2 x={372} y={797} tag="DPT3-ENS0-PU1" desc={["Top exchanger pump"]} />
+      <RD x={344} y={690} value="42" unit="Hz" tag="DPT3-ENS0-PU1" name="Top exchanger pump speed" group="Pump Sump" />
+      <Unit kind="pump" cx={380} cy={740} running={true} tag="DPT3-ENS0-PU1" mode="A" name="Top exchanger pump" group="Pump Sump" onClick={open("DPT3-ENS0-PU1")} />
+      <Tag2 x={380} y={776} tag="DPT3-ENS0-PU1" desc={["Top exchanger pump"]} />
+      <RD x={484} y={690} value="0" unit="Hz" tag="DPT3-ENS0-PU3" name="Drain pump speed" group="Pump Sump" />
+      <Unit kind="pump" cx={520} cy={740} running={false} tag="DPT3-ENS0-PU3" mode="M" name="Drain pump" group="Pump Sump" onClick={open("DPT3-ENS0-PU3")} />
+      <Tag2 x={520} y={776} tag="DPT3-ENS0-PU3" desc={["Drain pump"]} />
 
-      <RD x={434} y={702} w={58} value="0" unit="Hz" tag="DPT3-ENS0-PU3" name="Drain pump speed" group="Pump Sump" />
-      <Eq tag="DPT3-ENS0-PU3" title="Drain pump" onClick={open("DPT3-ENS0-PU3")}><SymPump cx={464} cy={755} running={false} /></Eq>
-      <ModeChip tag="DPT3-ENS0-PU3" x={424} y={747} mode="M" />
-      <SymTrend cx={494} cy={755} tag="DPT3-ENS0-PU3" name="Drain pump" group="Pump Sump" running={false} />
-      <Tag2 x={476} y={797} tag="DPT3-ENS0-PU3" desc={["Drain pump"]} />
+      {/* sump measurements, beside the sump */}
+      <Tag2 x={648} y={522} anchor="start" tag="DPT3-SMP0-LT1" desc={["Level in pump sump"]} />
+      <RD x={648} y={544} value="259" unit="cm" tag="DPT3-SMP0-LT1" name="Level in pump sump" group="Pump Sump" />
+      <Tag2 x={648} y={702} anchor="start" tag="DPT3-SMP0-TT1" desc={["Temperature in", "pump sump"]} />
+      <RD x={648} y={736} value="12.6" unit="°C" tag="DPT3-SMP0-TT1" name="Temperature in pump sump" group="Pump Sump" />
+
+      {/* ───── analysis pump → analysis cabinet ───── */}
+      <Unit kind="pump" cx={680} cy={420} running={true} tag="DPT3-SMP0-PU6" mode="A" name="Analysis pump" group="Pump Sump" onClick={open("DPT3-SMP0-PU6")} />
+      <Tag2 x={680} y={456} tag="DPT3-SMP0-PU6" desc={["Analysis pump"]} />
+      <rect className="rasm-box" x={760} y={388} width={270} height={76} rx="6" />
+      {cab.map((s, i) => {
+        const x = 772 + (i % 2) * 128, y = 398 + Math.floor(i / 2) * 31;
+        return (
+          <g key={s.tag}>
+            <PsStatusMark x={x} y={y + 4} tag={s.tag} />
+            <RD x={x + 22} y={y} value={s.v} unit={s.u} tag={s.tag} name={s.n} group="Analysis" />
+          </g>
+        );
+      })}
+      <Tag2 x={1044} y={418} anchor="start" desc={["Analysis cabinet"]} />
 
       {/* ───── lift pumps ───── */}
-      <PsLiftPump cy={470} n={1} hz="41" running={true} />
-      <PsLiftPump cy={540} n={2} hz="41" running={true} />
-      <PsLiftPump cy={610} n={3} hz="0" running={false} />
-      <PsLiftPump cy={680} n={4} hz="41" running={true} />
-      <PsLiftPump cy={750} n={5} hz="41" running={true} />
-      <SlFlag x={1320} y={602} w={110} label="Fish Tanks" />
-
-      {/* tank pressure + temperature */}
-      <Tag2 x={1238} y={452} anchor="start" tag="DPT3-SMP0-PT1" desc={["Tank pressure"]} />
-      <RD x={1238} y={472} w={64} value="6.0" unit="mVs" tag="DPT3-SMP0-PT1" name="Tank pressure" group="Pump Sump" />
-      <Tag2 x={1238} y={528} anchor="start" tag="DPT3-SMP0-TT1" desc={["Temperature in", "pump sump"]} />
-      <RD x={1238} y={562} w={64} value="12.6" unit="°C" tag="DPT3-SMP0-TT1" name="Temperature in pump sump" group="Pump Sump" />
+      {[["41", true], ["41", true], ["0", false], ["41", true], ["41", true]].map(([hz, run], i) => (
+        <PsLiftPump key={i} cy={PS_LIFT.rows[i]} tag={"DPT3-SMP0-PU" + (i + 1)} name={"Lift pump " + (i + 1)} group="Pump Sump" hz={hz} running={run} />
+      ))}
+      {/* tank pressure, on the outlet to the fish tanks */}
+      <Tag2 x={1190} y={598} anchor="start" tag="DPT3-SMP0-PT1" desc={["Tank pressure"]} />
+      <RD x={1190} y={622} value="6.0" unit="mVs" tag="DPT3-SMP0-PT1" name="Tank pressure" group="Pump Sump" />
 
       {/* ───── sorting water pump ───── */}
-      <RD x={920} y={823} w={58} value="35" unit="Hz" tag="DPT3-FHA0-PU1" name="Sorting water pump speed" group="Sorting" />
-      <SymValve cx={1058} cy={835} s={0.74} running={true} />
-      <Eq tag="DPT3-FHA0-PU1" title="Sorting water pump" onClick={open(njBuildEquip("DPT3-FHA0-PU1", "Sorting water pump", "pump", { primary: { l: "Speed", v: "35", u: "Hz" }, running: true, readouts: [{ l: "Speed", v: "35", u: "Hz", tag: "DPT3-FHA0-PU1" }, { l: "Sorting water pressure", v: "1.3", u: "bar", tag: "DPT3-FHA0-PT1" }] }))}>
-        <SymPump cx={1095} cy={835} running={true} />
-      </Eq>
-      <ModeChip tag="DPT3-FHA0-PU1" x={1010} y={827} mode="M" />
-      <SymTrend cx={1132} cy={835} tag="DPT3-FHA0-PU1" name="Sorting water pump" group="Pump Sump" running={true} />
-      <Tag2 x={1095} y={875} tag="DPT3-FHA0-PU1" desc={["Sorting water pump"]} />
-      <Tag2 x={1238} y={778} anchor="start" tag="DPT3-FHA0-PT1" desc={["Sorting water pressure"]} />
-      <RD x={1238} y={798} w={64} value="1.3" unit="bar" tag="DPT3-FHA0-PT1" name="Sorting water pressure" group="Sorting" />
-      <SlFlag x={1320} y={818} w={110} label="Sorting" />
+      <PsLiftPump cy={PS_LIFT.sort} tag="DPT3-FHA0-PU1" name="Sorting water pump" group="Sorting" hz="35" running={true} mode="M"
+        onClick={open(njBuildEquip("DPT3-FHA0-PU1", "Sorting water pump", "pump", { primary: { l: "Speed", v: "35", u: "Hz" }, running: true, readouts: [{ l: "Speed", v: "35", u: "Hz", tag: "DPT3-FHA0-PU1" }, { l: "Sorting water pressure", v: "1.3", u: "bar", tag: "DPT3-FHA0-PT1" }] }))} />
+      <Tag2 x={1190} y={818} anchor="start" tag="DPT3-FHA0-PT1" desc={["Sorting water pressure"]} />
+      <RD x={1190} y={842} value="1.3" unit="bar" tag="DPT3-FHA0-PT1" name="Sorting water pressure" group="Sorting" />
     </svg>
   );
 }

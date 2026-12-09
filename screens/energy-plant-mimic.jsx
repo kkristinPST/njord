@@ -3,7 +3,7 @@
 // plant: raw-water intake + expansion vessel → three plate heat exchangers (two top-
 // exchanger glycol loops + one raw/effluent) → glycol circulation to the Refra heat
 // pump → brine loop (Brinesløyfe). Reuses the shared ras-mimic symbols (window.*):
-// SymPump / SymValve / RD / Tag2 / Eq / Flag / ModeChip. Loaded AFTER ras-mimic.jsx.
+// Unit / BoxMarks / SymPump / RD / Tag2 / Eq / Flag. Loaded AFTER ras-mimic.jsx.
 
 // plate heat exchanger — beige body with crossing-flow "X" cells
 function PlateHX({ x, y, w, h, cells = 1 }) {
@@ -41,152 +41,151 @@ function ExpVessel({ x, y, w = 78, h = 112 }) {
 // pipe network — each segment tagged by fluid for subtle colour coding:
 //   w = raw / process water · d = effluent (drain) · g = glycol top-exchanger loop
 //   b = glycol brine loop (Brinesløyfe)
+// Grid: left flag column x 40–220 · exchangers x 320–425 · shunt valves x 560 · supply riser
+// x 760 · return branch x 800 · circulation pump x 920 · Refra x 1420–1660 · brine column x 1700.
+// Rows: raw water 130 · glycol supply 460 · glycol return 595 · HX3 glycol 865 / 975.
 const EPM_PIPES = [
   // raw-water intake → pump → expansion vessel → top distribution trunk
-  { k: "w", d: "M191,150 H345" },              // Råvann flag → pump
-  { k: "w", d: "M385,150 H735 V118" },         // pump → up into vessel bottom
-  { k: "w", d: "M735,44 V55 H1745" },          // vessel top → top trunk → Startføring
-  { k: "w", d: "M1700,55 V112 H1745" },        // → Spylevann branch
-  { k: "w", d: "M1560,55 V120" },              // → Refra top feed
-  { k: "w", d: "M206,206 H300" },              // Spedevann (make-up) → HX1
-  { k: "w", d: "M206,646 H300" },              // Spedevann (make-up) → HX3
+  { k: "w", d: "M220,130 H459.5" },            // Raw water flag → pump
+  { k: "w", d: "M500.5,130 H900" },            // pump → vessel (left wall)
+  { k: "w", d: "M978,100 H1800" },             // vessel (right wall) → top trunk → Start-Feeding
+  { k: "w", d: "M1760,100 V150 H1800" },       // → Flush water branch
+  { k: "w", d: "M1540,100 V390" },             // → Refra top feed
+  { k: "w", d: "M220,245 H320" },              // make-up water → HX1
+  { k: "w", d: "M220,705 H320" },              // make-up water → HX3
   // effluent (drain)
-  { k: "d", d: "M405,206 H445" },              // HX1 → Avløp
-  { k: "d", d: "M201,322 H300" },              // Avløpsvann → HX1
-  { k: "d", d: "M405,646 H445" },              // HX3 → Avløp
-  { k: "d", d: "M201,757 H300" },              // Avløpsvann → HX3
+  { k: "d", d: "M425,245 H480" },              // HX1 → Drain
+  { k: "d", d: "M220,345 H320" },              // drain water → HX1
+  { k: "d", d: "M425,705 H480" },              // HX3 → Drain
+  { k: "d", d: "M220,815 H320" },              // drain water → HX3
   // glycol SUPPLY (exchangers → shunt valves → circulation pump → heat pump)
-  { k: "g", d: "M206,395 H300" },              // Toppveksler tur → HX2
-  { k: "g", d: "M405,400 H628" },              // HX2 → shunt valve ENS1
-  { k: "g", d: "M645,383 V360" },              // ENS1 3-way stem
-  { k: "g", d: "M662,400 H905" },              // ENS1 → circulation pump
-  { k: "g", d: "M985,400 H1380 V280 H1455" },  // circ pump → Refra (supply)
-  { k: "g", d: "M206,817 H300" },              // Toppveksler tur → HX3
-  { k: "g", d: "M405,817 H628" },              // HX3 → shunt valve ENS2
-  { k: "g", d: "M645,800 V777" },              // ENS2 3-way stem
-  { k: "g", d: "M662,817 H795 V400" },         // ENS2 → riser to supply trunk
+  { k: "g", d: "M220,460 H320" },              // top exchanger supply → HX2
+  { k: "g", d: "M425,460 H544.2" },            // HX2 → shunt valve ENS1
+  { k: "g", d: "M575.8,460 H899.5" },          // ENS1 → circulation pump
+  { k: "g", d: "M940.5,460 H1420" },           // circulation pump → Refra (supply)
+  { k: "g", d: "M220,865 H320" },              // top exchanger supply → HX3
+  { k: "g", d: "M425,865 H544.2" },            // HX3 → shunt valve ENS2
+  { k: "g", d: "M575.8,865 H760 V460" },       // ENS2 → riser to supply trunk
   // glycol RETURN (heat pump → return trunk → back to exchangers)
-  { k: "g", d: "M1455,305 H1400 V520 H430" },  // Refra → return trunk (left)
-  { k: "g", d: "M430,520 V545 H405" },         // return → HX2 retur
-  { k: "g", d: "M480,520 V945 H405" },         // return → HX3 retur
-  { k: "g", d: "M206,565 H300" },              // Toppveksler retur ← HX2
-  { k: "g", d: "M206,945 H300" },              // Toppveksler retur ← HX3
+  { k: "g", d: "M1420,595 H425" },             // Refra → return trunk → HX2 retur
+  { k: "g", d: "M800,595 V975 H425" },         // return → HX3 retur
+  { k: "g", d: "M560,470.3 V595" },            // ENS1 3-way (bypass) port ← return
+  { k: "g", d: "M560,875.3 V975" },            // ENS2 3-way (bypass) port ← return
+  { k: "g", d: "M220,595 H320" },              // top exchanger return ← HX2
+  { k: "g", d: "M220,975 H320" },              // top exchanger return ← HX3
   // brine loop (Refra ↔ circulation pump ↔ shunt valve ↔ Brinesløyfe)
-  { k: "b", d: "M1560,315 V820" },             // Refra → Brinesløyfe (supply riser)
-  { k: "b", d: "M1645,315 V413" },             // Refra → brine pump
-  { k: "b", d: "M1645,477 V620 H1668" },       // brine pump → shunt valve
-  { k: "b", d: "M1685,636 V740 H1660 V820" },  // shunt valve → Brinesløyfe (return)
+  { k: "b", d: "M1460,620 V860" },             // Refra → Brinesløyfe (supply riser)
+  { k: "b", d: "M1620,620 V700 H1679.5" },     // Refra → brine pump
+  { k: "b", d: "M1720.5,700 H1780 V900 H1715.8" }, // brine pump → shunt valve
+  { k: "b", d: "M1684.2,900 H1620" },          // shunt valve → Brinesløyfe (return)
 ];
 // junction dots where two runs meet
 const EPM_JOINTS = [
-  { k: "g", x: 795, y: 400 }, { k: "g", x: 480, y: 520 }, { k: "g", x: 430, y: 520 },
+  { k: "g", x: 760, y: 460 }, { k: "g", x: 800, y: 595 }, { k: "g", x: 560, y: 595 }, { k: "g", x: 560, y: 975 },
+  { k: "w", x: 1540, y: 100 }, { k: "w", x: 1760, y: 100 },
 ];
 
 function EnergyPlantMimic() {
   const open = (t) => () => openEquipment(t);
   const pumpEq = (tag, name, hz) => open(njBuildEquip(tag, name, "pump", { primary: { l: "Speed", v: hz, u: "Hz" }, readouts: [{ l: "Pump speed", v: hz, u: "Hz", tag }] }));
   const valveEq = (tag, name, pct) => open(njBuildEquip(tag, name, "valve", { primary: { l: "Opening", v: pct, u: "%" }, readouts: [{ l: "Valve opening", v: pct, u: "%", tag }] }));
+  const G = "Energy Plant";
+  const FL = { x: 40, w: 180 };   // left flag column
+  const FR = { x: 1800, w: 140 }; // right flag column
+  const FD = { x: 480, w: 100 };  // exchanger drain outlets
+  const REFRA = { x: 1420, y: 390, w: 240, h: 230 };
   return (
-    <svg className="rasm" viewBox="0 0 1980 1000" role="img" aria-label="Energy plant glycol heat-pump process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1980 1040" role="img" aria-label="Energy plant glycol heat-pump process mimic" preserveAspectRatio="xMidYMid meet">
       {EPM_PIPES.map((p, i) => <path key={"ep" + i} d={p.d} className={"rasm-pipe epm-pipe epm-" + p.k} />)}
       {EPM_JOINTS.map((j, i) => <circle key={"ej" + i} cx={j.x} cy={j.y} r={4.2} className={"epm-joint epm-" + j.k} />)}
 
+      {/* ───── off-page connectors ───── */}
+      <Flag x={FL.x} w={FL.w} y={113} label="Raw water" />
+      <Flag x={FL.x} w={FL.w} y={228} label="Make-up water" />
+      <Flag x={FL.x} w={FL.w} y={328} label="Drain water" />
+      <Flag x={FL.x} w={FL.w} y={443} label="Top exchanger supply" />
+      <Flag x={FL.x} w={FL.w} y={578} label="Top exchanger return" />
+      <Flag x={FL.x} w={FL.w} y={688} label="Make-up water" />
+      <Flag x={FL.x} w={FL.w} y={798} label="Drain water" />
+      <Flag x={FL.x} w={FL.w} y={848} label="Top exchanger supply" />
+      <Flag x={FL.x} w={FL.w} y={958} label="Top exchanger return" />
+      <Flag x={FD.x} w={FD.w} y={228} label="Drain" />
+      <Flag x={FD.x} w={FD.w} y={688} label="Drain" />
+      <Flag x={FR.x} w={FR.w} y={83} label="Start-Feeding" />
+      <Flag x={FR.x} w={FR.w} y={133} label="Flush water" />
+
       {/* ───── raw-water intake ───── */}
-      <Flag x={95} y={133} label="Raw water" dir="r" />
-      <Eq tag="WIN0-PBS0-PU1" title="Raw water pump · WIN0-PBS0-PU1" onClick={pumpEq("WIN0-PBS0-PU1", "Raw water pump", "31")}><SymPump cx={345} cy={150} running={true} /></Eq>
-      <ModeChip tag="WIN0-PBS0-PU1" x={298} y={142} mode="A" />
-      <SymTrend cx={378} cy={150} tag="WIN0-PBS0-PU1" name="Raw water pump" group="Energy Plant" running={true} />
-      <RD x={307} y={100} value="31" unit="Hz" tag="WIN0-PBS0-PU1" name="Raw water pump speed" group="Energy Plant" />
-      <Tag2 x={345} y={64} tag="WIN0-PBS0-PU1" desc={["Raw water pump"]} />
+      <Unit kind="pump" cx={480} cy={130} running={true} tag="WIN0-PBS0-PU1" mode="A" name="Raw water pump" group={G} title="Raw water pump · WIN0-PBS0-PU1" onClick={pumpEq("WIN0-PBS0-PU1", "Raw water pump", "31")} />
+      <Tag2 x={480} y={62} tag="WIN0-PBS0-PU1" desc={["Raw water pump"]} />
+      <RD x={444} y={162} value="31" unit="Hz" tag="WIN0-PBS0-PU1" name="Raw water pump speed" group={G} />
 
-      <RD x={463} y={38} w={92} value="9.2" unit="°C" tag="WIN0-PBS0-TT1" name="Raw water temperature" group="Energy Plant" />
-      <Tag2 x={509} y={6} tag="WIN0-PBS0-TT1" desc={["Raw water temperature"]} />
-      <RD x={463} y={112} w={92} value="2.42" unit="bar" tag="WIN0-PBS0-PT1" name="Raw water pressure" group="Energy Plant" />
-      <Tag2 x={509} y={80} tag="WIN0-PBS0-PT1" desc={["Raw water pressure"]} />
+      <Tag2 x={640} y={62} tag="WIN0-PBS0-TT1" desc={["Raw water temperature"]} />
+      <RD x={604} y={86} value="9.2" unit="°C" tag="WIN0-PBS0-TT1" name="Raw water temperature" group={G} />
+      <Tag2 x={780} y={62} tag="WIN0-PBS0-PT1" desc={["Raw water pressure"]} />
+      <RD x={744} y={86} value="2.42" unit="bar" tag="WIN0-PBS0-PT1" name="Raw water pressure" group={G} />
 
-      <ExpVessel x={696} y={26} />
-      <Flag x={1745} y={40} label="Start-Feeding" dir="r" />
-      <Flag x={1745} y={92} label="Flush water" dir="r" />
+      <ExpVessel x={900} y={66} />
 
       {/* ───── plate heat exchangers ───── */}
-      <PlateHX x={300} y={180} w={105} h={150} />
-      <Flag x={110} y={189} label="Make-up water" dir="r" />
-      <Flag x={445} y={189} label="Drain" dir="r" />
-      <Flag x={105} y={305} label="Drain water" dir="r" />
+      <PlateHX x={320} y={220} w={105} h={150} />
+      <PlateHX x={320} y={420} w={105} h={200} />
+      <Tag2 x={130} y={505} tag="DPT1-SMP1-TT1" desc={["Pump sump temperature"]} />
+      <RD x={94} y={527} value="14.4" unit="°C" tag="DPT1-SMP1-TT1" name="Pump sump temperature" group={G} />
+      <PlateHX x={320} y={680} w={105} h={320} cells={2} />
+      <Tag2 x={130} y={898} tag="DPT1-SMP2-TT1" desc={["Pump sump temperature"]} />
+      <RD x={94} y={920} value="9.8" unit="°C" tag="DPT1-SMP2-TT1" name="Pump sump temperature" group={G} />
 
-      <PlateHX x={300} y={365} w={105} h={205} />
-      <Flag x={110} y={378} label="Top exchanger supply" dir="r" />
-      <RD x={140} y={430} w={76} value="14.4" unit="°C" tag="DPT1-SMP1-TT1" name="Pump sump temperature" group="Energy Plant" />
-      <Tag2 x={178} y={476} tag="DPT1-SMP1-TT1" desc={["Temperature sensor", "pump sump"]} />
-      <Flag x={110} y={548} label="Top exchanger return" dir="r" />
+      {/* ───── top-exchanger shunt valves (3-way: bypass port drops to the return) ───── */}
+      <Unit kind="valve" cx={560} cy={460} running={true} tag="DPT1-ENS1-RV1" mode="A" name="Shunt valve top exchanger" group={G} title="Shunt valve top exchanger · DPT1-ENS1-RV1" onClick={valveEq("DPT1-ENS1-RV1", "Shunt valve top exchanger", "100.4")} />
+      <Tag2 x={560} y={372} tag="DPT1-ENS1-RV1" desc={["Shunt valve top exchanger"]} />
+      <RD x={524} y={396} value="100.4" unit="%" tag="DPT1-ENS1-RV1" name="Shunt valve top exchanger" group={G} />
 
-      <PlateHX x={300} y={620} w={105} h={340} cells={2} />
-      <Flag x={110} y={629} label="Make-up water" dir="r" />
-      <Flag x={445} y={629} label="Drain" dir="r" />
-      <Flag x={105} y={740} label="Drain water" dir="r" />
-      <Flag x={110} y={800} label="Top exchanger supply" dir="r" />
-      <RD x={140} y={852} w={76} value="9.8" unit="°C" tag="DPT1-SMP2-TT1" name="Pump sump temperature" group="Energy Plant" />
-      <Tag2 x={178} y={898} tag="DPT1-SMP2-TT1" desc={["Temperature sensor", "pump sump"]} />
-      <Flag x={110} y={928} label="Top exchanger return" dir="r" />
-
-      {/* ───── top-exchanger shunt valves ───── */}
-      <Eq tag="DPT1-ENS1-RV1" title="Shunt valve top exchanger · DPT1-ENS1-RV1" onClick={valveEq("DPT1-ENS1-RV1", "Shunt valve top exchanger", "100.4")}><SymValve cx={645} cy={400} running={true} /></Eq>
-      <ModeChip tag="DPT1-ENS1-RV1" x={664} y={392} mode="A" />
-      <RD x={612} y={353} w={66} value="100.4" unit="%" tag="DPT1-ENS1-RV1" name="Shunt valve top exchanger" group="Energy Plant" />
-      <Tag2 x={560} y={432} tag="DPT1-ENS1-RV1" desc={["Shunt valve top exchanger"]} anchor="start" />
-
-      <Eq tag="DPT1-ENS2-RV1" title="Shunt valve top exchanger · DPT1-ENS2-RV1" onClick={valveEq("DPT1-ENS2-RV1", "Shunt valve top exchanger", "0.2")}><SymValve cx={645} cy={817} running={true} /></Eq>
-      <ModeChip tag="DPT1-ENS2-RV1" x={664} y={809} mode="A" />
-      <RD x={612} y={770} w={66} value="0.2" unit="%" tag="DPT1-ENS2-RV1" name="Shunt valve top exchanger" group="Energy Plant" />
-      <Tag2 x={560} y={847} tag="DPT1-ENS2-RV1" desc={["Shunt valve top exchanger"]} anchor="start" />
+      <Unit kind="valve" cx={560} cy={865} running={true} tag="DPT1-ENS2-RV1" mode="A" name="Shunt valve top exchanger" group={G} title="Shunt valve top exchanger · DPT1-ENS2-RV1" onClick={valveEq("DPT1-ENS2-RV1", "Shunt valve top exchanger", "0.2")} />
+      <Tag2 x={560} y={777} tag="DPT1-ENS2-RV1" desc={["Shunt valve top exchanger"]} />
+      <RD x={524} y={801} value="0.2" unit="%" tag="DPT1-ENS2-RV1" name="Shunt valve top exchanger" group={G} />
 
       {/* ───── glycol circulation ───── */}
-      <Eq tag="DPT1-ENS0-PU1" title="Circulation pump glycol · DPT1-ENS0-PU1" onClick={pumpEq("DPT1-ENS0-PU1", "Circulation pump glycol heat pump", "50")}><SymPump cx={945} cy={400} running={true} /></Eq>
-      <ModeChip tag="DPT1-ENS0-PU1" x={898} y={392} mode="A" />
-      <SymTrend cx={978} cy={400} tag="DPT1-ENS0-PU1" name="Circulation pump glycol heat pump" group="Energy Plant" running={true} />
-      <RD x={912} y={353} value="50" unit="Hz" tag="DPT1-ENS0-PU1" name="Circulation pump speed" group="Energy Plant" />
-      <Tag2 x={945} y={300} tag="DPT1-ENS0-PU1" desc={["Circulation pump", "glycol heat pump"]} />
+      <Unit kind="pump" cx={920} cy={460} running={true} tag="DPT1-ENS0-PU1" mode="A" name="Circulation pump glycol heat pump" group={G} title="Circulation pump glycol · DPT1-ENS0-PU1" onClick={pumpEq("DPT1-ENS0-PU1", "Circulation pump glycol heat pump", "50")} />
+      <Tag2 x={920} y={386} tag="DPT1-ENS0-PU1" desc={["Circulation pump", "glycol heat pump"]} />
+      <RD x={884} y={492} value="50" unit="Hz" tag="DPT1-ENS0-PU1" name="Circulation pump speed" group={G} />
 
-      <RD x={1108} y={352} w={100} value="1.29" unit="bar" tag="DPT1-ENS0-PT2" name="Pressure glycol top exchanger" group="Energy Plant" />
-      <Tag2 x={1158} y={302} tag="DPT1-ENS0-PT2" desc={["Glycol pressure sensor", "top exchanger"]} />
-      <RD x={1330} y={352} w={90} value="5.2" unit="°C" tag="DPT1-ENS0-TT4" name="Temp glycol top exchanger return" group="Energy Plant" />
-      <Tag2 x={1375} y={302} tag="DPT1-ENS0-TT4" desc={["Temperature sensor", "glycol top exchanger return"]} />
-      <RD x={1290} y={500} w={90} value="5.2" unit="°C" tag="DPT1-ENS0-TT3" name="Temp glycol top exchanger supply" group="Energy Plant" />
-      <Tag2 x={1335} y={447} tag="DPT1-ENS0-TT3" desc={["Temperature sensor", "glycol top exchanger supply"]} />
+      <Tag2 x={1090} y={372} tag="DPT1-ENS0-PT2" desc={["Glycol pressure sensor", "top exchanger"]} />
+      <RD x={1054} y={420} value="1.29" unit="bar" tag="DPT1-ENS0-PT2" name="Pressure glycol top exchanger" group={G} />
+      <Tag2 x={1270} y={372} tag="DPT1-ENS0-TT4" desc={["Temperature sensor", "glycol top exchanger return"]} />
+      <RD x={1234} y={420} value="5.2" unit="°C" tag="DPT1-ENS0-TT4" name="Temp glycol top exchanger return" group={G} />
+      <Tag2 x={1270} y={624} tag="DPT1-ENS0-TT3" desc={["Temperature sensor", "glycol top exchanger supply"]} />
+      <RD x={1234} y={662} value="5.2" unit="°C" tag="DPT1-ENS0-TT3" name="Temp glycol top exchanger supply" group={G} />
 
       {/* ───── Refra heat pump ───── */}
-      <Eq tag="DPT1-ENS0" title="Refra heat pump · DPT1-ENS0" onClick={open("DPT1-ENS0")}>
-        <rect className="rasm-box" x={1455} y={120} width={235} height={195} rx="6" />
+      <Eq tag="DPT1-ENS0" title="Refra heat pump · DPT1-ENS0" onClick={open("DPT1-ENS0")} mark={njBoxMark(REFRA.x, REFRA.y, REFRA.w, REFRA.h)}>
+        <rect className="rasm-box" x={REFRA.x} y={REFRA.y} width={REFRA.w} height={REFRA.h} rx="6" />
       </Eq>
-      <SymPump cx={1590} cy={172} running={true} />
-      <ModeChip tag="DPT1-ENS0" x={1614} y={164} mode="A" />
-      <text className="rasm-flag" x={1572} y={250} textAnchor="middle" style={{ fontWeight: 700, fontSize: "18px" }}>Refra Varmpeumpe</text>
-      <circle cx={1632} cy={288} r={8} fill="var(--slate-400)" stroke="var(--sc-edge)" strokeWidth="1.2" />
+      <BoxMarks {...REFRA} tag="DPT1-ENS0" mode="A" name="Refra heat pump" group={G} running={true} trend={false} />
+      <SymPump cx={1540} cy={462} running={true} />
+      <text className="rasm-flag" x={1540} y={540} textAnchor="middle" style={{ fontWeight: 700, fontSize: "18px" }}>Refra Varmpeumpe</text>
+      <circle cx={1540} cy={585} r={8} fill="var(--slate-400)" stroke="var(--sc-edge)" strokeWidth="1.2" />
 
       {/* ───── brine loop ───── */}
-      <RD x={1690} y={345} w={96} value="2.14" unit="bar" tag="DPT1-ENS0-PT1" name="Pressure glycol brine loop" group="Energy Plant" />
-      <Tag2 x={1738} y={300} tag="DPT1-ENS0-PT1" desc={["Glycol pressure sensor", "brine loop"]} anchor="start" />
+      <Tag2 x={1370} y={724} tag="DPT1-ENS0-TT1" desc={["Temperature sensor", "glycol brine loop supply"]} />
+      <RD x={1334} y={762} value="14.0" unit="°C" tag="DPT1-ENS0-TT1" name="Temp glycol brine loop supply" group={G} />
 
-      <RD x={1615} y={393} value="30" unit="Hz" tag="DPT1-ENS0-PU2" name="Brine circulation pump speed" group="Energy Plant" />
-      <Eq tag="DPT1-ENS0-PU2" title="Circulation pump glycol brine loop · DPT1-ENS0-PU2" onClick={pumpEq("DPT1-ENS0-PU2", "Circulation pump glycol brine loop", "30")}><SymPump cx={1645} cy={445} running={true} /></Eq>
-      <ModeChip tag="DPT1-ENS0-PU2" x={1598} y={437} mode="A" />
-      <SymTrend cx={1678} cy={445} tag="DPT1-ENS0-PU2" name="Circulation pump glycol brine loop" group="Energy Plant" running={true} />
-      <Tag2 x={1704} y={435} tag="DPT1-ENS0-PU2" desc={["Circulation pump", "glycol brine loop"]} anchor="start" />
+      <Unit kind="pump" cx={1700} cy={700} running={true} tag="DPT1-ENS0-PU2" mode="A" name="Circulation pump glycol brine loop" group={G} title="Circulation pump glycol brine loop · DPT1-ENS0-PU2" onClick={pumpEq("DPT1-ENS0-PU2", "Circulation pump glycol brine loop", "30")} />
+      <Tag2 x={1700} y={746} tag="DPT1-ENS0-PU2" desc={["Circulation pump", "glycol brine loop"]} />
+      <RD x={1664} y={784} value="30" unit="Hz" tag="DPT1-ENS0-PU2" name="Brine circulation pump speed" group={G} />
 
-      <RD x={1690} y={520} w={90} value="13.9" unit="°C" tag="DPT1-ENS0-TT2" name="Temp glycol brine loop return" group="Energy Plant" />
-      <Tag2 x={1738} y={475} tag="DPT1-ENS0-TT2" desc={["Temperature sensor", "glycol brine loop return"]} anchor="start" />
-      <RD x={1470} y={500} w={90} value="14.0" unit="°C" tag="DPT1-ENS0-TT1" name="Temp glycol brine loop supply" group="Energy Plant" />
-      <Tag2 x={1515} y={455} tag="DPT1-ENS0-TT1" desc={["Temperature sensor", "glycol brine loop supply"]} />
+      <Tag2 x={1800} y={640} tag="DPT1-ENS0-PT1" desc={["Glycol pressure sensor", "brine loop"]} anchor="start" />
+      <RD x={1800} y={678} value="2.14" unit="bar" tag="DPT1-ENS0-PT1" name="Pressure glycol brine loop" group={G} />
+      <Tag2 x={1800} y={734} tag="DPT1-ENS0-TT2" desc={["Temperature sensor", "glycol brine loop return"]} anchor="start" />
+      <RD x={1800} y={772} value="13.9" unit="°C" tag="DPT1-ENS0-TT2" name="Temp glycol brine loop return" group={G} />
 
-      <Eq tag="DPT1-ENS0-RV1" title="Shunt valve brine loop · DPT1-ENS0-RV1" onClick={valveEq("DPT1-ENS0-RV1", "Shunt valve brine loop", "5.2")}><SymValve cx={1685} cy={620} running={true} /></Eq>
-      <ModeChip tag="DPT1-ENS0-RV1" x={1704} y={612} mode="A" />
-      <RD x={1620} y={580} w={60} value="5.2" unit="%" tag="DPT1-ENS0-RV1" name="Shunt valve brine loop" group="Energy Plant" />
-      <Tag2 x={1748} y={617} tag="DPT1-ENS0-RV1" desc={["Brine loop shunt valve"]} anchor="start" />
+      <Unit kind="valve" cx={1700} cy={900} running={true} tag="DPT1-ENS0-RV1" mode="A" name="Shunt valve brine loop" group={G} title="Shunt valve brine loop · DPT1-ENS0-RV1" onClick={valveEq("DPT1-ENS0-RV1", "Shunt valve brine loop", "5.2")} />
+      <Tag2 x={1700} y={936} tag="DPT1-ENS0-RV1" desc={["Brine loop shunt valve"]} />
+      <RD x={1664} y={958} value="5.2" unit="%" tag="DPT1-ENS0-RV1" name="Shunt valve brine loop" group={G} />
 
       <Eq title="Brine loop" onClick={open("DPT1-ENS0")}>
-        <rect className="rasm-box" x={1548} y={800} width={168} height={72} rx="6" />
+        <rect className="rasm-box" x={1420} y={860} width={200} height={80} rx="6" />
       </Eq>
-      <text className="rasm-flag" x={1632} y={841} textAnchor="middle" style={{ fontWeight: 700, fontSize: "18px" }}>Brinesløyfe</text>
+      <text className="rasm-flag" x={1520} y={906} textAnchor="middle" style={{ fontWeight: 700, fontSize: "18px" }}>Brinesløyfe</text>
     </svg>
   );
 }

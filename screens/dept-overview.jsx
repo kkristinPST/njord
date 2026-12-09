@@ -134,7 +134,7 @@ function DoStage({ st, cx, cy, onOpen }) {
           : st.glyph === "sump" ? <SumpBasin x={cx - 48} y={cy - 34} w={96} h={70} />
           : G ? <G cx={cx} cy={cy} /> : null}
       </Eq>
-      {st.rd && <RD x={cx - 33} y={cy - 84} w={66} value={st.rd.value} unit={st.rd.unit} tag={st.tag} name={st.name + " " + st.rd.unit} group={st.label}
+      {st.rd && <RD x={cx - njRdWidth(st.rd.value, st.rd.unit) / 2} y={cy - 84} value={st.rd.value} unit={st.rd.unit} tag={st.tag} name={st.name + " " + st.rd.unit} group={st.label}
         accent={st.rd.off ? "var(--warning-text)" : undefined} />}
       {st.rd && st.rd.sp != null && <text className={"do-sp" + (st.rd.off ? " off" : "")} x={st.mode === "M" ? cx - 6 : cx} y={cy - 46} textAnchor={st.mode === "M" ? "end" : "middle"}>SP {st.rd.sp}</text>}
       {/* anything not in Auto is the first thing a shift lead scans for. It shares the line
@@ -298,8 +298,8 @@ function DeptOverviewMimic({ building, dept }) {
         {pipes.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
         {stages.map((s, i) => <DoStage key={s.label} st={i === 0 && n > 1 && perRow > 1 ? { ...s, first: true } : s} cx={at(i)} cy={yOf(i)} onOpen={() => doOpenStage(building, dept, s.label)} />)}
         {/* the two numbers that describe the loop itself, on the runs they belong to */}
-        {n > 1 && perRow > 1 && <RD x={(at(0) + at(1)) / 2 - 33} y={chainY - 46} w={66} value={loop.flow} unit="m³/h" tag={code + "-FT0"} name="Loop flow" group={dept.name} />}
-        {n > 1 && <RD x={W / 2 - 33} y={retY - 13} w={66} value={loop.temp} unit="°C" tag={code + "-TT0"} name="Return temperature" group={dept.name} />}
+        {n > 1 && perRow > 1 && <RD x={(at(0) + at(1)) / 2 - njRdWidth(loop.flow, "m³/h") / 2} y={chainY - 46} value={loop.flow} unit="m³/h" tag={code + "-FT0"} name="Loop flow" group={dept.name} />}
+        {n > 1 && <RD x={W / 2 - njRdWidth(loop.temp, "°C") / 2} y={retY - 13} value={loop.temp} unit="°C" tag={code + "-TT0"} name="Return temperature" group={dept.name} />}
         {lastAct && (
           <text className="do-foot" x={x0} y={H - 14}>
             LAST ACTION · {(lastAct.t.split("·")[1] || lastAct.t).trim()} · {lastAct.sig} {lastAct.from} → {lastAct.to} · {lastAct.op}

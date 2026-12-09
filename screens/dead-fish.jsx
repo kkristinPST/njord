@@ -50,18 +50,18 @@ function DfTote({ x, y, w, h }) {
     </g>
   );
 }
-// valve + tag + mode chip in one call (the mimic has seven of them)
-function DfValve({ cx, cy, tag, desc, open, mode = "A", lx, ly, anchor = "middle" }) {
+/// valve + tag + mode chip in one call (the mimic has seven of them). Drawn by the shared Unit at the
+// standard valve size, so the mode chip and alarm badge follow the one placement rule; `vertical`
+// only for the valves that sit on a vertical run (vent, vacuum shutoff, cyclone emptying).
+function DfValve({ cx, cy, tag, desc, open, mode = "A", vertical, lx, ly, anchor = "middle" }) {
   const name = desc.join(" ");
   return (
     <g>
-      <Eq title={name} tag={tag} onClick={() => openEquipment(njBuildEquip(tag, name, "valve", {
-        running: open, canStartStop: true, primary: { l: "Position", v: open ? "Open" : "Closed", u: "" },
-        readouts: [{ l: "Position", v: open ? "Open" : "Closed", u: "" }],
-      }))}>
-        <SymValve cx={cx} cy={cy} s={0.86} running={open} />
-      </Eq>
-      <ModeChip x={cx + 13} y={cy - 8} mode={mode} tag={tag} />
+      <Unit kind="valve" cx={cx} cy={cy} vertical={vertical} running={open} tag={tag} mode={mode} name={name} title={name}
+        onClick={() => openEquipment(njBuildEquip(tag, name, "valve", {
+          running: open, canStartStop: true, primary: { l: "Position", v: open ? "Open" : "Closed", u: "" },
+          readouts: [{ l: "Position", v: open ? "Open" : "Closed", u: "" }],
+        }))} />
       <Tag2 x={lx} y={ly} anchor={anchor} tag={tag} desc={desc} />
     </g>
   );
@@ -70,17 +70,18 @@ function DfValve({ cx, cy, tag, desc, open, mode = "A", lx, ly, anchor = "middle
 /* ───────────── pipe network (fluid-tagged, NJ_FLUIDS) ───────────── */
 // sludge = dead-fish transport + collected fish, raw = flushing water, gas = vacuum + vent,
 // drain = spent flush water to wastewater, chem = acid dosing.
+// Inlet flags end at x=260 (left column), outlet flags start at x=1216 (right column).
 const DFM_PIPES = [
   // flushing water → cyclone top
-  { k: "raw", d: "M146,197 H636 V330" },
+  { k: "raw", d: "M260,197 H636 V330" },
   // dead-fish transport lines → cyclone shell
-  { k: "sludge", d: "M206,389 H570" },
-  { k: "sludge", d: "M146,469 H570" },
-  // vent line (air in) + vacuum line to the vacuum pump
+  { k: "sludge", d: "M260,389 H570" },
+  { k: "sludge", d: "M260,469 H570" },
+  // vent line (air in) + vacuum line through the vacuum pump to its exhaust
   { k: "gas", d: "M598,330 V252" },
-  { k: "gas", d: "M740,330 V225 H1118" },
+  { k: "gas", d: "M740,330 V225 H1216" },
   // cyclone flush-water drain: taken off the cone flank, clear of the outdoor-tanks inlet above it
-  { k: "drain", d: "M736,545 H1240" },
+  { k: "drain", d: "M736,545 H1216" },
   // cyclone outlet → grinder tank
   { k: "sludge", d: "M680,610 V740" },
   // acid dosing: tote → acid pump → grinder tank
@@ -89,31 +90,27 @@ const DFM_PIPES = [
 
 function DeadFishMimic() {
   return (
-    <svg className="rasm" viewBox="0 0 1456 940" role="img" aria-label="Dead fish collection process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 90 1456 880" role="img" aria-label="Dead fish collection process mimic" preserveAspectRatio="xMidYMid meet">
       {DFM_PIPES.map((q, i) => <path key={"p" + i} d={q.d} className={"rasm-pipe fl-" + q.k} />)}
 
-      {/* ───── inlets ───── */}
-      <SlFlag x={8} y={180} w={124} label="Flushing water" />
-      <SlFlag x={8} y={372} w={184} label="DPT3 / DPT4 / Vaccination" />
-      <SlFlag x={8} y={452} w={124} label="Outdoor tanks" />
-      <DfValve cx={300} cy={197} tag="DFS0-FHA0-PV7" desc={["Cyclone flush valve"]} open={false} mode="M" lx={300} ly={148} />
-      <DfValve cx={300} cy={389} tag="DFS0-FHA0-PV1" desc={["Shutoff valve building"]} open={true} lx={300} ly={332} />
-      <DfValve cx={300} cy={469} tag="DFS0-FHA0-PV2" desc={["Shutoff valve outdoor section"]} open={false} mode="M" lx={300} ly={508} />
+      {/* ───── inlets (one column, equal width) ───── */}
+      <Flag x={40} y={180} w={220} label="Flushing water" />
+      <Flag x={40} y={372} w={220} label="DPT3 / DPT4 / Vaccination" />
+      <Flag x={40} y={452} w={220} label="Outdoor tanks" />
+      <DfValve cx={400} cy={197} tag="DFS0-FHA0-PV7" desc={["Cyclone flush valve"]} open={false} mode="M" lx={400} ly={153} />
+      <DfValve cx={400} cy={389} tag="DFS0-FHA0-PV1" desc={["Shutoff valve building"]} open={true} lx={400} ly={345} />
+      <DfValve cx={400} cy={469} tag="DFS0-FHA0-PV2" desc={["Shutoff valve outdoor section"]} open={false} mode="M" lx={400} ly={425} />
 
       {/* ───── vacuum line ───── */}
       <path d="M592,252 l6,11 l6,-11 Z" fill="var(--sc-edge)" />
-      <DfValve cx={598} cy={290} tag="DFS0-FHA0-PV4" desc={["Vent valve"]} open={false} lx={560} ly={272} anchor="end" />
-      <DfValve cx={740} cy={282} tag="DFS0-FHA0-PV3" desc={["Vacuum pump", "shutoff valve"]} open={true} lx={800} ly={258} anchor="start" />
-      <Eq title="Vacuum pump" tag="DFS0-FHA0-JK1" mark={[978, 234]} onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-JK1", "Vacuum pump", "blower", {
-        running: true, primary: { l: "Vacuum in cyclone", v: "-482", u: "mbar" },
-        readouts: [{ l: "Vacuum in cyclone", v: "-482", u: "mbar", tag: "DFS0-FHA0-PT1" }, { l: "Run-on time", v: "600", u: "s" }],
-      }))}>
-        <SymFan cx={1010} cy={225} running={true} />
-      </Eq>
-      <ModeChip x={1032} y={217} mode="A" tag="DFS0-FHA0-JK1" />
-      <SymTrend cx={1070} cy={225} tag="DFS0-FHA0-JK1" name="Vacuum pump" group="Dead Fish" running={true} />
+      <DfValve cx={598} cy={290} vertical tag="DFS0-FHA0-PV4" desc={["Vent valve"]} open={false} lx={558} ly={282} anchor="end" />
+      <DfValve cx={740} cy={282} vertical tag="DFS0-FHA0-PV3" desc={["Vacuum pump", "shutoff valve"]} open={true} lx={766} ly={276} anchor="start" />
+      <Unit kind="fan" cx={1010} cy={225} running={true} tag="DFS0-FHA0-JK1" mode="A" name="Vacuum pump" title="Vacuum pump" group="Dead Fish"
+        onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-JK1", "Vacuum pump", "blower", {
+          running: true, primary: { l: "Vacuum in cyclone", v: "-482", u: "mbar" },
+          readouts: [{ l: "Vacuum in cyclone", v: "-482", u: "mbar", tag: "DFS0-FHA0-PT1" }, { l: "Run-on time", v: "600", u: "s" }],
+        }))} />
       <Tag2 x={1010} y={168} tag="DFS0-FHA0-JK1" desc={["Vacuum pump"]} />
-      <path d="M1118,219 l22,6 l-22,6 Z" fill="var(--sc-edge)" />
 
       {/* ───── cyclone ───── */}
       <Eq tag="DFS0-CYC0" title="Vacuum cyclone" onClick={() => openEquipment(njBuildEquip("DFS0-CYC0", "Vacuum cyclone", "vessel", {
@@ -127,46 +124,44 @@ function DeadFishMimic() {
       }))}>
         <DfCyclone x={570} y={330} w={220} h={280} />
       </Eq>
-      <Tag2 x={830} y={352} anchor="start" tag="DFS0-FHA0-PT1" desc={["Vacuum in cyclone"]} />
-      <RD x={830} y={372} w={78} value="-482" unit="mbar" tag="DFS0-FHA0-PT1" name="Vacuum in cyclone" group="Dead Fish" />
+      <Tag2 x={830} y={372} anchor="start" tag="DFS0-FHA0-PT1" desc={["Vacuum in cyclone"]} />
+      <RD x={830} y={392} value="-482" unit="mbar" tag="DFS0-FHA0-PT1" name="Vacuum in cyclone" group="Dead Fish" />
 
       {/* ───── flush-water drain ───── */}
-      <DfValve cx={930} cy={545} tag="DFS0-FHA0-PV6" desc={["Cyclone flush water", "drain valve"]} open={false} lx={930} ly={579} />
-      <SlFlag x={1240} y={528} w={130} label="Wastewater" />
+      <DfValve cx={930} cy={545} tag="DFS0-FHA0-PV6" desc={["Cyclone flush water", "drain valve"]} open={false} lx={930} ly={588} />
+
+      {/* ───── outlets (one column, equal width) ───── */}
+      <Flag x={1216} y={208} w={200} label="Vacuum exhaust" />
+      <Flag x={1216} y={528} w={200} label="Wastewater" />
 
       {/* ───── cyclone emptying → grinder tank ───── */}
-      <DfValve cx={680} cy={672} tag="DFS0-FHA0-PV5" desc={["Cyclone emptying valve"]} open={false} lx={620} ly={655} anchor="end" />
+      <DfValve cx={680} cy={672} vertical tag="DFS0-FHA0-PV5" desc={["Cyclone emptying valve"]} open={false} lx={638} ly={666} anchor="end" />
       <Eq tag="DFS0-FHA0-TK1" title="Grinder tank" onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-TK1", "Grinder tank", "vessel", {
         canStartStop: false, noMode: true, primary: { l: "Emptyings since grinding", v: "3", u: "" },
         readouts: [{ l: "Emptyings since grinding", v: "3", u: "of 6" }, { l: "Time since last grinding", v: "317", u: "min" }],
       }))}>
         <DfBasin x={480} y={740} w={420} h={150} />
       </Eq>
-      <Eq title="Grinder pump" tag="DFS0-FHA0-GR1" mark={[648, 857]} onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-GR1", "Grinder pump", "pump", {
-        running: false, primary: { l: "Run time", v: "0", u: "s" },
-        readouts: [{ l: "Actual grinder run time", v: "0", u: "s" }, { l: "Grinding time", v: "3600", u: "s" }],
-      }))}>
-        <SymPump cx={680} cy={848} running={false} />
-      </Eq>
-      <ModeChip x={628} y={840} mode="A" tag="DFS0-FHA0-GR1" />
-      <SymTrend cx={718} cy={848} tag="DFS0-FHA0-GR1" name="Grinder pump" group="Dead Fish" running={false} />
-      <Tag2 x={680} y={908} tag="DFS0-FHA0-GR1" desc={["Grinder pump"]} />
+      <Unit kind="pump" cx={680} cy={848} running={false} tag="DFS0-FHA0-GR1" mode="A" name="Grinder pump" title="Grinder pump" group="Dead Fish"
+        onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-GR1", "Grinder pump", "pump", {
+          running: false, primary: { l: "Run time", v: "0", u: "s" },
+          readouts: [{ l: "Actual grinder run time", v: "0", u: "s" }, { l: "Grinding time", v: "3600", u: "s" }],
+        }))} />
+      <Tag2 x={680} y={912} tag="DFS0-FHA0-GR1" desc={["Grinder pump"]} />
 
       <Tag2 x={930} y={784} anchor="start" tag="DFS0-FHA0-CN1" desc={["Emptyings since grinding"]} />
-      <RD x={930} y={800} w={72} value="3" unit="of 6" tag="DFS0-FHA0-CN1" name="Cyclone emptyings since grinding" group="Dead Fish" />
+      <RD x={930} y={804} value="3" unit="of 6" tag="DFS0-FHA0-CN1" name="Cyclone emptyings since grinding" group="Dead Fish" />
       <Tag2 x={930} y={856} anchor="start" tag="DFS0-FHA0-GR1-IDLE" desc={["Time since grinding"]} />
-      <RD x={930} y={872} w={72} value="317" unit="min" tag="DFS0-FHA0-GR1-IDLE" name="Time since last grinding" group="Dead Fish" />
+      <RD x={930} y={876} value="317" unit="min" tag="DFS0-FHA0-GR1-IDLE" name="Time since last grinding" group="Dead Fish" />
 
       {/* ───── acid dosing ───── */}
-      <Eq tag="DFS0-FHA0-PU2" title="Acid pump" onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-PU2", "Acid pump", "pump", {
-        running: true, primary: { l: "Pump output", v: "100", u: "%" },
-        readouts: [{ l: "Pump output", v: "100", u: "%", tag: "DFS0-FHA0-PU2" }, { l: "Desired batch volume", v: "1.0", u: "L" }, { l: "Remaining fill time", v: "2:23", u: "mm:ss" }],
-      }))}>
-        <SymPump cx={1120} cy={700} running={true} />
-      </Eq>
-      <ModeChip x={1078} y={692} mode="M" />
+      <Unit kind="pump" cx={1120} cy={700} running={true} tag="DFS0-FHA0-PU2" mode="M" name="Acid pump" title="Acid pump" group="Dead Fish"
+        onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-PU2", "Acid pump", "pump", {
+          running: true, primary: { l: "Pump output", v: "100", u: "%" },
+          readouts: [{ l: "Pump output", v: "100", u: "%", tag: "DFS0-FHA0-PU2" }, { l: "Desired batch volume", v: "1.0", u: "L" }, { l: "Remaining fill time", v: "2:23", u: "mm:ss" }],
+        }))} />
       <Tag2 x={1120} y={645} tag="DFS0-FHA0-PU2" desc={["Acid pump"]} />
-      <RD x={1160} y={688} w={64} value="100" unit="%" tag="DFS0-FHA0-PU2" name="Acid pump output" group="Dead Fish" />
+      <RD x={1084} y={732} value="100" unit="%" tag="DFS0-FHA0-PU2" name="Acid pump output" group="Dead Fish" />
       <DfTote x={1250} y={790} w={140} h={114} />
       <text className="slm-cap" x={1320} y={926} textAnchor="middle">Acid IBC · 1.0 L batch</text>
     </svg>

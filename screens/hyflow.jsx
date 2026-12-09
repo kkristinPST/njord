@@ -4,7 +4,7 @@
 // Tank numbering follows THIS facility (Tank 1–3, tags FED01/02/03) rather than the capture's
 // Kar 13/14/15; the station keeps its FED10 tag.
 // Reuses globals: SymPump, SymValve, RD, Tag2, ModeChip, Eq, SymTrend (ras-mimic.jsx),
-// SlFlag (sludge-treatment.jsx), ParamTabs (scada.jsx), openEquipment / njBuildEquip,
+// Flag + Unit (ras-mimic.jsx), ParamTabs (scada.jsx), openEquipment / njBuildEquip,
 // ConfirmDialog + njToast.
 
 /* ───────────── station + per-tank data (single source for mimic, cards and params) ───────────── */
@@ -27,7 +27,8 @@ const HF_LINES = [
 const hfFlush = (m) => m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min";
 
 /* ───────────── mimic symbols ───────────── */
-// feed hopper above the line: tapered bin with a green level fill + weight readout
+// feed hopper above the line: tapered bin with a green level fill + weight readout. `y` is the
+// hopper's top; its neck ends ON the transport line (y + 84), where the feed drops in.
 function HfHopper({ cx, y, fill, kg, tag, n }) {
   const w = 92, h = 84, x = cx - w / 2, neck = 26;
   const fh = Math.max(4, (h - 18) * fill);
@@ -39,82 +40,77 @@ function HfHopper({ cx, y, fill, kg, tag, n }) {
         <path className="hf-hop" d={`M${x},${y} H${x + w} V${y + h - 26} L${cx + neck / 2},${y + h} H${cx - neck / 2} L${x},${y + h - 26} Z`} />
         <path className="hf-hopfill" d={`M${x + 4},${y + h - 22 - fh} H${x + w - 4} V${y + h - 26} L${cx + neck / 2 - 3},${y + h - 3} H${cx - neck / 2 + 3} L${x + 4},${y + h - 26} Z`} />
       </Eq>
-      <RD x={cx - 34} y={y - 28} w={68} value={kg} unit="kg" tag={tag + "-WT1"} name={"Feed hopper weight · Tank " + n} group="HyFlow" />
+      <RD x={cx - 36} y={y - 30} value={kg} unit="kg" tag={tag + "-WT1"} name={"Feed hopper weight · Tank " + n} group="HyFlow" />
     </g>
   );
 }
+// Layout columns shared by the three tank lines (one x per kind, so the rows read as a grid)
+const HF_X = { header: 618, sv1: 680, hop: 806, lt: 866, rv: 1020, sv2: 1130, sv3: 1090, tee: 1210, flag: 1266, ret: 230 };
+const HF_BYPASS = 80;   // bypass return runs this far below its tank line
 // one tank line: shutoff → hopper → level → regulating valve → feed valve → pressure → bypass
 function HfLine({ L, y }) {
+  const X = HF_X;
   const open = (t) => () => openEquipment(t);
   const eq = (suffix, name, kind, extra) => njBuildEquip(L.tag + "-" + suffix, name + " · Tank " + L.n, kind, extra);
   const valve = (suffix, name, running) => open(eq(suffix, name, "valve",
     { primary: { l: "State", v: running ? "Open" : "Closed", u: "" }, running,
       readouts: [{ l: "Line pressure", v: L.bar, u: "bar", tag: L.tag + "-PT1" }] }));
+  const rowRd = y - 50, rowTag = y - 78, by = y + HF_BYPASS;
   return (
     <g>
-      <text className="hf-lnttl" x={618} y={y - 96}>{"Tank " + L.n + " · " + L.tag}</text>
-      <Eq title={"Shutoff valve · Tank " + L.n} onClick={valve("SV1", "HyFlow shutoff valve", L.run)}>
-        <SymValve cx={676} cy={y} s={0.82} running={L.run} />
-      </Eq>
-      <Tag2 x={676} y={y + 34} tag={L.tag + "-SV1"} desc={["Shutoff"]} />
-      <HfHopper cx={806} y={y - 86} fill={L.fill} kg={L.kg} tag={L.tag} n={L.n} />
-      <RD x={862} y={y - 44} w={62} value={L.cm} unit="cm" tag={L.tag + "-LT1"} name={"Level in feed hopper · Tank " + L.n} group="HyFlow" />
-      <Tag2 x={893} y={y - 66} tag={L.tag + "-LT1"} desc={["Hopper level"]} />
-      <Eq title={"Regulating valve · Tank " + L.n} onClick={open(eq("RV1", "HyFlow regulating valve", "valve",
+      <text className="hf-lnttl" x={X.header + 14} y={y - 96}>{"Tank " + L.n + " · " + L.tag}</text>
+      <Unit kind="valve" cx={X.sv1} cy={y} running={L.run} tag={L.tag + "-SV1"} title={"Shutoff valve · Tank " + L.n} onClick={valve("SV1", "HyFlow shutoff valve", L.run)} />
+      <Tag2 x={X.sv1} y={y + 38} tag={L.tag + "-SV1"} desc={["Shutoff"]} />
+      <HfHopper cx={X.hop} y={y - 84} fill={L.fill} kg={L.kg} tag={L.tag} n={L.n} />
+      <Tag2 x={X.lt} y={rowTag} anchor="start" tag={L.tag + "-LT1"} desc={["Hopper level"]} />
+      <RD x={X.lt} y={rowRd} value={L.cm} unit="cm" tag={L.tag + "-LT1"} name={"Level in feed hopper · Tank " + L.n} group="HyFlow" />
+      <Unit kind="valve" cx={X.rv} cy={y} running={L.run} tag={L.tag + "-RV1"} title={"Regulating valve · Tank " + L.n} onClick={open(eq("RV1", "HyFlow regulating valve", "valve",
         { primary: { l: "Opening", v: L.rv, u: "%" }, running: L.run,
           readouts: [{ l: "Valve opening", v: L.rv, u: "%", tag: L.tag + "-RV1" }],
-          setpoints: [{ key: "o", l: "Valve opening setpoint", v: Number(L.rv), u: "%", step: 1, min: 0, max: 100 }] }))}>
-        <SymValve cx={966} cy={y} s={0.9} running={L.run} />
-      </Eq>
-      <RD x={936} y={y - 44} w={60} value={L.rv} unit="%" tag={L.tag + "-RV1"} name={"Regulating valve · Tank " + L.n} group="HyFlow" />
-      <Tag2 x={966} y={y + 34} tag={L.tag + "-RV1"} desc={["Regulating"]} />
-      <Eq title={"Feed valve · Tank " + L.n} onClick={valve("SV2", "HyFlow feed valve", L.run)}>
-        <SymValve cx={1074} cy={y} s={0.82} running={L.run} />
-      </Eq>
-      <Tag2 x={1074} y={y + 34} tag={L.tag + "-SV2"} desc={["Feed valve"]} />
-      <RD x={1122} y={y - 40} w={68} value={L.bar} unit="bar" tag={L.tag + "-PT1"} name={"Line pressure · Tank " + L.n} group="HyFlow" />
-      <Eq title={"Bypass valve · Tank " + L.n} onClick={valve("SV3", "HyFlow bypass valve", !L.run)}>
-        <SymValve cx={1188} cy={y + 52} s={0.78} running={!L.run} />
-      </Eq>
-      <Tag2 x={1188} y={y + 86} tag={L.tag + "-SV3"} desc={["Bypass"]} />
-      <SlFlag x={1290} y={y - 17} w={122} label={"To Tank " + L.n} />
+          setpoints: [{ key: "o", l: "Valve opening setpoint", v: Number(L.rv), u: "%", step: 1, min: 0, max: 100 }] }))} />
+      <RD x={X.rv - 36} y={rowRd} value={L.rv} unit="%" tag={L.tag + "-RV1"} name={"Regulating valve · Tank " + L.n} group="HyFlow" />
+      <Tag2 x={X.rv} y={y + 38} tag={L.tag + "-RV1"} desc={["Regulating"]} />
+      <Unit kind="valve" cx={X.sv2} cy={y} running={L.run} tag={L.tag + "-SV2"} title={"Feed valve · Tank " + L.n} onClick={valve("SV2", "HyFlow feed valve", L.run)} />
+      <Tag2 x={X.sv2} y={y + 38} tag={L.tag + "-SV2"} desc={["Feed valve"]} />
+      <Tag2 x={X.tee - 14} y={rowTag} tag={L.tag + "-PT1"} desc={["Line pressure"]} />
+      <RD x={X.tee - 50} y={rowRd} value={L.bar} unit="bar" tag={L.tag + "-PT1"} name={"Line pressure · Tank " + L.n} group="HyFlow" />
+      <Unit kind="valve" cx={X.sv3} cy={by} running={!L.run} tag={L.tag + "-SV3"} title={"Bypass valve · Tank " + L.n} onClick={valve("SV3", "HyFlow bypass valve", !L.run)} />
+      <Tag2 x={X.sv3} y={by + 38} tag={L.tag + "-SV3"} desc={["Bypass"]} />
+      <Flag x={X.flag} y={y - 17} w={150} label={"Tank " + L.n} />
     </g>
   );
 }
-const HF_Y = [232, 452, 672];
+const HF_SUP = 140;                 // supply row (pump) centre line
+const HF_Y = [290, 510, 730];
 const HFM_PIPES = [
-  { k: "proc", d: "M150,120 H222" },                       // water inlet → pump
-  { k: "proc", d: "M278,120 H352" },                       // pump → pressure
-  { k: "feed", d: "M352,120 H618" },                       // dosing joins: feed-in-water header
-  { k: "feed", d: "M618,120 V672" },                       // vertical header
-  { k: "feed", d: "M618,232 H1290" }, { k: "feed", d: "M618,452 H1290" }, { k: "feed", d: "M618,672 H1290" },
-  { k: "feed", d: "M1188,232 V284 H530 V172" },            // bypass returns → suction bus
-  { k: "feed", d: "M1188,452 V504 H530" },
-  { k: "feed", d: "M1188,672 V724 H530" },
-  { k: "proc", d: "M530,172 V140 H222" },
+  { k: "proc", d: `M190,${HF_SUP} H279.5` },                                   // transport water → pump inlet
+  { k: "proc", d: `M320.5,${HF_SUP} H440` },                                   // pump → pressure / flow
+  { k: "feed", d: `M440,${HF_SUP} H${HF_X.header} V${HF_Y[2]}` },              // feed-in-water header
+  ...HF_Y.map((y) => ({ k: "feed", d: `M${HF_X.header},${y} H${HF_X.flag}` })), // tank lines → off-page
+  // bypass returns; the two that cross the header hop over it so the crossing cannot read as a tee
+  ...HF_Y.map((y, i) => ({ k: "feed", d: `M${HF_X.tee},${y} V${y + HF_BYPASS} ` + (i < HF_Y.length - 1
+    ? `H${HF_X.header + 7} A7,7 0 0 0 ${HF_X.header - 7},${y + HF_BYPASS} H${HF_X.ret}` : `H${HF_X.ret}`) })),
+  { k: "feed", d: `M${HF_X.ret},${HF_Y[2] + HF_BYPASS} V${HF_SUP}` },          // return bus → pump suction
 ];
 function HyFlowMimic() {
   return (
-    <svg className="rasm" viewBox="0 0 1456 820" role="img" aria-label="HyFlow subsurface feeding process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1456 900" role="img" aria-label="HyFlow subsurface feeding process mimic" preserveAspectRatio="xMidYMid meet">
       {HFM_PIPES.map((q, i) => <path key={"p" + i} d={q.d} className={"rasm-pipe fl-" + q.k} />)}
 
       {/* ───── supply side ───── */}
-      <SlFlag x={22} y={103} w={128} label="Water to HyFlow" />
-      <RD x={220} y={62} w={60} value={HF_STATION.hz} unit="Hz" tag="FED10-PU1" name="Wet-feeding pump speed" group="HyFlow" />
-      <Eq tag="FED10-PU1" title="Wet-feeding pump" onClick={() => openEquipment(njBuildEquip("FED10-PU1", "Wet-feeding pump", "pump",
+      <Flag x={40} y={HF_SUP - 17} w={150} label="Transport water" />
+      <RD x={264} y={82} value={HF_STATION.hz} unit="Hz" tag="FED10-PU1" name="Wet-feeding pump speed" group="HyFlow" />
+      <Unit kind="pump" cx={300} cy={HF_SUP} running={true} tag="FED10-PU1" mode="A" name="Wet-feeding pump" title="Wet-feeding pump" group="HyFlow"
+        onClick={() => openEquipment(njBuildEquip("FED10-PU1", "Wet-feeding pump", "pump",
         { primary: { l: "Speed", v: HF_STATION.hz, u: "Hz" }, running: true,
           readouts: [{ l: "Speed", v: HF_STATION.hz, u: "Hz", tag: "FED10-PU1" }, { l: "Pump pressure", v: HF_STATION.bar, u: "bar", tag: "FED10-PT1" }, { l: "Transport flow", v: HF_STATION.flow, u: "m³/h", tag: "FED10-FT1" }],
-          setpoints: [{ key: "p", l: "Feeding pressure setpoint", v: 11.5, u: "bar", step: 0.1, min: 0, max: 16 }] }))}>
-        <SymPump cx={250} cy={120} running={true} />
-      </Eq>
-      <ModeChip x={206} y={112} mode="A" />
-      <SymTrend cx={292} cy={120} tag="FED10-PU1" name="Wet-feeding pump" group="HyFlow" running={true} />
-      <Tag2 x={250} y={162} tag="FED10-PU1" desc={["Wet-feeding pump"]} />
-      <RD x={360} y={78} w={72} value={HF_STATION.bar} unit="bar" tag="FED10-PT1" name="Pressure from HyFlow pump" group="HyFlow" />
-      <Tag2 x={396} y={56} tag="FED10-PT1" desc={["Pump pressure"]} />
-      <RD x={452} y={78} w={84} value={HF_STATION.flow} unit="m³/h" tag="FED10-FT1" name="HyFlow transport flow" group="HyFlow" />
-      <Tag2 x={494} y={56} tag="FED10-FT1" desc={["Transport flow"]} />
-      <text className="hf-note" x={618} y={186}>Feed transport header · 2–12 mm pellets · fixed multi-depth outlets</text>
+          setpoints: [{ key: "p", l: "Feeding pressure setpoint", v: 11.5, u: "bar", step: 0.1, min: 0, max: 16 }] }))} />
+      <Tag2 x={300} y={182} tag="FED10-PU1" desc={["Wet-feeding pump"]} />
+      <Tag2 x={420} y={60} tag="FED10-PT1" desc={["Pump pressure"]} />
+      <RD x={384} y={82} value={HF_STATION.bar} unit="bar" tag="FED10-PT1" name="Pressure from HyFlow pump" group="HyFlow" />
+      <Tag2 x={544} y={60} tag="FED10-FT1" desc={["Transport flow"]} />
+      <RD x={500} y={82} value={HF_STATION.flow} unit="m³/h" tag="FED10-FT1" name="HyFlow transport flow" group="HyFlow" />
+      <text className="hf-note" x={HF_X.header + 14} y={162}>Feed transport header · 2–12 mm pellets · fixed multi-depth outlets</text>
 
       {HF_LINES.map((L, i) => <HfLine key={L.n} L={L} y={HF_Y[i]} />)}
     </svg>

@@ -547,3 +547,11 @@ td textarea, .tbl textarea { max-height: 200px; }
 .rasm-abn.crit:not(.unack) .rasm-abn-dot { fill: #FAB0AE; }            /* critical, acknowledged */
 .rasm-abn.crit:not(.unack) .rasm-abn-g { fill: #7A1512; }              /* "!" stays readable on light red */
 .rasm-abn.lo:not(.unack) .rasm-abn-dot { fill: #F9E8A1; }              /* medium / low, acknowledged */
+
+/* ── process screens: flat light-grey ground, no ruled lines (operators found v2 easier to read).
+   The canvas is the SVG itself, so the card, the full-screen view, the tank sheet and the mobile
+   view all get it. Text halos take the canvas colour (a white halo would box every label), and a
+   symbol's light ground becomes the node white so a stopped pump still stands off the grey. ── */
+.rasm { background: var(--sc-canvas); border-radius: 8px; --sc-halo: var(--sc-canvas); --sc-fill-lite: var(--sc-node); }
+.rasm-full-inner .scz { background: var(--sc-canvas); }
+.rasm-body { background: var(--sc-canvas); }

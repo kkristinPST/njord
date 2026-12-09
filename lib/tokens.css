@@ -142,6 +142,7 @@
   --sc-cabinet:     #ede7df;   /* equipment cabinets */
   --sc-cabinet-edge:#b9b0a4;
   --sc-halo:        #ffffff;   /* text outline halo over the diagram */
+  --sc-canvas:      #EEF1F4;   /* process-screen ground: flat light grey, no grid */
   /* HP-HMI equipment state (ISA-101): NORMAL is neutral gray, color is reserved for
      ABNORMAL. Running/open = solid dark-neutral fill; stopped/closed = light-neutral fill. */
   --sc-run:         #3c4a5e;   /* running / open — energized (solid neutral) */
@@ -221,6 +222,7 @@
   --sc-cabinet:     #2A3A55;
   --sc-cabinet-edge:#47576F;
   --sc-halo:        #16243E;
+  --sc-canvas:      #111D33;
   --sc-run:         #C6D2E4;   /* running / open — light-neutral (reads as present on dark) */
   --sc-stop:        #3A4A63;   /* stopped / closed — recessed dark-neutral */
   --sc-abnormal:    #FF6F66;
@@ -323,6 +325,7 @@
   --sc-cabinet:     #EDE7DF;
   --sc-cabinet-edge:#B9B0A4;
   --sc-halo:        #FFFFFF;
+  --sc-canvas:      #E4E7EA;
   --sc-run:         #2C3A48;
   --sc-stop:        #C4CCD4;
   --sc-abnormal:    #C8443D;
