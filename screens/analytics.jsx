@@ -272,10 +272,14 @@ function PenRow({ pen, current, stats, focused, onFocus, onToggle, onRemove }) {
 }
 
 // ── one alarm on the plotted signals (the "filter by alarm" list) ──
+// Pressing the row centres the trend on the event; pressing the centred row again ends the
+// investigation (same as Clear focus), so the list works as a toggle like the pen rows do.
 function AnAlarmRow({ m, centered, onCenter }) {
   const sev = SEV[m.level] || SEV.low;
+  const press = () => (centered ? trendStore.clearFocus() : onCenter(m.alarm));
   return (
-    <div className={"an-almrow" + (centered ? " on" : "")} onClick={() => onCenter(m.alarm)} role="button" title="Center the trend on this event" {...njActivate(() => onCenter(m.alarm))}>
+    <div className={"an-almrow" + (centered ? " on" : "")} onClick={press} role="button" aria-pressed={!!centered}
+      title={centered ? "Centred on this event. Click again to clear the focus" : "Center the trend on this event"} {...njActivate(press)}>
       <span className="an-almrow-rail" style={{ background: m.discrete ? "var(--slate-400)" : sev.dot }} />
       <div className="an-almrow-main">
         <div className="an-almrow-top">
@@ -540,6 +544,9 @@ function TrendsWorkspace({ tab, onTab }) {
             <div className="card-head-l"><Icon name="activity" size={16} color="var(--slate-600)" /><span className="card-title">{timelineAlarm ? "Event Timeline" : "Trend View"}</span>{!timelineAlarm && <TrendGroupLabel />}</div>
             {!timelineAlarm && (
               <div className="an-chart-head-r">
+                {/* status first: it changes length as you zoom / focus, and on the left it grows
+                    into the free space instead of shoving the Y-axis switch sideways */}
+                <span className="an-live">{focused ? <span><Icon name="crosshair" size={12} /> focus · ±{store.windowMin < 60 ? store.windowMin + "m" : (store.windowMin / 60) + "h"}</span> : view.zoomed ? <span><Icon name="zoom-in" size={12} /> zoomed · {visCount} {visCount === 1 ? "signal" : "signals"}</span> : <span><span className="live-dot"></span> live · {visCount} {visCount === 1 ? "signal" : "signals"} · last {range}</span>}</span>
                 <span className="an-axis-ctl">
                   <span className="an-axis-lbl">Y axis</span>
                   <div className="segmented">
@@ -547,7 +554,6 @@ function TrendsWorkspace({ tab, onTab }) {
                     <button className={"seg" + (store.axisMode === "separate" ? " active" : "")} onClick={() => store.setAxisMode("separate")} title="A separate colour-coded scale per signal">Separate</button>
                   </div>
                 </span>
-                <span className="an-live">{focused ? <span><Icon name="crosshair" size={12} /> focus · ±{store.windowMin < 60 ? store.windowMin + "m" : (store.windowMin / 60) + "h"}</span> : view.zoomed ? <span><Icon name="zoom-in" size={12} /> zoomed · {visCount} {visCount === 1 ? "signal" : "signals"}</span> : <span><span className="live-dot"></span> live · {visCount} {visCount === 1 ? "signal" : "signals"} · last {range}</span>}</span>
               </div>
             )}
             <button className="an-cardic" onClick={() => openTrendWindow()} aria-label="Open in the floating Trend window"
@@ -561,7 +567,7 @@ function TrendsWorkspace({ tab, onTab }) {
                   ? <NjSkeleton variant="chart" height={280} note={`Sampling ${visCount} ${visCount === 1 ? "signal" : "signals"} over the last ${range}\u2026`} />
                   : <React.Fragment>
                       <MultiTrendChart series={series} view={view} focus={store.focus} markers={markers} showMarkers={store.showMarkers} axisMode={store.axisMode}
-                        onOpenAlarm={njGoAlarm} onCenterAlarm={(a) => store.centerOn(a)} onZoom={(a, b) => store.zoomTo(a, b)} onZoomOut={() => store.zoomOut()} />
+                        onOpenAlarm={njGoAlarm} onCenterAlarm={(a) => store.centerOn(a)} onClearFocus={() => store.clearFocus()} onZoom={(a, b) => store.zoomTo(a, b)} onZoomOut={() => store.zoomOut()} />
                       <TrendZoomBar series={series} view={view} focus={store.focus} />
                     </React.Fragment>)
                 : (

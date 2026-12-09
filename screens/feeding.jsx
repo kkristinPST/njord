@@ -9,7 +9,8 @@ function Sparkline({ vals, custom }) {
   const sum = vals.reduce((a, b) => a + b, 0) || 1;
   const W = 240, H = 52, pad = 2;
   const max = Math.max(...vals) || 1;
-  const xs = (i) => pad + (i / (n - 1)) * (W - pad * 2);
+  // no side padding: on the card the curve runs edge to edge (only the stroke needs room top/bottom)
+  const xs = (i) => (i / (n - 1)) * W;
   const ys = (v) => H - pad - (v / max) * (H - pad * 2);
   const line = vals.map((v, i) => `${i === 0 ? "M" : "L"}${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(" ");
   const area = line + ` L${xs(n - 1).toFixed(1)},${H} L${xs(0).toFixed(1)},${H} Z`;
@@ -46,23 +47,31 @@ const FF_FIELDS = [
   { key: "af", label: "Activity factor", kind: "edit", unit: "%", min: 0, max: 100, step: 1, dec: 0, def: true },
   { key: "bf", label: "Base feed", kind: "edit", unit: "kg", min: 0, max: 200, step: 0.1, dec: 1, def: true },
   { key: "aw", label: "Avg. weight", kind: "edit", unit: "g", min: 0, max: 8000, step: 0.1, dec: 1, def: true },
-  { key: "pop", label: "Population", kind: "ro", def: true, get: (t) => t.pop.toLocaleString("nb-NO") },
-  { key: "bio", label: "Biomass", kind: "ro", unit: "kg", def: true, get: (t) => t.bio.toLocaleString("nb-NO") },
-  { key: "recalc", label: "Recalculation time", kind: "ro", def: false, get: () => "00:00" },
-  { key: "temp", label: "Temperature", kind: "ro", unit: "°C", def: false, get: (t) => t.temp.toFixed(1) },
-  { key: "tsgr", label: "Table SGR", kind: "ro", unit: "%", def: false, get: (t) => t.tsgr.toFixed(2) },
-  { key: "csgr", label: "Calculated SGR", kind: "ro", unit: "%", def: false, get: (t) => t.csgr.toFixed(2) },
-  { key: "feedpct", label: "Feed percentage", kind: "ro", unit: "%", def: false, get: (t) => (t.target > 0 ? (t.target / t.bio * 100) : 0).toFixed(2) },
-  { key: "feedcycle", label: "Feed current cycle", kind: "ro", unit: "kg", def: false, get: (t) => (t.target * 0.33).toFixed(1) },
-  { key: "handfeedcycle", label: "Hand feed current cycle", kind: "ro", unit: "kg", def: false, get: (t) => (t.target * 0.02 + window.ffHand(t.n)).toFixed(1) },
-  { key: "feedday", label: "Feed current day", kind: "ro", unit: "kg", def: false, get: (t) => window.ffAutoFed(t).toFixed(1) },
-  { key: "handfeedday", label: "Hand feed current day", kind: "ro", unit: "kg", def: false, get: (t) => window.ffHand(t.n).toFixed(1) },
-  { key: "feedyest", label: "Feed yesterday", kind: "ro", unit: "kg", def: false, get: (t) => (t.target * 0.89).toFixed(1) },
-  { key: "handfeedyest", label: "Hand feed yesterday", kind: "ro", unit: "kg", def: false, get: () => "0.0" },
-  { key: "handfeed", label: "Hand feed", kind: "action", def: false, actionLabel: "Register" },
-  { key: "boost", label: "Boost feed", kind: "action", def: false, actionLabel: "Start" },
-  { key: "dailyinc", label: "Daily feed increase", kind: "ro", unit: "%", def: false, get: (t) => t.dailyInc.toFixed(1) },
-  { key: "estgrowth", label: "Estimated growth", kind: "ro", unit: "kg", def: false, get: (t) => (t.bio * (1 + t.csgr / 100)).toFixed(1) },
+  { key: "pop", grp: "fish", label: "Population", kind: "ro", def: true, get: (t) => t.pop.toLocaleString("nb-NO") },
+  { key: "bio", grp: "fish", label: "Biomass", kind: "ro", unit: "kg", def: true, get: (t) => t.bio.toLocaleString("nb-NO") },
+  { key: "recalc", grp: "calc", label: "Recalculation time", kind: "ro", def: false, get: () => "00:00" },
+  { key: "temp", grp: "calc", label: "Temperature", kind: "ro", unit: "°C", def: false, get: (t) => t.temp.toFixed(1) },
+  { key: "tsgr", grp: "calc", label: "Table SGR", kind: "ro", unit: "%", def: false, get: (t) => t.tsgr.toFixed(2) },
+  { key: "csgr", grp: "calc", label: "Calculated SGR", kind: "ro", unit: "%", def: false, get: (t) => t.csgr.toFixed(2) },
+  { key: "feedpct", grp: "calc", label: "Feed percentage", kind: "ro", unit: "%", def: false, get: (t) => (t.target > 0 ? (t.target / t.bio * 100) : 0).toFixed(2) },
+  { key: "feedcycle", grp: "today", label: "Feed current cycle", kind: "ro", unit: "kg", def: false, get: (t) => (t.target * 0.33).toFixed(1) },
+  { key: "handfeedcycle", grp: "today", label: "Hand feed current cycle", kind: "ro", unit: "kg", def: false, get: (t) => (t.target * 0.02 + window.ffHand(t.n)).toFixed(1) },
+  { key: "feedday", grp: "today", label: "Feed current day", kind: "ro", unit: "kg", def: false, get: (t) => window.ffAutoFed(t).toFixed(1) },
+  { key: "handfeedday", grp: "today", label: "Hand feed current day", kind: "ro", unit: "kg", def: false, get: (t) => window.ffHand(t.n).toFixed(1) },
+  { key: "feedyest", grp: "yest", label: "Feed yesterday", kind: "ro", unit: "kg", def: false, get: (t) => (t.target * 0.89).toFixed(1) },
+  { key: "handfeedyest", grp: "yest", label: "Hand feed yesterday", kind: "ro", unit: "kg", def: false, get: () => "0.0" },
+  { key: "handfeed", grp: "today", label: "Hand feed", kind: "action", def: false, actionLabel: "Register" },
+  { key: "boost", grp: "today", label: "Boost feed", kind: "action", def: false, actionLabel: "Start" },
+  { key: "dailyinc", grp: "calc", label: "Daily feed increase", kind: "ro", unit: "%", def: false, get: (t) => t.dailyInc.toFixed(1) },
+  { key: "estgrowth", grp: "fish", label: "Estimated growth", kind: "ro", unit: "kg", def: false, get: (t) => (t.bio * (1 + t.csgr / 100)).toFixed(1) },
+];
+// Read-only rows are shown in these groups, in this order (not in the catalog's order), so a card
+// with every value switched on reads as four short blocks instead of one 17-line list.
+const FF_GROUPS = [
+  { id: "fish", label: "Fish" },
+  { id: "calc", label: "Feed calculation" },
+  { id: "today", label: "Feed today" },
+  { id: "yest", label: "Yesterday" },
 ];
 const FF_VIEW_LS = "nj_ff_view_v1";
 function useFfView() {
@@ -255,19 +264,23 @@ function FfFeedBlock({ t, vis, hyflow, showScrews = true }) {
         ))}
       </div>
 
-      <div className="ff-rows">
-        {FF_FIELDS.filter((f) => f.kind === "ro" && vis.has(f.key)).map((f) => (
-          <div className="ff-row" key={f.key}><span>{f.label}</span><span className="data td-strong">{f.get(t)} {f.unit ? <span className="caption">{f.unit}</span> : null}</span></div>
-        ))}
-        {vis.has("handfeed") && (
-          <div className="ff-row"><span>Hand feed</span><button className="btn btn-secondary btn-sm" onClick={() => window.ffRegisterHand(n)}>Register</button></div>
-        )}
-        {vis.has("boost") && (
-          <div className="ff-row"><span>Boost feed</span><button className="btn btn-secondary btn-sm" onClick={() => openDialog(<ConfirmDialog title={"Start a feed boost on Tank " + n + "?"} icon="utensils"
-            message="The feed screw runs one extra minute of feed now, on top of the plan." detail="Logged to Maneuver History." confirmLabel="Start boost"
-            onConfirm={() => njToast("Feed boost started on Tank " + n + " · 1 min.", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"))} />)}>Start</button></div>
-        )}
-      </div>
+      {/* Label | value | unit columns: the numbers share one right edge whatever their unit, and the
+          groups only get a heading when more than one is on (the default card shows Fish only). */}
+      {(() => {
+        const groups = FF_GROUPS.map((gr) => ({ gr, fields: FF_FIELDS.filter((f) => f.grp === gr.id && vis.has(f.key)) })).filter((x) => x.fields.length);
+        if (!groups.length) return null;
+        const heads = groups.length > 1;
+        return (
+          <div className="ff-rows">
+            {groups.map(({ gr, fields }) => (
+              <div className="ff-rgroup" key={gr.id} role="group" aria-label={gr.label}>
+                {heads && <div className="ff-rgroup-h">{gr.label}</div>}
+                {fields.map((f) => <FfRow key={f.key} f={f} t={t} n={n} />)}
+              </div>
+            ))}
+          </div>
+        );
+      })()}
 
       <button className="ff-curve" onClick={() => window.openFeedDistribution(n, target)} title="Edit feed distribution">
         <span className="ff-curve-head">
@@ -278,6 +291,21 @@ function FfFeedBlock({ t, vis, hyflow, showScrews = true }) {
         <span className="ff-curve-edit"><Icon name="pencil" size={12} /> Edit distribution</span>
       </button>
     </React.Fragment>
+  );
+}
+
+// one read-only value (or one action) in the card's grouped list
+function FfRow({ f, t, n }) {
+  if (f.key === "handfeed") return (
+    <div className="ff-row ff-row-act"><span className="ff-row-l">Hand feed</span><button className="btn btn-secondary btn-sm" onClick={() => window.ffRegisterHand(n)}>Register</button></div>
+  );
+  if (f.key === "boost") return (
+    <div className="ff-row ff-row-act"><span className="ff-row-l">Boost feed</span><button className="btn btn-secondary btn-sm" onClick={() => openDialog(<ConfirmDialog title={"Start a feed boost on Tank " + n + "?"} icon="utensils"
+      message="The feed screw runs one extra minute of feed now, on top of the plan." detail="Logged to Maneuver History." confirmLabel="Start boost"
+      onConfirm={() => njToast("Feed boost started on Tank " + n + " · 1 min.", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"))} />)}>Start</button></div>
+  );
+  return (
+    <div className="ff-row"><span className="ff-row-l">{f.label}</span><span className="data ff-row-v">{f.get(t)}</span><span className="ff-row-u">{f.unit || ""}</span></div>
   );
 }
 
@@ -382,4 +410,4 @@ function FeedingScreen() {
 }
 
 window.FeedingScreen = FeedingScreen;
-Object.assign(window, { FF_TANKS: TANKS, FfFeedBlock, FfScrewStrip, FfScrews, useFfView, FF_FIELDS, ffScrews });
+Object.assign(window, { FF_TANKS: TANKS, FfFeedBlock, FfScrewStrip, FfScrews, useFfView, FF_FIELDS, FF_GROUPS, ffScrews });

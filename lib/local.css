@@ -710,8 +710,7 @@ td textarea, .tbl textarea { max-height: 200px; }
 .mt-mkpop-rows dd { margin: 0; color: var(--fg); font-weight: 600; min-width: 0; }
 .mt-mkpop-u { font-weight: 400; color: var(--slate-400); }
 .mt-mkpop-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.mt-mkpop-hint { margin-top: 8px; font-size: 11px; color: var(--fg-subtle); }
-@media (hover: none) { .mt-mkpop-hint { display: none; } .mt-mkpop-acts .btn { min-height: 40px; } }
+@media (hover: none) { .mt-mkpop-acts .btn { min-height: 40px; } }
 
 /* ==== Batch TYPE (Dec 2026): text sizes, striped tables, Fish Tank readouts ==== */
 /* Fish Tank card readouts (O₂ SAT / LEVEL / DENSITY). Two bugs stacked up in the three-up row:
@@ -729,3 +728,55 @@ td textarea, .tbl textarea { max-height: 200px; }
 .tank-readouts.three .ro-click .ro-open { display: none; }
 
 .dfr-scroll { overflow-x: auto; }
+
+/* ── Batch TREND 2 (Dec 2026): status text left of the Y-axis switch, marker hover readout ── */
+/* The head's right group fills the free space and right-aligns, so the switch is pinned against
+   the window icon and only the status text (which changes length as you zoom) moves. */
+.an-chart-card .an-chart-head-r { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+.an-chart-head-r .an-axis-ctl { flex: none; }
+.an-chart-head-r .an-live { min-width: 0; overflow: hidden; }
+.an-chart-head-r .an-live > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.an-chart-head-r .an-live svg, .an-chart-head-r .an-live .live-dot { flex: none; }
+/* marker head inside the crosshair readout (SVG text) */
+.mt-cross-badge { font-size: 10px; font-weight: 800; letter-spacing: .6px; }
+.mt-cross-alm { font-size: 13px; font-weight: 700; fill: var(--fg); }
+
+/* ── Batch MORTALITY 2 (Dec 2026): count steppers, batch picker ── */
+/* the count stepper reads as one form input: − and + inside its border, like the parameter
+   dialog's "New value" field (pe-input-wrap), at the 38px height of the inputs beside it */
+.dfl-f-n { flex: 0 0 132px; }
+.dfx-stepper { display: flex; align-items: center; gap: 2px; height: 38px; box-sizing: border-box; padding: 3px; border: 1px solid var(--slate-300); border-radius: var(--r-md); background: var(--surface); }
+.dfx-stepper:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-bg); }
+.dfx-stepper.bad { border-color: var(--warning); }
+.dfx-stepper .pe-step { flex: 0 0 30px; }
+.dfx-stepper .pe-step:disabled { opacity: .35; cursor: default; background: transparent; }
+.dfx-stepper .dfx-count { flex: 1; min-width: 0; width: 100%; border: none; outline: none; background: transparent; padding: 0; text-align: center; font-size: 15px; font-weight: 700; color: var(--fg); }
+.dfx-stepper .dfx-count::placeholder { color: var(--slate-400); font-weight: 400; }
+.dfx-batch-other { margin-top: 6px; }
+.dfe-batch select:disabled { cursor: not-allowed; color: var(--slate-400); background: var(--slate-50); }
+/* touch: 40px − / + inside a 44px field; the inputs beside it grow to match, and the note gives
+   up width so count + note + remove still share one row at 390px */
+@media (hover: none) {
+  .dfl-f-n { flex-basis: 132px; }
+  .dfl-f-c { flex-basis: 64px; }
+  .dfx-stepper { height: 44px; padding: 1px; }
+  .dfx-stepper .pe-step { flex-basis: 40px; width: 40px; height: 40px; }
+  .dfl-row .form-input { min-height: 44px; }
+}
+
+/* ── Batch TANK2 (Dec 2026): quiet tank-card footer, trendable fish figures, stepper focus, feeding cards ── */
+/* Tank card: an empty alarm footer keeps its height (cards line up) but draws nothing, not even its rule. */
+.tank-alfoot.none { border-top-color: transparent; }
+/* Tank card fish figures: the label carries the trend toggle, like the O₂ / level readouts above. */
+.tfish-h { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; min-height: 22px; }
+.tfish-h .tfish-l { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tfish-h .trend-btn { flex: none; width: 22px; height: 22px; margin: -2px -4px -2px 0; }
+@media (hover: none) { .tfish-h .trend-btn { width: 32px; height: 32px; margin: -6px -6px -6px 0; } }
+/* Parameter-edit stepper ("− 13.6 kg +"): no 3px halo around the field. Focus shows as the border
+   turning primary (the field is always the one thing being edited in that popup); the − / + buttons
+   get their own ring for keyboard users, since the wrap's border alone doesn't say which has focus. */
+.pe-input-wrap:focus-within { box-shadow: none; }
+.pe-input-wrap .pe-input:focus-visible { box-shadow: none; }
+.pe-input-wrap .pe-step:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+/* Feeding cards in a row are the same height; the feed curve is pinned to the bottom (screens.css). */
+.ff-cards { align-items: stretch; }

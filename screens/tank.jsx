@@ -119,6 +119,28 @@ function njTankEqAlarms(t) {
     .sort((x, y) => (rank[y.level] || 0) - (rank[x.level] || 0));
 }
 
+// The tank's fish figures are trendable from the card AND from the Parameters drawer's Fish tab.
+// Both send the same pen id and name, so it is one pen and the toggle reads "on" in both places.
+// The id is the drawer row's own (tag + label), so pens sent before this keep working.
+const TANK_FISH_PENS = { bio: "Biomass", aw: "Average weight", pop: "Population" };
+function njTankFishPen(t, k) {
+  const l = TANK_FISH_PENS[k];
+  return { trendId: t.tag + "-" + l, trendName: l + " · Tank " + t.n, trendGroup: "Fish Tank " + t.n };
+}
+// one fish figure on the card: label + trend toggle on top, the value below
+function TankFish({ t, k, label, value, unit, disp }) {
+  const pen = njTankFishPen(t, k);
+  return (
+    <div className="tfish">
+      <span className="tfish-h">
+        <span className="tfish-l">{label}</span>
+        <TrendBtn id={pen.trendId} tag={t.tag} name={pen.trendName} unit={unit} value={String(value)} group={pen.trendGroup} />
+      </span>
+      <span className="data tfish-v">{disp}{unit ? <span className="u"> {unit}</span> : null}</span>
+    </div>
+  );
+}
+
 function TankPanel({ t, onParams }) {
   if (window.useMimicAlarms) useMimicAlarms();
   const o2col = o2Color(t.o2, t);
@@ -160,9 +182,9 @@ function TankPanel({ t, onParams }) {
       </div>
 
       <div className="tank-fish">
-        <div className="tfish"><span className="tfish-l">Biomass</span><span className="data tfish-v">{t.biomass}<span className="u"> kg</span></span></div>
-        <div className="tfish"><span className="tfish-l">Avg weight</span><span className="data tfish-v">{t.avgWt.toFixed(1)}<span className="u"> g</span></span></div>
-        <div className="tfish"><span className="tfish-l">Population</span><span className="data tfish-v">{t.population.toLocaleString("nb-NO")}</span></div>
+        <TankFish t={t} k="bio" label="Biomass" value={t.biomass} unit="kg" disp={t.biomass} />
+        <TankFish t={t} k="aw" label="Avg weight" value={t.avgWt} unit="g" disp={t.avgWt.toFixed(1)} />
+        <TankFish t={t} k="pop" label="Population" value={t.population} unit="" disp={t.population.toLocaleString("nb-NO")} />
       </div>
 
       <TankCapacity t={t} />
@@ -181,10 +203,10 @@ function TankPanel({ t, onParams }) {
 // alarms, so the same value sat at a different height on each card in the row. The footer shows
 // the worst alarm (priority shape + text + tag) and "+N" for the rest; the full list is in the
 // +N tooltip and one tap away in the alarm list, where all of them are highlighted.
+// With no alarm the footer is EMPTY: "No equipment alarms" on every healthy card was noise. It
+// keeps its height, so the cards in the row still line up.
 function TankAlarmFoot({ alarms }) {
-  if (!alarms.length) {
-    return <div className="tank-alfoot none"><span className="tank-alfoot-none">No equipment alarms</span></div>;
-  }
+  if (!alarms.length) return <div className="tank-alfoot none" aria-hidden="true" />;
   const a = alarms[0], more = alarms.length - 1;
   return (
     <div className={"tank-alfoot " + a.level}>
@@ -299,4 +321,4 @@ function TankScreen() {
 }
 
 window.TankScreen = TankScreen;
-Object.assign(window, { o2Status, o2Color, o2Limits, tankO2Equip, tankLevelEquip, TANK_PANELS, fmtMass });
+Object.assign(window, { o2Status, o2Color, o2Limits, tankO2Equip, tankLevelEquip, TANK_PANELS, fmtMass, njTankFishPen });

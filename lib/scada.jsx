@@ -108,10 +108,14 @@ function FlowLegend({ extra, fluids = ["proc"] }) {
 
 // ── parameter rows: read-only / editable (click → param edit dialog) / mode, plus optional send-to-trend ──
 // Editable rows carry `edit:true` (or legacy `box:true`); value+unit may be split fields ({v,unit}) or a
-// combined legacy string ("60 cm"). `trend:true` adds the inline send-to-trends icon.
+// combined legacy string ("60 cm"). `trend:true` adds the inline send-to-trends icon; `trendId` /
+// `trendName` / `trendGroup` let a row share one pen with the same value shown elsewhere (e.g. a tank card).
 function njParamSplit(r) {
   if (r.unit != null) {
-    const num = typeof r.v === "number" ? r.v : parseFloat(r.v);
+    // A count shown with thousands separators ("148 778", nb-NO groups with a no-break or narrow
+    // no-break space) must read as 148778, not 148: drop whitespace (JS \s covers both) before parsing. Plain
+    // decimals ("6.24", "0.90") have none, so they parse exactly as before.
+    const num = typeof r.v === "number" ? r.v : parseFloat(String(r.v).replace(/\s/g, ""));
     return { num, unit: r.unit, disp: r.v + (r.unit ? " " + r.unit : "") };
   }
   const m = String(r.v).match(/^(-?[\d.,]+)\s*(.*)$/);
@@ -124,8 +128,8 @@ function ParamRow({ r, tag, group, override, onApply }) {
   const curVal = override != null ? override : (isNaN(sv.num) ? sv.disp : sv.num);
   const disp = (typeof curVal === "number" ? String(curVal) : curVal) + (sv.unit ? " " + sv.unit : "");
   const trend = r.trend ? (
-    <TrendBtn id={(rowTag || "P") + "-" + r.l} tag={r.trendTag || r.tag} name={r.l} unit={sv.unit}
-      value={String(typeof curVal === "number" ? curVal : sv.num)} group={group || rowTag} title="Send to Trends" />
+    <TrendBtn id={r.trendId || ((rowTag || "P") + "-" + r.l)} tag={r.trendTag || r.tag} name={r.trendName || r.l} unit={sv.unit}
+      value={String(typeof curVal === "number" ? curVal : sv.num)} group={r.trendGroup || group || rowTag} title="Send to Trends" />
   ) : null;
   if (r.mode) {
     return (

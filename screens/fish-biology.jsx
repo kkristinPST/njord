@@ -61,16 +61,10 @@ function CauseCard({ action }) {
 // A registration is ONE tank + ONE batch at one time, holding one or more cause lines. Operators
 // asked for this shape: a tank rarely dies of a single cause, and re-picking the tank and re-typing
 // the batch for every cause was the slowest part of the old one-line-per-cause form.
-const DEADFISH = [
-  { t: "05/03 07:48", loc: "Building 3 · Tank 4", batch: "21-2-11-0-26-26", lines: [{ cause: "Mechanical damage", sub: "Handling injury", n: 300 }, { cause: "Unknown", sub: "", n: 126 }] },
-  { t: "04/03 07:48", loc: "Building 3 · Tank 4", batch: "21-2-11-0-26-26", lines: [{ cause: "Unknown", sub: "", n: 300 }] },
-  { t: "03/03 09:44", loc: "Building 3 · Tank 5", batch: "21-2-14-0-26-31", lines: [{ cause: "Runt / poor growth", sub: "Non-feeder", n: 403 }, { cause: "Deformity", sub: "Spinal deformity", n: 100 }] },
-  { t: "03/03 09:41", loc: "DPT2 · Tank 3", batch: "22-1-03-0-26-12", lines: [{ cause: "Gill health", sub: "Gill inflammation", n: 219 }] },
-  { t: "02/03 09:32", loc: "DPT2 · Tank 2", batch: "22-1-03-0-26-11", lines: [{ cause: "Unknown", sub: "", n: 126 }] },
-  { t: "02/03 08:43", loc: "DPT2 · Tank 1", batch: "22-1-03-0-26-10", lines: [{ cause: "Handling / grading", sub: "Grading", n: 175 }] },
-  { t: "01/03 10:56", loc: "Building 3 · Tank 1", batch: "21-2-11-0-26-20", lines: [{ cause: "Handling / grading", sub: "Vaccination", n: 891 }, { cause: "Unknown", sub: "", n: 200 }] },
-  { t: "01/03 10:37", loc: "Building 3 · Tank 5", batch: "21-2-14-0-26-31", lines: [{ cause: "Unknown", sub: "", n: 858 }] },
-];
+// The seed history lives in lib/mortality-causes.jsx (DF_HISTORY, by department + tank number) so
+// the mobile sheet offers the same recent batches; here each record gets the desktop's tank label.
+const dfLoc = (deptId, n) => { const t = njDeptTanks(deptId).find((x) => x.n === n); return t ? t.bld + " · " + t.dept.split(" · ")[0] + " · Tank " + n : "Tank " + n; };
+const DEADFISH = DF_HISTORY.map((d) => ({ ...d, loc: dfLoc(d.deptId, d.n) }));
 const dfSum = (lines) => lines.reduce((a, l) => a + (l.n || 0), 0);
 // Same cause + subcause on two lines is one fact said twice: fold it into one line (counts added,
 // notes kept) rather than writing two register rows the cause report would double-list.
@@ -94,12 +88,13 @@ function useDfSaved() {
 }
 // write lines to a registration: into an existing one (id given: "add another cause") or a new one
 function dfSave({ id, t, loc, batch, lines }) {
+  const tk = DF_TANKS.find((x) => x.label === loc) || {}; // deptId + n: what the batch pickers read
   let rec = id && dfSaved.list.find((r) => r.id === id);
   if (rec) {
     rec = { ...rec, lines: dfMergeLines(rec.lines.concat(lines)) };
     dfSaved.list = dfSaved.list.map((r) => (r.id === id ? rec : r));
   } else {
-    rec = { id: "df" + ++dfSeq, t, loc, batch, lines: dfMergeLines(lines), fresh: true };
+    rec = { id: "df" + ++dfSeq, t, loc, deptId: tk.deptId, n: tk.n, batch, lines: dfMergeLines(lines), fresh: true };
     dfSaved.list = [rec].concat(dfSaved.list);
   }
   dfSaved.subs.forEach((f) => f());
@@ -286,7 +281,7 @@ function MortalityReport({ onBack }) {
 // Locations come from the shared tank register (lib/facility.jsx): a hand-written list drifted
 // into claiming DPT2 owned Tank 3, so the same tank number named a different department here
 // than in the welfare register. **Never re-type a tank list.**
-const DF_TANKS = njAllTanks().map((t) => ({ id: t.tag, label: t.bld + " · " + t.dept.split(" · ")[0] + " · Tank " + t.n, deptId: t.deptId, n: t.n, bld: t.bld, dept: t.dept.split(" · ")[0] }));
+const DF_TANKS = njAllTanks().map((t) => ({ id: t.tag, label: dfLoc(t.deptId, t.n), deptId: t.deptId, n: t.n, bld: t.bld, dept: t.dept.split(" · ")[0] }));
 // Cause of death is a two-level register (cause → subcause): several countries report at the
 // subcause level, so the list grows past what a <select> can serve. Hence a searchable picker
 // — typing filters causes AND subcauses; a cause can still be logged on its own.
@@ -427,8 +422,61 @@ function DfCausePicker({ row, line, onPick }) {
     </div>
   );
 }
-// Batch is typed, not picked: batches are not tracked automatically yet, so there is no list to
-// offer. The operator writes the batch id as it is on the tank card (e.g. 21-2-11-0-26-26).
+// Batch is PICKED, preselected with the tank's current batch (dfBatchOptions, lib/mortality-causes.jsx):
+// operators asked for it — typing 21-2-11-0-26-26 from the tank card on every registration was
+// slow and the one field that got typos. Batches are not tracked per tank yet, so "Other batch…"
+// still lets the operator type one the list does not know (a split, or a batch moved in today).
+const DF_OTHER = "__other";
+function dfBatchesFor(loc) {
+  const tk = DF_TANKS.find((t) => t.label === loc);
+  return tk ? dfBatchOptions(tk.deptId, tk.n, dfSaved.list) : { current: "", inTank: [], recent: [] };
+}
+function DfBatchPick({ e, api }) {
+  const o = dfBatchesFor(e.loc);
+  const known = o.inTank.concat(o.recent).some((b) => b.id === e.batch);
+  // typing mode: chosen "Other", or the entry holds a batch the list does not offer
+  const typing = !!e.batchOther || (!!e.batch && !known);
+  const dept = (DF_TANKS.find((t) => t.label === e.loc) || {}).dept;
+  const id = `dfe-batch-${e.key}`;
+  return (
+    <React.Fragment>
+      <label htmlFor={id}>Batch <span className="req">required</span></label>
+      <select id={id} className={"form-input dfx-mono" + (e.batch || typing ? "" : " dfx-ph")} disabled={!e.loc} title={e.loc ? undefined : "Pick the tank first"}
+        value={typing ? DF_OTHER : e.batch}
+        onChange={(ev) => {
+          const v = ev.target.value;
+          if (v === DF_OTHER) { api.updEntry(e.key, { batch: "", batchOther: true }); setTimeout(() => { const i = document.getElementById(id + "-other"); if (i) i.focus(); }, 30); }
+          else api.updEntry(e.key, { batch: v, batchOther: false });
+        }}>
+        <option value="">{e.loc ? "Select batch…" : "Pick a tank first"}</option>
+        {o.inTank.length > 0 && <optgroup label="In this tank">{o.inTank.map((b) => <option key={b.id} value={b.id}>{b.id} · {b.note}</option>)}</optgroup>}
+        {o.recent.length > 0 && <optgroup label={"Recent in " + (dept || "this department")}>{o.recent.map((b) => <option key={b.id} value={b.id}>{b.id} · {b.note}</option>)}</optgroup>}
+        {e.loc && <option value={DF_OTHER}>Other batch…</option>}
+      </select>
+      {typing && (
+        <input maxLength={NJ_MAX.value} id={id + "-other"} className="form-input dfx-mono dfx-batch-other" type="text" autoComplete="off" spellCheck={false}
+          aria-label="Batch id" value={e.batch} placeholder="Type the batch id, e.g. 21-2-11-0-26-26" onChange={(ev) => api.updEntry(e.key, { batch: ev.target.value })} />
+      )}
+    </React.Fragment>
+  );
+}
+
+// Count with − / + beside it, the parameter dialog's "New value" stepper (pe-step) in a form-row
+// size. Arrow Up / Down step by 1 (Shift: 10); the count never steps below 1 — 0 dead fish is
+// not a cause line. Typing stays the fast path for a count of 403.
+function DfCount({ id, value, onChange, label, invalid }) {
+  const n = parseInt(value, 10) || 0;
+  const step = (d) => onChange(String(Math.max(1, n + d)));
+  return (
+    <div className={"dfx-stepper" + (invalid ? " bad" : "")}>
+      <button type="button" className="pe-step" tabIndex={-1} aria-label={"Decrease " + label.toLowerCase()} disabled={n <= 1} onClick={() => step(-1)}><Icon name="minus" size={16} /></button>
+      <input id={id} className="dfx-count data" type="text" inputMode="numeric" autoComplete="off" placeholder="0" aria-label={label} aria-invalid={invalid || undefined}
+        value={value} onChange={(ev) => onChange(ev.target.value.replace(/[^0-9]/g, ""))}
+        onKeyDown={(ev) => { if (ev.key === "ArrowUp" || ev.key === "ArrowDown") { ev.preventDefault(); step((ev.key === "ArrowUp" ? 1 : -1) * (ev.shiftKey ? 10 : 1)); } }} />
+      <button type="button" className="pe-step" tabIndex={-1} aria-label={"Increase " + label.toLowerCase()} onClick={() => step(1)}><Icon name="plus" size={16} /></button>
+    </div>
+  );
+}
 
 // ---- registration form state ----
 // Entries are tank + batch, each holding cause lines (cause + count + note). The tank and batch
@@ -505,7 +553,7 @@ function DfEntry({ e, idx, many, api, locOptions, lockedLoc, lockedBatch, existi
               ? <React.Fragment><span className="dfe-lab">Tank</span><span className="dfe-locked" title="Registering to the tank you opened this from"><Icon name="lock" size={12} color="var(--slate-400)" />{lockedLoc}</span></React.Fragment>
               : <React.Fragment>
                   <label htmlFor={`dfe-loc-${e.key}`}>Tank{ord} <span className="req">required</span></label>
-                  <select id={`dfe-loc-${e.key}`} className={"form-input" + (e.loc ? "" : " dfx-ph")} value={e.loc} onChange={(ev) => api.updEntry(e.key, { loc: ev.target.value })}>
+                  <select id={`dfe-loc-${e.key}`} className={"form-input" + (e.loc ? "" : " dfx-ph")} value={e.loc} onChange={(ev) => api.updEntry(e.key, { loc: ev.target.value, batch: dfBatchesFor(ev.target.value).current, batchOther: false })}>
                     <option value="">Select tank…</option>
                     {(() => {
                       const opts = locOptions.filter((t) => t.inScope || t.label === e.loc);
@@ -521,9 +569,7 @@ function DfEntry({ e, idx, many, api, locOptions, lockedLoc, lockedBatch, existi
             {lockedBatch
               ? <React.Fragment><span className="dfe-lab">Batch</span><span className="dfe-locked data"><Icon name="lock" size={12} color="var(--slate-400)" />{e.batch}</span></React.Fragment>
               : <React.Fragment>
-                  <label htmlFor={`dfe-batch-${e.key}`}>Batch <span className="req">required</span></label>
-                  <input maxLength={NJ_MAX.value} id={`dfe-batch-${e.key}`} className="form-input dfx-mono" type="text" autoComplete="off" spellCheck={false}
-                    value={e.batch} placeholder="e.g. 21-2-11-0-26-26" onChange={(ev) => api.updEntry(e.key, { batch: ev.target.value })} />
+                  <DfBatchPick e={e} api={api} />
                 </React.Fragment>}
           </div>
         </div>
@@ -544,9 +590,8 @@ function DfEntry({ e, idx, many, api, locOptions, lockedLoc, lockedBatch, existi
               </div>
               <div className="dfl-f dfl-f-n">
                 {i === 0 && <label className="dfl-lab" htmlFor={`dfl-n-${l.key}`}>Count</label>}
-                <input id={`dfl-n-${l.key}`} className="form-input dfx-count data" type="number" min="1" step="1" inputMode="numeric" placeholder="Count"
-                  aria-label={`Count, cause line ${i + 1}`} aria-invalid={(note && note.warn && l.n !== "" && dfN(l) <= 0) || undefined}
-                  value={l.n} onChange={(ev) => api.updLine(e.key, l.key, { n: ev.target.value })} />
+                <DfCount id={`dfl-n-${l.key}`} label={`Count, cause line ${i + 1}`} invalid={!!(note && note.warn && l.n !== "" && dfN(l) <= 0)}
+                  value={l.n} onChange={(v) => api.updLine(e.key, l.key, { n: v })} />
               </div>
               <div className="dfl-f dfl-f-c">
                 {i === 0 && <label className="dfl-lab" htmlFor={`dfl-c-${l.key}`}>Comment</label>}
@@ -644,7 +689,7 @@ function DeadfishRegisterDialog({ tank, record }) {
   const name = hit ? "Tank " + hit.n : dfTankName(loc);
   const [attach, setAttach] = React.useState(record || null); // the registration being added to
   const [done, setDone] = React.useState(null);               // { rec, added } after a save
-  const f = useDeadfishEntries({ loc, batch: record ? record.batch : "" });
+  const f = useDeadfishEntries({ loc, batch: record ? record.batch : dfBatchesFor(loc).current });
   const e = f.entries[0];
   const nowMs = window.njClockNow ? njClockNow() : Date.now();
   const register = () => {

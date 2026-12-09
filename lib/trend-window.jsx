@@ -251,7 +251,7 @@ function TrendWindow() {
   const chart = timelineAlarm && EventTimeline
     ? <div className="twin-timeline"><EventTimeline alarm={timelineAlarm} onOpen={njGoAlarm} onRelated={(s) => njInvestigateAlarm(s)} /></div>
     : visCount > 0
-      ? <MultiTrendChart series={series} view={view} focus={store.focus} markers={markers} showMarkers={store.showMarkers} axisMode={store.axisMode} height={chartH} width={chartW} onOpenAlarm={njGoAlarm} onZoom={(a, b) => store.zoomTo(a, b)} onZoomOut={() => store.zoomOut()} onCenterAlarm={(a) => store.centerOn(a)} />
+      ? <MultiTrendChart series={series} view={view} focus={store.focus} markers={markers} showMarkers={store.showMarkers} axisMode={store.axisMode} height={chartH} width={chartW} onOpenAlarm={njGoAlarm} onZoom={(a, b) => store.zoomTo(a, b)} onZoomOut={() => store.zoomOut()} onCenterAlarm={(a) => store.centerOn(a)} onClearFocus={() => store.clearFocus()} />
       : <NjEmpty size="compact" className="fill" icon="line-chart" title={pens.length ? "All signals hidden" : "No signals plotted"}
           body={pens.length ? "Show a signal in the list to draw it." : "Click any value on the process diagram to trend it here. The window stays open while you add more."}
           action={!pens.length && window.openTrendSignalPicker ? <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendSignalPicker()}><Icon name="folder-tree" size={14} /> Browse signals</button> : null} />;

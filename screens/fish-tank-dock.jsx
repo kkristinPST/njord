@@ -73,13 +73,14 @@ function FtdControl({ tank }) {
 function FtdFish({ tank }) {
   const dataRows = [
     { h: "Fish data" },
-    { l: "Biomass", v: tank.biomass, unit: "kg", tag: tank.tag, trend: true },
+    // Biomass, average weight and population each share ONE pen with the same figure on the tank
+    // card (njTankFishPen in tank.jsx), so the toggle reads "on" in both places.
+    { l: "Biomass", v: tank.biomass, unit: "kg", tag: tank.tag, trend: true, ...njTankFishPen(tank, "bio") },
     { l: "Density", v: tank.density.toFixed(2), unit: "kg/m³", tag: tank.tag, trend: true },
-    // no trend toggle: ParamRow reads the trend value from the displayed text, and the grouped
-    // "148 778" would parse as 148. Population over time is on the Fish Summary screen.
-    { l: "Population", v: tank.population.toLocaleString("nb-NO"), unit: "" },
+    // shown grouped ("148 778"); ParamRow strips the group spaces, so the pen trends 148778
+    { l: "Population", v: tank.population.toLocaleString("nb-NO"), unit: "", tag: tank.tag, trend: true, ...njTankFishPen(tank, "pop") },
     { l: "Volume", v: tank.volume, unit: "m³" },
-    { l: "Average weight", v: tank.avgWt, unit: "g", edit: true, min: 0, max: 8000, step: 0.1, tag: tank.tag, trend: true },
+    { l: "Average weight", v: tank.avgWt, unit: "g", edit: true, min: 0, max: 8000, step: 0.1, tag: tank.tag, trend: true, ...njTankFishPen(tank, "aw") },
   ];
   const moveRows = [
     { h: "Fish movement · today" },

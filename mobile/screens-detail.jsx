@@ -744,71 +744,163 @@ function MCausePanel({ picked, onPick, onCancel }) {
   );
 }
 
+// Same shape as the control room's registration (screens/fish-biology.jsx): tank + batch ONCE,
+// then a line per cause of death with its count, a total, and after Register a receipt with
+// "Register another cause for Tank N" that keeps the tank AND the batch. The old sheet asked for
+// the tank again on every line and had no batch at all, so a phone registration could not be
+// matched to the stock it came from.
+// Batch is picked, preselected with the tank's current batch (dfBatchOptions, shared with the
+// desktop); "Other batch…" types one the list does not know.
+const M_DF_OTHER = "__other";
+const mDfSum = (L) => L.reduce((a, l) => a + l.n, 0);
+// same cause + subcause twice is one fact: counts added (the desktop's dfMergeLines)
+function mDfMerge(L) {
+  const out = [];
+  L.forEach((l) => { const hit = out.find((o) => o.cause === l.cause && o.sub === l.sub); if (hit) hit.n += l.n; else out.push({ ...l }); });
+  return out;
+}
+// The value-edit stepper (.m-pe-stepper) at form-row size. Arrow keys step on a hardware
+// keyboard; the count never goes below 1.
+function MCountStepper({ value, onChange, label }) {
+  const n = parseInt(value, 10) || 0;
+  const step = (d) => onChange(String(Math.max(1, n + d)));
+  return (
+    <div className="m-pe-stepper m-pe-stepper-sm">
+      <button type="button" onClick={() => step(-1)} disabled={n <= 1} aria-label={"Decrease " + label.toLowerCase()}><MIcon name="minus" size={20} /></button>
+      <input className="m-pe-input" inputMode="numeric" value={value} placeholder="0" aria-label={label}
+        onChange={(ev) => onChange(ev.target.value.replace(/[^0-9]/g, ""))}
+        onKeyDown={(ev) => { if (ev.key === "ArrowUp" || ev.key === "ArrowDown") { ev.preventDefault(); step(ev.key === "ArrowUp" ? 1 : -1); } }} />
+      <span className="m-pe-unit">fish</span>
+      <button type="button" onClick={() => step(1)} aria-label={"Increase " + label.toLowerCase()}><MIcon name="plus" size={20} /></button>
+    </div>
+  );
+}
 function MortalitySheet() {
-  const [step, setStep] = React.useState("form");
-  const [lines, setLines] = React.useState([]);
-  const [count, setCount] = React.useState("");
-  const [c, setC] = React.useState({ cause: "", sub: "" });
+  const seq = React.useRef(0);
+  const newLine = () => ({ key: ++seq.current, cause: "", sub: "", n: "", note: "" });
+  const [step, setStep] = React.useState("form");      // form | cause | done
+  const [picking, setPicking] = React.useState(null);  // key of the line whose cause is being picked
+  const [lines, setLines] = React.useState(() => [newLine()]);
   const [dept, setDept] = React.useState(M_REG_DEPTS[0].d.id);
   const deptTanks = njDeptTanks(dept);
   const [tank, setTank] = React.useState(deptTanks[0] ? deptTanks[0].tag : "");
-  const pickDept = (id) => { setDept(id); const list = njDeptTanks(id); setTank(list[0] ? list[0].tag : ""); };
-  const [note, setNote] = React.useState("");
-  const num = parseInt(count, 10);
-  const valid = num > 0 && !!c.cause && !!tank;
-  const total = lines.reduce((a, l) => a + l.n, 0) + (num > 0 ? num : 0);
-  const addLine = () => { if (!valid) return; setLines((L) => [...L, { tank, n: num, cause: c.cause, sub: c.sub }]); setCount(""); setC({ cause: "", sub: "" }); };
-  const save = () => {
-    const all = valid ? [...lines, { tank, n: num, cause: c.cause, sub: c.sub }] : lines;
-    if (!all.length) return;
-    const n = all.reduce((a, l) => a + l.n, 0);
-    mCloseSheet();
-    mToast(n + " dead fish registered · " + all.length + (all.length === 1 ? " line" : " lines"), "check");
+  const t = deptTanks.find((x) => x.tag === tank) || { n: 0, name: "", dept: "" };
+  const bo = dfBatchOptions(dept, t.n);
+  const [batch, setBatch] = React.useState(bo.current);
+  const [other, setOther] = React.useState(false);
+  const [reg, setReg] = React.useState(null);           // the registration so far: { lines, added }
+  const pickTank = (d, tg) => { const tk = njDeptTanks(d).find((x) => x.tag === tg); setTank(tg); setBatch(tk ? dfTankBatch(d, tk.n) : ""); setOther(false); };
+  const pickDept = (id) => { setDept(id); const list = njDeptTanks(id); pickTank(id, list[0] ? list[0].tag : ""); };
+  const upd = (k, patch) => setLines((L) => L.map((l) => (l.key === k ? { ...l, ...patch } : l)));
+  const N = (l) => parseInt(l.n, 10) || 0;
+  const ready = lines.filter((l) => l.cause && N(l) > 0);
+  const dropped = lines.filter((l) => N(l) > 0 && !l.cause).reduce((a, l) => a + N(l), 0);
+  const total = ready.reduce((a, l) => a + N(l), 0);
+  const ok = !!tank && !!batch.trim() && ready.length > 0;
+  const typing = other || (!!batch && !bo.inTank.concat(bo.recent).some((b) => b.id === batch));
+  const locked = !!reg; // adding to the registration just saved: tank and batch stay as they are
+  const tankName = t.name.replace(/^Fish /, "");
+  const register = () => {
+    if (!ok) return;
+    const added = mDfMerge(ready.map((l) => ({ cause: l.cause, sub: l.sub, n: N(l) })));
+    setReg({ lines: mDfMerge((reg ? reg.lines : []).concat(added)), added });
+    setStep("done");
+    mToast(mDfSum(added) + " dead fish registered · " + tankName + " · batch " + batch.trim(), "check");
   };
-  const tankLabel = (tag) => (deptTanks.find((t) => t.tag === tag) || njAllTanks().find((t) => t.tag === tag) || { name: tag }).name;
+  const another = () => { setLines([newLine()]); setStep("form"); };
+  const add = () => { const l = newLine(); setLines((L) => [...L, l]); setPicking(l.key); setStep("cause"); };
+  const picked = lines.find((l) => l.key === picking);
   return (
     <div className="m-sheet-scrim" onClick={mCloseSheet}>
       <div className="m-sheet" onClick={(ev) => ev.stopPropagation()} style={{ padding: 16, maxHeight: "92%", display: "flex", flexDirection: "column", overflowY: step === "cause" ? "hidden" : "auto" }}>
         <div className="m-sheet-grip" />
         {step === "cause" ? (
-          <MCausePanel picked={c} onCancel={() => setStep("form")} onPick={(v) => { setC(v); setStep("form"); }} />
+          <MCausePanel picked={picked} onCancel={() => setStep("form")} onPick={(v) => { upd(picking, v); setStep("form"); }} />
+        ) : step === "done" ? (
+          <React.Fragment>
+            <div className="mdf-done">
+              <span className="mdf-ok"><MIcon name="check" size={20} /></span>
+              <div>
+                <div className="m-confirm-t" style={{ margin: 0 }}>Registered {mDfSum(reg.added)} dead fish</div>
+                <div className="m-lrow-s">{tankName} · {t.dept} · batch <span className="data">{batch.trim()}</span></div>
+              </div>
+            </div>
+            <div className="m-list">
+              {reg.lines.map((l) => {
+                const a = reg.added.find((x) => x.cause === l.cause && x.sub === l.sub);
+                return (
+                  <div key={l.cause + l.sub} className={"m-lrow mdf-rline" + (a ? " new" : "")} style={{ cursor: "default" }}>
+                    <div className="m-lrow-main"><div className="m-lrow-t" style={{ fontSize: 14 }}>{l.sub || l.cause}</div>{l.sub && <div className="m-lrow-s">{l.cause}</div>}</div>
+                    {a && <span className="mdf-tag">{a.n === l.n ? "new" : "added to"}</span>}
+                    <span className="data mdf-n">{l.n}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mdf-total"><span>Registration total</span><span className="data">{mDfSum(reg.lines)}</span></div>
+            <button className="m-btn m-btn-primary m-btn-block" style={{ marginTop: 14 }} onClick={another}><MIcon name="plus" size={16} /> Register another cause for {tankName}</button>
+            <button className="m-btn m-btn-secondary m-btn-block" style={{ marginTop: 10 }} onClick={mCloseSheet}>Done</button>
+          </React.Fragment>
         ) : (
           <React.Fragment>
             <div className="m-inline" style={{ justifyContent: "space-between", marginBottom: 12 }}>
-              <div className="m-confirm-t" style={{ margin: 0 }}>Register dead fish</div>
-              {total > 0 && <span className="data" style={{ fontWeight: 700, color: "var(--slate-500)" }}>{total} fish</span>}
+              <div className="m-confirm-t" style={{ margin: 0 }}>{locked ? "Add causes" : "Register dead fish"}</div>
+              <span className="data mdf-head-n">{total} fish</span>
             </div>
-            {lines.length > 0 && (
-              <div className="m-list" style={{ marginBottom: 12 }}>
-                {lines.map((l, i) => (
-                  <div key={i} className="m-lrow" style={{ cursor: "default" }}>
-                    <div className="m-lrow-main">
-                      <div className="m-lrow-t" style={{ fontSize: 14 }}>{l.n} · {l.cause}{l.sub ? " · " + l.sub : ""}</div>
-                      <div className="m-lrow-s">{tankLabel(l.tank)} · <span className="data">{l.tank}</span></div>
-                    </div>
-                    <button className="m-icbtn" aria-label={"Remove line " + (i + 1)} onClick={() => setLines((L) => L.filter((_, j) => j !== i))}><MIcon name="trash-2" size={16} /></button>
-                  </div>
-                ))}
+            {locked ? (
+              <div className="mdf-locked">
+                <MIcon name="lock" size={14} color="var(--slate-400)" />
+                <div className="m-lrow-main">
+                  <div className="m-lrow-t" style={{ fontSize: 14 }}>{tankName} · <span className="data">{batch.trim()}</span></div>
+                  <div className="m-lrow-s">Already registered: {reg.lines.map((l) => (l.sub || l.cause) + " " + l.n).join(" · ")}</div>
+                </div>
               </div>
+            ) : (
+              <React.Fragment>
+                <div className="m-note-field-l">Department</div>
+                <select className="m-note-select" value={dept} onChange={(ev) => pickDept(ev.target.value)} aria-label="Department">{M_REG_DEPTS.map((x) => <option key={x.d.id} value={x.d.id}>{x.b.name} · {x.d.name} · {x.d.sub}</option>)}</select>
+                <div className="m-note-field-l" style={{ marginTop: 14 }}>Tank</div>
+                <select className="m-note-select" value={tank} onChange={(ev) => pickTank(dept, ev.target.value)} aria-label="Tank">{deptTanks.map((x) => <option key={x.tag} value={x.tag}>{x.name} · {x.tag}</option>)}</select>
+                <div className="m-note-field-l" style={{ marginTop: 14 }}>Batch</div>
+                <select className="m-note-select mdf-batch" value={typing ? M_DF_OTHER : batch} aria-label="Batch"
+                  onChange={(ev) => { const v = ev.target.value; if (v === M_DF_OTHER) { setOther(true); setBatch(""); } else { setOther(false); setBatch(v); } }}>
+                  <option value="">Select batch…</option>
+                  {bo.inTank.length > 0 && <optgroup label="In this tank">{bo.inTank.map((b) => <option key={b.id} value={b.id}>{b.id} · {b.note}</option>)}</optgroup>}
+                  {bo.recent.length > 0 && <optgroup label="Recent in this department">{bo.recent.map((b) => <option key={b.id} value={b.id}>{b.id} · {b.note}</option>)}</optgroup>}
+                  <option value={M_DF_OTHER}>Other batch…</option>
+                </select>
+                {typing && <input className="m-input data" style={{ marginTop: 8 }} autoFocus value={batch} onChange={(ev) => setBatch(ev.target.value)} aria-label="Batch id" placeholder="Type the batch id, e.g. 21-2-11-0-26-26" autoComplete="off" spellCheck={false} />}
+              </React.Fragment>
             )}
-            <div className="m-note-field-l">Department</div>
-            <select className="m-note-select" value={dept} onChange={(ev) => pickDept(ev.target.value)} aria-label="Department">{M_REG_DEPTS.map((x) => <option key={x.d.id} value={x.d.id}>{x.b.name} · {x.d.name} · {x.d.sub}</option>)}</select>
-            <div className="m-note-field-l" style={{ marginTop: 14 }}>Tank</div>
-            <select className="m-note-select" value={tank} onChange={(ev) => setTank(ev.target.value)} aria-label="Tank">{deptTanks.map((t) => <option key={t.tag} value={t.tag}>{t.name} · {t.tag}</option>)}</select>
-            <div className="m-note-field-l" style={{ marginTop: 14 }}>Number of fish</div>
-            <input className="m-input" inputMode="numeric" value={count} onChange={(ev) => setCount(ev.target.value.replace(/[^0-9]/g, ""))} placeholder="Count" />
-            <div className="m-note-field-l" style={{ marginTop: 14 }}>Cause of death</div>
-            <button className={"mcz-field" + (c.cause ? " set" : "")} onClick={() => setStep("cause")}>
-              <MIcon name={c.cause ? "clipboard-check" : "clipboard-list"} size={18} color={c.cause ? "var(--primary)" : "var(--slate-400)"} />
-              <span className="mcz-field-l">{c.cause ? dfCauseLabel(c) : "Choose a cause"}</span>
-              <MIcon name="chevron-right" size={18} color="var(--slate-400)" />
-            </button>
-            <div className="m-note-field-l" style={{ marginTop: 14 }}>Note <span style={{ fontWeight: 400, color: "var(--slate-400)" }}>optional</span></div>
-            <textarea className="m-input" rows={2} value={note} onChange={(ev) => setNote(ev.target.value)} placeholder="What was observed" />
-            <button className="m-btn m-btn-secondary m-btn-block" style={{ marginTop: 12 }} disabled={!valid} onClick={addLine}><MIcon name="plus" size={16} /> Add another line</button>
+            <div className="m-eyebrow mdf-eyebrow">Causes of death</div>
+            {lines.map((l, i) => {
+              const warn = N(l) > 0 && !l.cause;
+              return (
+                <div key={l.key} className={"mdf-line" + (warn ? " warn" : "")}>
+                  <div className="mdf-line-h">
+                    <span className="m-note-field-l" style={{ margin: 0 }}>Cause {i + 1}</span>
+                    <button className="m-icbtn mdf-x" aria-label={(lines.length === 1 ? "Clear" : "Remove") + " cause " + (i + 1)}
+                      onClick={() => setLines((L) => (L.length > 1 ? L.filter((x) => x.key !== l.key) : [newLine()]))}><MIcon name="trash-2" size={16} /></button>
+                  </div>
+                  <button className={"mcz-field" + (l.cause ? " set" : "")} onClick={() => { setPicking(l.key); setStep("cause"); }}>
+                    <MIcon name={l.cause ? "clipboard-check" : "clipboard-list"} size={18} color={l.cause ? "var(--primary)" : "var(--slate-400)"} />
+                    <span className="mcz-field-l">{l.cause ? dfCauseLabel(l) : "Choose a cause"}</span>
+                    <MIcon name="chevron-right" size={18} color="var(--slate-400)" />
+                  </button>
+                  <div style={{ marginTop: 8 }}><MCountStepper value={l.n} label={"Count, cause " + (i + 1)} onChange={(v) => upd(l.key, { n: v })} /></div>
+                  <input className="m-input" style={{ marginTop: 8 }} value={l.note} onChange={(ev) => upd(l.key, { note: ev.target.value })} placeholder="Note (optional)" aria-label={"Note, cause " + (i + 1)} />
+                  {warn && <div className="mdf-warn"><MIcon name="alert-triangle" size={14} /> Not registered · choose a cause</div>}
+                </div>
+              );
+            })}
+            <button className="m-btn m-btn-secondary m-btn-block" onClick={add}><MIcon name="plus" size={16} /> Add another cause</button>
+            <div className="mdf-total" role="status" aria-live="polite">
+              <span>{locked ? "To add" : "Total"} · {ready.length} cause{ready.length === 1 ? "" : "s"}</span><span className="data">{total}</span>
+            </div>
+            {dropped > 0 && <div className="mdf-warn"><MIcon name="alert-triangle" size={14} /> {dropped} on lines without a cause will not be registered</div>}
             <div className="m-actions" style={{ marginTop: 12 }}>
-              <button className="m-btn m-btn-secondary" onClick={mCloseSheet}>Cancel</button>
-              <button className="m-btn m-btn-primary" disabled={!valid && !lines.length} onClick={save}><MIcon name="check" size={16} /> Register{total > 0 ? " " + total : ""}</button>
+              <button className="m-btn m-btn-secondary" onClick={locked ? () => setStep("done") : mCloseSheet}>{locked ? "Back" : "Cancel"}</button>
+              <button className="m-btn m-btn-primary" disabled={!ok} onClick={register}><MIcon name="check" size={16} /> Register{total > 0 ? " " + total : ""}</button>
             </div>
           </React.Fragment>
         )}
@@ -820,7 +912,7 @@ function MortalitySheet() {
 // batches + tanks come from lib/facility.jsx: the pickable set is the facility's ACTIVE stock,
 // never a function of past records (that made DPT4 unregisterable), and the tank list follows
 // the chosen department instead of the DPT1-only M_TANKS fixture.
-// Batch is typed, not picked: batches are not tracked automatically yet (same as desktop).
+// Welfare batch is still typed (the mortality sheet above picks it from dfBatchOptions).
 const M_WF_COUNTS = [10, 20, 30];
 const M_REG_DEPTS = njTankDepts();
 function WelfareSheet() {
