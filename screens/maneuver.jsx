@@ -87,7 +87,7 @@ function ManeuverHistoryScreen() {
         </div>
 
         <div className="mvr-scroll" ref={mvrWrap}>
-        <table className="tbl mvr-tbl">
+        <table className="tbl tbl-striped mvr-tbl">
           <thead>
             <tr>
               <MvrTh>Date / Time</MvrTh><MvrTh>Area</MvrTh><MvrTh>Tag</MvrTh>

@@ -877,7 +877,7 @@ function AlarmRationalizationScreen() {
         )}
 
         <div className="ratn-scroll" ref={ratnWrap}>
-          <table className="tbl ratn-tbl" style={{ minWidth: tableW, width: "100%" }}>
+          <table className="tbl tbl-striped ratn-tbl" style={{ minWidth: tableW, width: "100%" }}>
             <thead>
               <tr>
                 <th className="ratn-sticky-0" style={{ width: 40 }}><Check label="Select all on this page" on={allPageOn} indeterminate={selOnPage.length > 0 && !allPageOn} onClick={() => sel.setAll(pageIds, !allPageOn)} /></th>

@@ -14,9 +14,14 @@
 // `locked`: may be moved and resized but not hidden. Both halves of the start-of-shift check are
 // locked: a layout without them would read as "nothing new, nothing turned off" to the next
 // operator, which is exactly the wrong conclusion to hand over.
+// `cards`: a block whose content is a row of separate cards (KPI tiles) lists them here, in their
+// default order. The operator can reorder them inside the block in edit mode (operator feedback,
+// Dec 2026: "I want Deactivated on the left in Operations"); start.jsx supplies each card by id.
 const DASH_WIDGETS = [
-  { id: "vitals-kpi", name: "Water chemistry",      icon: "droplet",     size: "full" },
-  { id: "ops-kpi",    name: "Operations",           icon: "gauge",       size: "full" },
+  { id: "vitals-kpi", name: "Water chemistry",      icon: "droplet",     size: "full",
+    cards: [{ id: "o2", name: "Min O₂ Sat" }, { id: "tanks", name: "Tanks in Operation" }, { id: "tan", name: "Max TAN" }, { id: "turb", name: "Max Turbidity" }] },
+  { id: "ops-kpi",    name: "Operations",           icon: "gauge",       size: "full",
+    cards: [{ id: "alarms", name: "Active Alarms" }, { id: "overcap", name: "Over Capacity" }, { id: "mortality", name: "Mortality 7d" }, { id: "deact", name: "Deactivated" }] },
   { id: "alarms",     name: "Active alarms",        icon: "bell-ring",   size: "half", locked: true },
   { id: "facility",   name: "Facility status",      icon: "map",         size: "half" },
   { id: "deact",      name: "Recently deactivated", icon: "bell-off",    size: "half", locked: true },
@@ -33,7 +38,8 @@ const DASH_LOCK_WHY = "Always shown: part of the start-of-shift check";
 
 // ---- layout store, per user (njUserKey) ----
 const DASH_LS = "nj_dash_layout_v1";
-function dashDefault() { return { order: DASH_WIDGETS.map((w) => w.id), hidden: [], size: {} }; }
+function dashDefault() { return { order: DASH_WIDGETS.map((w) => w.id), hidden: [], size: {}, cards: {} }; }
+const dashCardIds = (id) => (DASH_BY_ID[id].cards || []).map((c) => c.id);
 // Drop unknown ids, keep the user's order, and slot widgets added in a later release in at
 // their default position (visible), so a new widget is never silently missing.
 function dashNormalize(l) {
@@ -48,7 +54,17 @@ function dashNormalize(l) {
     let v = l.size[id]; if (typeof v === "number") v = v >= 3 ? "full" : v === 2 ? "half" : "third";
     if (DASH_BY_ID[id] && DASH_SIZES.includes(v)) size[id] = v;
   });
-  return { order, hidden, size };
+  // card order per block, same rules as the block order (unknown cards dropped, new ones slotted
+  // in at their default place). Only an order that differs from the default is stored, so a
+  // layout moved back by hand still counts as the default (Reset to default greys out).
+  const cards = {};
+  Object.keys(l.cards || {}).forEach((id) => {
+    if (!DASH_BY_ID[id] || !Array.isArray(l.cards[id])) return;
+    const def = dashCardIds(id), o = l.cards[id].filter((c, i, a) => def.includes(c) && a.indexOf(c) === i);
+    def.forEach((c, i) => { if (!o.includes(c)) o.splice(Math.min(i, o.length), 0, c); });
+    if (o.join() !== def.join()) cards[id] = o;
+  });
+  return { order, hidden, size, cards };
 }
 function dashLoad() {
   try {
@@ -79,6 +95,19 @@ const dashStore = {
     const i = vis.indexOf(id), j = i + dir;
     if (i < 0 || j < 0 || j >= vis.length) return;
     this.place(id, vis[j], dir > 0);
+  },
+  // cards inside one block: the same place / step moves, on that block's card order
+  cardOrder(id) { return (this.v.cards && this.v.cards[id]) || dashCardIds(id); },
+  placeCard(id, card, target, after) {
+    if (card === target) return;
+    const o = this.cardOrder(id).filter((x) => x !== card);
+    o.splice(o.indexOf(target) + (after ? 1 : 0), 0, card);
+    this.set({ ...this.v, cards: { ...this.v.cards, [id]: o } });
+  },
+  stepCard(id, card, dir) {
+    const o = this.cardOrder(id), j = o.indexOf(card) + dir;
+    if (j < 0 || j >= o.length) return;
+    this.placeCard(id, card, o[j], dir > 0);
   },
   sub(f) { this.subs.add(f); return () => this.subs.delete(f); },
 };
@@ -270,7 +299,7 @@ function DashEditBar({ onDone }) {
         <Icon name="layout-dashboard" size={18} color="var(--primary)" />
         <div className="dash-edit-t">
           <span className="card-title">Customize dashboard</span>
-          <span className="caption">Drag a block by its bar to reorder it, or use the arrows. Pick the blocks you want below. Saved for {njSessionUser()}.</span>
+          <span className="caption">Drag a block by its bar to reorder it, or use the arrows. Cards inside a block move the same way, by their own grip or arrows. Pick the blocks you want below. Saved for {njSessionUser()}.</span>
         </div>
         <div className="dash-edit-r">
           <button className="btn btn-secondary" disabled={L.isDefault()} onClick={() => { const prev = JSON.parse(JSON.stringify(L.v)); L.reset(); njToast("Dashboard reset to default", "Undo", () => L.set(prev)); }}><Icon name="rotate-ccw" size={16} /> Reset to default</button>
@@ -315,8 +344,60 @@ function DashSizePick({ value, onChange, name }) {
   );
 }
 
+// ---- cards inside a block ----
+// A block registered with `cards` gets `{ cards: { cardId: element }, wrap: (elements) => element }`
+// from start.jsx: the cards by id, and the block's frame that lays them out. Outside edit mode the
+// cards simply render in the saved order. In edit mode each card gets the same controls as a block,
+// one size smaller: a grip (drag, or focus + arrow keys) and earlier / later arrows for touch.
+// Only the card's content is inert, so its controls stay reachable.
+function DashCards({ block, spec, edit }) {
+  const L = useDashLayout();
+  const [drag, setDrag] = React.useState(null);           // card id being dragged
+  const [over, setOver] = React.useState(null);           // { c, after, horiz }
+  const ids = L.cardOrder(block).filter((c) => spec.cards[c]);
+  if (!edit) return spec.wrap(ids.map((c) => <React.Fragment key={c}>{spec.cards[c]}</React.Fragment>));
+  const w = DASH_BY_ID[block];
+  const name = (c) => (w.cards.find((x) => x.id === c) || { name: c }).name;
+  const focusGrip = (c) => setTimeout(() => { const g = document.querySelector('.dw-cgrip[data-grip="' + block + ":" + c + '"]'); g && g.focus(); }, 0);
+  const move = (c, d) => { L.stepCard(block, c, d); focusGrip(c); };
+  const end = () => { setDrag(null); setOver(null); };
+  // the card drag stops at the block: it must never start, or land as, a block move
+  const onOver = (e, c) => {
+    if (!drag) return;                                     // a block is being dragged: let it through
+    e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "move";
+    if (drag === c) { if (over) setOver(null); return; }
+    const r = e.currentTarget.getBoundingClientRect();
+    // cards sit side by side unless the row has collapsed to one column
+    const horiz = getComputedStyle(e.currentTarget.parentNode).gridTemplateColumns.split(" ").length > 1;
+    const after = horiz ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
+    if (!over || over.c !== c || over.after !== after || over.horiz !== horiz) setOver({ c, after, horiz });
+  };
+  return spec.wrap(ids.map((c, i) => (
+    <div key={c} className={"dw-card" + (drag === c ? " dw-dragging" : "") + (over && over.c === c ? " dw-cdrop-" + (over.horiz ? "h" : "v") + (over.after ? "-a" : "-b") : "")}
+      draggable
+      onDragStart={(e) => { e.stopPropagation(); setDrag(c); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", block + ":" + c); } catch (err) {} }}
+      onDragOver={(e) => onOver(e, c)}
+      onDrop={(e) => { if (!drag) return; e.preventDefault(); e.stopPropagation(); if (over) L.placeCard(block, drag, over.c, over.after); end(); }}
+      onDragEnd={(e) => { e.stopPropagation(); end(); }}>
+      <div className="dw-cbar">
+        <button type="button" className="dw-ic dw-grip dw-cgrip" data-grip={block + ":" + c} title="Drag to move this card, or focus and use the arrow keys"
+          aria-label={"Move card " + name(c) + ", position " + (i + 1) + " of " + ids.length + " in " + w.name + ". Arrow keys move it earlier or later"}
+          onKeyDown={(e) => {
+            const d = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : 0;
+            if (!d) return; e.preventDefault(); e.stopPropagation(); move(c, d);
+          }}><Icon name="grip-vertical" size={14} /></button>
+        <span className="dw-cname">{name(c)}</span>
+        <button type="button" className="dw-ic" disabled={i === 0} onClick={() => move(c, -1)} title="Move card earlier" aria-label={"Move card " + name(c) + " earlier"}><Icon name="arrow-left" size={14} /></button>
+        <button type="button" className="dw-ic" disabled={i === ids.length - 1} onClick={() => move(c, 1)} title="Move card later" aria-label={"Move card " + name(c) + " later"}><Icon name="arrow-right" size={14} /></button>
+      </div>
+      <div className="dw-cbody" inert="">{spec.cards[c]}</div>
+    </div>
+  )));
+}
+
 // ---- the grid ----
-// `content` maps widget id → element (or null when its screen module is absent).
+// `content` maps widget id → element (or null when its screen module is absent), or for a block
+// registered with `cards`, a { cards, wrap } spec (see DashCards).
 function DashGrid({ edit, content }) {
   const L = useDashLayout();
   const [drag, setDrag] = React.useState(null);           // id being dragged
@@ -336,6 +417,7 @@ function DashGrid({ edit, content }) {
     <div className={"dash-grid" + (edit ? " editing" : "")}>
       {ids.map((id, i) => {
         const w = DASH_BY_ID[id], size = L.sizeOf(id);
+        const spec = content[id], cards = !!(w.cards && spec && spec.cards && spec.wrap);
         const ov = over && over.id === id ? " dw-drop" + (over.horiz ? "-h" : "-v") + (over.after ? "-a" : "-b") : "";
         return (
           <section key={id} className={"dw dw-s" + size + (edit ? " dw-edit" : "") + (drag === id ? " dw-dragging" : "") + ov}
@@ -368,7 +450,9 @@ function DashGrid({ edit, content }) {
                   : <button className="dw-ic" onClick={() => L.toggle(id)} title={"Hide " + w.name} aria-label={"Hide " + w.name}><Icon name="eye-off" size={15} /></button>}
               </div>
             )}
-            <div className="dw-body" {...(edit ? { inert: "" } : {})}>{content[id]}</div>
+            {cards
+              ? <div className="dw-body dw-body-cards"><DashCards block={id} spec={spec} edit={edit} /></div>
+              : <div className="dw-body" {...(edit ? { inert: "" } : {})}>{spec}</div>}
           </section>
         );
       })}

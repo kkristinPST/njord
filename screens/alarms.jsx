@@ -171,7 +171,7 @@ function AlarmHistoricalScreen() {
           </div>
         </div>
         <div className="tbl-scroll">
-        <table className="tbl">
+        <table className="tbl tbl-striped">
           <thead>
             <tr>
               <Th>Date / Time</Th><Th>Area</Th><Th>Tag</Th><Th>Alarm</Th>
@@ -640,7 +640,7 @@ function ActiveAlarmsScreen({ filter = null }) {
         <AlarmBulkActions rows={rows} sel={sel} selVisible={selVisible} />
 
         <div className="tbl-scroll">
-        <table className="tbl">
+        <table className="tbl tbl-striped">
           <thead>
             <tr>
               <th style={{ width: 40 }}><Check label="Select all shown" on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>
@@ -743,7 +743,7 @@ function AllAlarmsScreen() {
         <AlarmBulkActions rows={rows} sel={sel} selVisible={selVisible} />
 
         <div className="tbl-scroll">
-        <table className="tbl">
+        <table className="tbl tbl-striped">
           <thead>
             <tr>
               <th style={{ width: 40 }}><Check label="Select all shown" on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>
@@ -851,7 +851,7 @@ function DeactivatedAlarmsScreen() {
           <button className="bb-btn" onClick={() => doBulk(restoreAlarms, selVisible)}><Icon name="bell" size={14} /> Return to active</button>
         </BulkBar>
         <div className="tbl-scroll">
-        <table className="tbl">
+        <table className="tbl tbl-striped">
           <thead>
             <tr>
               <th style={{ width: 40 }}><Check label="Select all shown" on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>

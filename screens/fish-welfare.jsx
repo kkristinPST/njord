@@ -117,7 +117,7 @@ function WfRegistrationsCard({ onOpen, onNew, limit }) {
         </div>
       </div>
       <div className="wf-scroll">
-        <table className="tbl wf-reg-tbl">
+        <table className="tbl tbl-striped wf-reg-tbl">
           <thead>
             <tr><th>Registration</th><th>Created</th><th>Last modified</th><th>By user</th><th>Progress</th><th>State</th><th></th></tr>
           </thead>

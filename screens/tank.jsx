@@ -159,18 +159,6 @@ function TankPanel({ t, onParams }) {
         </TankStat>
       </div>
 
-      {eqAl.length > 0 && (
-        <div className="tank-alarms">
-          {eqAl.map((a) => (
-            <div key={a.id} className={"tank-alarm " + a.level} title={njAlarmTitle(a)}>
-              <NjPrioMark level={a.level} size={16} />
-              <span className="tank-alarm-t">{a.alarm}</span>
-              <span className="tag">{a.tag}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
       <div className="tank-fish">
         <div className="tfish"><span className="tfish-l">Biomass</span><span className="data tfish-v">{t.biomass}<span className="u"> kg</span></span></div>
         <div className="tfish"><span className="tfish-l">Avg weight</span><span className="data tfish-v">{t.avgWt.toFixed(1)}<span className="u"> g</span></span></div>
@@ -182,6 +170,36 @@ function TankPanel({ t, onParams }) {
       <button className="btn btn-secondary tank-params-btn" onClick={() => onParams(t.n)}>
         <Icon name="sliders-horizontal" size={16} /> Parameters
       </button>
+
+      <TankAlarmFoot alarms={eqAl} />
+    </div>
+  );
+}
+
+// Equipment alarms sit in a one-line FOOTER that every card has, alarms or not. A list in the
+// middle of the card pushed the fish figures and the capacity bar down on the tanks that had
+// alarms, so the same value sat at a different height on each card in the row. The footer shows
+// the worst alarm (priority shape + text + tag) and "+N" for the rest; the full list is in the
+// +N tooltip and one tap away in the alarm list, where all of them are highlighted.
+function TankAlarmFoot({ alarms }) {
+  if (!alarms.length) {
+    return <div className="tank-alfoot none"><span className="tank-alfoot-none">No equipment alarms</span></div>;
+  }
+  const a = alarms[0], more = alarms.length - 1;
+  return (
+    <div className={"tank-alfoot " + a.level}>
+      <button type="button" className="tank-alfoot-top" onClick={() => njGoAlarm(a)} title={njAlarmTitle(a) + " · open in the alarm list"}>
+        <NjPrioMark level={a.level} size={16} />
+        <span className="tank-alarm-t">{a.alarm}</span>
+        <span className="tag">{a.tag}</span>
+      </button>
+      {more > 0 && (
+        <button type="button" className="tank-alfoot-more" onClick={() => njGoAlarmRows(alarms)}
+          title={alarms.map((x) => x.level.toUpperCase() + " · " + x.alarm + " · " + x.tag).join("\n") + "\n\nOpen all " + alarms.length + " in the alarm list"}
+          aria-label={more + " more equipment alarm" + (more === 1 ? "" : "s") + ": open all " + alarms.length + " in the alarm list"}>
+          +{more}
+        </button>
+      )}
     </div>
   );
 }

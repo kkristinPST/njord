@@ -551,7 +551,7 @@ function AsRegister({ data, q, onClear }) {
   return (
     <>
       <div className="as-reg-scroll">
-        <table className="tbl as-reg-tbl">
+        <table className="tbl tbl-striped as-reg-tbl">
           <thead>
             <tr>{AS_COLS.map((c) => <AsSortTh key={c.k} col={c} sort={sort} onSort={onSort} />)}</tr>
           </thead>

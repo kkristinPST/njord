@@ -342,7 +342,7 @@ function FeedTablesView({ onBack }) {
         )}
 
         <div className="ftbl-scroll" ref={gridRef}>
-          <table className="tbl ftbl ftbl-edit">
+          <table className="tbl tbl-striped ftbl ftbl-edit">
             <thead>
               <tr>
                 <th scope="col" className="ftbl-wcol">Weight (g)</th>

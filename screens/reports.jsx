@@ -247,7 +247,7 @@ function ReportTable({ report, def: defProp, showCalc, rows }) {
   const sums = def.summary || ["Sum", "Average", "Minimum", "Maximum"];
   const cell = (c, v) => (v == null ? "—" : c.f(v));
   return (
-    <table className="tbl rep-tbl">
+    <table className="tbl tbl-striped rep-tbl">
       <thead>
         <tr>
           <th>Date</th>

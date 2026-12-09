@@ -27,6 +27,23 @@ function DockToggleRow({ label, on, onLabel, offLabel, onConfirm, tank }) {
   );
 }
 
+/* ── a measured value with its send-to-Trends toggle ──
+   Same affordance as the equipment popup's readouts: the pen is keyed by the sensor's own TAG,
+   so O₂ sent from the tank card, from the O₂ equipment popup or from here is ONE pen, and the
+   toggle reads "on" in all three places. (ParamRow keys its pens by tag + label, which would
+   make a second, separate O₂ pen next to the card's.) */
+function FtdMeasRow({ label, value, unit, tag, tank, accent }) {
+  return (
+    <div className="param-row">
+      <span className="pl">{label} <span className="tag ftd-meas-tag">{tag}</span></span>
+      <span className="param-row-r">
+        <TrendBtn id={tag} tag={tag} name={label + " · Tank " + tank.n} unit={unit} value={String(value)} group={"Fish Tank " + tank.n} />
+        <span className="pv" style={accent ? { color: accent } : null}>{value}{unit ? " " + unit : ""}</span>
+      </span>
+    </div>
+  );
+}
+
 /* ── Parameters mode: Control / Fish / Feeding tabs ── */
 function FtdControl({ tank }) {
   const [active, setActive] = React.useState(tank.active);
@@ -44,6 +61,11 @@ function FtdControl({ tank }) {
       <div className="param-group-h"><Icon name="power" size={14} /> Tank status</div>
       <DockToggleRow label="Fish tank" on={active} onLabel="Active" offLabel="Deactivated" tank={tank}
         onConfirm={(v) => { setActive(v); njToast("Tank " + tank.n + (v ? " activated." : " deactivated."), "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />
+      {/* the tank's live measurements, each trendable from here like in the equipment popup */}
+      <div className="param-group-h"><Icon name="activity" size={14} /> Measured values</div>
+      <FtdMeasRow label="O₂ saturation" value={tank.o2.toFixed(1)} unit="%" tag={tank.tag + "-QT1"} tank={tank} accent={window.o2Color ? o2Color(tank.o2, tank) : undefined} />
+      <FtdMeasRow label="Water level" value={tank.level} unit="cm" tag={tank.tag + "-LT1"} tank={tank} />
+      <FtdMeasRow label="Control valve opening" value={tank.ctrl} unit="%" tag={tank.tag + "-CV1"} tank={tank} />
       <ParamList rows={oxRows} tag={tank.tag} key={"ox" + tank.n} />
     </React.Fragment>
   );
@@ -51,8 +73,10 @@ function FtdControl({ tank }) {
 function FtdFish({ tank }) {
   const dataRows = [
     { h: "Fish data" },
-    { l: "Biomass", v: tank.biomass, unit: "kg" },
-    { l: "Density", v: tank.density.toFixed(2), unit: "kg/m³" },
+    { l: "Biomass", v: tank.biomass, unit: "kg", tag: tank.tag, trend: true },
+    { l: "Density", v: tank.density.toFixed(2), unit: "kg/m³", tag: tank.tag, trend: true },
+    // no trend toggle: ParamRow reads the trend value from the displayed text, and the grouped
+    // "148 778" would parse as 148. Population over time is on the Fish Summary screen.
     { l: "Population", v: tank.population.toLocaleString("nb-NO"), unit: "" },
     { l: "Volume", v: tank.volume, unit: "m³" },
     { l: "Average weight", v: tank.avgWt, unit: "g", edit: true, min: 0, max: 8000, step: 0.1, tag: tank.tag, trend: true },
@@ -91,9 +115,9 @@ function FtdFeeding({ tank }) {
   const f = (x) => x.toFixed(1);
   const feedRows = [
     { h: "Feed data" },
-    { l: "Feed current cycle", v: f(tank.feedTarget * 0.33), unit: "kg" },
+    { l: "Feed current cycle", v: f(tank.feedTarget * 0.33), unit: "kg", tag: tank.tag, trend: true },
     { l: "Hand feed current cycle", v: f(tank.feedTarget * 0.02), unit: "kg" },
-    { l: "Feed current day", v: f(tank.feedTarget * 0.37), unit: "kg" },
+    { l: "Feed current day", v: f(tank.feedTarget * 0.37), unit: "kg", tag: tank.tag, trend: true },
     { l: "Hand feed current day", v: f(tank.feedTarget * 0.02), unit: "kg" },
     { l: "Feed yesterday", v: f(tank.feedTarget * 0.89), unit: "kg" },
     { l: "Hand feed yesterday", v: "0.0", unit: "kg" },

@@ -83,11 +83,26 @@ function DialogHost() {
       return () => clearTimeout(t);
     } else if (prevFocus.current) { prevFocus.current.focus && prevFocus.current.focus(); prevFocus.current = null; }
   }, [n]);
+  // Click-away. The backdrop is the scrim AND the .modal-host box around the panel: responsive.css
+  // stretches .modal-host to the full width, so a press beside the panel lands on the host, not the
+  // scrim. Closing used to require target === scrim, so a click left or right of the panel (level
+  // with it) did nothing while one above or below it closed — "sometimes closes, sometimes not".
+  // It also fired on mousedown, so a press could not be taken back. Now a click closes only when
+  // BOTH the press and the release are on the backdrop: a drag that starts inside the panel (a
+  // slider, a text selection) and ends outside it never closes, and neither does the reverse.
+  // Presses inside the panel still stop at the host, so document-level "click away" listeners
+  // (menus in the shell behind the dialog) do not see them; a press on the host itself is backdrop.
+  const pressOut = React.useRef(false), releaseOut = React.useRef(false);
+  const onBackdrop = (e) => e.target.classList.contains("modal-scrim") || e.target.classList.contains("modal-host");
   return (
     <div ref={hostRef}>
       {s.stack.map((node, i) => (
-        <div key={i} className="modal-scrim" style={{ zIndex: 2900 + i * 10 }} onMouseDown={(e) => { if (e.target === e.currentTarget) requestCloseDialog(); }}>
-          <div className="modal-host" tabIndex={-1} onMouseDown={(e) => e.stopPropagation()}
+        <div key={i} className="modal-scrim" style={{ zIndex: 2900 + i * 10 }}
+          onMouseDown={(e) => { pressOut.current = onBackdrop(e); }}
+          onMouseUp={(e) => { releaseOut.current = onBackdrop(e); }}
+          onClick={(e) => { const go = pressOut.current && releaseOut.current && onBackdrop(e); pressOut.current = releaseOut.current = false; if (go && i === n - 1) requestCloseDialog(); }}>
+          <div className="modal-host" tabIndex={-1}
+            onMouseDown={(e) => { if (e.target !== e.currentTarget) { pressOut.current = false; e.stopPropagation(); } }}
             onInput={(e) => { if (dlgIsWorkInput(e.target)) dlgDirty[i] = true; }}
             onChange={(e) => { if (dlgIsWorkInput(e.target)) dlgDirty[i] = true; }}>{node}</div>
         </div>

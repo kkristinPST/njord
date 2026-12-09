@@ -103,6 +103,7 @@ function TwinPenChip({ pen, current, focused, onFocus, onToggle, onRemove }) {
     <div className={"twin-chip" + (focused ? " focus" : "") + (pen.hidden ? " hidden" : "")} onClick={onFocus} title="Focus this signal on the Y-axis">
       <span className="twin-chip-sw" style={{ background: pen.hidden ? "var(--slate-300)" : pen.color }}></span>
       <button type="button" className="twin-chip-name" aria-pressed={!!focused} title="Focus this signal on the Y-axis" onClick={(e) => { e.stopPropagation(); onFocus(); }}>{pen.name}</button>
+      {pen.tag && <span className="tag twin-chip-tag">{pen.tag}</span>}
       <span className="twin-chip-val data">{current == null ? "—" : current.toFixed(dec)}<span className="twin-chip-u"> {pen.unit}</span></span>
       <button className="twin-chip-btn" title={pen.hidden ? "Show" : "Hide"} aria-label={(pen.hidden ? "Show " : "Hide ") + pen.name} aria-pressed={!pen.hidden} onClick={(e) => { e.stopPropagation(); onToggle(); }}><Icon name={pen.hidden ? "eye-off" : "eye"} size={14} /></button>
       <button className="twin-chip-btn" title="Remove" aria-label={"Remove " + pen.name} onClick={(e) => { e.stopPropagation(); onRemove(); }}><Icon name="x" size={14} /></button>

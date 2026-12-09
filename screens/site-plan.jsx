@@ -65,18 +65,21 @@ function DeptZone({ bId, dept, hi }) {
   const [open, setOpen] = React.useState(() => !!planExpLoad()[dept.id]);
   const toggle = () => setOpen((o) => { const n = !o; const m = planExpLoad(); if (n) m[dept.id] = 1; else delete m[dept.id]; planExpSave(m); return n; });
   const alerting = all.filter((s) => planSev(planLive(dept.id, s)) !== "ok");
-  // a status filter must never leave a matching system inside a fold — same rule as the alarm
-  // exemption below: the plan exists to surface these
-  const forceOpen = !!hi && all.some((s) => planSev(planLive(dept.id, s)) === hi);
+  // The status filter never opens or closes a fold: the fold is the operator's choice and it is
+  // remembered. It used to force-open every zone holding a match, which unfolded Support systems
+  // whenever a filter was picked, even though alarmed systems are never folded anyway — so the
+  // only systems a fold can hide are nominal ones, and only the Nominal filter can match them.
+  // Instead the fold button says how many of its hidden systems match the filter.
   // fold as soon as anything would be cut — "Show 1 more" is still worth the row
   const foldable = all.length > PLAN_CAP;
-  const shown = !foldable || open || forceOpen ? all
+  const shown = !foldable || open ? all
     : (() => {
       const keep = new Set(alerting); // every alarm stays, even past the cap
       for (const s of all) { if (keep.size >= PLAN_CAP) break; keep.add(s); }
       return all.filter((s) => keep.has(s));
     })();
   const hidden = all.length - shown.length;
+  const hiddenHits = hi ? all.filter((s) => !shown.includes(s) && planSev(planLive(dept.id, s)) === hi).length : 0;
   return (
     <div className="zone" data-worst={worst}>
       <div className="zone-head">
@@ -90,10 +93,10 @@ function DeptZone({ bId, dept, hi }) {
         ))}
       </div>
       {foldable && (
-        <button className="zone-more" onClick={toggle} aria-expanded={open || forceOpen}>
+        <button className={"zone-more" + (hiddenHits ? " zone-more-hit" : "")} onClick={toggle} aria-expanded={open}>
           <Icon name={open ? "chevron-up" : "chevron-down"} size={14} />
           {open ? "Show fewer" : "Show " + hidden + " more"}
-          {!open && <span className="zone-more-note">all nominal</span>}
+          {!open && <span className="zone-more-note">{!hiddenHits ? "all nominal" : hiddenHits < hidden ? hiddenHits + " match filter" : hidden === 1 ? "matches filter" : "all match filter"}</span>}
           {open && <span className="zone-more-note">{all.length} systems</span>}
         </button>
       )}
@@ -193,7 +196,7 @@ function FacilitySitePlan() {
   // This row used to be half legend, half tally: "Nominal" carried no number while Warning and
   // Critical did, so it read as a colour key that happened to have counts — and nothing was
   // clickable, though anyone seeing "CRITICAL 1" tries to click it. All three now carry their
-  // count AND filter the plan (matching systems stay, the rest dim; folds holding a match open).
+  // count AND filter the plan (matching systems stay, the rest dim; folds keep their state and say how many hidden systems match).
   const [hi, setHi] = React.useState(null);
   // Medium and Low get their own chips because they now get their own rails — a legend that
   // stops at Warning cannot explain a blue rail, and rolling them into Warning is the amber

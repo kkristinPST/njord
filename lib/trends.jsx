@@ -485,6 +485,26 @@ const trendStore = {
   zoomReset() { if (!this.zoom) return; this.zoom = null; this.zoomStack = []; this.emit(); },
   // drag the band in the overview strip — a pan, not a new zoom level
   zoomPan(xMin, xMax) { this.zoom = { xMin, xMax }; this.emit(); },
+  // Wheel and keyboard zoom. Continuous, so it reshapes the CURRENT zoom level instead of
+  // stacking one per wheel notch (twelve notches would otherwise take twelve Backs to undo).
+  // Kept inside the base window, never under the 2 min floor; widening to the whole base
+  // window simply drops the zoom.
+  zoomView(lo, hi) {
+    const b = viewBaseFromStore(this), bs = b.xMax - b.xMin;
+    let span = hi - lo;
+    if (span >= bs * 0.98) { this.zoomReset(); return; }
+    span = Math.max(120000, span);
+    lo = Math.max(b.xMin, Math.min(lo, b.xMax - span));
+    if (!this.zoom) this.zoomStack = [];
+    this.zoom = { xMin: lo, xMax: lo + span }; this.emit();
+  },
+  // shift the zoomed span by a fraction of itself (arrow keys, sideways wheel); no-op at full range
+  zoomShift(frac) {
+    if (!this.zoom) return;
+    const b = viewBaseFromStore(this), span = this.zoom.xMax - this.zoom.xMin;
+    const lo = Math.max(b.xMin, Math.min(this.zoom.xMin + span * frac, b.xMax - span));
+    this.zoomPan(lo, lo + span);
+  },
   dropZoom() { this.zoom = null; this.zoomStack = []; },
   subs: new Set(),
   sub(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
@@ -896,12 +916,27 @@ function valAt(pts, t) {
 function njAxisMax(w) { const x = w || (typeof window !== "undefined" ? window.innerWidth : 1600); return x >= 1500 ? 10 : x >= 1180 ? 7 : 5; }
 // ── zoom bar: shown only while zoomed. Names the zoomed span, steps back, and draws the whole
 // base window as an overview with the zoomed span marked — drag the band to pan, click
-// outside it to move it there. Hidden at full range: a permanent strip is chart height lost.
+// outside it to move it there. At full range only a one-line hint stays: the wheel and the
+// + / − keys are invisible otherwise, and operators asked for them because they did not know.
 function TrendZoomBar({ series, view, focus }) {
   const store = useTrends();
   const ref = React.useRef(null);
   const drag = React.useRef(null);
-  if (!view.zoomed || !view.base) return null;
+  // step zoom around the middle of what is in view (the chart's own keys zoom around the cursor)
+  const stepZoom = (k) => { const c = (view.xMin + view.xMax) / 2, ns = (view.xMax - view.xMin) * k; store.zoomView(c - ns / 2, c + ns / 2); };
+  const keys = <span className="tzb-keys" aria-hidden="true"><kbd>+</kbd><kbd>{"−"}</kbd></span>;
+  const zoomBtns = (
+    <span className="tzb-zoom">
+      <button className="btn btn-secondary btn-sm btn-icon" disabled={!view.zoomed} onClick={() => stepZoom(1 / 0.6)} title={"Zoom out (−, or scroll down over the chart)"} aria-label="Zoom out"><Icon name="minus" size={14} /></button>
+      <button className="btn btn-secondary btn-sm btn-icon" onClick={() => stepZoom(0.6)} title="Zoom in (+, or scroll up over the chart)" aria-label="Zoom in"><Icon name="plus" size={14} /></button>
+    </span>
+  );
+  if (!view.zoomed || !view.base) return (
+    <div className="tzb-hint">
+      <span className="tzb-keyhint"><Icon name="zoom-in" size={14} /> Scroll over the chart or press {keys} to zoom · drag across it to zoom to a span</span>
+      {zoomBtns}
+    </div>
+  );
   const b = view.base, bs = b.xMax - b.xMin || 1;
   const vis = (series || []).filter((s) => !s.pen.hidden);
   const fp = vis.find((s) => s.pen.id === focus) || vis[0];
@@ -935,6 +970,8 @@ function TrendZoomBar({ series, view, focus }) {
         <span className="tzb-span data">{lbl(view.xMin)} – {lbl(view.xMax)}</span>
         <span className="tzb-dur">{durM < 120 ? durM + " min" : durM < 2880 ? (durM / 60).toFixed(durM < 600 ? 1 : 0) + " h" : Math.round(durM / 1440) + " d"}</span>
         <span className="tzb-sp"></span>
+        <span className="tzb-keyhint">Scroll or {keys} to zoom · <span className="tzb-keys"><kbd>{"←"}</kbd><kbd>{"→"}</kbd></span> to pan</span>
+        {zoomBtns}
         <button className="btn btn-secondary btn-sm" onClick={() => store.zoomOut()} title="One zoom level back (or double-click the chart)"><Icon name="zoom-out" size={14} /> Back</button>
         <button className="btn btn-secondary btn-sm" onClick={() => store.zoomReset()} title="Show the whole range again"><Icon name="maximize" size={14} /> Full range</button>
       </div>
@@ -956,7 +993,14 @@ function TrendZoomBar({ series, view, focus }) {
 // ── time-based multi-series trend chart with alarm markers, threshold + center overlays.
 // series = [{ pen, pts:[{t,v}] }]; view = viewFromStore(...); markers = markersForView(...)
 function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true, axisMode = "focus", height = 360, width, onOpenAlarm, onCenterAlarm, onZoom, onZoomOut }) {
-  const [selId, setSelId] = React.useState(null);
+  // Marker popup: { id, pinned, flag: DOMRect of the marker's top flag, kbd }. Hover or focus
+  // shows it; a click / tap (or Enter) pins it so its buttons can be reached. It used to open on
+  // click only and drew inside the SVG, so hovering a flag did nothing and operators read the
+  // markers as dead.
+  const [pop, setPop] = React.useState(null);
+  const popHide = React.useRef(0);
+  const refocus = React.useRef(false);   // focus handed back to a marker on close must not reopen it
+  const selId = pop ? pop.id : null;
   const [brush, setBrush] = React.useState(null);   // { a, b } data-time while drag-zooming
   // the chart is one fixed viewBox scaled to its container, so axis count has to answer to the
   // real window width — nothing inside the SVG can know how small it has been drawn
@@ -1077,8 +1121,11 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
   };
   let cross = null;
   if (hoverT != null && !sel && !brush && vis.length) {
-    // Rows are capped to what fits the plot height — the focused pen always makes the cut.
-    const maxRows = Math.max(3, Math.floor((H - padT - padB - 44) / 19));
+    // Two lines per signal: name, then its tag in mono. Operators asked to see the tag wherever a
+    // value is trended, and squeezing it beside the name truncated both. Rows are capped to what
+    // fits the plot height; the focused pen always makes the cut.
+    const RH = 31;
+    const maxRows = Math.max(3, Math.floor((H - padT - padB - 44) / RH));
     let shown = vis.slice(0, maxRows);
     if (fpen && !shown.includes(fpen)) shown = [fpen].concat(vis.filter((s) => s !== fpen).slice(0, maxRows - 1));
     const more = vis.length - shown.length;
@@ -1086,27 +1133,82 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
       const r = rngOf[s.pen.id], gap = njInGap(s.pts.gaps, hoverT), v = gap ? null : valAt(s.pts, hoverT);
       return { pen: s.pen, v, y: gap ? null : yOf(v, r.mn, r.mx), dec: decOf(r) };
     });
-    const bw = 268, bh = 32 + rows.length * 19 + (more > 0 ? 21 : 0) + 6;
+    const bw = 268, bh = 32 + rows.length * RH + (more > 0 ? 21 : 0) + 2;
     const cx = x(hoverT);
     const right = cx < (padL + W - padR) / 2;
     const bx = right ? Math.min(cx + 16, W - padR - bw) : Math.max(padL + 4, cx - 16 - bw);
-    cross = { rows, more, dots: vis.filter((s) => !njInGap(s.pts.gaps, hoverT)).map((s) => { const r = rngOf[s.pen.id]; return { id: s.pen.id, color: s.pen.color, y: yOf(valAt(s.pts, hoverT), r.mn, r.mx) }; }), bw, bh, cx, bx, by: Math.max(6, Math.min(padT + 6, H - padB - bh)) };
+    cross = { rows, more, RH, dots: vis.filter((s) => !njInGap(s.pts.gaps, hoverT)).map((s) => { const r = rngOf[s.pen.id]; return { id: s.pen.id, color: s.pen.color, y: yOf(valAt(s.pts, hoverT), r.mn, r.mx) }; }), bw, bh, cx, bx, by: Math.max(6, Math.min(padT + 6, H - padB - bh)) };
   }
 
-  // tooltip geometry
-  let tip = null;
-  if (sel) {
-    const sev = SEVm[sel.level] || SEVm.low || { dot: "#5C646F", bg: "#EEF1F4", text: "#5C646F", label: sel.level };
-    const bw = 306, bh = 112, mx = x(sel.ts);
-    const bx = Math.max(padL + 2, Math.min(mx - bw / 2, W - padR - bw));
-    const centered = view.centerTs && Math.abs(view.centerTs - sel.ts) < 1000;
-    tip = { sev, bw, bh, bx, by: padT + 8, centered };
-  }
+  // ── marker popup: hover / focus shows it, click / tap / Enter pins it ──
+  const flagRect = (el) => { const f = el && el.querySelector(".mt-flag"); return (f || el).getBoundingClientRect(); };
+  const mkEnter = (m, e) => {
+    clearTimeout(popHide.current);
+    if (refocus.current) { refocus.current = false; return; }
+    const r = flagRect(e.currentTarget), box = svgRef.current.getBoundingClientRect();
+    setPop((p) => (p && p.pinned ? p : { id: m.id, pinned: false, flag: r, box }));
+  };
+  // a short grace period so the pointer can travel from the flag into the popup and its buttons
+  const mkLeave = () => { clearTimeout(popHide.current); popHide.current = setTimeout(() => setPop((p) => (p && !p.pinned ? null : p)), 220); };
+  const mkPin = (m, e, kbd) => {
+    e.stopPropagation(); clearTimeout(popHide.current);
+    const r = flagRect(e.currentTarget), box = svgRef.current.getBoundingClientRect();
+    setPop((p) => (p && p.id === m.id && p.pinned ? null : { id: m.id, pinned: true, flag: r, box, kbd: !!kbd, from: e.currentTarget }));
+  };
+  React.useEffect(() => () => clearTimeout(popHide.current), []);
+  // the markers can move under a pinned popup (live data, zoom): drop it once its marker is gone
+  React.useEffect(() => { if (pop && !markers.some((m) => m.id === pop.id)) setPop(null); });
+
+  // ── wheel + keyboard zoom. Same zoom as drag-to-zoom and the zoom bar (trendStore.zoom). ──
+  // The wheel only zooms while the pointer is over the PLOT itself: over the axes, the legend or
+  // the rest of the page it scrolls as it always did, so a page never gets stuck on a chart.
+  const live = React.useRef({});
+  live.current = { view, span, padL, padT, padB, W, H, padR, hoverT, zoomable: !!onZoom };
+  React.useEffect(() => {
+    const svg = svgRef.current; if (!svg) return;
+    const onWheel = (e) => {
+      const c = live.current; if (!c.zoomable) return;
+      const m = svg.getScreenCTM(); if (!m) return;
+      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const p = pt.matrixTransform(m.inverse());
+      if (p.x < c.padL || p.x > c.W - c.padR || p.y < c.padT - 20 || p.y > c.H - c.padB) return;
+      // at full range there is nothing to zoom out of: let a downward scroll move the page on
+      if (!c.view.zoomed && e.deltaY > 0 && Math.abs(e.deltaY) >= Math.abs(e.deltaX) && !e.ctrlKey) return;
+      e.preventDefault();
+      // sideways scroll (trackpad) pans a zoomed chart; vertical zooms around the cursor's time
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { trendStore.zoomShift(e.deltaX / 800); return; }
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      const k = Math.min(2, Math.max(0.5, Math.exp(dy * 0.0016)));
+      const f = (p.x - c.padL) / (c.W - c.padL - c.padR), t = c.view.xMin + f * c.span, ns = c.span * k;
+      trendStore.zoomView(t - f * ns, t - f * ns + ns);
+    };
+    svg.addEventListener("wheel", onWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", onWheel);
+  }, []);
+  // + / = zoom in, - zoom out, 0 full range, arrows pan. Around the hovered time when there is
+  // one, else the middle. Only while the chart has keyboard focus (click it, or Tab to it).
+  const onKey = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Escape" && pop) { setPop(null); return; }
+    if (!onZoom || e.target !== e.currentTarget) return;
+    const c = view, t = hoverT != null ? hoverT : (c.xMin + c.xMax) / 2, f = (t - c.xMin) / span;
+    const zoomBy = (k) => { const ns = span * k; trendStore.zoomView(t - f * ns, t - f * ns + ns); };
+    if (e.key === "+" || e.key === "=" || e.key === "Add") zoomBy(0.6);
+    else if (e.key === "-" || e.key === "_" || e.key === "Subtract") zoomBy(1 / 0.6);
+    else if (e.key === "0") trendStore.zoomReset();
+    else if (e.key === "ArrowLeft") trendStore.zoomShift(-0.25);
+    else if (e.key === "ArrowRight") trendStore.zoomShift(0.25);
+    else return;
+    e.preventDefault();
+  };
+  const zoomHint = "Scroll or press + / − to zoom, drag across a span to zoom to it" + (view.zoomed ? ", ← → to pan, double-click or 0 to zoom out" : "");
 
   return (
     <React.Fragment>
     {sepAxes && vis.length > 1 && moreAx && <MtAxisPop anchor={svgRef} vis={vis} axisPens={axisPens} max={AXMAX} onClose={() => setMoreAx(false)} />}
-    <svg ref={svgRef} className="mtrend" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Trend chart" preserveAspectRatio="xMidYMid meet" onClick={() => setSelId(null)}>
+    <svg ref={svgRef} className="mtrend" viewBox={`0 0 ${W} ${H}`} role={onZoom ? "application" : "img"} aria-roledescription="trend chart"
+      aria-label={"Trend chart" + (onZoom ? ". " + zoomHint : "")} tabIndex={onZoom ? 0 : undefined} onKeyDown={onKey}
+      preserveAspectRatio="xMidYMid meet" onClick={() => setPop(null)}>
       {/* horizontal gridlines — 5 evenly spaced, shared by every pen's own scale */}
       {yticks.map((t, i) => (
         <line key={"y" + i} x1={padL} y1={yOf(t, fr.mn, fr.mx)} x2={W - padR} y2={yOf(t, fr.mn, fr.mx)} stroke="var(--slate-100)" strokeWidth="1" />
@@ -1118,7 +1220,7 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
         const dim = fpen && s.pen.id !== fpen.pen.id;
         return (
           <g key={"ax" + s.pen.id} opacity={dim ? 0.85 : 1}>
-            <title>{s.pen.name + " · " + s.pen.unit}</title>
+            <title>{s.pen.name + (s.pen.tag ? " · " + s.pen.tag : "") + " · " + s.pen.unit}</title>
             <line x1={gr - 4} y1={padT} x2={gr - 4} y2={H - padB} stroke={s.pen.color} strokeWidth={dim ? 1.5 : 2.5} />
             <rect x={gr - 9} y={padT - 13} width="11" height={dim ? 2.5 : 3.5} rx="1.5" fill={s.pen.color} />
             {TICKF.map((f, k) => (
@@ -1161,11 +1263,15 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
       {/* now line + label */}
       {showNow && (() => {
         const nx = Math.min(W - padR - 20, Math.max(padL + 20, x(now)));
+        // an alarm from the last minutes puts its flag right where the pill sits, and the two
+        // covered each other; the pill then drops to the foot of the line instead
+        const crowd = showMarkers && markers.some((m) => Math.abs(x(m.ts) - nx) < 36);
+        const py = crowd ? H - padB - 19 : padT - 15;
         return (
-          <g>
+          <g pointerEvents="none">
             <line x1={x(now)} y1={padT - 4} x2={x(now)} y2={H - padB} stroke="var(--primary)" strokeWidth="1.25" strokeDasharray="3 3" opacity="0.75" />
-            <rect x={nx - 20} y={padT - 15} width="40" height="15" rx="7.5" fill="var(--primary)" />
-            <text x={nx} y={padT - 4} textAnchor="middle" className="mt-nowpill">NOW</text>
+            <rect x={nx - 20} y={py} width="40" height="15" rx="7.5" fill="var(--primary)" />
+            <text x={nx} y={py + 11} textAnchor="middle" className="mt-nowpill">NOW</text>
           </g>
         );
       })()}
@@ -1210,7 +1316,7 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
           <g key={s.pen.id} opacity={fpen && !isFocus ? 0.66 : 1}>
             {/* manual readings: a dot per reading, joined by a thin dotted line — nothing was measured in between */}
             <path d={d} fill="none" stroke={s.pen.color} strokeWidth={man ? 1.4 : isFocus ? 2.6 : 1.7} strokeDasharray={man ? "2 4" : undefined} strokeLinejoin="round" strokeLinecap="round" />
-            {man && s.pts.map((p, i) => <circle key={i} cx={x(p.t)} cy={yOf(p.v, mn, mx)} r="3.6" fill="var(--surface)" stroke={s.pen.color} strokeWidth="2"><title>{s.pen.name + " · " + p.v + " " + (s.pen.unit || "") + " · " + fmtDayClock(p.t)}</title></circle>)}
+            {man && s.pts.map((p, i) => <circle key={i} cx={x(p.t)} cy={yOf(p.v, mn, mx)} r="3.6" fill="var(--surface)" stroke={s.pen.color} strokeWidth="2"><title>{s.pen.name + (s.pen.tag ? " (" + s.pen.tag + ")" : "") + " · " + p.v + " " + (s.pen.unit || "") + " · " + fmtDayClock(p.t)}</title></circle>)}
             {fit && (
               <path d={`M${x(view.xMin).toFixed(1)},${yOf(fit.at(view.xMin), mn, mx).toFixed(1)}L${x(view.xMax).toFixed(1)},${yOf(fit.at(view.xMax), mn, mx).toFixed(1)}`}
                 fill="none" stroke={s.pen.color} strokeWidth="1.4" strokeDasharray="6 5" opacity=".75" />
@@ -1250,7 +1356,7 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
         onMouseMove={onMove} onMouseLeave={() => setHoverT(null)} onPointerDown={onDown} onPointerMove={brush ? onMove : undefined} onPointerUp={onUp}
         onDoubleClick={(e) => { e.stopPropagation(); onZoomOut && onZoomOut(); }}
         style={{ cursor: onZoom ? "crosshair" : "crosshair" }}>
-        {onZoom && <title>{view.zoomed ? "Drag to zoom further · double-click to zoom out" : "Drag across the chart to zoom"}</title>}
+        {onZoom && <title>{zoomHint}</title>}
       </rect>
       {brush && (() => { const bx0 = Math.min(x(brush.a), x(brush.b)), bw0 = Math.abs(x(brush.b) - x(brush.a)); return (
         <g pointerEvents="none">
@@ -1259,28 +1365,35 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
         </g>
       ); })()}
 
-      {/* alarm markers */}
+      {/* alarm markers. Each is one focusable target: hover or focus opens its popup, a click,
+          tap or Enter pins it. The flag is drawn on the surface colour so it reads in every theme. */}
       {showMarkers && markers.map((m) => {
         const mx = x(m.ts);
         const sev = SEVm[m.level] || { dot: "#5C646F" };
         const sEntry = vis.find((s) => s.pen.id === m.penId);
         const active = m.id === selId;
         const dotY = !m.discrete && sEntry ? yOf(valAt(sEntry.pts, m.ts), norm(sEntry.pts, sEntry.pen).mn, norm(sEntry.pts, sEntry.pen).mx) : null;
+        const label = (m.discrete ? "Event: " : (sev.label || m.level) + " alarm: ") + m.alarm.alarm + ", " + fmtDayClock(m.ts);
         return (
-          <g key={m.id} className="mt-marker" onClick={(e) => { e.stopPropagation(); setSelId(active ? null : m.id); }} style={{ cursor: "pointer" }}>
+          <g key={m.id} className={"mt-marker" + (active ? " on" : "")} style={{ cursor: "pointer" }}
+            role="button" tabIndex={0} aria-label={label} aria-haspopup="dialog" aria-expanded={!!(active && pop.pinned)}
+            onMouseEnter={(e) => mkEnter(m, e)} onMouseLeave={mkLeave} onFocus={(e) => mkEnter(m, e)} onBlur={() => { if (!pop || !pop.pinned) mkLeave(); }}
+            onClick={(e) => mkPin(m, e)} onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); mkPin(m, e, true); } else if (e.key === "Escape") { e.stopPropagation(); setPop(null); } }}>
             <line x1={mx} y1={padT} x2={mx} y2={H - padB} stroke={m.discrete ? "var(--slate-400)" : sev.dot} strokeWidth={active ? 1.6 : 1} strokeDasharray={m.discrete ? "2 3" : "4 4"} opacity={active ? 0.9 : 0.5} />
             {/* top flag */}
-            <g transform={`translate(${mx},${padT - 4})`}>
+            <g className="mt-flag" transform={`translate(${mx},${padT - 4})`}>
+              <rect x="-13" y="-16" width="27" height="26" fill="transparent" />
               {m.discrete ? (
                 <g>
-                  <path d="M0 -14 L11 -3 L0 8 L-11 -3 Z" fill="#fff" stroke="var(--slate-500)" strokeWidth={active ? 1.8 : 1.3} />
+                  <path d="M0 -14 L11 -3 L0 8 L-11 -3 Z" fill="var(--surface)" stroke="var(--slate-500)" strokeWidth={active ? 1.8 : 1.3} />
                   <path d="M1.5 -8 L-3 -1 L0 -1 L-1.5 5 L3.5 -2 L0.5 -2 Z" fill="var(--slate-500)" />
                 </g>
               ) : (
-                <path d="M0 -15 L12 -6 L12 6 L0 -1 Z M0 -15 L0 10" fill={sev.dot} stroke="#fff" strokeWidth="1" strokeLinejoin="round" transform="translate(0.5,0)" />
+                <path d="M0 -15 L12 -6 L12 6 L0 -1 Z M0 -15 L0 10" fill={sev.dot} stroke="var(--surface)" strokeWidth="1" strokeLinejoin="round" transform="translate(0.5,0)" />
               )}
             </g>
-            {dotY != null && <circle cx={mx} cy={dotY} r={active ? 5 : 4} fill={sev.dot} stroke="#fff" strokeWidth="1.6" />}
+            {dotY != null && <circle cx={mx} cy={dotY} r={active ? 5 : 4} fill={sev.dot} stroke="var(--surface)" strokeWidth="1.6" />}
             <rect x={mx - 9} y={padT} width="18" height={H - padT - padB} fill="transparent" />
           </g>
         );
@@ -1299,53 +1412,122 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
           <rect x={cross.bx} y={cross.by} width={cross.bw} height={cross.bh} rx="9" fill="var(--surface, #fff)" stroke="var(--slate-300)" strokeWidth="1" />
           <text x={cross.bx + 14} y={cross.by + 21} className="mt-cross-ts">{fmtDayClock(hoverT)}</text>
           {cross.rows.map((r, i) => {
-            const ry = cross.by + 32 + i * 19 + 10;
+            const ry = cross.by + 32 + i * cross.RH + 10;
             const nm = r.pen.name.length > 24 ? r.pen.name.slice(0, 23) + "\u2026" : r.pen.name;
             return (
               <g key={r.pen.id}>
                 <circle cx={cross.bx + 18} cy={ry - 4} r="3.6" fill={r.pen.color} />
                 <text x={cross.bx + 28} y={ry} className="mt-cross-nm">{nm}</text>
+                {r.pen.tag && <text x={cross.bx + 28} y={ry + 13} className="mt-cross-tag">{r.pen.tag}</text>}
                 <text x={cross.bx + cross.bw - 14} y={ry} textAnchor="end" className={"mt-cross-val" + (r.v == null ? " nodata" : "")}>{r.v == null ? "no data" : r.v.toFixed(r.dec).replace(/^-(0(?:\.0+)?)$/, "$1")}{r.v != null && <tspan className="mt-cross-unit"> {r.pen.unit}</tspan>}</text>
               </g>
             );
           })}
-          {cross.more > 0 && <text x={cross.bx + 28} y={cross.by + 32 + cross.rows.length * 19 + 21} className="mt-cross-more">+{cross.more} more signals</text>}
-        </g>
-      )}
-
-      {/* in-SVG marker detail popover */}
-      {tip && (
-        <g className="mt-tip" onClick={(e) => e.stopPropagation()}>
-          <rect x={tip.bx} y={tip.by} width={tip.bw} height={tip.bh} rx="9" fill="#fff" stroke="var(--slate-300)" strokeWidth="1" />
-          <rect x={tip.bx} y={tip.by} width="4" height={tip.bh} rx="2" fill={sel.discrete ? "var(--slate-400)" : tip.sev.dot} />
-          {/* severity + time */}
-          <rect x={tip.bx + 16} y={tip.by + 14} width={sel.discrete ? 74 : 62} height="16" rx="3" fill={sel.discrete ? "var(--slate-100)" : tip.sev.bg} />
-          <text x={tip.bx + 16 + (sel.discrete ? 37 : 31)} y={tip.by + 26} textAnchor="middle" className="mt-tip-badge" fill={sel.discrete ? "var(--slate-600)" : tip.sev.text}>{sel.discrete ? "DISCRETE" : (tip.sev.label || sel.level).toUpperCase()}</text>
-          <text x={tip.bx + tip.bw - 16} y={tip.by + 26} textAnchor="end" className="mt-tip-time">{fmtDayClock(sel.ts)}</text>
-          {/* description */}
-          <text x={tip.bx + 16} y={tip.by + 48} className="mt-tip-desc">{sel.alarm.alarm.length > 42 ? sel.alarm.alarm.slice(0, 41) + "…" : sel.alarm.alarm}</text>
-          {/* tag + note */}
-          <text x={tip.bx + 16} y={tip.by + 66} className="mt-tip-tag">{sel.alarm.tag}{sel.discrete ? "  ·  no associated process value" : ("  ·  " + (window.THR_LABEL[sel.alarm.meas.thr.kind] || "") + " " + sel.alarm.meas.thr.value + " " + sel.alarm.meas.unit)}</text>
-          {/* actions */}
-          <g className="mt-tip-btn" onClick={(e) => { e.stopPropagation(); setSelId(null); onOpenAlarm && onOpenAlarm(sel.alarm); }} style={{ cursor: "pointer" }}>
-            <rect x={tip.bx + 16} y={tip.by + tip.bh - 30} width="116" height="21" rx="5" fill="var(--ink)" />
-            <text x={tip.bx + 74} y={tip.by + tip.bh - 15} textAnchor="middle" className="mt-tip-act" fill="#fff">Open alarm →</text>
-          </g>
-          {!tip.centered && onCenterAlarm && (
-            <g className="mt-tip-btn" onClick={(e) => { e.stopPropagation(); onCenterAlarm(sel.alarm); }} style={{ cursor: "pointer" }}>
-              <rect x={tip.bx + 138} y={tip.by + tip.bh - 30} width="96" height="21" rx="5" fill="#fff" stroke="var(--slate-300)" />
-              <text x={tip.bx + 186} y={tip.by + tip.bh - 15} textAnchor="middle" className="mt-tip-act" fill="var(--slate-700)">Center here</text>
-            </g>
-          )}
-          <g className="mt-tip-btn" onClick={(e) => { e.stopPropagation(); setSelId(null); }} style={{ cursor: "pointer" }}>
-            <text x={tip.bx + tip.bw - 14} y={tip.by + tip.bh - 14} textAnchor="end" className="mt-tip-close">✕</text>
-          </g>
+          {cross.more > 0 && <text x={cross.bx + 28} y={cross.by + 32 + cross.rows.length * cross.RH + 17} className="mt-cross-more">+{cross.more} more signals</text>}
         </g>
       )}
 
     </svg>
+    {sel && <MtMarkerPop m={sel} pop={pop} series={vis} centered={!!(view.centerTs && Math.abs(view.centerTs - sel.ts) < 1000)}
+      onEnter={() => clearTimeout(popHide.current)} onLeave={() => { if (!pop.pinned) mkLeave(); }}
+      onClose={() => { const from = pop.from; setPop(null); if (pop.kbd && from && from.focus) { refocus.current = true; from.focus(); } }}
+      onOpenAlarm={onOpenAlarm} onCenterAlarm={onCenterAlarm} />}
     </React.Fragment>
   );
+}
+
+// Detail popup for one alarm / event marker. HTML in <body>, not SVG text inside the chart:
+// it can wrap, use the app's tag and badge styles at real size, and escape the floating
+// window's clipping. It shows what the operator needs to judge the event without leaving the
+// trend: what happened, the tag, priority and state, when, the value then and the limit, and
+// who acted on it when the register knows.
+function MtMarkerPop({ m, pop, series, centered, onEnter, onLeave, onClose, onOpenAlarm, onCenterAlarm }) {
+  const ref = React.useRef(null);
+  const [style, setStyle] = React.useState({ position: "fixed", visibility: "hidden" });
+  const a = m.alarm || {};
+  React.useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const f = pop.flag, w = el.offsetWidth, h = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    // beside the marker line, just BELOW the row of flags (never over a neighbouring flag, which
+    // would then be unreachable), on the side facing the middle of the chart so it covers the
+    // plot rather than the panels around it
+    const cx = f.left + f.width / 2, box = pop.box || { left: 0, right: vw };
+    let left = cx > (box.left + box.right) / 2 ? cx - 12 - w : cx + 12;
+    if (left + w > vw - 8) left = cx - 12 - w;
+    left = Math.max(8, Math.min(left, vw - w - 8));
+    const top = Math.max(8, Math.min(f.bottom + 6, vh - h - 8));
+    setStyle({ position: "fixed", left, top, visibility: "visible" });
+  }, [m.id, pop.flag, pop.pinned]);
+  React.useEffect(() => {
+    if (pop.kbd && ref.current) { const b = ref.current.querySelector(".mt-mkpop-acts button") || ref.current.querySelector("button"); b && b.focus(); }
+  }, [pop.kbd, m.id]);
+  // a pinned popup closes on a press anywhere else, or Escape
+  React.useEffect(() => {
+    if (!pop.pinned) return;
+    const down = (e) => { if (ref.current && !ref.current.contains(e.target) && !(e.target.closest && e.target.closest(".mt-marker"))) onClose(); };
+    const key = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("pointerdown", down, true); document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", down, true); document.removeEventListener("keydown", key); };
+  }, [pop.pinned, m.id]);
+
+  const sev = (window.SEV || {})[m.level] || { dot: "var(--slate-400)", bg: "var(--slate-100)", text: "var(--slate-600)", label: m.level };
+  const host = series.find((s) => s.pen.id === m.penId);
+  const analog = !m.discrete && a.meas && a.meas.thr;
+  const unit = analog ? (a.meas.unit || (host && host.pen.unit) || "") : "";
+  // The value the plotted line shows at the alarm moment. Only shown when it sits on the alarm
+  // side of the limit: the demo historian draws its own line and only agrees with the register
+  // when the trend is centred on the alarm; a "value then" that contradicts the alarm would
+  // mislead more than it helps. A real historian always agrees.
+  let val = null;
+  if (analog && host && host.pts.length && !njInGap(host.pts.gaps, m.ts)) {
+    const v = valAt(host.pts, m.ts), t = a.meas.thr, d = Math.abs(t.value) < 5 ? 2 : Math.abs(t.value) < 50 ? 1 : 0;
+    const over = t.kind === "hi" || t.kind === "hihi" ? v >= t.value - 1e-9 : v <= t.value + 1e-9;
+    if (over) val = v.toFixed(d);
+  }
+  const STATE = { unack: "Unacknowledged", ack: "Acknowledged", returned: "Returned to normal", normal: "Normal" };
+  const supp = a.supp === "blocked" ? "Blocked" : a.supp === "oos" ? "Out of service" : null;
+  // who: only what the register actually records (blocking / out-of-service / an operator on a
+  // logged change). Nothing is invented for an alarm that carries no name.
+  const who = a.supp === "blocked" && a.blockedBy ? ["Blocked by", a.blockedBy + (a.blockReason ? " · " + a.blockReason : "")]
+    : a.supp === "oos" && a.oosBy ? ["Out of service by", a.oosBy + (a.oosReason ? " · " + a.oosReason : "")]
+    : a.ackBy ? ["Acknowledged by", a.ackBy] : a.op ? ["By", a.op] : null;
+  const rows = [];
+  if (analog) {
+    if (val != null) rows.push(["Value then", <span className="data">{val} <span className="mt-mkpop-u">{unit}</span></span>]);
+    rows.push(["Limit", <span className="data">{(window.THR_LABEL[a.meas.thr.kind] || "LIM") + " " + a.meas.thr.value} <span className="mt-mkpop-u">{unit}</span></span>]);
+  } else if (a.from != null || a.to != null) {
+    rows.push(["Changed", <span className="data">{a.from == null ? "—" : a.from} {"→"} {a.to == null ? "—" : a.to}</span>]);
+  }
+  if (who) rows.push(who);
+  if (m.discrete && host) rows.push(["Marked on", host.pen.name]);
+  const tag = a.tag && a.tag !== "—" ? a.tag : (a.meas && a.meas.tag) || "";
+  const state = [STATE[a.state] || null, supp, m.discrete ? "no process value" : null].filter(Boolean).join(" · ");
+  return ReactDOM.createPortal(
+    <div ref={ref} className={"mt-mkpop" + (pop.pinned ? " pinned" : "")} role={pop.pinned ? "dialog" : "tooltip"} aria-label={a.alarm}
+      style={style} onMouseEnter={onEnter} onMouseLeave={onLeave} onClick={(e) => e.stopPropagation()}>
+      <span className="mt-mkpop-rail" style={{ background: m.discrete ? "var(--slate-400)" : sev.dot }}></span>
+      <div className="mt-mkpop-head">
+        {m.discrete
+          ? <span className="mt-mkpop-badge ev"><Icon name="zap" size={12} /> EVENT</span>
+          : <span className="mt-mkpop-badge" style={{ background: sev.bg, color: sev.text }}>{(sev.label || m.level).toUpperCase()}</span>}
+        {m.discrete && <span className="mt-mkpop-prio">{(sev.label || m.level || "").toLowerCase()} priority</span>}
+        <span className="mt-mkpop-time data">{fmtDayClock(m.ts)}</span>
+        {pop.pinned && <button className="mt-mkpop-x" aria-label="Close" title="Close" onClick={onClose}><Icon name="x" size={14} /></button>}
+      </div>
+      <div className="mt-mkpop-title">{a.alarm}</div>
+      <div className="mt-mkpop-sub">{tag && <span className="tag">{tag}</span>}{a.area ? <span className="mt-mkpop-area">{a.area}</span> : null}</div>
+      {state && <div className="mt-mkpop-state">{state}</div>}
+      {rows.length > 0 && (
+        <dl className="mt-mkpop-rows">
+          {rows.map((r, i) => <React.Fragment key={i}><dt>{r[0]}</dt><dd>{r[1]}</dd></React.Fragment>)}
+        </dl>
+      )}
+      <div className="mt-mkpop-acts">
+        {onOpenAlarm && <button className="btn btn-primary btn-sm" onClick={() => { onClose(); onOpenAlarm(a); }}>Open alarm <Icon name="arrow-right" size={14} /></button>}
+        {!centered && onCenterAlarm && <button className="btn btn-secondary btn-sm" onClick={() => { onClose(); onCenterAlarm(a); }}><Icon name="crosshair" size={14} /> Center here</button>}
+      </div>
+      {!pop.pinned && <div className="mt-mkpop-hint">Click the marker to keep this open</div>}
+    </div>, document.body);
 }
 
 // Axis picker. It used to be drawn inside the chart SVG, so with many signals it ran past the
@@ -1385,7 +1567,7 @@ function MtAxisPop({ anchor, vis, axisPens, max, onClose }) {
                 title={(on ? "Remove axis for " : "Give an axis to ") + s.pen.name}
                 onClick={() => trendStore.toggleAxisPen(s.pen.id, max, on, shownIds)}>
                 <span className="mt-axpop2-sw" style={{ background: s.pen.color, opacity: on ? 1 : 0.45 }}></span>
-                <span className="mt-axpop2-name">{s.pen.name}</span>
+                <span className="mt-axpop2-name">{s.pen.name}{s.pen.tag && <span className="tag mt-axpop2-tag">{s.pen.tag}</span>}</span>
                 <span className="mt-axpop2-unit">{s.pen.unit}</span>
                 <span className="mt-axpop2-mark">{on ? <Icon name="check" size={16} /> : <span className="mt-axpop2-dot"></span>}</span>
               </button>

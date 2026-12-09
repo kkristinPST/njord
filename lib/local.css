@@ -555,3 +555,177 @@ td textarea, .tbl textarea { max-height: 200px; }
 .rasm { background: var(--sc-canvas); border-radius: 8px; --sc-halo: var(--sc-canvas); --sc-fill-lite: var(--sc-node); }
 .rasm-full-inner .scz { background: var(--sc-canvas); }
 .rasm-body { background: var(--sc-canvas); }
+
+/* ── Batch BUGS: site-plan fold under a status filter. The fold no longer force-opens; when
+   systems it hides match the filter, its note says so in the primary colour instead. ── */
+.zone-more-hit .zone-more-note { color: var(--primary); font-weight: 600; }
+
+/* ── Batch DASH: reordering the cards inside a dashboard block (edit mode). Each card gets a small
+   bar like the block's own (grip, name, earlier / later), and only the card's content fades and
+   goes inert, so the card controls stay live inside a block that is otherwise inert. ── */
+.dw-edit .dw-body-cards { pointer-events: auto; user-select: none; opacity: 1; }
+.dw-card { position: relative; display: flex; flex-direction: column; min-width: 0; gap: 6px; border-radius: var(--r-lg);
+  outline: 1px dashed transparent; outline-offset: 2px; cursor: grab; }
+@media (hover: hover) { .dw-card:hover { outline-color: var(--primary); } }
+.dw-card.dw-dragging { opacity: .4; }
+.dw-cbar { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 2px; min-height: 36px;
+  background: var(--surface); border: 1px solid var(--slate-200); border-radius: var(--r-md); }
+.dw-cbar .dw-grip { width: 24px; }
+.dw-cname { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 600; color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-cbody { flex: 1 1 auto; display: flex; flex-direction: column; pointer-events: none; opacity: .72; }
+.dw-cbody > .kpi { flex: 1 1 auto; }
+/* drop indicator: the same primary bar as for blocks, in the gap beside (or above / below) the card */
+.dw-card[class*="dw-cdrop"]::after { content: ""; position: absolute; background: var(--primary); border-radius: 2px; pointer-events: none; }
+.dw-cdrop-h-b::after { top: 0; bottom: 0; left: -10px; width: 4px; }
+.dw-cdrop-h-a::after { top: 0; bottom: 0; right: -10px; width: 4px; }
+.dw-cdrop-v-b::after { left: 0; right: 0; top: -10px; height: 4px; }
+.dw-cdrop-v-a::after { left: 0; right: 0; bottom: -10px; height: 4px; }
+
+/* ── Batch TANK: equipment alarms move to a fixed one-line footer on every tank card, so the
+   readouts, fish figures and capacity bar sit at the same height on every card in the row.
+   The footer is always there (quiet "No equipment alarms" when clear) and is tinted only when an
+   alarm stands. The Parameters button is pushed down with it so the two always close the card. ── */
+.tank-panel .tank-params-btn { margin-top: auto; }
+.tank-alfoot { display: flex; align-items: center; gap: 8px; height: 40px; flex: none;
+  margin: 0 -16px -16px; padding: 0 12px 0 14px; border-top: 1px solid var(--slate-200);
+  border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; font-size: 13px; color: var(--fg); }
+.tank-alfoot.high { background: var(--warning-bg); border-top-color: transparent; }
+.tank-alfoot.critical { background: var(--critical-bg); border-top-color: transparent; }
+.tank-alfoot.medium, .tank-alfoot.low { background: color-mix(in srgb, var(--sc-alarm-lo) 18%, var(--surface)); border-top-color: transparent; }
+.tank-alfoot-none { color: var(--slate-400); }
+.tank-alfoot-top { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; height: 100%;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tank-alfoot-top .tag { flex: none; }
+.tank-alfoot-top:hover .tank-alarm-t { text-decoration: underline; }
+.tank-alfoot-top:focus-visible, .tank-alfoot-more:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: var(--r-sm, 4px); }
+.tank-alfoot-more { flex: none; min-width: 32px; height: 24px; padding: 0 8px; border-radius: var(--r-pill);
+  border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent); background: var(--surface); color: var(--fg);
+  font: inherit; font-weight: 700; cursor: pointer; }
+.tank-alfoot-more:hover { background: var(--slate-50); }
+@media (hover: none) { .tank-alfoot { height: 44px; } .tank-alfoot-more { height: 32px; min-width: 40px; } }
+/* fish tank dock: the measured value's tag beside its label, quiet, like the equipment popup */
+.ftd-meas-tag { display: block; margin-top: 2px; color: var(--slate-400); white-space: nowrap; }
+
+/* ── Batch MORTALITY: one registration = tank + batch once, several cause lines ── */
+.dfe { padding: 12px 16px 0; }
+.dfe + .dfe { border-top: 1px solid var(--border); }
+.dfe.warn { background: color-mix(in srgb, var(--warning) 5%, transparent); }
+.dfe-head { display: flex; align-items: flex-end; gap: 12px; }
+.dfe-fields { flex: 1; min-width: 0; display: grid; gap: 0 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.dfe-fields .form-row { padding: 0 0 4px; }
+.dfe-fields .form-input { width: 100%; box-sizing: border-box; }
+.dfe-head > .dfx-x { margin-bottom: 6px; }
+.dfe-lab, .dfl-lab { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--slate-500); }
+.dfe-locked { display: inline-flex; align-items: center; gap: 6px; min-height: 37px; font-size: 14px; font-weight: 600; color: var(--fg); overflow-wrap: anywhere; }
+.dfe-warn, .dfe-note { margin: 6px 0 0; white-space: normal; }
+.dfe-note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--slate-500); }
+/* cause lines: a quiet inset list under the tank + batch they belong to */
+.dfe-lines { margin-top: 10px; border-left: 2px solid var(--slate-200); padding-left: 10px; }
+.dfl-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; padding: 6px 6px 6px 0; border-radius: var(--r-sm); }
+.dfl-row + .dfl-row { border-top: 1px solid var(--slate-100); border-top-left-radius: 0; border-top-right-radius: 0; }
+.dfl-row.warn { background: color-mix(in srgb, var(--warning) 7%, transparent); }
+.dfl-idx { flex: 0 0 16px; height: 37px; display: flex; align-items: center; justify-content: flex-end; font-size: 12px; color: var(--slate-400); }
+.dfl-row.on .dfl-idx { color: var(--slate-600); }
+.dfl-f { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dfl-f .form-input { width: 100%; box-sizing: border-box; }
+.dfl-f-cause { flex: 2 1 220px; }
+.dfl-f-n { flex: 0 0 88px; }
+/* small bases so count + note + remove share one row under the cause on a phone-width dialog */
+.dfl-f-c { flex: 1 1 100px; }
+.dfl-row > .dfx-x { flex: 0 0 34px; margin-bottom: 1px; }
+.dfl-note { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; padding-left: 26px; font-size: 12px; color: var(--slate-500); }
+.dfl-note.warn { color: var(--warning-text); font-weight: 600; }
+.dfe-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0 14px 12px; }
+.dfe-sub { font-size: 12px; color: var(--slate-500); }
+.dfe-sub .data { font-weight: 700; color: var(--fg); }
+/* dialog: what this registration already holds, when adding a cause to it */
+.dfd-prev { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: var(--r-md); background: var(--slate-50); border: 1px solid var(--border); }
+.dfd-prev-l { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--slate-500); margin-right: 4px; }
+.dfd-chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 12px; color: var(--fg); }
+.dfd-chip .data { font-weight: 700; }
+.dfd-prev-t { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--fg); }
+/* dialog: the receipt after Register, with "Register another cause" as the next step */
+.dfd-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.dfd-ok { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--success-bg); color: var(--success-text); }
+.dfd-ttl { font-size: 16px; font-weight: 700; color: var(--fg); }
+.dfd-tbl { width: 100%; }
+.dfd-tbl tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom: none; }
+.dfd-new td { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.dfd-tag { margin-left: 8px; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: var(--primary-bg); color: var(--primary-text); }
+/* Recent Registrations: batch under the tank, the causes summarised, "+ Cause" to add to it */
+.dfr-loc { display: block; }
+.dfr-batch { display: block; white-space: nowrap; font-size: 11px; color: var(--slate-500); }
+.dfr-cause { display: block; margin-top: 2px; font-size: 12px; color: var(--slate-600); }
+.dfr-more { color: var(--slate-500); }
+.dfr-act { text-align: right; width: 1%; white-space: nowrap; }
+.dfr-add { font-size: 12px; }
+.dfr-fresh td { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.dfr-tbl th, .dfr-tbl td { padding-left: 10px; padding-right: 10px; }
+.dfr-tbl th:first-child, .dfr-tbl td:first-child { padding-left: 16px; }
+@media (max-width: 640px) { .dfr-batch { white-space: normal; overflow-wrap: anywhere; } .dfr-tbl th, .dfr-tbl td { padding-left: 6px; padding-right: 6px; } .dfr-tbl td.dfr-act { padding-right: 2px; padding-left: 0; } .dfr-tbl .dfr-add { padding: 0 6px; gap: 2px; } }
+@media (hover: none) {
+  .dfr-add { min-height: 40px; padding: 0 8px; }
+  .dfl-row > .dfx-x, .dfe-head > .dfx-x { width: 40px; height: 40px; flex-basis: 40px; }
+}
+
+/* ── Batch TREND (Dec 2026): wheel/keyboard zoom hint, pen tags, alarm/event marker popup ── */
+.mtrend:focus { outline: none; }
+.mtrend:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.mt-marker:focus { outline: none; }
+.mt-marker:focus-visible line, .mt-marker.on line { opacity: .95 !important; }
+.mt-marker:focus-visible .mt-flag { filter: drop-shadow(0 0 2px var(--primary)) drop-shadow(0 0 1px var(--primary)); }
+.mt-cross-tag { font-family: var(--font-mono); font-size: 11px; fill: var(--slate-400); }
+.twin-chip-tag { font-size: 11px; color: var(--slate-400); white-space: nowrap; }
+.mt-axpop2-tag { display: block; font-size: 11px; color: var(--slate-400); }
+/* full-range hint under the chart; the zoomed bar carries the same keys in its head */
+.tzb-hint { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 6px 12px 0; }
+.tzb-keyhint { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--fg-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tzb-keyhint svg { flex: none; }
+.tzb-keys { display: inline-flex; gap: 2px; }
+.tzb-hint kbd, .tzb-keyhint kbd { font-family: var(--font-mono); font-size: 11px; font-weight: 600; line-height: 14px; color: var(--slate-600);
+  background: var(--slate-50); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; min-width: 18px; text-align: center; display: inline-block; }
+.tzb-zoom { display: inline-flex; gap: 4px; }
+.tzb-zoom .btn-icon { padding: 4px 6px; }
+@media (max-width: 900px) { .tzb-keyhint { display: none; } }
+/* no wheel or keyboard on a touch panel: the hint would promise keys that are not there */
+@media (hover: none) { .tzb-keyhint { display: none; } .tzb-zoom .btn-icon { min-width: 40px; min-height: 40px; } }
+/* marker popup (portal in <body>, above the floating Trends window) */
+.mt-mkpop { z-index: 3000; width: 300px; max-width: calc(100vw - 16px); background: var(--surface); color: var(--fg);
+  border: 1px solid var(--border); border-radius: var(--r-lg, 8px); box-shadow: 0 10px 28px rgba(15,24,43,.22);
+  padding: 12px 14px 12px 18px; overflow: hidden; font-size: 13px; line-height: 18px; }
+.mt-mkpop-rail { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+.mt-mkpop-head { display: flex; align-items: center; gap: 8px; }
+.mt-mkpop-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; letter-spacing: .6px; line-height: 16px; padding: 0 6px; border-radius: 3px; }
+.mt-mkpop-badge.ev { background: var(--slate-100); color: var(--slate-600); }
+.mt-mkpop-prio { font-size: 12px; color: var(--fg-subtle); }
+.mt-mkpop-time { margin-left: auto; font-size: 12px; color: var(--slate-500); }
+.mt-mkpop-x { width: 24px; height: 24px; margin: -4px -6px -4px 0; border: none; background: transparent; color: var(--slate-400); border-radius: var(--r-sm); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.mt-mkpop-x:hover { background: var(--slate-100); color: var(--fg); }
+.mt-mkpop-title { margin-top: 8px; font-size: 14px; font-weight: 700; line-height: 19px; color: var(--fg); }
+.mt-mkpop-sub { margin-top: 3px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 12px; color: var(--slate-500); }
+.mt-mkpop-sub .tag { color: var(--slate-600); }
+.mt-mkpop-state { margin-top: 2px; font-size: 12px; color: var(--slate-500); }
+.mt-mkpop-rows { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; }
+.mt-mkpop-rows dt { color: var(--slate-500); }
+.mt-mkpop-rows dd { margin: 0; color: var(--fg); font-weight: 600; min-width: 0; }
+.mt-mkpop-u { font-weight: 400; color: var(--slate-400); }
+.mt-mkpop-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mt-mkpop-hint { margin-top: 8px; font-size: 11px; color: var(--fg-subtle); }
+@media (hover: none) { .mt-mkpop-hint { display: none; } .mt-mkpop-acts .btn { min-height: 40px; } }
+
+/* ==== Batch TYPE (Dec 2026): text sizes, striped tables, Fish Tank readouts ==== */
+/* Fish Tank card readouts (O₂ SAT / LEVEL / DENSITY). Two bugs stacked up in the three-up row:
+   `.tank-readouts.three .ro-hero` padded the clickable cell AND the button inside it padded again,
+   leaving ~40px for a value like "89.6 %" so it broke onto two lines; and the always-visible trend
+   button sat at right:30px, on top of the label. Pad once (on the button), keep the value on one
+   line, and park the trend button in the top-right corner with the label kept clear of it. The
+   hover-only "open" glyph goes: the whole cell is already the button, and it collided with the
+   trend button in the same corner. */
+.tank-readouts.three .ro-click { padding: 0; }
+.tank-readouts.three .ro-openbtn { padding: 10px; }
+.tank-readouts.three .ro-val { white-space: nowrap; }
+.tank-readouts.three .ro-click .ro-lbl { padding-right: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .4px; }
+.tank-readouts.three .ro-click .ro-trendwrap { top: 6px; right: 6px; }
+.tank-readouts.three .ro-click .ro-open { display: none; }
+
+.dfr-scroll { overflow-x: auto; }

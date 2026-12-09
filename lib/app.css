@@ -224,7 +224,7 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
 .tb-pill .d { width: 7px; height: 7px; border-radius: 50%; }
 .tb-icnbtn { display: flex; color: var(--slate-600); background: none; border: none; padding: 4px; border-radius: var(--r-sm); cursor: pointer; }
 .tb-icnbtn:hover { background: var(--slate-100); color: var(--fg); }
-.tb-clock { color: var(--slate-500); font-size: 12px; font-weight: 500; white-space: nowrap; letter-spacing: .2px; }
+.tb-clock { color: var(--slate-500); font-size: 13px; font-weight: 500; white-space: nowrap; letter-spacing: .2px; }
 
 /* ---- persistent alarm annunciator ribbon (ISA-18.2) ---- */
 /* two rows: line 1 = severity + alarm name + actions, line 2 = tag / area / age.
@@ -249,11 +249,11 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
 .annun-txt { display: block; max-width: 100%; font-size: 14px; font-weight: 700; color: var(--fg);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .annun-main:hover .annun-txt { text-decoration: underline; }
-.annun-meta { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; max-width: 100%; font-size: 12px; }
-.annun-meta .tag { font-size: 12px; }
+.annun-meta { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; max-width: 100%; font-size: 13px; }
+.annun-meta .tag { font-size: 13px; }
 .annun-area::before, .annun-age::before { content: "\00b7"; color: var(--slate-300); margin-right: 10px; }
-.annun-area { color: var(--fg-muted); font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.annun-age { color: var(--fg-muted); font-size: 12px; }
+.annun-area { color: var(--fg-muted); font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.annun-age { color: var(--fg-muted); font-size: 13px; }
 .annun-actions { display: flex; align-items: center; gap: 10px; flex: none; }
 /* narrow: actions drop to their own row rather than squeezing the alarm identity */
 @media (max-width: 980px) {
@@ -261,10 +261,10 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
   .annun-actions { grid-column: 1 / -1; width: 100%; justify-content: space-between; }
 }
 .annun-ack { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px; border-radius: var(--r-md);
-  background: var(--ink); color: #fff; border: none; font-family: var(--font-sans); font-size: 12px; font-weight: 700; cursor: pointer; }
+  background: var(--ink); color: #fff; border: none; font-family: var(--font-sans); font-size: 13px; font-weight: 700; cursor: pointer; }
 .annun-ack:hover { filter: brightness(1.12); }
 .annun-more { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 6px; background: none; border: none;
-  color: var(--primary-text); font-family: var(--font-sans); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  color: var(--primary-text); font-family: var(--font-sans); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .annun-more:hover { text-decoration: underline; }
 /* annun_v2 (reversible — see njFlag in chrome.jsx). Three additive treatments; removing the
    flag removes the classes and these rules never match. */
@@ -365,7 +365,17 @@ svg g[role="button"]:focus-visible { outline: 2px solid var(--primary); outline-
 .tbl th.sortable { cursor: pointer; }
 .tbl th .th-in { display: inline-flex; align-items: center; gap: 6px; }
 .tbl td { font-size: 14px; color: var(--slate-600); padding: 12px 14px; border-bottom: 1px solid var(--slate-100); vertical-align: middle; }
-.tbl tbody tr:hover td { background: var(--slate-50); }
+.tbl tbody tr:hover td { background: var(--tbl-hover, var(--slate-50)); }
+/* Striped rows, opt-in: only the wide or long tables where the eye has to carry a row across many
+   columns (alarm lists, logs, reports, feed tables). Small tables and edit-heavy grids stay plain,
+   because a stripe there competes with the edit and selection states. The stripe selector is
+   wrapped in :where() so it weighs less than every row state: hover, selection, the priority tints
+   (.row-crit/.row-warn) and per-cell edit states all still paint over it. Legacy keeps its own
+   zebra on every table (tokens.css), which already outranks this. */
+/* Fish Summary opts in here rather than in its JSX (another batch owns that file). */
+.tbl-striped, .tbl.fs-tbl { --tbl-stripe: color-mix(in srgb, var(--slate-100) 85%, var(--surface)); --tbl-hover: color-mix(in srgb, var(--slate-200) 70%, var(--surface)); }
+[data-theme="dark"] .tbl-striped, [data-theme="dark"] .tbl.fs-tbl { --tbl-stripe: color-mix(in srgb, #fff 3%, var(--surface)); --tbl-hover: var(--slate-50); }
+:where(.tbl-striped, .tbl.fs-tbl) > tbody > tr:where(:nth-child(even)) > td { background: var(--tbl-stripe); }
 /* compact density (user preference) — tighter tables + list rows */
 body.nj-compact .tbl th { padding: 6px 12px; }
 body.nj-compact .tbl td { padding: 6px 12px; font-size: 12px; }
@@ -396,6 +406,14 @@ body.nj-compact .dash-al-txt { margin-top: 2px; }
 body.nj-compact .dash-bld { padding: 10px 16px; }
 body.nj-compact .dash-bld-depts { margin-top: 6px; }
 .tbl .td-strong { color: var(--fg); font-weight: 500; }
+/* Cell text shouldn't shrink below the cell's own 14px just because it wears a role class: the
+   12px .small/.data/.tag roles are sized for cards and captions, not for the rows operators scan.
+   Mono roles stop at 13px: a monospace 13 reads as large as sans 14, and tag/date columns
+   already sit at the edge of wrapping at 1600px. No nowrap here: forcing dates and tags onto one
+   line pushed the alarm list 130px past its container at 1280px. */
+.tbl td .small { font-size: 14px; line-height: 20px; }
+.tbl td .caption { font-size: 13px; line-height: 18px; }
+.tbl td .data, .tbl td .tag { font-size: 13px; line-height: 18px; }
 /* text size (user preference) — scales the working area instead of re-declaring font sizes,
    so every row, chart and table reflows at the new size and nothing can overlap. Fixed-size
    overlays divide their viewport-based sizes back out so they still fit the screen. */
@@ -405,7 +423,9 @@ body.nj-text-lg .content, body.nj-text-xl .content,
 body.nj-text-lg .dlg, body.nj-text-xl .dlg,
 body.nj-text-lg .ad-drawer, body.nj-text-xl .ad-drawer,
 body.nj-text-lg .dock-drawer, body.nj-text-xl .dock-drawer,
-body.nj-text-lg .nj-toast, body.nj-text-xl .nj-toast { zoom: var(--nj-ts); }
+body.nj-text-lg .nj-toast, body.nj-text-xl .nj-toast,
+/* the alarm banner sits above .content but is the line operators most need to read */
+body.nj-text-lg .annun, body.nj-text-xl .annun { zoom: var(--nj-ts); }
 body.nj-text-lg .dlg, body.nj-text-xl .dlg { max-height: calc((100vh - 72px) / var(--nj-ts)); }
 body.nj-text-lg .ad-drawer, body.nj-text-xl .ad-drawer { height: calc(100vh / var(--nj-ts)); width: calc(min(440px, 94vw) / var(--nj-ts)); }
 body.nj-text-lg .dock-drawer, body.nj-text-xl .dock-drawer { width: calc(412px / var(--nj-ts)); max-width: calc(92vw / var(--nj-ts)); }

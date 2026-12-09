@@ -266,7 +266,7 @@ function DeliveryLogDialog({ initial }) {
           </div>
         </div>
         <div className="dv-log-scroll">
-          <table className="tbl dv-log-tbl">
+          <table className="tbl tbl-striped dv-log-tbl">
             <thead><tr><th>Date / Time</th><th>Type</th><th>Message</th><th>Recipient</th><th>Result</th></tr></thead>
             <tbody>
               {pg.rows.map((r, i) => (

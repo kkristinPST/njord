@@ -235,7 +235,7 @@ function PenRow({ pen, current, stats, focused, onFocus, onToggle, onRemove }) {
           <span className="an-pen-swatch an-pen-swatch-shape"><NjPenSwatch pen={pen} color={pen.hidden ? "var(--slate-300)" : pen.color} size={14} /></span>
           <span className="an-pen-meta">
             <span className="an-pen-name">{pen.name}</span>
-            <span className="an-pen-tag">{pen.group}{pen.accum ? <span className="an-pen-flag">Σ m³</span> : null}{pen.estimate ? <span className="an-pen-flag">est</span> : null}</span>
+            <span className="an-pen-tag">{pen.tag ? <React.Fragment><span className="tag">{pen.tag}</span>{pen.group ? " · " + pen.group : ""}</React.Fragment> : pen.group}{pen.accum ? <span className="an-pen-flag">Σ m³</span> : null}{pen.estimate ? <span className="an-pen-flag">est</span> : null}</span>
           </span>
         </button>
         <div className="an-pen-val">
