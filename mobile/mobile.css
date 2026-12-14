@@ -755,3 +755,57 @@ textarea.m-input{height:auto;min-height:80px;padding:12px 14px;line-height:1.45;
 .m-note-select.mdf-ph{color:var(--slate-400)}
 .m-note-select.mdf-ph option{color:var(--fg)}
 .m-note-select.mdf-bad{border-color:var(--warning)}
+
+/* ============ SIGN IN (mobile/login.jsx) ============ */
+/* The phone's own sign-in: one column, 52px controls, a plain Use Face ID after a first password sign-in.
+   The fixed-height message slot keeps the buttons still when an error appears. */
+.m-login{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+.m-login-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:20px 24px 28px;display:flex;flex-direction:column}
+.m-login-scroll::-webkit-scrollbar{width:0}
+.m-login-off{flex:none}
+.m-login-retry{margin-left:auto;min-height:32px;padding:6px 12px;border:none;border-radius:20px;background:rgba(255,255,255,.16);color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.m-login-brand{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin:20px 0 28px}
+.m-login-mark{width:72px;height:72px;border-radius:20px;background:var(--ink);display:flex;align-items:center;justify-content:center;margin-bottom:14px;box-shadow:0 8px 24px rgba(15,24,43,.18)}
+[data-theme=dark] .m-login-mark{box-shadow:none;border:1px solid var(--slate-300)}
+.m-login-mark img{height:40px;width:auto}
+.m-login-h{margin:0;font-size:24px;font-weight:800;letter-spacing:-.5px;line-height:1.2;color:var(--fg)}
+.m-login-notice{display:flex;align-items:flex-start;gap:10px;margin:0 0 18px;padding:12px 14px;border-radius:14px;background:var(--info-bg);color:var(--fg);font-size:14px;line-height:1.4}
+.m-login-notice .micon{margin-top:1px;color:var(--slate-600)}
+.m-login-notice.idle{background:var(--primary-bg)}
+.m-login-notice.idle .micon{color:var(--primary-text)}
+.m-login-form{display:flex;flex-direction:column}
+.m-login-lbl{margin:14px 2px 6px;font-size:13px;font-weight:700;color:var(--fg)}
+.m-login-lbl:first-child{margin-top:0}
+.m-login-in{height:52px}
+.m-login-in.bad,.m-login-pw.bad{border-color:var(--critical)}
+.m-login-pw{display:flex;align-items:center;gap:6px;height:52px;padding:0 4px 0 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.m-login-pw:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 18%,transparent)}
+.m-login-pw input{flex:1;min-width:0;height:100%;padding:0;border:none;outline:none;background:none;font-family:var(--font-sans);font-size:16px;color:var(--fg)}
+.m-login-form input[readonly]{color:var(--slate-500)}
+.m-login-eye{flex:none;width:44px;height:44px;border:none;border-radius:10px;background:none;color:var(--slate-500);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.m-login-caps{flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;background:var(--warning-bg);color:var(--warning-text);font-size:12px;font-weight:700;white-space:nowrap}
+.m-login-slot{min-height:60px;padding:10px 2px 8px;font-size:13px;line-height:1.4;color:var(--critical-text)}
+.m-login-err{display:flex;align-items:flex-start;gap:8px}
+.m-login-err .micon{margin-top:1px}
+.m-login-err b{font-weight:700}
+.m-login-btn{flex:none;width:100%;height:52px;font-size:16px}
+.m-login-btn+.m-login-btn{margin-top:10px}
+/* white on the brand cyan is ~2.4:1; the login CTA takes the theme's on-primary ink (as desktop Dark does) */
+.m-login-btn.m-btn-primary{color:var(--primary-ink)}
+.m-login-link{align-self:center;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:10px;padding:10px 12px;border:none;background:none;color:var(--primary-text);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.m-login-link+.m-login-link{margin-top:0}
+.m-login-foot{margin:auto 0 0;padding-top:20px;font-size:11px;line-height:1.5;color:var(--slate-500);text-align:center}
+.m-login-foot code{font-family:var(--font-mono);font-size:11px;padding:0 3px;border-radius:4px;background:var(--slate-100);color:var(--fg)}
+/* simulated Face ID: the system HUD, centred over the app */
+.m-faceid{position:absolute;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(15,24,43,.16);animation:mfade .15s ease}
+.m-faceid-box{width:160px;height:160px;border-radius:32px;background:rgba(28,34,46,.9);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:15px;font-weight:600}
+.m-faceid-box .micon{animation:mfacepulse 1s ease-in-out infinite}
+.m-faceid-box.ok .micon{color:var(--success);animation:none}
+@keyframes mfacepulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.m-faceid-box .micon{animation:none}}
+/* inactivity warning sheet */
+.m-idle{padding:24px 20px 20px;align-items:center;text-align:center}
+.m-idle-ic{width:56px;height:56px;border-radius:50%;background:var(--primary-bg);color:var(--primary-text);display:inline-flex;align-items:center;justify-content:center;margin-bottom:6px}
+.m-idle .m-actions{width:100%}
+body.nj-text-lg .m-login,body.nj-text-xl .m-login{zoom:var(--nj-ts)}
+.m-idle .data{font-size:inherit;font-weight:800;font-variant-numeric:tabular-nums}

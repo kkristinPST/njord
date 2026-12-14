@@ -62,8 +62,14 @@ function App() {
       <OcDispatchDrawer />
       <CommandPalette />
       <AlarmDrawer />
+      {IdleGuardC && <IdleGuardC />}
     </React.Fragment>
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+// Signed out (lib/session.js): the sign-in screen replaces the app, it does not cover it, so
+// nothing of the previous operator's session is mounted behind it. Read through window: a
+// `--watch` build started before lib/signin.jsx joined the manifest leaves it out, and that must
+// cost the sign-in screen, not the whole app.
+const SignInC = window.SignInScreen, IdleGuardC = window.IdleGuard;
+ReactDOM.createRoot(document.getElementById("root")).render(SignInC && window.njSessionSignedOut && njSessionSignedOut() ? <SignInC /> : <App />);

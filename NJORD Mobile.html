@@ -62,6 +62,7 @@
 <script type="text/babel" src="mobile/field-log.jsx"></script>
 <script type="text/babel" src="mobile/analytics-extra.jsx"></script>
 <script type="text/babel" src="mobile/oncall-mobile.jsx"></script>
+<script type="text/babel" src="mobile/login.jsx"></script>
 
 <script type="text/babel">
 const STACK = {
@@ -82,6 +83,25 @@ const ROOTS = {
   dashboard: <DashboardScreen />, alarms: <AlarmsScreen />, navigation: <NavigationScreen />,
   activity: <ActivityScreen />, more: <MoreScreen />,
 };
+
+// Signed out (lib/session.js): the phone's own sign-in screen fills the device, in place of the app.
+function SignedOutApp() {
+  React.useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape" && sheetStore.node) sheetStore.close(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <div className="device">
+      <div className="screen">
+        <StatusBar />
+        <MLoginScreen />
+        <div className="m-home" />
+        <MSheetHost />
+      </div>
+    </div>
+  );
+}
 
 function App() {
   const nav = useNav(); const off = useOffline();
@@ -119,11 +139,12 @@ function App() {
         <QuickActionsSheet />
         <SearchSheet />
         <MSheetHost />
+        <MIdleGuard />
       </div>
     </div>
   );
 }
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+ReactDOM.createRoot(document.getElementById("root")).render(njSessionSignedOut() ? <SignedOutApp /> : <App />);
 </script>
 </body>
 </html>

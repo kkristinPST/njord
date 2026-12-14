@@ -827,3 +827,73 @@ select.dfx-ph option { color: var(--fg); }
   .ro-click .ro-trendwrap { opacity: 0; }
   .ro-click:hover .ro-trendwrap, .ro-click:focus-within .ro-trendwrap, .ro-click .ro-trendwrap:has(.trend-btn.on) { opacity: 1; }
 }
+/* ── Batch LOGIN ── Desktop sign-in screen (lib/signin.jsx). Full-page dark ground (the app
+   sidebar's ink; Legacy's light rail grey), wordmark and clock top-left, server status
+   bottom-left, one card centred in the viewport. Nothing about the station or plant. */
+.si { --sip-fg: #fff; --sip-muted: var(--slate-350); --sip-code: rgba(255,255,255,.10);
+  position: relative; min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; background: var(--ink); color: var(--fg); font-family: var(--font-sans); }
+[data-theme="dark"] .si { background: var(--bg); }
+/* the app reserves a scrollbar gutter on <html>; the full-bleed sign-in page must not show it */
+html:has(.si) { scrollbar-gutter: auto; }
+[data-theme="legacy"] .si { --sip-fg: #1F2733; --sip-muted: #4B5563; --sip-code: #FFFFFF; background: #E7EAED; }
+[data-theme="legacy"] .si-wordmark { filter: brightness(0) saturate(100%) invert(28%) sepia(34%) saturate(900%) hue-rotate(178deg); }
+.si-top { position: absolute; top: 32px; left: 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+/* same size as the sidebar wordmark; never stretched by the flex column (283×111 asset) */
+.si-wordmark { height: 26px; width: auto; max-width: none; flex: none; object-fit: contain; display: block; }
+.si-clock { font-size: 13px; line-height: 18px; color: var(--sip-muted); }
+.si-conn { position: absolute; left: 40px; bottom: 28px; display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--sip-muted); }
+.si-conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex: none; }
+.si-conn.off { color: var(--critical-mid); font-weight: 600; }
+[data-theme="legacy"] .si-conn.off { color: var(--critical-text); }
+.si-conn.off .si-conn-dot { background: var(--critical); }
+/* the card is centred in the viewport; the footnote hangs below it without moving it */
+.si-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 120px 24px; }
+.si-card { position: relative; width: 100%; max-width: 400px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); padding: 32px 32px 24px; }
+.si-form { display: flex; flex-direction: column; }
+.si-h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: -.01em; color: var(--fg); outline: none; }
+.si-h1-form { margin-bottom: 20px; }
+.si-lead { margin: 8px 0 24px; font-size: 14px; line-height: 20px; color: var(--slate-600); }
+.si-notice { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 6px; padding: 10px 12px; border-radius: var(--r-md); background: var(--info-bg); color: var(--fg); font-size: 13px; line-height: 18px; }
+.si-notice > span:first-child { flex: none; color: var(--slate-600); margin-top: 1px; }
+.si-notice.idle { background: var(--primary-bg); }
+.si-notice.idle > span:first-child { color: var(--primary-text); }
+.si-field + .si-field, .si-notice + .si-field { margin-top: 14px; }
+.si-label { display: block; margin-bottom: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--fg); }
+.si-input { display: flex; align-items: center; gap: 8px; height: 44px; box-sizing: border-box; padding: 0 4px 0 12px; border: 1px solid var(--slate-300); border-radius: var(--r-md); background: var(--surface); transition: border-color .12s, box-shadow .12s; }
+.si-input:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-bg); }
+.si-input.bad { border-color: var(--critical); }
+.si-input.bad:focus-within { box-shadow: 0 0 0 3px var(--critical-bg); }
+.si-input input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: none; padding: 0; font-family: var(--font-sans); font-size: 15px; color: var(--fg); }
+.si-input input[readonly] { color: var(--slate-500); }
+.si-input-ic { color: var(--slate-400); flex: none; }
+.si-caps { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--warning-bg); color: var(--warning-text); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.si-eye { flex: none; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: var(--r-sm); background: none; color: var(--slate-500); cursor: pointer; }
+.si-eye:hover { background: var(--slate-100); color: var(--fg); }
+.si-eye:focus-visible { outline: 2px solid var(--primary); outline-offset: 0; }
+/* fixed two-line slot: an error appears without moving the button */
+.si-msg { min-height: 50px; box-sizing: border-box; padding: 8px 0 6px; font-size: 13px; line-height: 18px; color: var(--critical-text); }
+.si-msg-in { display: flex; align-items: flex-start; gap: 8px; }
+.si-msg-in > span:first-child { flex: none; margin-top: 1px; }
+.si-msg b { font-weight: 600; }
+.si-submit { width: 100%; height: 44px; justify-content: center; font-size: 15px; }
+/* signing in is progress, not "unavailable": the busy button keeps its full colour */
+.btn.si-submit.busy { opacity: 1; cursor: progress; }
+.si-forgot-link { align-self: center; margin-top: 16px; font-size: 13px; }
+.si-foot { position: absolute; top: 100%; left: 0; right: 0; margin: 16px 0 0; font-size: 12px; line-height: 18px; color: var(--sip-muted); }
+.si-foot b { color: var(--sip-fg); font-weight: 600; }
+.si-foot code { font-family: var(--font-mono); font-size: 11px; padding: 1px 4px; border-radius: 4px; background: var(--sip-code); color: var(--sip-fg); }
+.si-idle-clock { font-size: inherit; font-weight: 700; color: inherit; font-variant-numeric: tabular-nums; }
+/* text size preference: scale the content, never the frame (same approach as the app shell) */
+body.nj-text-lg .si-card, body.nj-text-xl .si-card, body.nj-text-lg .si-top, body.nj-text-xl .si-top,
+body.nj-text-lg .si-conn, body.nj-text-xl .si-conn { zoom: var(--nj-ts); }
+@media (pointer: coarse) { .si-input, .si-submit { height: 48px; } .si-eye { width: 44px; height: 44px; } }
+@media (max-width: 700px), (max-height: 640px) {
+  .si-top { position: static; flex-direction: row; align-items: center; justify-content: space-between; padding: 16px 20px; }
+  .si-wordmark { height: 22px; }
+  .si-main { justify-content: flex-start; padding: 8px 16px 24px; }
+  .si-card { padding: 24px 20px 20px; }
+  .si-foot { position: static; margin-top: 20px; color: var(--slate-500); }
+  .si-foot b { color: var(--fg); }
+  .si-foot code { background: var(--slate-100); color: var(--fg); }
+  .si-conn { position: static; padding: 0 20px 20px; }
+}

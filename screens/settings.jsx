@@ -19,6 +19,20 @@ const USERS = [
 ];
 njBlank(USERS, (u, i) => i === 0); // empty-site demo (lib/empty-site.js)
 
+// Sign-in username lookup (desktop lib/signin.jsx + phone mobile/login.jsx), read from the same
+// roster Settings · Users edits. The session name stays "First Last" (njSessionUser keys per-user
+// preferences on it); the username is what is typed. E. Sørensen is the prototype's built-in
+// account (the session default), not a roster row. Unknown names sign in as typed (prototype).
+function njLoginFind(typed) {
+  const t = String(typed || "").trim().toLowerCase();
+  if (!t) return null;
+  const rows = USERS.map((u) => ({ u: u.u, name: u.first + " " + u.last }));
+  const def = window.njSession ? njSession.DEFAULT_USER : "E. Sørensen";
+  if (!rows.some((r) => r.name === def)) rows.unshift({ u: "eso", name: def });
+  return rows.find((r) => r.u.toLowerCase() === t || r.name.toLowerCase() === t) || null;
+}
+Object.assign(window, { njLoginFind });
+
 function UserDialog({ user, existing, onSave }) {
   const editing = !!user;
   const [f, setF] = React.useState(() => ({

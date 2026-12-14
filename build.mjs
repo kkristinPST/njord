@@ -101,6 +101,7 @@ const JS_FILES = [
   "screens/mbbr-startup.jsx",
   "screens/analytics.jsx",
   "lib/command-palette.jsx",
+  "lib/signin.jsx", // sign-in screen + inactivity guard; reads settings.jsx's login directory at render
   "lib/main.jsx", // entry — keep last
 ];
 
