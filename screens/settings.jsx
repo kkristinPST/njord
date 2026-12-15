@@ -214,7 +214,7 @@ const ROLES = [
 const PERM_MODULES = {
   "NJORD": ["Change Parameters", "Control Equipment", "Create & Edit Notes", "Change Alarm Limits", "Acknowledge Alarms", "Block Alarms", "Deactivate Alarms", "Manage Alarm Properties", "Manage Alarm Groups", "Manage Test Alarms", "Manage Alarm Sender", "Change Project Settings", "Configure Sensors"],
   "Fish Feeding": ["Adjust Feed Rate", "Edit Feed Curves", "Pause / Resume Feeding", "Manage Feeders", "Manual Feeder Control", "Edit Feed Settings"],
-  "Fish Biology": ["Register Welfare Scoring", "Register Mortality", "Manage Batches", "Generate Welfare Reports"],
+  "Fish Biology": ["Register Welfare Scoring", "Register Mortality", "Correct Mortality Registrations", "Manage Batches", "Generate Welfare Reports"],
   "Analytics": ["View Trends", "Create & Save Trend Views", "Export Trend Data", "Configure Dashboards"],
   // the two permissions the on-call screens actually enforce. Default: Supervisor only.
   "On-call": ["Pause & Resume Groups"],
@@ -233,7 +233,7 @@ const njPerms = {
   subs: new Set(),
   sub(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
   emit() { try { localStorage.setItem(PERM_LS, JSON.stringify(this.data)); if (this.session) localStorage.setItem(SESS_LS, this.session); else localStorage.removeItem(SESS_LS); } catch (e) {} this.subs.forEach((f) => f()); if (window.oncallStore) window.oncallStore.subs.forEach((f) => f()); },
-  get(role, m, p) { const k = role + "|" + m + "|" + p; if (k in this.data) return this.data[k]; if (p === "Manual Feeder Control") return "deny"; return (m === "On-call" || m === "Reports" || p === "Change Project Settings" || p === "Configure Sensors") && role !== "Supervisor" ? "deny" : "allow"; },
+  get(role, m, p) { const k = role + "|" + m + "|" + p; if (k in this.data) return this.data[k]; if (p === "Manual Feeder Control") return "deny"; return (m === "On-call" || m === "Reports" || p === "Change Project Settings" || p === "Configure Sensors" || p === "Correct Mortality Registrations") && role !== "Supervisor" ? "deny" : "allow"; },
   set(role, m, p, v) { this.data = Object.assign({}, this.data, { [role + "|" + m + "|" + p]: v }); this.emit(); },
   copy(from, to) { const n = Object.assign({}, this.data); Object.keys(PERM_MODULES).forEach((m) => PERM_MODULES[m].forEach((p) => { n[to + "|" + m + "|" + p] = this.get(from, m, p); })); this.data = n; this.emit(); },
   setSession(role) { this.session = role || null; if (window.njOcLog) window.njOcLog.add(role ? "Session role set to " + role : "Session role reset", "Demo: permissions follow " + (role || "the account's own roles")); this.emit(); },

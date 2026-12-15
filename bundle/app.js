@@ -11020,7 +11020,7 @@ const ROLES = [
 const PERM_MODULES = {
   "NJORD": ["Change Parameters", "Control Equipment", "Create & Edit Notes", "Change Alarm Limits", "Acknowledge Alarms", "Block Alarms", "Deactivate Alarms", "Manage Alarm Properties", "Manage Alarm Groups", "Manage Test Alarms", "Manage Alarm Sender", "Change Project Settings", "Configure Sensors"],
   "Fish Feeding": ["Adjust Feed Rate", "Edit Feed Curves", "Pause / Resume Feeding", "Manage Feeders", "Manual Feeder Control", "Edit Feed Settings"],
-  "Fish Biology": ["Register Welfare Scoring", "Register Mortality", "Manage Batches", "Generate Welfare Reports"],
+  "Fish Biology": ["Register Welfare Scoring", "Register Mortality", "Correct Mortality Registrations", "Manage Batches", "Generate Welfare Reports"],
   "Analytics": ["View Trends", "Create & Save Trend Views", "Export Trend Data", "Configure Dashboards"],
   // the two permissions the on-call screens actually enforce. Default: Supervisor only.
   "On-call": ["Pause & Resume Groups"],
@@ -11062,7 +11062,7 @@ const njPerms = {
     const k = role + "|" + m + "|" + p;
     if (k in this.data) return this.data[k];
     if (p === "Manual Feeder Control") return "deny";
-    return (m === "On-call" || m === "Reports" || p === "Change Project Settings" || p === "Configure Sensors") && role !== "Supervisor" ? "deny" : "allow";
+    return (m === "On-call" || m === "Reports" || p === "Change Project Settings" || p === "Configure Sensors" || p === "Correct Mortality Registrations") && role !== "Supervisor" ? "deny" : "allow";
   },
   set(role, m, p, v) {
     this.data = Object.assign({}, this.data, { [role + "|" + m + "|" + p]: v });
@@ -15461,6 +15461,7 @@ function dfDiff(a, b) {
   const out = [];
   if (a.loc !== b.loc) out.push({ what: "Tank", from: a.loc, to: b.loc });
   if (a.batch !== b.batch) out.push({ what: "Batch", from: a.batch, to: b.batch });
+  if (b.t && a.t !== b.t) out.push({ what: "Registered at", from: a.t, to: b.t });
   const bl = dfMergeLines(b.lines);
   a.lines.forEach((l) => {
     const m = bl.find((x) => dfLineKey(x) === dfLineKey(l));
@@ -15485,6 +15486,7 @@ function dfUpdate(id, next, reason) {
   const tk = DF_TANKS.find((x) => x.label === next.loc) || {};
   const rec = {
     ...old,
+    t: next.t || old.t,
     loc: next.loc,
     deptId: tk.deptId,
     n: tk.n,
@@ -15502,18 +15504,17 @@ function dfRemove(id, reason) {
   dfPut({ ...old, deleted: { by: ev.by, at: ev.at, reason }, history: (old.history || []).concat(ev) });
   return { old };
 }
-const DF_EDIT_WINDOW_MS = 12 * 36e5;
+const DF_EDIT_WINDOW_MS = 24 * 36e5;
 function dfCanChange(rec) {
   if (window.njCan && !njCan("Fish Biology", "Register Mortality")) return { ok: false, why: "Needs the Register Mortality permission (Settings \xB7 Roles)." };
-  const roles = window.njSessionRoles ? njSessionRoles() : [];
-  if (roles.includes("Supervisor")) return { ok: true };
-  if (rec.by && rec.by !== dfMe()) return { ok: false, why: "Registered by " + rec.by + ". Only a supervisor can change another person's registration." };
-  if (dfNowMs() - (rec.at || dfTsMs(rec.t)) > DF_EDIT_WINDOW_MS) return { ok: false, why: "Your own registrations can be changed for 12 hours (one shift). After that, ask a supervisor." };
+  if (window.njCan ? njCan("Fish Biology", "Correct Mortality Registrations") : (window.njSessionRoles ? njSessionRoles() : []).includes("Supervisor")) return { ok: true };
+  if (rec.by && rec.by !== dfMe()) return { ok: false, why: "Registered by " + rec.by + ". Changing another person's registration needs the Correct Mortality Registrations permission." };
+  if (dfNowMs() - (rec.at || dfTsMs(rec.t)) > DF_EDIT_WINDOW_MS) return { ok: false, why: "Your own registrations can be changed for 24 hours. After that, ask someone with the Correct Mortality Registrations permission." };
   return { ok: true };
 }
 const dfNoop = () => null;
 function dfNotPermitted(why) {
-  openDialog(/* @__PURE__ */ React.createElement(ConfirmDialog, { title: "Not permitted", icon: "lock", message: why, detail: "Supervisors can correct any registration. See Settings \xB7 Roles.", confirmLabel: "OK" }));
+  openDialog(/* @__PURE__ */ React.createElement(ConfirmDialog, { title: "Not permitted", icon: "lock", message: why, detail: "Roles with Correct Mortality Registrations (Supervisor by default) can correct any registration. See Settings \xB7 Roles.", confirmLabel: "OK" }));
 }
 const dfFmtAt = (ms) => window.njFmtTs ? njFmtTs(ms) : new Date(ms).toLocaleString();
 function DfReason({ value, onChange, bad, id, label = "Reason for the change" }) {
@@ -15540,13 +15541,17 @@ function DfEditDialog({ rec }) {
   const e = f.entries[0];
   const [reason, setReason] = React.useState("");
   const [tried, setTried] = React.useState(false);
-  const next = { loc: e.loc, batch: e.batch.trim(), lines: e.lines.filter((l) => l.cause && dfN(l) > 0).map((l) => ({ cause: l.cause, sub: l.sub || "", n: dfN(l), comment: (l.comment || "").trim() })) };
+  const nowMs = dfNowMs();
+  const [at, setAt] = React.useState(() => njIsoLocal(dfTsMs(rec.t), true));
+  const atMs = new Date(at).getTime();
+  const future = !isNaN(atMs) && atMs > nowMs;
+  const next = { t: isNaN(atMs) ? rec.t : dfShortTs(atMs), loc: e.loc, batch: e.batch.trim(), lines: e.lines.filter((l) => l.cause && dfN(l) > 0).map((l) => ({ cause: l.cause, sub: l.sub || "", n: dfN(l), comment: (l.comment || "").trim() })) };
   const changes = dfDiff(rec, next);
   const noReason = !reason.trim();
   const locs = DF_TANKS.map((t) => ({ ...t, inScope: true }));
   const save = () => {
     setTried(true);
-    if (!f.check() || !changes.length) return;
+    if (future || !f.check() || !changes.length) return;
     if (noReason) {
       setTimeout(() => {
         const t = document.getElementById("dfed-why");
@@ -15555,7 +15560,7 @@ function DfEditDialog({ rec }) {
       return;
     }
     const g = f.payload()[0];
-    const res = dfUpdate(rec.id, { loc: g.loc, batch: g.batch, lines: g.lines }, reason.trim());
+    const res = dfUpdate(rec.id, { t: next.t, loc: g.loc, batch: g.batch, lines: g.lines }, reason.trim());
     njDialogDirty(false);
     closeDialog();
     const a = dfSum(rec.lines), b = dfSum(res.rec.lines), k = changes.filter((c) => !c.total).length;
@@ -15568,7 +15573,7 @@ function DfEditDialog({ rec }) {
       }
     );
   };
-  return /* @__PURE__ */ React.createElement(Dialog, { width: 860 }, /* @__PURE__ */ React.createElement(DlgHeader, { icon: "pencil", name: "Edit mortality registration", tag: dfTankName(rec.loc), onClose: closeDialog }), /* @__PURE__ */ React.createElement("div", { className: "dlg-body dfx-dlg-body" }, /* @__PURE__ */ React.createElement("p", { className: "caption", style: { margin: "0 0 12px" } }, "Registered ", rec.t, rec.by ? " by " + rec.by : "", ". Saving corrects this registration; your name, the time, the reason and what changed are kept in its history."), /* @__PURE__ */ React.createElement("div", { className: "card dfx-card" }, /* @__PURE__ */ React.createElement(DfEntry, { e, idx: 0, api: f.api, locOptions: locs, sameAs: -1, iss: f.issues && f.issues[e.key] })), /* @__PURE__ */ React.createElement("div", { className: "dfed-bottom" }, /* @__PURE__ */ React.createElement("div", { className: "dfed-changes" }, /* @__PURE__ */ React.createElement("span", { className: "dfed-l" }, "What changes"), /* @__PURE__ */ React.createElement(DfChangeList, { changes, empty: tried ? "Nothing is changed yet: edit the tank, batch or a cause line first" : "No changes yet" })), /* @__PURE__ */ React.createElement(DfReason, { id: "dfed-why", value: reason, onChange: setReason, bad: tried && noReason }))), /* @__PURE__ */ React.createElement("div", { className: "dlg-foot dlg-foot-split" }, /* @__PURE__ */ React.createElement("span", { className: "dfx-summary", role: "status", "aria-live": "polite" }, /* @__PURE__ */ React.createElement("span", { className: "dfx-tot-wrap" }, /* @__PURE__ */ React.createElement("span", { className: "dfx-tot data" }, f.total.toLocaleString("nb-NO")), /* @__PURE__ */ React.createElement("span", { className: "dfx-tot-l" }, "fish \xB7 was ", dfSum(rec.lines).toLocaleString("nb-NO"))), f.problems > 0 && /* @__PURE__ */ React.createElement("span", { className: "dfx-foot-warn" }, /* @__PURE__ */ React.createElement(Icon, { name: "alert-triangle", size: 14 }), " ", /* @__PURE__ */ React.createElement("span", null, "Complete the marked fields"))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", gap: 10 } }, /* @__PURE__ */ React.createElement("button", { className: "btn btn-secondary", onClick: closeDialog }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "btn btn-primary", onClick: save }, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 16 }), " Save changes"))));
+  return /* @__PURE__ */ React.createElement(Dialog, { width: 860 }, /* @__PURE__ */ React.createElement(DlgHeader, { icon: "pencil", name: "Edit mortality registration", tag: dfTankName(rec.loc), onClose: closeDialog }), /* @__PURE__ */ React.createElement("div", { className: "dlg-body dfx-dlg-body" }, /* @__PURE__ */ React.createElement("div", { className: "dfed-head" }, /* @__PURE__ */ React.createElement("p", { className: "caption" }, "Registered ", rec.t, rec.by ? " by " + rec.by : "", ". Saving corrects this registration; your name, the time, the reason and what changed are kept in its history."), /* @__PURE__ */ React.createElement("label", { className: "dfx-time" }, /* @__PURE__ */ React.createElement("span", { className: "dfx-time-l" }, "Registered at"), /* @__PURE__ */ React.createElement("input", { type: "datetime-local", className: "form-input dfx-time-in data", value: at, max: njIsoLocal(nowMs, true), onChange: (ev) => setAt(ev.target.value), "aria-invalid": future || void 0 }), future && /* @__PURE__ */ React.createElement("span", { className: "dfx-time-err" }, "Cannot be in the future"))), /* @__PURE__ */ React.createElement("div", { className: "card dfx-card" }, /* @__PURE__ */ React.createElement(DfEntry, { e, idx: 0, api: f.api, locOptions: locs, sameAs: -1, iss: f.issues && f.issues[e.key] })), /* @__PURE__ */ React.createElement("div", { className: "dfed-bottom" }, /* @__PURE__ */ React.createElement("div", { className: "dfed-changes" }, /* @__PURE__ */ React.createElement("span", { className: "dfed-l" }, "What changes"), /* @__PURE__ */ React.createElement(DfChangeList, { changes, empty: tried ? "Nothing is changed yet: edit the time, tank, batch or a cause line first" : "No changes yet" })), /* @__PURE__ */ React.createElement(DfReason, { id: "dfed-why", value: reason, onChange: setReason, bad: tried && noReason }))), /* @__PURE__ */ React.createElement("div", { className: "dlg-foot dlg-foot-split" }, /* @__PURE__ */ React.createElement("span", { className: "dfx-summary", role: "status", "aria-live": "polite" }, /* @__PURE__ */ React.createElement("span", { className: "dfx-tot-wrap" }, /* @__PURE__ */ React.createElement("span", { className: "dfx-tot data" }, f.total.toLocaleString("nb-NO")), /* @__PURE__ */ React.createElement("span", { className: "dfx-tot-l" }, "fish \xB7 was ", dfSum(rec.lines).toLocaleString("nb-NO"))), f.problems > 0 && /* @__PURE__ */ React.createElement("span", { className: "dfx-foot-warn" }, /* @__PURE__ */ React.createElement(Icon, { name: "alert-triangle", size: 14 }), " ", /* @__PURE__ */ React.createElement("span", null, "Complete the marked fields"))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", gap: 10 } }, /* @__PURE__ */ React.createElement("button", { className: "btn btn-secondary", onClick: closeDialog }, "Cancel"), /* @__PURE__ */ React.createElement("button", { className: "btn btn-primary", onClick: save }, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 16 }), " Save changes"))));
 }
 function DfDeleteDialog({ rec }) {
   const [reason, setReason] = React.useState("");
@@ -15634,16 +15639,6 @@ function RegistrationsCard({ action, limit = 8 }) {
     const edited = (d.history || []).length > 0;
     const lockT = (what) => can.ok ? what : what + " \xB7 " + can.why;
     return /* @__PURE__ */ React.createElement("tr", { key: d.id, className: d.fresh ? "dfr-fresh" : void 0 }, /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement("span", { className: "data td-strong" }, d.t)), /* @__PURE__ */ React.createElement("td", { title: all }, /* @__PURE__ */ React.createElement("span", { className: "dfr-loc" }, d.loc), /* @__PURE__ */ React.createElement("span", { className: "dfr-batch data" }, d.batch), /* @__PURE__ */ React.createElement("span", { className: "dfr-cause" }, d.lines[0].sub || d.lines[0].cause, d.lines.length > 1 && /* @__PURE__ */ React.createElement("span", { className: "dfr-more" }, " +", d.lines.length - 1, " more")), edited && /* @__PURE__ */ React.createElement("button", { className: "dfr-edited", onClick: () => dfOpenHistory(d.id), title: "Show what changed, who changed it and why", "aria-label": `Edited \xB7 show the history of ${d.loc}, registered ${d.t}` }, /* @__PURE__ */ React.createElement(Icon, { name: "history", size: 12 }), " Edited")), /* @__PURE__ */ React.createElement("td", { className: "num", style: { textAlign: "right" } }, /* @__PURE__ */ React.createElement("span", { className: "data td-strong" }, dfSum(d.lines).toLocaleString("nb-NO"))), /* @__PURE__ */ React.createElement("td", { className: "dfr-act" }, /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        className: "linkbtn dfr-add",
-        title: `Add another cause to ${d.loc} \xB7 batch ${d.batch}`,
-        "aria-label": `Add another cause to ${d.loc}, batch ${d.batch}, registered ${d.t}`,
-        onClick: () => njOpenDeadfishRegistration(null, { record: d })
-      },
-      /* @__PURE__ */ React.createElement(Icon, { name: "plus", size: 14 }),
-      " Cause"
-    ), /* @__PURE__ */ React.createElement(
       "button",
       {
         className: "dfr-ic" + (can.ok ? "" : " locked"),

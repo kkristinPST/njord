@@ -658,13 +658,11 @@ td textarea, .tbl textarea { max-height: 200px; }
 .dfr-cause { display: block; margin-top: 2px; font-size: 12px; color: var(--slate-600); }
 .dfr-more { color: var(--slate-500); }
 .dfr-act { text-align: right; width: 1%; white-space: nowrap; }
-.dfr-add { font-size: 12px; }
 .dfr-fresh td { background: color-mix(in srgb, var(--primary) 5%, transparent); }
 .dfr-tbl th, .dfr-tbl td { padding-left: 10px; padding-right: 10px; }
 .dfr-tbl th:first-child, .dfr-tbl td:first-child { padding-left: 16px; }
 @media (max-width: 640px) { .dfr-batch { white-space: normal; overflow-wrap: anywhere; } .dfr-tbl th, .dfr-tbl td { padding-left: 6px; padding-right: 6px; } .dfr-tbl td.dfr-act { padding-right: 2px; padding-left: 0; } .dfr-tbl .dfr-add { padding: 0 6px; gap: 2px; } }
 @media (hover: none) {
-  .dfr-add { min-height: 40px; padding: 0 8px; }
   .dfl-row > .dfx-x, .dfe-head > .dfx-x { width: 40px; height: 40px; flex-basis: 40px; }
 }
 
@@ -989,7 +987,6 @@ body.nj-text-lg .si-conn, body.nj-text-xl .si-conn { zoom: var(--nj-ts); }
 @media (min-width: 641px) { .dfr-tbl td:first-child .data { white-space: nowrap; } }
 @container (max-width: 500px) {
   .dfr-tbl td.dfr-act { white-space: normal; width: 72px; min-width: 72px; text-align: right; }
-  .dfr-tbl .dfr-add { margin-bottom: 2px; }
 }
 @media (max-width: 1440px) { .mr-bar .rep-sep { display: none; } .mr-bar .nj-select.mr-area { width: 220px; } .mr-bar .nj-select.mr-tank { width: 150px; } }
 /* phone-width desktop app: every report filter takes the full row; the two dates share it */
@@ -1005,3 +1002,8 @@ body.nj-text-lg .si-conn, body.nj-text-xl .si-conn { zoom: var(--nj-ts); }
 }
 @media (hover: none) { @container (max-width: 500px) { .dfr-tbl td.dfr-act { width: 84px; min-width: 84px; } .dfr-tbl .dfr-ic { margin-left: 0; } } }
 @container (max-width: 400px) { .dfr-tbl th, .dfr-tbl td { padding-left: 4px; padding-right: 4px; } .dfr-tbl th:first-child, .dfr-tbl td:first-child { padding-left: 10px; } .dfr-tbl .dfr-add { padding: 0 2px; } }
+
+/* Edit registration: the "Registered at" time sits beside the caption, as on the full form */
+.dfed-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
+.dfed-head .caption { margin: 0; max-width: 60ch; }
+@media (max-width: 640px) { .dfed-head { flex-direction: column; align-items: stretch; } .dfed-head .dfx-time { align-items: flex-start; } }

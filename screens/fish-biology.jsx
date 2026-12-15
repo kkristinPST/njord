@@ -196,6 +196,7 @@ function dfDiff(a, b) {
   const out = [];
   if (a.loc !== b.loc) out.push({ what: "Tank", from: a.loc, to: b.loc });
   if (a.batch !== b.batch) out.push({ what: "Batch", from: a.batch, to: b.batch });
+  if (b.t && a.t !== b.t) out.push({ what: "Registered at", from: a.t, to: b.t });
   const bl = dfMergeLines(b.lines);
   a.lines.forEach((l) => {
     const m = bl.find((x) => dfLineKey(x) === dfLineKey(l));
@@ -213,7 +214,7 @@ function dfUpdate(id, next, reason) {
   const old = dfSaved.list.find((r) => r.id === id);
   if (!old) return null;
   const tk = DF_TANKS.find((x) => x.label === next.loc) || {};
-  const rec = { ...old, loc: next.loc, deptId: tk.deptId, n: tk.n, batch: next.batch, lines: dfMergeLines(next.lines),
+  const rec = { ...old, t: next.t || old.t, loc: next.loc, deptId: tk.deptId, n: tk.n, batch: next.batch, lines: dfMergeLines(next.lines),
     history: (old.history || []).concat({ kind: "edit", by: dfMe(), at: dfNowMs(), reason, changes: dfDiff(old, next) }) };
   dfPut(rec);
   return { rec, old };
@@ -226,24 +227,24 @@ function dfRemove(id, reason) {
   return { old };
 }
 
-// Who may correct a registration. Kept to what Settings · Roles already has:
+// Who may correct a registration:
 // · the Register Mortality permission is needed at all (Fish Biology module);
-// · a Supervisor may correct any registration, at any age;
-// · anyone else may correct their OWN registrations for 12 hours after entering them (one shift),
-//   the window in which "I typed the wrong tank" is still a typo and not a changed record.
+// · "Correct Mortality Registrations" (Settings · Roles; Supervisor by default) corrects any
+//   registration, at any age;
+// · anyone else may correct their OWN registrations for 24 hours after entering them, the window
+//   in which "I typed the wrong tank" is still a typo and not a changed record.
 // The age counts from when it was entered, not from its "Registered at" time, which can be backdated.
-const DF_EDIT_WINDOW_MS = 12 * 3600e3;
+const DF_EDIT_WINDOW_MS = 24 * 3600e3;
 function dfCanChange(rec) {
   if (window.njCan && !njCan("Fish Biology", "Register Mortality")) return { ok: false, why: "Needs the Register Mortality permission (Settings · Roles)." };
-  const roles = window.njSessionRoles ? njSessionRoles() : [];
-  if (roles.includes("Supervisor")) return { ok: true };
-  if (rec.by && rec.by !== dfMe()) return { ok: false, why: "Registered by " + rec.by + ". Only a supervisor can change another person's registration." };
-  if (dfNowMs() - (rec.at || dfTsMs(rec.t)) > DF_EDIT_WINDOW_MS) return { ok: false, why: "Your own registrations can be changed for 12 hours (one shift). After that, ask a supervisor." };
+  if (window.njCan ? njCan("Fish Biology", "Correct Mortality Registrations") : (window.njSessionRoles ? njSessionRoles() : []).includes("Supervisor")) return { ok: true };
+  if (rec.by && rec.by !== dfMe()) return { ok: false, why: "Registered by " + rec.by + ". Changing another person's registration needs the Correct Mortality Registrations permission." };
+  if (dfNowMs() - (rec.at || dfTsMs(rec.t)) > DF_EDIT_WINDOW_MS) return { ok: false, why: "Your own registrations can be changed for 24 hours. After that, ask someone with the Correct Mortality Registrations permission." };
   return { ok: true };
 }
 const dfNoop = () => null;
 function dfNotPermitted(why) {
-  openDialog(<ConfirmDialog title="Not permitted" icon="lock" message={why} detail="Supervisors can correct any registration. See Settings · Roles." confirmLabel="OK" />);
+  openDialog(<ConfirmDialog title="Not permitted" icon="lock" message={why} detail="Roles with Correct Mortality Registrations (Supervisor by default) can correct any registration. See Settings · Roles." confirmLabel="OK" />);
 }
 const dfFmtAt = (ms) => (window.njFmtTs ? njFmtTs(ms) : new Date(ms).toLocaleString());
 
@@ -273,23 +274,29 @@ function DfChangeList({ changes, empty }) {
 }
 
 // Edit: the registration form again, filled in with the registration (tank, batch, cause lines
-// with counts and notes). Save changes it IN PLACE: same registration, same time, one more entry
-// in its history. Validation is the registration form's own (waits for Save).
+// with counts and notes) and its "Registered at" time. Save changes it IN PLACE: same registration,
+// one more entry in its history. Validation is the registration form's own (waits for Save).
 function DfEditDialog({ rec }) {
   const f = useDeadfishEntries({ loc: rec.loc, batch: rec.batch, lines: rec.lines });
   const e = f.entries[0];
   const [reason, setReason] = React.useState("");
   const [tried, setTried] = React.useState(false);
-  const next = { loc: e.loc, batch: e.batch.trim(), lines: e.lines.filter((l) => l.cause && dfN(l) > 0).map((l) => ({ cause: l.cause, sub: l.sub || "", n: dfN(l), comment: (l.comment || "").trim() })) };
+  // the time is correctable too (a count entered at the end of the shift for the morning round),
+  // but never into the future
+  const nowMs = dfNowMs();
+  const [at, setAt] = React.useState(() => njIsoLocal(dfTsMs(rec.t), true));
+  const atMs = new Date(at).getTime();
+  const future = !isNaN(atMs) && atMs > nowMs;
+  const next = { t: isNaN(atMs) ? rec.t : dfShortTs(atMs), loc: e.loc, batch: e.batch.trim(), lines: e.lines.filter((l) => l.cause && dfN(l) > 0).map((l) => ({ cause: l.cause, sub: l.sub || "", n: dfN(l), comment: (l.comment || "").trim() })) };
   const changes = dfDiff(rec, next);
   const noReason = !reason.trim();
   const locs = DF_TANKS.map((t) => ({ ...t, inScope: true }));
   const save = () => {
     setTried(true);
-    if (!f.check() || !changes.length) return;
+    if (future || !f.check() || !changes.length) return;
     if (noReason) { setTimeout(() => { const t = document.getElementById("dfed-why"); t && t.focus(); }, 30); return; }
     const g = f.payload()[0];
-    const res = dfUpdate(rec.id, { loc: g.loc, batch: g.batch, lines: g.lines }, reason.trim());
+    const res = dfUpdate(rec.id, { t: next.t, loc: g.loc, batch: g.batch, lines: g.lines }, reason.trim());
     njDialogDirty(false); closeDialog();
     const a = dfSum(rec.lines), b = dfSum(res.rec.lines), k = changes.filter((c) => !c.total).length;
     njToast(`Registration corrected · ${dfTankName(res.rec.loc)} · ${k} change${k === 1 ? "" : "s"}${a !== b ? " · " + a.toLocaleString("nb-NO") + " → " + b.toLocaleString("nb-NO") + " fish" : ""}.`,
@@ -299,14 +306,21 @@ function DfEditDialog({ rec }) {
     <Dialog width={860}>
       <DlgHeader icon="pencil" name="Edit mortality registration" tag={dfTankName(rec.loc)} onClose={closeDialog} />
       <div className="dlg-body dfx-dlg-body">
-        <p className="caption" style={{ margin: "0 0 12px" }}>Registered {rec.t}{rec.by ? " by " + rec.by : ""}. Saving corrects this registration; your name, the time, the reason and what changed are kept in its history.</p>
+        <div className="dfed-head">
+          <p className="caption">Registered {rec.t}{rec.by ? " by " + rec.by : ""}. Saving corrects this registration; your name, the time, the reason and what changed are kept in its history.</p>
+          <label className="dfx-time">
+            <span className="dfx-time-l">Registered at</span>
+            <input type="datetime-local" className="form-input dfx-time-in data" value={at} max={njIsoLocal(nowMs, true)} onChange={(ev) => setAt(ev.target.value)} aria-invalid={future || undefined} />
+            {future && <span className="dfx-time-err">Cannot be in the future</span>}
+          </label>
+        </div>
         <div className="card dfx-card">
           <DfEntry e={e} idx={0} api={f.api} locOptions={locs} sameAs={-1} iss={f.issues && f.issues[e.key]} />
         </div>
         <div className="dfed-bottom">
           <div className="dfed-changes">
             <span className="dfed-l">What changes</span>
-            <DfChangeList changes={changes} empty={tried ? "Nothing is changed yet: edit the tank, batch or a cause line first" : "No changes yet"} />
+            <DfChangeList changes={changes} empty={tried ? "Nothing is changed yet: edit the time, tank, batch or a cause line first" : "No changes yet"} />
           </div>
           <DfReason id="dfed-why" value={reason} onChange={setReason} bad={tried && noReason} />
         </div>
@@ -406,7 +420,7 @@ function dfOpenHistory(id) { openDialog(<DfHistoryDialog id={id} />); }
 function dfShortTs(ms) { const d = new Date(ms), p = (n) => String(n).padStart(2, "0"); return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
 // One tank's registrations (newest first) and today's total, for the Fish Tank dock: its
 // "Dead fish · today" is DERIVED from the register, so a registration made anywhere (the dock's
-// dialog, the full form, "+ Cause") shows up there at once, and a deleted one drops out of it.
+// dialog, the full form) shows up there at once, and a deleted one drops out of it.
 // `list` is useDfSaved()'s list.
 function dfTankMortality(list, tank) {
   const tk = DF_TANKS.find((t) => t.id === tank.tag) || DF_TANKS.find((t) => t.n === tank.n);
@@ -444,7 +458,7 @@ function RegistrationsCard({ action, limit = 8 }) {
               <tr key={d.id} className={d.fresh ? "dfr-fresh" : undefined}>
                 <td><span className="data td-strong">{d.t}</span></td>
                 {/* causes sit under the tank and batch, not in a column of their own: the card is half the
-                    page wide and a fifth column pushed Fish and "+ Cause" out of it */}
+                    page wide and a fifth column pushed Fish and the actions out of it */}
                 <td title={all}>
                   <span className="dfr-loc">{d.loc}</span><span className="dfr-batch data">{d.batch}</span>
                   <span className="dfr-cause">{d.lines[0].sub || d.lines[0].cause}{d.lines.length > 1 && <span className="dfr-more"> +{d.lines.length - 1} more</span>}</span>
@@ -452,8 +466,6 @@ function RegistrationsCard({ action, limit = 8 }) {
                 </td>
                 <td className="num" style={{ textAlign: "right" }}><span className="data td-strong">{dfSum(d.lines).toLocaleString("nb-NO")}</span></td>
                 <td className="dfr-act">
-                  <button className="linkbtn dfr-add" title={`Add another cause to ${d.loc} · batch ${d.batch}`} aria-label={`Add another cause to ${d.loc}, batch ${d.batch}, registered ${d.t}`}
-                    onClick={() => njOpenDeadfishRegistration(null, { record: d })}><Icon name="plus" size={14} /> Cause</button>
                   {/* not `disabled`: a locked button still says why, on hover and on click */}
                   <button className={"dfr-ic" + (can.ok ? "" : " locked")} aria-disabled={!can.ok || undefined} title={lockT("Edit registration")}
                     aria-label={`Edit registration ${d.loc}, ${d.t}` + (can.ok ? "" : ". " + can.why)} onClick={() => dfOpenEdit(d)}><Icon name={can.ok ? "pencil" : "lock"} size={16} /></button>
@@ -1307,7 +1319,7 @@ function FishBiologyScreen() {
 }
 
 // entry point used by the Fish Tank dock: register mortality without leaving the tank.
-// opts.record: add another cause to that registration (Recent Registrations' "+ Cause").
+// opts.record: add another cause to that registration (no longer offered in Recent Registrations: Edit adds causes there).
 function njOpenDeadfishRegistration(tank, opts) {
   if (opts && opts.record) { openDialog(<DeadfishRegisterDialog record={opts.record} />); return; }
   if (tank) { openDialog(<DeadfishRegisterDialog tank={tank} />); return; }
