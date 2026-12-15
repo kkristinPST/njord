@@ -21,6 +21,8 @@ import * as esbuild from "esbuild";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { watch } from "node:fs";
 import path from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
 const OUT_DIR = path.join(ROOT, "bundle");
@@ -235,5 +237,14 @@ if (process.argv.includes("--watch")) {
     clearTimeout(timer);
     timer = setTimeout(() => build().catch((e) => console.error(e.message)), 60);
   };
-  for (const dir of ["lib", "screens"]) watch(path.join(ROOT, dir), rebuild);
+  const watchers = ["lib", "screens"].map((dir) => watch(path.join(ROOT, dir), rebuild));
+  // The file lists above are read once at start. If build.mjs changes (a new file joined the
+  // bundle), a watcher left running would keep rebuilding without it, so hand over to a fresh one.
+  const born = Date.now();
+  const self = watch(fileURLToPath(import.meta.url), () => {
+    if (Date.now() - born < 1500) return; // the save that started us can still echo here
+    self.close(); watchers.forEach((w) => w.close()); clearTimeout(timer);
+    console.log("build.mjs changed, restarting the watcher ...");
+    spawn(process.execPath, process.argv.slice(1), { stdio: "inherit" }).on("exit", (c) => process.exit(c ?? 0));
+  });
 }
