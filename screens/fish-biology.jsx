@@ -10,45 +10,121 @@ function BioTabs({ active, onChange }) {
 
 // ───────────────────────── shared data ─────────────────────────
 // ───────────────────────── mortality ─────────────────────────
-const CAUSES = [
-  { label: "Unknown (F→C)", value: 63.5, color: "var(--primary)" },
-  { label: "Handling", value: 28.0, color: "#7DD3FC" },
-  { label: "Infectious (TAN / DPN)", value: 6.5, color: "var(--warning)" },
-  { label: "Other", value: 2.0, color: "var(--slate-300)" },
-];
-const MORT_TOTAL = 22637;
-function CauseDonut() {
+// ONE model behind every mortality figure on this screen (report chart and KPIs, the cause card,
+// the summary and Overview totals): the session register (dfSaved, below) plus a synthesised
+// background that stands for the registrations the prototype has no rows for. The background is a
+// pure function of tank and day, so the same tank and day always give the same number whatever
+// the scope or period asked for, and it stops before TODAY: today holds only real registrations,
+// so a tank's point for today equals the Fish Tank dock's "Dead fish · today". A registration
+// made, edited or deleted in the session moves every total at once.
+const MR_DAY_MS = 864e5;
+const MR_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const mrFmt = (ms) => { const d = new Date(ms); return d.getDate() + " " + MR_MON[d.getMonth()]; };
+const mrDay0 = (ms) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+// calendar arithmetic, not ms arithmetic: a day across a DST change is 23 or 25 hours
+const mrAddDays = (ms, k) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).getTime(); };
+const mrKey = (ms) => { const d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+const mrToday = () => mrDay0(window.njClockNow ? njClockNow() : Date.now());
+const mrDaysIn = (from, to) => Math.round((to - from) / MR_DAY_MS) + 1;
+const mrSum = (a) => a.reduce((x, v) => x + v, 0);
+// "19 Feb – 4 Mar 2026"; both years when the range crosses New Year ("13 Nov 2025 – 7 Jan 2026")
+function mrRange(a, b) { const ya = new Date(a).getFullYear(), yb = new Date(b).getFullYear(); return mrFmt(a) + (ya !== yb ? " " + ya : "") + " – " + mrFmt(b) + " " + yb; }
+function mrRnd(a, b) { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); }
+// one tank's background dead fish on one day (tank index in the register order)
+function mrSynthDay(ti, dayMs) {
+  const dn = Math.round(dayMs / MR_DAY_MS);
+  const base = 15 + ((ti * 37) % 29);                       // 15–43 a day: some tanks run worse
+  let v = base * (0.8 + 0.25 * Math.sin(dn / 9 + ti)) * (0.6 + 0.8 * mrRnd(ti + 1, dn));
+  if (mrRnd(dn, ti + 7) > 0.97) v *= 3.5;                    // the odd bad day (grading, handling)
+  return Math.round(v);
+}
+// how the background splits by cause (top-level causes of DF_CAUSE_TREE, so it adds up with the
+// register's own lines)
+const MR_SYN_CAUSES = [["Unknown", 0.42], ["Mechanical damage", 0.19], ["Handling / grading", 0.14], ["Runt / poor growth", 0.1], ["Gill health", 0.07], ["Wound / ulcer", 0.04], ["Infectious", 0.03], ["Deformity", 0.01]];
+// "dd/mm hh:mm" (the register's time) → ms; the year is the clock's, or last year's for a date ahead of it
+function dfTsMs(t) {
+  const m = /^(\d{2})\/(\d{2}) (\d{2}):(\d{2})/.exec(t || "");
+  if (!m) return NaN;
+  const now = window.njClockNow ? njClockNow() : Date.now(), y = new Date(now).getFullYear();
+  const at = (yy) => new Date(yy, +m[2] - 1, +m[1], +m[3], +m[4]).getTime();
+  return at(y) > now + MR_DAY_MS ? at(y - 1) : at(y);
+}
+// live registrations per tank and day
+function mrRegsByDay(list) {
+  const m = new Map();
+  list.forEach((r) => { if (r.deleted) return; const k = r.deptId + "|" + r.n + "|" + mrKey(dfTsMs(r.t)); m.set(k, (m.get(k) || 0) + dfSum(r.lines)); });
+  return m;
+}
+function mrTankDays(tk, from, days, byDay, today) {
+  const ti = DF_TANKS.indexOf(tk);
+  return Array.from({ length: days }, (_, i) => { const d = mrAddDays(from, i); return (d < today ? mrSynthDay(ti, d) : 0) + (byDay.get(tk.deptId + "|" + tk.n + "|" + mrKey(d)) || 0); });
+}
+// dead fish by cause for a set of tanks and days, biggest first
+function mrCauses(tanks, from, to, list) {
+  const today = mrToday(), by = new Map(), add = (c, n) => by.set(c, (by.get(c) || 0) + n);
+  let syn = 0;
+  tanks.forEach((t) => { const ti = DF_TANKS.indexOf(t); for (let d = from; d <= to && d < today; d = mrAddDays(d, 1)) syn += mrSynthDay(ti, d); });
+  MR_SYN_CAUSES.forEach(([c, w]) => add(c, Math.round(syn * w)));
+  list.forEach((r) => {
+    if (r.deleted || !tanks.some((t) => t.deptId === r.deptId && t.n === r.n)) return;
+    const d = mrDay0(dfTsMs(r.t)); if (d < from || d > to) return;
+    r.lines.forEach((l) => add(l.cause, l.n));
+  });
+  const items = [...by].map(([cause, n]) => ({ cause, n })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+  return { total: mrSum(items.map((x) => x.n)), items };
+}
+
+// Cause of death donut: the four biggest causes and the rest as "Other"
+const MR_CAUSE_COLORS = ["var(--primary)", "#7DD3FC", "var(--warning)", "#8B5CF6"];
+function mrCauseSlices(c) {
+  const top = c.items.slice(0, 4).map((x, i) => ({ label: x.cause, n: x.n, color: MR_CAUSE_COLORS[i] }));
+  const rest = mrSum(c.items.slice(4).map((x) => x.n));
+  if (rest > 0) top.push({ label: "Other", n: rest, color: "var(--slate-300)" });
+  return top.map((s) => ({ ...s, value: c.total ? (s.n / c.total) * 100 : 0 }));
+}
+const mrK = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n));
+function CauseDonut({ slices, total }) {
   const size = 176, sw = 26, r = (size - sw) / 2 - 1, cx = size / 2, c = 2 * Math.PI * r;
   let acc = 0;
   return (
     <div className="donut" style={{ width: size, height: size }}>
       <svg viewBox={`0 0 ${size} ${size}`} style={{ width: size, height: size }}>
-        {CAUSES.map((s, i) => {
+        {total === 0 && <circle cx={cx} cy={cx} r={r} fill="none" stroke="var(--slate-200)" strokeWidth={sw} />}
+        {slices.map((s, i) => {
           const len = (s.value / 100) * c;
           const el = <circle key={i} cx={cx} cy={cx} r={r} fill="none" stroke={s.color} strokeWidth={sw} strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-acc} />;
           acc += len; return el;
         })}
       </svg>
-      <div className="donut-center"><span className="lbl">Dead</span><span className="val" style={{ fontSize: 24 }}>{(MORT_TOTAL / 1000).toFixed(1)}k</span></div>
+      <div className="donut-center"><span className="lbl">Dead</span><span className="val" style={{ fontSize: 24 }}>{mrK(total)}</span></div>
     </div>
   );
 }
-function CauseCard({ action }) {
+// Without `causes` the card shows the whole facility over the last 30 days (summary, Overview);
+// the report passes its own scope and period. The head says which, so the two never read as one.
+function CauseCard({ action, causes, sub }) {
+  const list = useDfSaved();
+  const today = mrToday();
+  const c = causes || mrCauses(DF_TANKS, mrAddDays(today, -29), today, list);
+  const slices = mrCauseSlices(c);
   return (
     <div className="card">
       <div className="card-head">
-        <div className="card-head-l"><Icon name="chart-pie" size={16} color="var(--slate-600)" /><span className="card-title">Cause of Death</span></div>
+        <div className="card-head-l mr-head-l"><Icon name="chart-pie" size={16} color="var(--slate-600)" />
+          <span className="mr-head-txt"><span className="card-title">Cause of Death</span><span className="mr-head-sub">{sub || "Whole facility · last 30 days"}</span></span>
+        </div>
         {action}
       </div>
       <div className="card-body">
         <div className="donut-wrap">
-          <CauseDonut />
+          <CauseDonut slices={slices} total={c.total} />
           <div className="donut-legend">
-            {CAUSES.map((c) => (
-              <div className="legend-row" key={c.label}>
-                <span className="legend-dot" style={{ background: c.color }} />
-                <span className="legend-name">{c.label}</span>
-                <span className="legend-pct">{c.value.toFixed(1)} %</span>
+            {slices.length === 0 && <span className="caption">No mortality registered</span>}
+            {slices.map((s) => (
+              <div className="legend-row" key={s.label} title={s.n.toLocaleString("nb-NO") + " fish"}>
+                <span className="legend-dot" style={{ background: s.color }} />
+                <span className="legend-name">{s.label}</span>
+                <span className="legend-pct">{s.value.toFixed(1)} %</span>
               </div>
             ))}
           </div>
@@ -78,7 +154,9 @@ function dfMergeLines(lines) {
   return out;
 }
 // registrations of this session, newest first (seeded with the demo history), shared by the
-// Mortality summary and the Fish Tank dock's dialog so a save shows up in the list at once
+// Mortality summary and the Fish Tank dock's dialog so a save shows up in the list at once.
+// A deleted registration stays in the list with `deleted` set: it is gone from every total and
+// from the Recent list, but its history (who, when, why) is still there in the change log.
 let dfSeq = 0;
 const dfSaved = { list: DEADFISH.map((d) => ({ ...d, id: "df" + ++dfSeq })), subs: new Set() };
 function useDfSaved() {
@@ -86,39 +164,271 @@ function useDfSaved() {
   React.useEffect(() => { dfSaved.subs.add(tick); return () => { dfSaved.subs.delete(tick); }; }, []);
   return dfSaved.list;
 }
+const dfNowMs = () => (window.njClockNow ? njClockNow() : Date.now());
+const dfMe = () => (window.njSessionUser ? njSessionUser() : "");
+const dfEmit = () => dfSaved.subs.forEach((f) => f());
+// put a registration back as it was (the toast's Undo of an edit or delete). History included: an
+// Undo within the toast's seconds means the correction never happened, so it leaves no entry.
+function dfPut(rec) { dfSaved.list = dfSaved.list.map((r) => (r.id === rec.id ? rec : r)); dfEmit(); }
+const dfLive = (list) => list.filter((r) => !r.deleted);
 // write lines to a registration: into an existing one (id given: "add another cause") or a new one
 function dfSave({ id, t, loc, batch, lines }) {
   const tk = DF_TANKS.find((x) => x.label === loc) || {}; // deptId + n: what the batch pickers read
   let rec = id && dfSaved.list.find((r) => r.id === id);
   if (rec) {
-    rec = { ...rec, lines: dfMergeLines(rec.lines.concat(lines)) };
+    const merged = dfMergeLines(rec.lines.concat(lines));
+    // adding a cause later changes a registration too: it goes in the history like an edit
+    rec = { ...rec, lines: merged, history: (rec.history || []).concat({ kind: "add", by: dfMe(), at: dfNowMs(), reason: "", changes: dfDiff(rec, { ...rec, lines: merged }) }) };
     dfSaved.list = dfSaved.list.map((r) => (r.id === id ? rec : r));
   } else {
-    rec = { id: "df" + ++dfSeq, t, loc, deptId: tk.deptId, n: tk.n, batch, by: window.njSessionUser ? njSessionUser() : "", lines: dfMergeLines(lines), fresh: true };
+    rec = { id: "df" + ++dfSeq, t, at: dfNowMs(), loc, deptId: tk.deptId, n: tk.n, batch, by: dfMe(), lines: dfMergeLines(lines), fresh: true };
     dfSaved.list = [rec].concat(dfSaved.list);
   }
-  dfSaved.subs.forEach((f) => f());
+  dfEmit();
   return rec;
 }
+
+// ---- correcting a registration: edit and delete, with a reason, kept in its history ----
+// What changed between a registration and its edited version, as rows for the history:
+// { what, from, to }. Counts and notes per cause line, plus tank, batch and the total.
+const dfLineKey = (l) => l.cause + "|" + (l.sub || "");
+function dfDiff(a, b) {
+  const out = [];
+  if (a.loc !== b.loc) out.push({ what: "Tank", from: a.loc, to: b.loc });
+  if (a.batch !== b.batch) out.push({ what: "Batch", from: a.batch, to: b.batch });
+  const bl = dfMergeLines(b.lines);
+  a.lines.forEach((l) => {
+    const m = bl.find((x) => dfLineKey(x) === dfLineKey(l));
+    if (!m) { out.push({ what: dfCauseLabel(l), from: l.n, to: "removed" }); return; }
+    if (m.n !== l.n) out.push({ what: dfCauseLabel(l), from: l.n, to: m.n });
+    if ((m.comment || "") !== (l.comment || "")) out.push({ what: "Note · " + (l.sub || l.cause), from: l.comment || "none", to: m.comment || "none" });
+  });
+  bl.forEach((m) => { if (!a.lines.some((l) => dfLineKey(l) === dfLineKey(m))) out.push({ what: dfCauseLabel(m), from: "new", to: m.n }); });
+  const ta = dfSum(a.lines), tb = dfSum(bl);
+  if (out.length && ta !== tb) out.push({ what: "Total", from: ta, to: tb, total: true });
+  return out;
+}
+const dfFmtV = (v) => (typeof v === "number" ? v.toLocaleString("nb-NO") : v);
+function dfUpdate(id, next, reason) {
+  const old = dfSaved.list.find((r) => r.id === id);
+  if (!old) return null;
+  const tk = DF_TANKS.find((x) => x.label === next.loc) || {};
+  const rec = { ...old, loc: next.loc, deptId: tk.deptId, n: tk.n, batch: next.batch, lines: dfMergeLines(next.lines),
+    history: (old.history || []).concat({ kind: "edit", by: dfMe(), at: dfNowMs(), reason, changes: dfDiff(old, next) }) };
+  dfPut(rec);
+  return { rec, old };
+}
+function dfRemove(id, reason) {
+  const old = dfSaved.list.find((r) => r.id === id);
+  if (!old) return null;
+  const ev = { kind: "delete", by: dfMe(), at: dfNowMs(), reason, changes: [{ what: "Total", from: dfSum(old.lines), to: 0, total: true }] };
+  dfPut({ ...old, deleted: { by: ev.by, at: ev.at, reason }, history: (old.history || []).concat(ev) });
+  return { old };
+}
+
+// Who may correct a registration. Kept to what Settings · Roles already has:
+// · the Register Mortality permission is needed at all (Fish Biology module);
+// · a Supervisor may correct any registration, at any age;
+// · anyone else may correct their OWN registrations for 12 hours after entering them (one shift),
+//   the window in which "I typed the wrong tank" is still a typo and not a changed record.
+// The age counts from when it was entered, not from its "Registered at" time, which can be backdated.
+const DF_EDIT_WINDOW_MS = 12 * 3600e3;
+function dfCanChange(rec) {
+  if (window.njCan && !njCan("Fish Biology", "Register Mortality")) return { ok: false, why: "Needs the Register Mortality permission (Settings · Roles)." };
+  const roles = window.njSessionRoles ? njSessionRoles() : [];
+  if (roles.includes("Supervisor")) return { ok: true };
+  if (rec.by && rec.by !== dfMe()) return { ok: false, why: "Registered by " + rec.by + ". Only a supervisor can change another person's registration." };
+  if (dfNowMs() - (rec.at || dfTsMs(rec.t)) > DF_EDIT_WINDOW_MS) return { ok: false, why: "Your own registrations can be changed for 12 hours (one shift). After that, ask a supervisor." };
+  return { ok: true };
+}
+const dfNoop = () => null;
+function dfNotPermitted(why) {
+  openDialog(<ConfirmDialog title="Not permitted" icon="lock" message={why} detail="Supervisors can correct any registration. See Settings · Roles." confirmLabel="OK" />);
+}
+const dfFmtAt = (ms) => (window.njFmtTs ? njFmtTs(ms) : new Date(ms).toLocaleString());
+
+// The reason box both dialogs end with: required, a short sentence for the audit trail
+function DfReason({ value, onChange, bad, id, label = "Reason for the change" }) {
+  return (
+    <div className="form-row dfed-reason">
+      <label htmlFor={id}>{label} <span className="req">required</span></label>
+      <textarea id={id} maxLength={NJ_MAX.reason} rows={2} className={"form-input" + (bad ? " dfx-bad" : "")} aria-invalid={bad || undefined}
+        placeholder="e.g. Wrong tank picked · counted twice" value={value} onChange={(e) => onChange(e.target.value)} />
+      {bad && <div className="dfl-warn"><Icon name="alert-triangle" size={12} /> <span>Say why, for the history</span></div>}
+    </div>
+  );
+}
+function DfChangeList({ changes, empty }) {
+  if (!changes.length) return <div className="dfed-none caption">{empty}</div>;
+  return (
+    <ul className="dfed-chg">
+      {changes.map((c, i) => (
+        <li key={i} className={c.total ? "tot" : undefined}>
+          <span className="dfed-what">{c.what}</span>
+          <span className="dfed-ft"><span className="dfed-from">{dfFmtV(c.from)}</span> <Icon name="arrow-right" size={12} /> <b>{dfFmtV(c.to)}</b></span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Edit: the registration form again, filled in with the registration (tank, batch, cause lines
+// with counts and notes). Save changes it IN PLACE: same registration, same time, one more entry
+// in its history. Validation is the registration form's own (waits for Save).
+function DfEditDialog({ rec }) {
+  const f = useDeadfishEntries({ loc: rec.loc, batch: rec.batch, lines: rec.lines });
+  const e = f.entries[0];
+  const [reason, setReason] = React.useState("");
+  const [tried, setTried] = React.useState(false);
+  const next = { loc: e.loc, batch: e.batch.trim(), lines: e.lines.filter((l) => l.cause && dfN(l) > 0).map((l) => ({ cause: l.cause, sub: l.sub || "", n: dfN(l), comment: (l.comment || "").trim() })) };
+  const changes = dfDiff(rec, next);
+  const noReason = !reason.trim();
+  const locs = DF_TANKS.map((t) => ({ ...t, inScope: true }));
+  const save = () => {
+    setTried(true);
+    if (!f.check() || !changes.length) return;
+    if (noReason) { setTimeout(() => { const t = document.getElementById("dfed-why"); t && t.focus(); }, 30); return; }
+    const g = f.payload()[0];
+    const res = dfUpdate(rec.id, { loc: g.loc, batch: g.batch, lines: g.lines }, reason.trim());
+    njDialogDirty(false); closeDialog();
+    const a = dfSum(rec.lines), b = dfSum(res.rec.lines), k = changes.filter((c) => !c.total).length;
+    njToast(`Registration corrected · ${dfTankName(res.rec.loc)} · ${k} change${k === 1 ? "" : "s"}${a !== b ? " · " + a.toLocaleString("nb-NO") + " → " + b.toLocaleString("nb-NO") + " fish" : ""}.`,
+      "Undo", () => { dfPut(res.old); njToast("Correction undone · " + dfTankName(rec.loc) + " is back as it was."); });
+  };
+  return (
+    <Dialog width={860}>
+      <DlgHeader icon="pencil" name="Edit mortality registration" tag={dfTankName(rec.loc)} onClose={closeDialog} />
+      <div className="dlg-body dfx-dlg-body">
+        <p className="caption" style={{ margin: "0 0 12px" }}>Registered {rec.t}{rec.by ? " by " + rec.by : ""}. Saving corrects this registration; your name, the time, the reason and what changed are kept in its history.</p>
+        <div className="card dfx-card">
+          <DfEntry e={e} idx={0} api={f.api} locOptions={locs} sameAs={-1} iss={f.issues && f.issues[e.key]} />
+        </div>
+        <div className="dfed-bottom">
+          <div className="dfed-changes">
+            <span className="dfed-l">What changes</span>
+            <DfChangeList changes={changes} empty={tried ? "Nothing is changed yet: edit the tank, batch or a cause line first" : "No changes yet"} />
+          </div>
+          <DfReason id="dfed-why" value={reason} onChange={setReason} bad={tried && noReason} />
+        </div>
+      </div>
+      <div className="dlg-foot dlg-foot-split">
+        <span className="dfx-summary" role="status" aria-live="polite">
+          <span className="dfx-tot-wrap"><span className="dfx-tot data">{f.total.toLocaleString("nb-NO")}</span><span className="dfx-tot-l">fish · was {dfSum(rec.lines).toLocaleString("nb-NO")}</span></span>
+          {f.problems > 0 && <span className="dfx-foot-warn"><Icon name="alert-triangle" size={14} /> <span>Complete the marked fields</span></span>}
+        </span>
+        <span style={{ display: "flex", gap: 10 }}>
+          <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
+          <button className="btn btn-primary" onClick={save}><Icon name="check" size={16} /> Save changes</button>
+        </span>
+      </div>
+    </Dialog>
+  );
+}
+
+// Delete: confirm with a reason. The fish come off every total; the registration's history stays.
+function DfDeleteDialog({ rec }) {
+  const [reason, setReason] = React.useState("");
+  const [tried, setTried] = React.useState(false);
+  const n = dfSum(rec.lines);
+  const go = () => {
+    setTried(true);
+    if (!reason.trim()) { const t = document.getElementById("dfdel-why"); t && t.focus(); return; }
+    const res = dfRemove(rec.id, reason.trim());
+    njDialogDirty(false); closeDialog();
+    njToast(`Registration deleted · ${dfTankName(rec.loc)} · ${n.toLocaleString("nb-NO")} fish taken off the totals.`, "Undo", () => { dfPut(res.old); njToast("Registration restored · " + dfTankName(rec.loc) + "."); });
+  };
+  return (
+    <Dialog width={520}>
+      <DlgHeader icon="trash-2" name="Delete mortality registration" tag={dfTankName(rec.loc)} onClose={closeDialog} />
+      <div className="dlg-body">
+        <div className="dfdel-rec">
+          <div className="dfdel-top"><span>{rec.loc}</span><span className="data">{rec.t}</span></div>
+          <div className="caption">Batch <span className="data">{rec.batch}</span>{rec.by ? " · registered by " + rec.by : ""}</div>
+          <ul className="dfdel-lines">
+            {rec.lines.map((l) => <li key={dfLineKey(l)}><span>{dfCauseLabel(l)}</span><span className="data">{l.n.toLocaleString("nb-NO")}</span></li>)}
+            <li className="tot"><span>Total</span><span className="data">{n.toLocaleString("nb-NO")}</span></li>
+          </ul>
+        </div>
+        <p className="dfdel-msg">The {n.toLocaleString("nb-NO")} fish come off every total: the tank's Dead fish counter, the mortality report and the cause of death. The registration and its history stay in the change log.</p>
+        <DfReason id="dfdel-why" label="Reason for deleting" value={reason} onChange={setReason} bad={tried && !reason.trim()} />
+      </div>
+      <div className="dlg-foot">
+        <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
+        <button className="btn btn-danger" onClick={go}><Icon name="trash-2" size={16} /> Delete registration</button>
+      </div>
+    </Dialog>
+  );
+}
+
+// History of one registration (from its "Edited" marker), or of all of them (the card's change
+// log, which is also where a deleted registration can still be found). Newest first.
+const DF_EV = { edit: { icon: "pencil", t: "Corrected" }, delete: { icon: "trash-2", t: "Deleted" }, add: { icon: "plus", t: "Cause added" } };
+function DfHistoryDialog({ id }) {
+  const list = useDfSaved();
+  const recs = id ? list.filter((r) => r.id === id) : list.filter((r) => (r.history || []).length);
+  const evs = recs.flatMap((r) => (r.history || []).map((h) => ({ ...h, r }))).sort((a, b) => b.at - a.at);
+  const one = id ? recs[0] : null;
+  return (
+    <Dialog width={600}>
+      <DlgHeader icon="history" name={one ? "Registration history" : "Mortality change log"} tag={one ? dfTankName(one.loc) : undefined} onClose={closeDialog} />
+      <div className="dlg-body dfh">
+        {one && (
+          <div className="dfh-rec">
+            <span>{one.loc} · batch <span className="data">{one.batch}</span></span>
+            <span className="caption">Registered {one.t}{one.by ? " by " + one.by : ""} · now <span className="data">{dfSum(one.lines).toLocaleString("nb-NO")}</span> fish{one.deleted ? " · deleted" : ""}</span>
+          </div>
+        )}
+        {!one && <p className="caption" style={{ margin: "0 0 4px" }}>Every correction and deletion of a mortality registration, with who made it, when and why.</p>}
+        {evs.length === 0 ? <NjEmpty size="compact" icon="history" title="No changes recorded" /> : (
+          <ol className="dfh-list">
+            {evs.map((h, i) => (
+              <li key={i} className={"dfh-ev " + h.kind}>
+                <span className="dfh-ic"><Icon name={DF_EV[h.kind].icon} size={14} /></span>
+                <div className="dfh-body">
+                  <div className="dfh-top"><b>{DF_EV[h.kind].t}</b>{!one && <span className="dfh-which"> · {h.r.loc} · {h.r.t}</span>}</div>
+                  <div className="dfh-meta"><span>{h.by}</span> · <span className="data">{dfFmtAt(h.at)}</span></div>
+                  {h.reason && <div className="dfh-why">“{h.reason}”</div>}
+                  {h.changes && h.changes.length > 0 && <DfChangeList changes={h.changes} empty="" />}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+      <div className="dlg-foot"><button className="btn btn-secondary" onClick={closeDialog}>Close</button></div>
+    </Dialog>
+  );
+}
+function dfOpenEdit(rec) { const c = dfCanChange(rec); if (!c.ok) return dfNotPermitted(c.why); openDialog(<DfEditDialog rec={rec} />); }
+function dfOpenDelete(rec) { const c = dfCanChange(rec); if (!c.ok) return dfNotPermitted(c.why); openDialog(<DfDeleteDialog rec={rec} />); }
+function dfOpenHistory(id) { openDialog(<DfHistoryDialog id={id} />); }
+
 function dfShortTs(ms) { const d = new Date(ms), p = (n) => String(n).padStart(2, "0"); return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
 // One tank's registrations (newest first) and today's total, for the Fish Tank dock: its
 // "Dead fish · today" is DERIVED from the register, so a registration made anywhere (the dock's
-// dialog, the full form, "+ Cause") shows up there at once. `list` is useDfSaved()'s list.
+// dialog, the full form, "+ Cause") shows up there at once, and a deleted one drops out of it.
+// `list` is useDfSaved()'s list.
 function dfTankMortality(list, tank) {
   const tk = DF_TANKS.find((t) => t.id === tank.tag) || DF_TANKS.find((t) => t.n === tank.n);
-  const recs = tk ? list.filter((r) => r.deptId === tk.deptId && r.n === tk.n) : [];
+  const recs = tk ? dfLive(list).filter((r) => r.deptId === tk.deptId && r.n === tk.n) : [];
   const day = dfShortTs(window.njClockNow ? njClockNow() : Date.now()).split(" ")[0];
   const today = recs.filter((r) => r.t.split(" ")[0] === day).reduce((a, r) => a + dfSum(r.lines), 0);
   return { recs, today };
 }
 
 function RegistrationsCard({ action, limit = 8 }) {
-  const rows = useDfSaved().slice(0, limit);
+  const list = useDfSaved();
+  (window.usePerms || dfNoop)(); // a change of session role (Settings · Roles) re-checks who may edit
+  const rows = dfLive(list).slice(0, limit);
+  const logN = list.reduce((a, r) => a + (r.history || []).length, 0);
   return (
     <div className="card">
       <div className="card-head">
         <div className="card-head-l"><Icon name="list" size={16} color="var(--slate-600)" /><span className="card-title">Recent Registrations</span></div>
-        {action}
+        <span className="dfr-head-r">
+          {logN > 0 && <button className="linkbtn" onClick={() => dfOpenHistory(null)} title="Every correction and deletion, with who, when and why"><Icon name="history" size={14} /> Change log <span className="dfr-logn data">{logN}</span></button>}
+          {action}
+        </span>
       </div>
       {/* scrolls sideways rather than spilling past the card at large text sizes */}
       <div className="dfr-scroll">
@@ -127,6 +437,9 @@ function RegistrationsCard({ action, limit = 8 }) {
         <tbody>
           {rows.map((d) => {
             const all = d.lines.map((l) => dfCauseLabel(l) + " " + l.n.toLocaleString("nb-NO")).join("\n");
+            const can = dfCanChange(d);
+            const edited = (d.history || []).length > 0;
+            const lockT = (what) => (can.ok ? what : what + " · " + can.why);
             return (
               <tr key={d.id} className={d.fresh ? "dfr-fresh" : undefined}>
                 <td><span className="data td-strong">{d.t}</span></td>
@@ -135,11 +448,17 @@ function RegistrationsCard({ action, limit = 8 }) {
                 <td title={all}>
                   <span className="dfr-loc">{d.loc}</span><span className="dfr-batch data">{d.batch}</span>
                   <span className="dfr-cause">{d.lines[0].sub || d.lines[0].cause}{d.lines.length > 1 && <span className="dfr-more"> +{d.lines.length - 1} more</span>}</span>
+                  {edited && <button className="dfr-edited" onClick={() => dfOpenHistory(d.id)} title="Show what changed, who changed it and why" aria-label={`Edited · show the history of ${d.loc}, registered ${d.t}`}><Icon name="history" size={12} /> Edited</button>}
                 </td>
                 <td className="num" style={{ textAlign: "right" }}><span className="data td-strong">{dfSum(d.lines).toLocaleString("nb-NO")}</span></td>
                 <td className="dfr-act">
                   <button className="linkbtn dfr-add" title={`Add another cause to ${d.loc} · batch ${d.batch}`} aria-label={`Add another cause to ${d.loc}, batch ${d.batch}, registered ${d.t}`}
                     onClick={() => njOpenDeadfishRegistration(null, { record: d })}><Icon name="plus" size={14} /> Cause</button>
+                  {/* not `disabled`: a locked button still says why, on hover and on click */}
+                  <button className={"dfr-ic" + (can.ok ? "" : " locked")} aria-disabled={!can.ok || undefined} title={lockT("Edit registration")}
+                    aria-label={`Edit registration ${d.loc}, ${d.t}` + (can.ok ? "" : ". " + can.why)} onClick={() => dfOpenEdit(d)}><Icon name={can.ok ? "pencil" : "lock"} size={16} /></button>
+                  <button className={"dfr-ic dfr-del" + (can.ok ? "" : " locked")} aria-disabled={!can.ok || undefined} title={lockT("Delete registration")}
+                    aria-label={`Delete registration ${d.loc}, ${d.t}` + (can.ok ? "" : ". " + can.why)} onClick={() => dfOpenDelete(d)}><Icon name="trash-2" size={16} /></button>
                 </td>
               </tr>
             );
@@ -151,73 +470,103 @@ function RegistrationsCard({ action, limit = 8 }) {
   );
 }
 
-// daily mortality timeline (2 series)
-const DAYS14 = Array.from({ length: 14 }, (_, i) => `${17 + i > 28 ? 17 + i - 28 : 17 + i}`);
-const MORT_A = [310, 280, 350, 540, 420, 380, 460, 700, 520, 480, 600, 858, 1091, 754];
-const MORT_B = [180, 210, 160, 240, 300, 280, 220, 360, 410, 300, 280, 200, 320, 260];
-// ---- the report's period and what it is compared with ----
-// Daily = the last 14 days against the 14 before them; Weekly = the last 8 weeks against the 8
-// before them. The previous period is drawn dashed in the same colour, and every figure says
-// whether mortality went up or down — on the Dashboard only the 7-day KPI did that.
-const MR_END = new Date(2026, 2, 2);                        // report end: 02 Mar 2026
-function mrRand(seed) { let x = seed; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280; }; }
-function mrHistory(cur, seed, n) {
-  const r = mrRand(seed), base = cur.slice(0, 7).reduce((a, v) => a + v, 0) / 7;
-  return Array.from({ length: n }, (_, i) => Math.round(base * (0.82 + 0.22 * Math.sin(i / 9)) * (0.75 + 0.5 * r())));
+// ---- the report: WHICH tanks, WHICH days, and what it is compared with ----
+// Operators could not tell what "Days · 14 | Weeks · 8" and "By area | All areas" were showing:
+// the tanks were implicit (two hard-coded areas) and the days were "the last 14" of a fixed date.
+// Now the scope and the period are picked explicitly in a toolbar (the Reports screen's pattern:
+// Area + Tank selects, a date range), and the chart's title says both in words.
+// · Tanks: Area (whole facility / a building / a department) and Tank (all tanks in the area, or one).
+// · Period: a date range ending at most today, with quick picks for the usual windows.
+// · Show per day / per week: what one point on the chart is. A weekly range is stretched back to
+//   whole weeks so no point is a part-week that looks like a drop.
+// · Lines: "Total" or one line per building / department / tank, one level below the scope
+//   ("By area" never said which areas). Hidden for a single tank.
+// The previous period of the same length is drawn dashed, and every figure says if it went up or down.
+const MR_LINE_COLORS = ["var(--primary)", "#8B5CF6", "#FBA100", "#00C483", "#F472B6", "#14B8A6"];
+const MR_PRESETS = [{ k: "14d", label: "14 days", days: 14, step: 1 }, { k: "30d", label: "30 days", days: 30, step: 1 }, { k: "8w", label: "8 weeks", days: 56, step: 7 }];
+const MR_MAX_DAILY = 92;                                    // more daily points than that is a smear
+const MR_HIST_DAYS = 365;
+// area: "" (facility) · "b:<building name>" · "d:<department id>"; tank: "" or a tank tag
+function mrScopeTanks(sc) {
+  return DF_TANKS.filter((t) => (sc.tank ? t.id === sc.tank
+    : !sc.area || (sc.area.startsWith("b:") ? t.bld === sc.area.slice(2) : t.deptId === sc.area.slice(2))));
 }
-const MR_SERIES = [
-  { name: "Building 3", color: "var(--critical)", daily: mrHistory(MORT_A, 11, 98).concat(MORT_A) },
-  { name: "DPT2", color: "var(--primary)", daily: mrHistory(MORT_B, 23, 98).concat(MORT_B) },
-];
-const MR_N = MR_SERIES[0].daily.length;                     // 112 days
-function mrDate(i) { const d = new Date(MR_END); d.setDate(d.getDate() - (MR_N - 1 - i)); return d; }
-const mrFmt = (d) => d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
-function mrPeriod(mode) {
-  const days = mode === "weekly" ? 56 : 14, step = mode === "weekly" ? 7 : 1, n = days / step;
-  const curFrom = MR_N - days, prevFrom = MR_N - 2 * days;
-  const bucket = (arr, from) => Array.from({ length: n }, (_, i) => arr.slice(from + i * step, from + (i + 1) * step).reduce((a, v) => a + v, 0));
+function mrDeptOf(id) { const x = njTankDepts().find((y) => y.d.id === id); return x ? { bld: x.b.name, name: x.d.name, sub: x.d.sub } : { bld: "", name: id, sub: "" }; }
+// the scope in plain words, long (chart title, report subtitle) and short (a single line's legend)
+function mrScopeWords(sc, tanks) {
+  if (sc.tank) { const t = tanks[0]; return t ? { long: t.label, short: "Tank " + t.n } : { long: "", short: "" }; }
+  const n = tanks.length + " tank" + (tanks.length === 1 ? "" : "s");
+  if (!sc.area) return { long: "Whole facility · all " + n, short: "Whole facility" };
+  if (sc.area.startsWith("b:")) return { long: sc.area.slice(2) + " · all " + n, short: sc.area.slice(2) };
+  const d = mrDeptOf(sc.area.slice(2));
+  return { long: d.bld + " · " + d.name + " " + d.sub + " · all " + n, short: d.bld.replace("Building ", "B") + " · " + d.name };
+}
+const mrSplitWord = (sc) => (!sc.area ? "building" : sc.area.startsWith("b:") ? "department" : "tank");
+function mrGroups(sc, tanks, split, words) {
+  if (sc.tank || !split) return [{ name: words.short, tanks }];
+  const key = (t) => (!sc.area ? t.bld : sc.area.startsWith("b:") ? t.dept : "Tank " + t.n);
+  const gs = [];
+  tanks.forEach((t) => { let g = gs.find((x) => x.name === key(t)); if (!g) gs.push(g = { name: key(t), tanks: [] }); g.tanks.push(t); });
+  return gs.length ? gs : [{ name: words.short, tanks }];
+}
+function mrBuild(sc, range, step, split, list) {
+  const today = mrToday(), tanks = mrScopeTanks(sc), words = mrScopeWords(sc, tanks);
+  const to = range.to;
+  let from = range.from, days = mrDaysIn(from, to);
+  if (step === 7) { const w = Math.max(1, Math.ceil(days / 7)); days = w * 7; from = mrAddDays(to, -(days - 1)); }
+  const prevFrom = mrAddDays(from, -days), prevTo = mrAddDays(from, -1);
+  const byDay = mrRegsByDay(list);
+  const cur = new Map(), prev = new Map();
+  tanks.forEach((t) => { cur.set(t.id, mrTankDays(t, from, days, byDay, today)); prev.set(t.id, mrTankDays(t, prevFrom, days, byDay, today)); });
+  const n = days / step;
+  const add = (m, ts) => Array.from({ length: days }, (_, i) => mrSum(ts.map((t) => m.get(t.id)[i])));
+  const bucket = (arr) => Array.from({ length: n }, (_, i) => mrSum(arr.slice(i * step, (i + 1) * step)));
+  const groups = mrGroups(sc, tanks, split, words);
   return {
-    mode, days, n, unitLbl: mode === "weekly" ? "8 weeks" : "14 days",
-    labels: Array.from({ length: n }, (_, i) => mrFmt(mrDate(curFrom + i * step))),
-    curRange: mrFmt(mrDate(curFrom)) + " – " + mrFmt(mrDate(MR_N - 1)) + " 2026",
-    prevRange: mrFmt(mrDate(prevFrom)) + " – " + mrFmt(mrDate(curFrom - 1)),
-    series: MR_SERIES.map((sr) => ({ ...sr, cur: bucket(sr.daily, curFrom), prev: bucket(sr.daily, prevFrom) })),
-    peakOf: (i) => mrDate(curFrom + i * step),
+    from, to, days, step, n, tanks, words, prevFrom, prevTo, today,
+    unitLbl: step === 7 ? n + " week" + (n === 1 ? "" : "s") : days + " day" + (days === 1 ? "" : "s"),
+    labels: Array.from({ length: n }, (_, i) => { const d = mrAddDays(from, i * step); return step === 1 && d === today ? "Today" : mrFmt(d); }),
+    range: mrRange(from, to), prevRange: mrRange(prevFrom, prevTo),
+    series: groups.map((g, gi) => ({ name: g.name, color: groups.length === 1 ? "var(--primary)" : MR_LINE_COLORS[gi % MR_LINE_COLORS.length], cur: bucket(add(cur, g.tanks)), prev: bucket(add(prev, g.tanks)) })),
+    peakOf: (i) => mrAddDays(from, i * step),
+    includesToday: to >= today,
   };
 }
-const mrSum = (a) => a.reduce((x, v) => x + v, 0);
-// change against the previous period: more dead fish is worse, so ▲ is red and ▼ is green
+// change against the previous period: the arrow carries the direction; colour is for alarms
 function mrDelta(cur, prev) {
   if (!prev) return { pct: null, txt: "no previous data", dir: "flat" };
   const pct = (cur - prev) / prev * 100, r = Math.round(pct);
   if (r === 0) return { pct, txt: "same as previous", dir: "flat" };
-  return { pct, txt: (r > 0 ? "▲ " : "▼ ") + Math.abs(r) + " %", dir: "flat" };   // the arrow carries the direction; colour is for alarms
+  return { pct, txt: (r > 0 ? "▲ " : "▼ ") + Math.abs(r) + " %", dir: "flat" };
 }
 function MrChange({ cur, prev, vs }) {
   const d = mrDelta(cur, prev);
-  return <span className={"mr-chg " + (d.dir === "down" ? "worse" : d.dir === "up" ? "better" : "same")} title={"Previous: " + prev.toLocaleString("nb-NO") + (vs ? " · " + vs : "")}>{d.txt}</span>;
+  return <span className="mr-chg same" title={"Previous: " + prev.toLocaleString("nb-NO") + (vs ? " · " + vs : "")}>{d.txt}</span>;
 }
 
 function MortalityTimeline({ per, showPrev }) {
   const W = 720, H = 210;
   const all = per.series.flatMap((s) => s.cur.concat(showPrev ? s.prev : []));
-  const top = Math.max(1, ...all), step = Math.pow(10, Math.floor(Math.log10(top))) / 2;
+  const top = Math.max(1, ...all), step = Math.max(1, Math.pow(10, Math.floor(Math.log10(top))) / 2);
   const max = Math.ceil(top * 1.08 / step) * step;
   const ticks = [1, 0.75, 0.5, 0.25, 0].map((f) => Math.round(max * f));
   const xs = (i) => (per.n > 1 ? (i / (per.n - 1)) * W : W / 2);
   const ys = (v) => H - (v / max) * H;
   const path = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"}${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(" ");
-  const every = per.n > 10 ? 2 : 1;
+  // fewer date labels on a phone-width window, so they never run into each other
+  const mobile = window.useMobile ? useMobile() : false;
+  const every = Math.max(1, Math.ceil(per.n / (mobile ? 4 : 10)));
   return (
-    <div className="lc">
+    <div className="lc mr-tl">
       <div className="lc-plot">
-        {ticks.map((t) => <div className="lc-grid" key={t} style={{ bottom: (t / max) * 100 + "%" }}><span className="gl">{t.toLocaleString("nb-NO")}</span></div>)}
-        <svg className="lc-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+        {ticks.map((t, i) => <div className="lc-grid" key={i} style={{ bottom: (t / max) * 100 + "%" }}><span className="gl">{t.toLocaleString("nb-NO")}</span></div>)}
+        <svg className="lc-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={"Dead fish per " + (per.step === 7 ? "week" : "day") + ", " + per.words.long + ", " + per.range}>
           {showPrev && per.series.map((s) => <path key={"p" + s.name} d={path(s.prev)} fill="none" stroke={s.color} strokeWidth="1.5" strokeDasharray="4 4" opacity=".55" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />)}
           {per.series.map((s) => <path key={s.name} d={path(s.cur)} fill="none" stroke={s.color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />)}
+          {per.n === 1 && per.series.map((s) => <circle key={"c" + s.name} cx={xs(0)} cy={ys(s.cur[0])} r="3" fill={s.color} />)}
         </svg>
       </div>
-      <div className="lc-x">{per.labels.map((d, i) => <span key={i}>{i % every === 0 ? d : ""}</span>)}</div>
+      <div className="lc-x">{per.labels.map((d, i) => <span key={i}>{i % every === 0 || i === per.n - 1 ? d : ""}</span>)}</div>
       <div className="chart-legend mr-legend" style={{ marginTop: 10 }}>
         {per.series.map((s) => (
           <span className="ci" key={s.name}><span className="legend-dot" style={{ background: s.color }} /> {s.name}
@@ -230,58 +579,120 @@ function MortalityTimeline({ per, showPrev }) {
   );
 }
 function MortalityReport({ onBack }) {
-  const [mode, setMode] = React.useState("daily");
+  const list = useDfSaved();
+  const today = mrToday();
+  const [sc, setSc] = React.useState({ area: "", tank: "" });
+  const [range, setRange] = React.useState(() => ({ from: mrAddDays(today, -13), to: today }));
+  const [step, setStep] = React.useState(1);
+  const [split, setSplit] = React.useState(true);
   const [showPrev, setShowPrev] = React.useState(true);
-  const [grp, setGrp] = React.useState("area");      // "area": one line per area · "total": one line
-  const per0 = mrPeriod(mode);
-  // "All areas" adds the areas into one line (current and previous period alike)
-  const per = grp === "total" ? { ...per0, series: [{ name: "All areas", color: "var(--primary)",
-    cur: per0.series[0].cur.map((_, i) => per0.series.reduce((a, x) => a + x.cur[i], 0)),
-    prev: per0.series[0].prev.map((_, i) => per0.series.reduce((a, x) => a + x.prev[i], 0)) }] } : per0;
+  const days = mrDaysIn(range.from, range.to);
+  // the date inputs: whole days, never after today, at most a year back
+  const pickRange = (a, b) => {
+    const lo = mrAddDays(today, -(MR_HIST_DAYS - 1));
+    const to = Math.min(today, Math.max(lo, mrDay0(b))), from = Math.min(to, Math.max(lo, mrDay0(a)));
+    setRange({ from, to });
+    if (mrDaysIn(from, to) > MR_MAX_DAILY) setStep(7);
+  };
+  const preset = (p) => { setRange({ from: mrAddDays(today, -(p.days - 1)), to: today }); setStep(p.step); };
+  const per = mrBuild(sc, range, step, split, list);
+  const causes = mrCauses(per.tanks, per.from, per.to, list);
   const tot = mrSum(per.series.map((s) => mrSum(s.cur))), ptot = mrSum(per.series.map((s) => mrSum(s.prev)));
   const dT = mrDelta(tot, ptot);
   const sumBy = (k) => per.series[0][k].map((_, i) => per.series.reduce((a, s) => a + s[k][i], 0));
   const curTot = sumBy("cur"), prevTot = sumBy("prev");
-  const pi = curTot.indexOf(Math.max(...curTot)), pk = Math.max(...curTot), ppk = Math.max(...prevTot);
+  const pk = Math.max(...curTot), pi = curTot.indexOf(pk), ppk = Math.max(...prevTot);
   const peakSeries = per.series.reduce((m, s) => (s.cur[pi] > m.cur[pi] ? s : m), per.series[0]);
   const vs = " vs previous " + per.unitLbl;
+  const top = causes.items[0];
+  const perWord = step === 7 ? "week" : "day";
+  // Area + Tank: the Reports screen's two selects. Tank lists the tanks of the chosen area.
+  const areaOpts = []; njTankDepts().forEach((x) => { if (!(FACILITY_TANKS[x.d.id] || []).length) return; let b = areaOpts.find((o) => o.b === x.b.name); if (!b) areaOpts.push(b = { b: x.b.name, depts: [] }); b.depts.push(x.d); });
+  const areaTanks = mrScopeTanks({ area: sc.area, tank: "" });
+  const tankGroups = []; areaTanks.forEach((t) => { let g = tankGroups.find((x) => x.id === t.deptId); if (!g) tankGroups.push(g = { id: t.deptId, name: t.bld + " · " + t.dept, list: [] }); g.list.push(t); });
+  const onPreset = MR_PRESETS.find((p) => range.to === today && days === p.days && step === p.step);
   return (
     <React.Fragment>
       <button className="bio-back" onClick={onBack}><Icon name="arrow-left" size={16} /> Back to Mortality</button>
       <div className="bio-actionbar">
         <div className="bio-actionbar-l">
           <span className="ttl">Mortality Report</span>
-          <span className="sub">{per.curRange} · compared with {per.prevRange}</span>
+          <span className="sub">{per.words.long} · {per.range}{showPrev ? " · compared with " + per.prevRange : ""}</span>
         </div>
         <div className="bio-actions">
-          <div className="segmented" role="group" aria-label="Period">
-            <button className={"seg" + (mode === "daily" ? " active" : "")} onClick={() => setMode("daily")}>Days · 14</button>
-            <button className={"seg" + (mode === "weekly" ? " active" : "")} onClick={() => setMode("weekly")}>Weeks · 8</button>
+          <ExportMenu name={"mortality report " + per.words.short + " " + per.range} data={() => ({
+            cols: [step === 7 ? "Week from" : "Date"].concat(per.series.map((x) => x.name), per.series.map((x) => x.name + " · previous period")),
+            rows: per.labels.map((d, i) => [step === 7 ? "w/c " + d : d].concat(per.series.map((x) => x.cur[i]), per.series.map((x) => x.prev[i]))) })} />
+        </div>
+      </div>
+      <div className="card mr-bar">
+        <div className="rep-toolbar">
+          <div className="rep-field">
+            <span className="rep-lbl" id="mr-area-l">Area</span>
+            <select className="nj-select mr-area" aria-labelledby="mr-area-l" value={sc.area} onChange={(e) => setSc({ area: e.target.value, tank: "" })}>
+              <option value="">Whole facility</option>
+              {areaOpts.map((o) => (
+                <optgroup key={o.b} label={o.b}>
+                  <option value={"b:" + o.b}>{o.b} · all departments</option>
+                  {o.depts.map((d) => <option key={d.id} value={"d:" + d.id}>{o.b} · {d.name} · {d.sub}</option>)}
+                </optgroup>
+              ))}
+            </select>
           </div>
-          <div className="segmented" role="group" aria-label="Lines on the chart">
-            <button className={"seg" + (grp === "area" ? " active" : "")} onClick={() => setGrp("area")}>By area</button>
-            <button className={"seg" + (grp === "total" ? " active" : "")} onClick={() => setGrp("total")}>All areas</button>
+          <div className="rep-field">
+            <span className="rep-lbl" id="mr-tank-l">Tank</span>
+            <select className="nj-select mr-tank" aria-labelledby="mr-tank-l" value={sc.tank} onChange={(e) => setSc((s) => ({ ...s, tank: e.target.value }))}>
+              <option value="">All {areaTanks.length} tanks</option>
+              {tankGroups.length === 1
+                ? tankGroups[0].list.map((t) => <option key={t.id} value={t.id}>Tank {t.n}</option>)
+                : tankGroups.map((g) => <optgroup key={g.id} label={g.name}>{g.list.map((t) => <option key={t.id} value={t.id}>Tank {t.n} · {t.dept}</option>)}</optgroup>)}
+            </select>
           </div>
-          <ExportMenu name={"mortality report " + (mode === "weekly" ? "weekly" : "daily")} data={() => ({
-            cols: [mode === "weekly" ? "Week from" : "Date"].concat(per.series.map((x) => x.name), per.series.map((x) => x.name + " · previous period")),
-            rows: per.labels.map((d, i) => [d].concat(per.series.map((x) => x.cur[i]), per.series.map((x) => x.prev[i]))) })} />
+          <div className="rep-sep" />
+          <div className="rep-field">
+            <span className="rep-lbl">Period</span>
+            <span className="mr-period">
+              <NjRange time={false} label="Report period" from={range.from} to={range.to} onChange={pickRange} />
+              <span className="segmented" role="group" aria-label="Quick period, ending today">
+                {MR_PRESETS.map((p) => <button key={p.k} className={"seg" + (onPreset === p ? " active" : "")} aria-pressed={onPreset === p} onClick={() => preset(p)} title={"The last " + p.label + ", up to today, per " + (p.step === 7 ? "week" : "day")}>{p.label}</button>)}
+              </span>
+            </span>
+          </div>
         </div>
       </div>
       <div className="kpi-row" style={{ marginBottom: 16 }}>
         <KpiCard label={"Total Dead · " + per.unitLbl} value={tot.toLocaleString("nb-NO")} delta={dT.txt + vs} deltaDir={dT.dir} icon="fish" />
-        <KpiCard label="Avg Daily" value={Math.round(tot / per.days).toLocaleString("nb-NO")} delta={mrDelta(tot / per.days, ptot / per.days).txt + " · was " + Math.round(ptot / per.days)} deltaDir={dT.dir} icon="trending-down" />
-        <KpiCard label={mode === "weekly" ? "Peak Week" : "Peak Day"} value={pk.toLocaleString("nb-NO")} delta={(mode === "weekly" ? "w/c " : "") + mrFmt(per.peakOf(pi)) + " · " + peakSeries.name + " · previous peak " + ppk.toLocaleString("nb-NO")} deltaDir={mrDelta(pk, ppk).dir} icon="calendar" />
-        <KpiCard label="Dominant Cause" value="63.5" unit="%" delta="Unknown (F→C)" deltaDir="flat" icon="chart-pie" />
+        <KpiCard label="Avg Daily" value={Math.round(tot / per.days).toLocaleString("nb-NO")} delta={mrDelta(tot / per.days, ptot / per.days).txt + " · was " + Math.round(ptot / per.days).toLocaleString("nb-NO")} deltaDir={dT.dir} icon="trending-down" />
+        <KpiCard label={step === 7 ? "Peak Week" : "Peak Day"} value={pk.toLocaleString("nb-NO")} delta={(step === 7 ? "w/c " : "") + mrFmt(per.peakOf(pi)) + (per.series.length > 1 ? " · " + peakSeries.name : "") + " · previous peak " + ppk.toLocaleString("nb-NO")} deltaDir="flat" icon="calendar" />
+        <KpiCard label="Dominant Cause" value={top ? (top.n / causes.total * 100).toFixed(1) : "—"} unit={top ? "%" : undefined} delta={top ? top.cause : "no mortality in this period"} deltaDir="flat" icon="chart-pie" />
       </div>
       <div className="bio-grid2">
         <div className="card">
           <div className="card-head">
-            <div className="card-head-l"><Icon name="activity" size={16} color="var(--slate-600)" /><span className="card-title">Mortality Timeline · {mode === "weekly" ? "weekly" : "daily"}</span></div>
-            <label className="mr-prev-t"><input type="checkbox" checked={showPrev} onChange={(e) => setShowPrev(e.target.checked)} /> Show previous {per.unitLbl}</label>
+            <div className="card-head-l mr-head-l"><Icon name="activity" size={16} color="var(--slate-600)" />
+              <span className="mr-head-txt">
+                <span className="card-title">Dead fish per {perWord}</span>
+                <span className="mr-head-sub">{per.words.long} · {per.range} ({per.days} days){per.includesToday ? " · today so far" : ""}</span>
+              </span>
+            </div>
+          </div>
+          {/* how the chart draws the data (the toolbar above says WHICH data: it also drives the KPIs and causes) */}
+          <div className="mr-opts">
+            <span className="segmented" role="group" aria-label="Each point on the chart is">
+              <button className={"seg" + (step === 1 ? " active" : "")} aria-pressed={step === 1} disabled={days > MR_MAX_DAILY} title={days > MR_MAX_DAILY ? "Too many days to show one by one · shorten the period" : "Each point is one day"} onClick={() => setStep(1)}>Per day</button>
+              <button className={"seg" + (step === 7 ? " active" : "")} aria-pressed={step === 7} title="Each point is one week" onClick={() => setStep(7)}>Per week</button>
+            </span>
+            {!sc.tank && (
+              <span className="segmented" role="group" aria-label="Lines on the chart">
+                <button className={"seg" + (!split ? " active" : "")} aria-pressed={!split} title="One line: every tank in the scope added together" onClick={() => setSplit(false)}>Total</button>
+                <button className={"seg" + (split ? " active" : "")} aria-pressed={split} title={"One line per " + mrSplitWord(sc)} onClick={() => setSplit(true)}>By {mrSplitWord(sc)}</button>
+              </span>
+            )}
+            <label className="mr-prev-t"><input type="checkbox" checked={showPrev} onChange={(e) => setShowPrev(e.target.checked)} /> Compare with previous {per.unitLbl}</label>
           </div>
           <div className="card-body"><MortalityTimeline per={per} showPrev={showPrev} /></div>
         </div>
-        <CauseCard />
+        <CauseCard causes={causes} sub={per.words.short + " · " + per.range} />
       </div>
     </React.Fragment>
   );
@@ -510,8 +921,10 @@ function dfEntryIssues(e, required) {
 function useDeadfishEntries(init) {
   const seq = React.useRef(0);
   const newLine = () => ({ key: ++seq.current, cause: "", sub: "", n: "", comment: "" });
-  const newEntry = (loc, batch) => ({ key: ++seq.current, loc: loc || "", batch: batch || "", lines: [newLine()] });
-  const [entries, setEntries] = React.useState(() => [newEntry(init && init.loc, init && init.batch)]);
+  // `lines`: an existing registration's cause lines, when the form edits it (DfEditDialog)
+  const newEntry = (loc, batch, lines) => ({ key: ++seq.current, loc: loc || "", batch: batch || "",
+    lines: lines && lines.length ? lines.map((l) => ({ ...newLine(), cause: l.cause, sub: l.sub || "", n: String(l.n), comment: l.comment || "" })) : [newLine()] });
+  const [entries, setEntries] = React.useState(() => [newEntry(init && init.loc, init && init.batch, init && init.lines)]);
   const [tried, setTried] = React.useState(false); // Register was pressed: show what is missing
   const mapE = (ek, f) => setEntries((es) => es.map((e) => (e.key === ek ? f(e) : e)));
   // a new line's cause picker takes focus, so "Add another cause" → pick → count is one motion
@@ -814,6 +1227,9 @@ function DeadfishRegisterDialog({ tank, record }) {
 }
 
 function MortalitySection() {
+  const list = useDfSaved();
+  const today = mrToday();
+  const dead30 = mrCauses(DF_TANKS, mrAddDays(today, -29), today, list).total;
   // deep-link: the tank dock's "Register mortality" lands straight on the registration form
   const [view, setView] = React.useState(() => {
     if (window.__njDeadfishPending) { window.__njDeadfishPending = false; return "new"; }
@@ -826,7 +1242,7 @@ function MortalitySection() {
       <div className="bio-actionbar">
         <div className="bio-actionbar-l">
           <span className="ttl">Mortality</span>
-          <span className="sub">22.6k dead · 30 days</span>
+          <span className="sub">{mrK(dead30)} dead · whole facility · last 30 days</span>
         </div>
         <div className="bio-actions">
           <button className="btn btn-secondary" onClick={() => setView("report")}><Icon name="bar-chart-2" size={16} /> Mortality report</button>
@@ -847,10 +1263,13 @@ function OverviewTab({ onGoto }) {
   const openReg = regs.filter((r) => r.state === "ongoing");
   const scored = regs.filter((r) => /Feb 2026|Mar 2026/.test(r.period)).reduce((s, r) => s + (r.state === "ongoing" ? r.done : r.fish), 0);
   const latest = regs.find((r) => r.state === "complete");
+  const list = useDfSaved();
+  const today = mrToday();
+  const dead30 = mrCauses(DF_TANKS, mrAddDays(today, -29), today, list).total;
   return (
     <React.Fragment>
       <div className="kpi-row" style={{ marginBottom: 16 }}>
-        <KpiCard label="Mortality · 30d" value="22.6" unit="k" delta="11.77 % of stock" deltaDir="flat" icon="fish" />
+        <KpiCard label="Mortality · 30d" value={dead30 >= 1000 ? (dead30 / 1000).toFixed(1) : String(dead30)} unit={dead30 >= 1000 ? "k" : undefined} delta="whole facility · from the register" deltaDir="flat" icon="fish" onClick={() => onGoto("Mortality")} />
         <KpiCard label="Open Registrations" value={String(openReg.length)} delta={openReg.length ? openReg[0].loc + " · " + openReg[0].done + "/" + openReg[0].fish : "none in progress"} deltaDir="flat" icon="clipboard-list" onClick={() => onGoto("Welfare")} />
         <KpiCard label="Fish Scored · 30d" value={scored.toLocaleString("nb-NO")} delta={regs.length + " registrations logged"} deltaDir="flat" icon="clipboard-check" onClick={() => onGoto("Welfare")} />
       </div>
@@ -898,4 +1317,4 @@ function njOpenDeadfishRegistration(tank, opts) {
 
 function njOpenMortality() { window.__njBioTab = "Mortality"; if (window.__njNavigate) window.__njNavigate("biology"); }
 
-Object.assign(window, { FishBiologyScreen, njOpenDeadfishRegistration, njOpenMortality, DeadfishRegisterDialog, DfBatchSelect, useDfSaved, dfTankMortality, dfSum });
+Object.assign(window, { FishBiologyScreen, njOpenDeadfishRegistration, njOpenMortality, DeadfishRegisterDialog, DfBatchSelect, useDfSaved, dfTankMortality, dfSum, dfOpenHistory });

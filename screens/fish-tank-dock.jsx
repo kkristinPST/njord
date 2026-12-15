@@ -125,7 +125,8 @@ function FtdRecentMortality({ tank, recs }) {
           <div className="param-row ftd-mort-row" key={r.id} title={"Batch " + r.batch + " · " + r.lines.map((l) => dfCauseLabel(l) + " " + l.n).join(", ")}>
             <span className="ftd-mort-main">
               <span className="ftd-mort-cause">{causes}</span>
-              <span className="ftd-mort-meta"><span className="data">{r.t}</span>{r.by ? " · " + r.by : ""}</span>
+              <span className="ftd-mort-meta"><span className="data">{r.t}</span>{r.by ? " · " + r.by : ""}
+                {(r.history || []).length > 0 && window.dfOpenHistory && <React.Fragment> · <button className="linkbtn ftd-mort-ed" onClick={() => dfOpenHistory(r.id)} title="Show what changed, who changed it and why">edited</button></React.Fragment>}</span>
             </span>
             <span className="pv data">{dfSum(r.lines).toLocaleString("nb-NO")}</span>
           </div>

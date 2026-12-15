@@ -64,6 +64,8 @@ function njCheckable(onToggle, opts) {
 // clicks. A plain click still toggles one row, and the keyboard path (njCheckable) is untouched.
 //   const paint = useDragToggle((k) => vis.has(k), (k, on) => setOne(k, on));
 //   <label {...njCheckable(...)} {...paint(key)}> … <span data-dt-handle><Check on={on} /></span></label>
+// Rows are one list per parent element; put data-dt-list on an ancestor to make rows in several
+// groups (with headings between them) one list, painted in document order.
 // Mouse: the stroke may start anywhere on the row. Touch / pen: only from the [data-dt-handle]
 // box (give it touch-action:none) — a press on the label is left to the browser, so the list
 // still scrolls with a finger and a tap still toggles. Rows are found under the pointer with
@@ -78,14 +80,18 @@ function useDragToggle(isOn, setOn) {
     if (e.button !== 0) return;
     const touch = e.pointerType !== "mouse";
     if (touch && !e.target.closest("[data-dt-handle], .cbx")) return; // a plain tap: its click toggles
-    const row = e.currentTarget, list = row.parentElement;
+    // the list is the nearest [data-dt-list] ancestor when there is one (rows split over several
+    // groups, e.g. the welfare indicators, are still one stroke), else the row's own parent
+    const row = e.currentTarget, list = row.closest("[data-dt-list]") || row.parentElement;
+    const grouped = list.hasAttribute("data-dt-list");
+    const inList = (r) => (grouped ? r.closest("[data-dt-list]") === list : r.parentElement === list);
     if (!touch) e.preventDefault(); // no text selection / focus ring from a mouse stroke
     const to = !fns.current.isOn(key);
     fns.current.setOn(key, to);
     // the press already toggled, so the click that follows must not undo it. (A stroke that ends
     // on another row clicks the common parent instead; the flag is then reset by the next press.)
     swallowClick.current = true;
-    const rows = () => Array.prototype.slice.call(list.querySelectorAll(":scope > [data-dt-key]"));
+    const rows = () => Array.prototype.slice.call(list.querySelectorAll(grouped ? "[data-dt-key]" : ":scope > [data-dt-key]")).filter(inList);
     let last = rows().indexOf(row);
     document.body.classList.add("nj-dt-drag");
     // the list usually scrolls inside a popover: holding the pointer near its top or bottom edge
@@ -99,7 +105,7 @@ function useDragToggle(isOn, setOn) {
       if (scroller) { const b = scroller.getBoundingClientRect(); y = Math.max(b.top + 2, Math.min(b.bottom - 2, y)); }
       const hit = document.elementFromPoint(px, y);
       const r = hit && hit.closest("[data-dt-key]");
-      if (!r || r.parentElement !== list) return;
+      if (!r || !inList(r)) return;
       const all = rows(), i = all.indexOf(r);
       if (i < 0 || i === last) return;
       const step = i > last ? 1 : -1;
@@ -713,7 +719,6 @@ function Sidebar({ active }) {
   // No scope label here: the rail holds only facility-wide routes, and the removed context
   // picker is what it used to belong to. Scope lives in the top bar, on scoped screens only.
   const collapsed = useCollapsed();
-  const compact = useDensity();
   // larger text can run a label out of the fixed-width rail; it ellipsises, so name it in a tooltip
   const bigText = useTextSize() !== "normal";
   const narrow = useNarrow();
@@ -792,7 +797,6 @@ function Sidebar({ active }) {
             <div className="sb-um-head"><span className="sb-avatar sb-avatar-sm">{njSessionUser().split(/[\s.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span><div><div className="sb-user-name">{njSessionUser()}</div><div className="sb-user-role">Shift Supervisor · on shift</div></div></div>
             <button className="sb-um-item" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openProfile) window.openProfile(); }}><Icon name="user" size={16} /> Profile & account</button>
             <button className="sb-um-item" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openPreferences) window.openPreferences(); }}><Icon name="sliders-horizontal" size={16} /> Preferences</button>
-            <button className="sb-um-item" role="menuitemcheckbox" aria-checked={compact} onClick={() => densityStore.toggle()}><Icon name="rows-3" size={16} /> Compact density <span className={"sb-um-tog" + (compact ? " on" : "")} aria-hidden="true">{compact ? <Icon name="check" size={14} /> : null}</span></button>
             <button className="sb-um-item" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openHelp) window.openHelp(); }}><Icon name="help-circle" size={16} /> Help & manuals</button>
             <button className="sb-um-item sb-um-narrow" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openNotes) window.openNotes(); }}><Icon name="notebook-pen" size={16} /> Notes</button>
             <div className="sb-um-div" />

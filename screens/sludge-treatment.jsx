@@ -41,13 +41,14 @@ const SLM_PIPES = [
   // RAS returns → sludge drain sump: each drops through the open top into the water
   { k: "sludge", d: "M190,60 H410 V190" },     // RAS DPT2
   { k: "sludge", d: "M190,110 H370 V190" },    // RAS DPT1
-  // intake pump (submersible, in the sump) discharge → out through the sump wall → sludge building
-  { k: "sludge", d: "M490.5,250 H1266" },
-  // drain water returns → fish-barrier sumps (DPT1 → right sump, DPT2 → left sump)
-  { k: "drain", d: "M190,310 H752 V420" },
+  // intake pump (submersible, in the sump) discharge → up out of the open top → sludge building
+  { k: "sludge", d: "M470,229.5 V120 H1266" },
+  // drain water returns → fish-barrier sumps (DPT2 drops into the left sump; DPT1 enters the right
+  // sump through its side wall near the top)
+  { k: "drain", d: "M190,310 H850 V400 H820" },   // DPT1 → through the DPT1 sump's right wall, near the top
   { k: "drain", d: "M190,350 H660 V420" },
-  // fish barrier outlet (DPT1 sump, after the weir) → drain water out
-  { k: "drain", d: "M792,470 H1266" },
+  // both sumps overflow into the channel between them; the channel floor drains → drain water out
+  { k: "drain", d: "M720,490 V525 H1266" },
 ];
 
 function SludgeMimic() {
@@ -62,8 +63,8 @@ function SludgeMimic() {
       <Flag x={40} y={93} w={FW} label="RAS DPT1" />
       <Flag x={40} y={293} w={FW} label="Drain water DPT1" />
       <Flag x={40} y={333} w={FW} label="Drain water DPT2" />
-      <Flag x={1266} y={233} w={FW} label="Sludge building" />
-      <Flag x={1266} y={453} w={FW} label="Drain water" />
+      <Flag x={1266} y={103} w={FW} label="Sludge building" />
+      <Flag x={1266} y={508} w={FW} label="Drain water" />
 
       {/* ───── sludge drain sump + intake pump ───── */}
       <Eq tag="WWT0-INN0-LT1" title="Sludge drain sump" onClick={open(njBuildEquip("WWT0-INN0-LT1", "Sludge drain sump", "vessel", { primary: { l: "Level", v: "42", u: "cm" }, readouts: [{ l: "Level in sludge drain sump", v: "42", u: "cm", tag: "WWT0-INN0-LT1" }] }))}>
@@ -81,19 +82,19 @@ function SludgeMimic() {
         <SlTank x={620} y={390} w={80} h={100} />
       </Eq>
       <Eq tag="DPT1-EFL0-LT1" title="Fish barrier sump RAS 1" onClick={open(njBuildEquip("DPT1-EFL0-LT1", "Fish barrier sump RAS 1", "vessel", { primary: { l: "Level", v: "12", u: "cm" }, readouts: [{ l: "Fish barrier sump level RAS 1", v: "12", u: "cm", tag: "DPT1-EFL0-LT1" }] }))}>
-        <SlTank x={712} y={390} w={80} h={100} />
+        <SlTank x={740} y={390} w={80} h={100} />
       </Eq>
-      {/* weir between the two sumps */}
-      <path d="M700,390 V455 H712" fill="none" stroke="var(--sc-edge)" strokeWidth="3" strokeLinejoin="round" />
+      {/* overflow channel between the two sumps (shared floor; drains from its bottom) */}
+      <path d="M700,490 H740" fill="none" stroke="var(--sc-edge)" strokeWidth="3" />
 
       <Tag2 x={540} y={384} tag="DPT2-EFL0-LT1" desc={["Fish barrier sump level", "RAS 2"]} />
       <RD x={504} y={414} value="12" unit="cm" tag="DPT2-EFL0-LT1" name="Fish barrier sump level RAS 2" group="Sludge Treatment" />
-      <Tag2 x={880} y={384} tag="DPT1-EFL0-LT1" desc={["Fish barrier sump level", "RAS 1"]} />
-      <RD x={844} y={414} value="12" unit="cm" tag="DPT1-EFL0-LT1" name="Fish barrier sump level RAS 1" group="Sludge Treatment" />
+      <Tag2 x={948} y={384} tag="DPT1-EFL0-LT1" desc={["Fish barrier sump level", "RAS 1"]} />
+      <RD x={912} y={414} value="12" unit="cm" tag="DPT1-EFL0-LT1" name="Fish barrier sump level RAS 1" group="Sludge Treatment" />
 
       <text className="slm-cap" x={660} y={512} textAnchor="middle">DPT2</text>
-      <text className="slm-cap" x={752} y={512} textAnchor="middle">DPT1</text>
-      <text className="slm-cap slm-cap-strong" x={706} y={540} textAnchor="middle">Fish Barrier</text>
+      <text className="slm-cap" x={780} y={512} textAnchor="middle">DPT1</text>
+      <text className="slm-cap slm-cap-strong" x={720} y={556} textAnchor="middle">Fish Barrier</text>
     </svg>
   );
 }

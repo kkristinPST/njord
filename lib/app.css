@@ -95,8 +95,6 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
 .sb-um-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 10px; border: none; background: none; color: #E6EBF3; font-family: var(--font-sans); font-size: calc(14px * var(--nj-tx, 1)); font-weight: 500; border-radius: 7px; cursor: pointer; text-align: left; white-space: nowrap; transition: background .12s; }
 .sb-um-item:hover { background: rgba(255,255,255,.10); color: #fff; }
 .sb-um-div { height: 1px; background: rgba(255,255,255,.12); margin: 6px 4px; }
-.sb-um-tog { margin-left: auto; font-size: calc(12px * var(--nj-tx, 1)); font-weight: 700; color: #C3CEDE; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 2px 8px; }
-.sb-um-tog.on { color: var(--primary-ink); background: var(--primary); border-color: var(--primary); }
 .sb-um-danger { color: #FF8078; }
 .sb-um-danger:hover { background: rgba(248,113,113,.18); color: #fff; }
 /* collapsed icon rail: the panel can't inherit the rail's 72px width, so it flies out to the RIGHT
@@ -207,7 +205,9 @@ body.standalone .nav-page .sidebar { height: 100%; border-radius: var(--r-lg); o
 .crumb-pick > svg { flex: none; }
 .crumb-pick:hover { background: var(--slate-100); color: var(--fg); }
 .crumb-pick.on { background: var(--slate-100); color: var(--fg); border-color: var(--slate-200); }
-.crumb-menu { left: 0; right: auto; min-width: 230px; }
+/* width: max-content, not shrink-to-fit: the wrap it is positioned in is only as wide as the
+   crumb button, which squeezed the "3 departments · opens DPT1" note off the edge */
+.crumb-menu { left: 0; right: auto; min-width: 230px; width: max-content; max-width: min(440px, calc(100vw - 24px)); }
 .ctx-menu { position: absolute; top: calc(100% + 8px); right: 0; background: var(--surface); border: 1px solid var(--slate-200); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); padding: 8px; min-width: 290px; z-index: 50; max-height: 70vh; overflow: hidden auto; }
 .ctx-bld { font-size: calc(10px * var(--nj-tx, 1)); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--slate-400); padding: 10px 10px 6px; }
 .ctx-dept { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; border: none; background: transparent; border-radius: var(--r-md); padding: 10px 10px; cursor: pointer; font-family: var(--font-sans); font-size: calc(14px * var(--nj-tx, 1)); color: var(--fg); font-weight: 600; }

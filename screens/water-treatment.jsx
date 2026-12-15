@@ -74,8 +74,12 @@ const WT = {
   mk: { x: 960, rows: [170, 270], valve: 1130 },
   rows: { a: 560, b: 700, c: 840 },
   hp: { x: 1000, y: 655, w: 150, h: 230 },
-  ch: { x: 1009, y: 440, w: 132, h: 84 },
-  gly: { sup: 1040, ret: 1110 },
+  ch: { x: 930, y: 440, w: 132, h: 84 },
+  // chiller glycol loop: chiller → 3-way shunt valve → chiller exchanger → back to the chiller's
+  // left wall; the valve's bypass port drops onto the return. The exchanger's process side is a
+  // side-stream of the growth loop: in from row b ahead of the heat pump, out to row b after it.
+  chx: { x: 931, y: 596, s: 58 },              // centre (960, 625)
+  gly: { sup: 960, valve: 560, ret: 915, retIn: 482, out: 1165 },
 };
 const WT_HXC = WT.hx.x + WT.hx.s / 2;
 
@@ -85,7 +89,7 @@ const WT_HXC = WT.hx.x + WT.hx.s / 2;
 // glycol = heat-control loops.
 const WTM_PIPES = (() => {
   const fl = WT.flagL + WT.flagW, hxTop = WT.main - WT.hx.s / 2, hxBot = WT.main + WT.hx.s / 2;
-  const chBot = WT.ch.y + WT.ch.h;
+  const chBot = WT.ch.y + WT.ch.h, cxTop = WT.chx.y, cxC = WT.chx.y + WT.chx.s / 2;
   return [
     // intake → pump → filter skid → UV → heat exchanger (one straight run; symbols drawn over it)
     { k: "raw", d: `M${fl},${WT.main} H${WT.hx.x}` },
@@ -98,9 +102,15 @@ const WTM_PIPES = (() => {
     // energy-system circulation loops through the heat pump, back to the RAS
     { k: "glycol", d: `M${fl},${WT.rows.b} H${WT.flagR}` },
     { k: "glycol", d: `M${fl},${WT.rows.c} H${WT.flagR}` },
-    // chiller glycol: supply down through the shunt valve to the heat pump, return back up
-    { k: "glycol", d: `M${WT.gly.sup},${chBot} V${WT.hp.y}` },
-    { k: "glycol", d: `M${WT.gly.ret},${WT.hp.y} V${chBot}` },
+    // chiller glycol: supply down through the shunt valve into the chiller exchanger's top,
+    // out of its left side and back up into the chiller; bypass port → return
+    { k: "glycol", d: `M${WT.gly.sup},${chBot} V${cxTop}` },
+    { k: "glycol", d: `M${WT.chx.x},${cxC} H${WT.gly.ret} V${WT.gly.retIn} H${WT.ch.x}` },
+    { k: "glycol", d: `M${WT.gly.sup - 10.3},${WT.gly.valve} H${WT.gly.ret}` },
+    // growth loop side-stream through the chiller exchanger: row b (before the heat pump) →
+    // exchanger bottom; exchanger right → row b after the heat pump (on to RAS DPT2)
+    { k: "glycol", d: `M${WT.gly.sup},${WT.rows.b} V${cxTop + WT.chx.s}` },
+    { k: "glycol", d: `M${WT.chx.x + WT.chx.s},${cxC} H${WT.gly.out} V${WT.rows.b}` },
   ];
 })();
 
@@ -207,10 +217,13 @@ function WaterTreatmentMimic() {
           <Tag2 x={1258} y={448 + i * 40} anchor="start" tag={s.tag} desc={[s.d]} />
         </g>
       ))}
-      <Unit kind="valve" vertical cx={WT.gly.sup} cy={597} running={true} tag="DPT2-ENS1-MV1" name="Chiller shunt valve"
+      <Eq tag="DPT2-ENS1-HEX1" title="Chiller exchanger" onClick={open(njBuildEquip("DPT2-ENS1-HEX1", "Chiller exchanger", "drumfilter", { primary: { l: "Process water after chiller", v: "7.8", u: "°C" }, readouts: [{ l: "Process water temperature supply: chiller", v: "9.2", u: "°C", tag: "DPT2-ENS1-TT2" }, { l: "Process water temperature after chiller", v: "7.8", u: "°C", tag: "DPT2-ENS1-TT4" }] }))}>
+        <WtHeatExchanger x={WT.chx.x} y={WT.chx.y} s={WT.chx.s} />
+      </Eq>
+      <Unit kind="valve" vertical cx={WT.gly.sup} cy={WT.gly.valve} running={true} tag="DPT2-ENS1-MV1" name="Chiller shunt valve"
         onClick={open(njBuildEquip("DPT2-ENS1-MV1", "Chiller shunt valve", "valve", { primary: { l: "Opening", v: "0", u: "%" }, readouts: [{ l: "Valve opening", v: "0", u: "%", tag: "DPT2-ENS1-MV1" }] }))} />
-      <RD x={930} y={548} value="0" unit="%" tag="DPT2-ENS1-MV1" name="Chiller shunt valve opening" group="Heat Control" />
-      <Tag2 x={1004} y={600} anchor="end" tag="DPT2-ENS1-MV1" desc={["Chiller shunt valve"]} />
+      <Tag2 x={980} y={544} anchor="start" tag="DPT2-ENS1-MV1" desc={["Chiller shunt valve"]} />
+      <RD x={980} y={566} value="0" unit="%" tag="DPT2-ENS1-MV1" name="Chiller shunt valve opening" group="Heat Control" />
 
       {/* ───── heat-control rows ───── */}
       {[

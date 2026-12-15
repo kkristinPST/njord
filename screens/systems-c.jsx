@@ -57,22 +57,27 @@ function ScPump({ cx, cy, tag, name, group, value, unit = "Hz", running, mode = 
 }
 
 /* ───────────────────────── LYE DOSING ───────────────────────── */
-// Lye inlet → lye tank → 4 metering pumps (2 skids × 2) → DPT3 / DPT4 pump sumps.
+// Lye inlet → lye tank (filled from the top) → outlet header, which splits into one sub-header per
+// dosing skid → 2 metering pumps per skid → DPT3 / DPT4 pump sumps (topology as the reference).
 const LYE_PIPES = [
-  { k: "chem", d: "M136,400 H250" },   // inlet → tank
-  { k: "chem", d: "M420,400 H600" },   // tank outlet → manifold spine
-  { k: "chem", d: "M600,180 V660" },   // manifold spine
-  { k: "chem", d: "M600,180 H1210" },  // skid 1 pump 1 → DPT3 sump
-  { k: "chem", d: "M600,340 H1210" },  // skid 1 pump 2 → DPT3 sump
-  { k: "chem", d: "M600,500 H1210" },  // skid 2 pump 1 → DPT4 sump
-  { k: "chem", d: "M600,660 H1210" },  // skid 2 pump 2 → DPT4 sump
+  { k: "chem", d: "M136,230 H300 V280" },  // inlet → tank top
+  { k: "chem", d: "M420,420 H600" },       // tank outlet → main header
+  { k: "chem", d: "M600,260 V580" },       // main header
+  { k: "chem", d: "M600,260 H740" },       //   → skid 1 sub-header
+  { k: "chem", d: "M600,580 H740" },       //   → skid 2 sub-header
+  { k: "chem", d: "M740,180 V340" },       // skid 1 sub-header
+  { k: "chem", d: "M740,500 V660" },       // skid 2 sub-header
+  { k: "chem", d: "M740,180 H1210" },      // skid 1 pump 1 → DPT3 sump
+  { k: "chem", d: "M740,340 H1210" },      // skid 1 pump 2 → DPT3 sump
+  { k: "chem", d: "M740,500 H1210" },      // skid 2 pump 1 → DPT4 sump
+  { k: "chem", d: "M740,660 H1210" },      // skid 2 pump 2 → DPT4 sump
 ];
 function LyeMimic() {
   return (
     <svg className="rasm" viewBox="0 0 1400 760" role="img" aria-label="Lye dosing process mimic" preserveAspectRatio="xMidYMid meet">
       {LYE_PIPES.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
 
-      <Flag x={40} y={383} label="Lye" dir="r" />
+      <Flag x={40} y={213} label="Lye" dir="r" />
 
       {/* lye tank */}
       <Eq tag="CHM0-DNA0-LT1" title="Lye tank" onClick={scEq("CHM0-DNA0-LT1", "Lye Tank", "vessel", { primary: { l: "Level", v: "65.8", u: "%" }, canStartStop: false, noMode: true,
@@ -180,22 +185,22 @@ function SweMimic() {
 }
 
 /* ───────────────────────── FISH BARRIER ───────────────────────── */
-// Fish-tank run passes the delivery-room weir (overflow → barrier sump). Wastewater and the
-// return-water lift pumps (DPT3 / DPT4 sumps; sorting water drains to the DPT3 sump) feed the
-// fish-barrier sump. The sump returns to DPT3 / DPT4 RAS and discharges through the two
-// discharge valves (in parallel) to sea.
+// Topology per the reference (Figma "Building 2 - Fish Barrier"): the fish-tank run passes the
+// delivery-room weir (overflow → barrier sump); drain water enters the barrier sump; sorting
+// water feeds BOTH return-water sumps. Each return pump lifts its sump straight to its own RAS
+// (DPT3 / DPT4). The barrier sump overflows to sea through its side outlet, and drains from its
+// bottom through two manual valves into the DPT4 and DPT3 RAS return lines.
 const FB_PIPES = [
   { k: "proc",  d: "M190,120 H1310" },               // fish tank → weir → delivery room
   { k: "drain", d: "M990,190 V260" },                // weir overflow → barrier sump
-  { k: "drain", d: "M190,300 H880" },                // wastewater → barrier sump
-  { k: "drain", d: "M190,600 H220" },                // sorting water → return sump DPT3
-  { k: "proc",  d: "M360,620 H500 V400 H880" },      // return sump DPT3 → pump → barrier sump
-  { k: "proc",  d: "M700,620 H840 V400" },           // return sump DPT4 → pump → joins the return run
-  { k: "proc",  d: "M1100,340 H1310" },              // barrier sump → DPT3 RAS
-  { k: "proc",  d: "M1100,400 H1310" },              // barrier sump → DPT4 RAS
-  { k: "drain", d: "M990,440 V560" },                // barrier sump → discharge valve header
-  { k: "drain", d: "M990,500 H1310" },               //   discharge valve 1 → sea
-  { k: "drain", d: "M990,560 H1220 V500" },          //   discharge valve 2 → sea
+  { k: "drain", d: "M190,300 H880" },                // drain water → barrier sump
+  { k: "drain", d: "M190,530 H630 V560" },           // sorting water → return sump DPT4 (top)
+  { k: "drain", d: "M290,530 V560" },                //   … and return sump DPT3 (top)
+  { k: "proc",  d: "M360,620 H500 V720 H1310" },     // return sump DPT3 → pump → DPT3 RAS
+  { k: "proc",  d: "M700,620 H1310" },               // return sump DPT4 → pump → DPT4 RAS
+  { k: "drain", d: "M1100,400 H1310" },              // barrier sump side outlet → sea
+  { k: "proc",  d: "M950,440 V620" },                // barrier sump bottom → manual valve → DPT4 RAS line
+  { k: "proc",  d: "M1040,440 V720" },               // barrier sump bottom → manual valve → DPT3 RAS line
 ];
 function FbMimic() {
   const FW = 150;
@@ -206,7 +211,7 @@ function FbMimic() {
       {/* inputs — left edge */}
       <Flag x={40} y={103} w={FW} label="Fish tank" dir="r" />
       <Flag x={40} y={283} w={FW} label="Wastewater" dir="r" />
-      <Flag x={40} y={583} w={FW} label="Sorting water" dir="r" />
+      <Flag x={40} y={513} w={FW} label="Sorting water" dir="r" />
 
       {/* delivery-room weir tank */}
       <Eq tag="OTL0-LEV0" title="Delivery room weir" onClick={scEq("OTL0-LEV0-LT1", "Delivery Room weir", "vessel", { primary: { l: "Overflow", v: "active" }, canStartStop: false, noMode: true,
@@ -225,12 +230,10 @@ function FbMimic() {
       <Tag2 x={990} y={290} tag="OTL0-FHA0-LT1" desc={["Fish barrier sump"]} />
       <RD x={954} y={340} value="21" unit="cm" tag="OTL0-FHA0-LT1" name="Barrier sump level" group="Fish Barrier" />
 
-      {/* discharge valves → sea (parallel) */}
-      <Unit kind="valve" cx={1100} cy={500} running tag="OTL0-FHA0-SV1" mode="A" title="Discharge valve 1 → sea"
-        onClick={scEq("OTL0-FHA0-SV1", "Discharge Valve 1 → sea", "valve", { primary: { l: "Opening", v: "100", u: "%" }, readouts: [{ l: "Valve opening", v: "100", u: "%", tag: "OTL0-FHA0-SV1" }] })} />
-      <Unit kind="valve" cx={1100} cy={560} running={false} tag="OTL0-FHA0-SV2" mode="A" title="Discharge valve 2 → sea"
-        onClick={scEq("OTL0-FHA0-SV2", "Discharge Valve 2 → sea", "valve", { primary: { l: "Opening", v: "0", u: "%" }, status: "low", readouts: [{ l: "Valve opening", v: "0", u: "%", tag: "OTL0-FHA0-SV2" }] })} />
-      <Tag2 x={1100} y={600} tag="OTL0-FHA0" desc={["Discharge valves → sea"]} />
+      {/* barrier sump bottom → manual valves → DPT4 / DPT3 RAS (no tag or feedback in the reference) */}
+      <Eq title="Manual valve: barrier sump → DPT4 RAS"><SymValve cx={950} cy={520} vertical running /></Eq>
+      <Eq title="Manual valve: barrier sump → DPT3 RAS"><SymValve cx={1040} cy={520} vertical running /></Eq>
+      <Tag2 x={1056} y={516} anchor="start" desc={["Manual valves"]} />
 
       {/* return-water sumps + lift pumps */}
       <Eq tag="OTL2-FHA1-LT1" title="Return-water sump DPT3" onClick={scEq("OTL2-FHA1-LT1", "Return-water sump DPT3", "vessel", { primary: { l: "Level", v: "140", u: "cm" }, canStartStop: false, noMode: true,
@@ -258,9 +261,9 @@ function FbMimic() {
 
       {/* outputs — right edge */}
       <Flag x={1310} y={103} w={FW} label="Delivery room" dir="r" />
-      <Flag x={1310} y={323} w={FW} label="DPT3 RAS" dir="r" />
-      <Flag x={1310} y={383} w={FW} label="DPT4 RAS" dir="r" />
-      <Flag x={1310} y={483} w={FW} label="Sea" dir="r" />
+      <Flag x={1310} y={383} w={FW} label="Sea" dir="r" />
+      <Flag x={1310} y={603} w={FW} label="DPT4 RAS" dir="r" />
+      <Flag x={1310} y={703} w={FW} label="DPT3 RAS" dir="r" />
     </svg>
   );
 }

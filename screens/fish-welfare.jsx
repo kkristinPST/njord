@@ -204,6 +204,12 @@ function WfSetup({ onStart, onCancel, onDirty }) {
   const deptName = (id) => { const x = njTankDepts().find((y) => y.d.id === id); return x ? x.d.name : ""; };
   const toggle = (store, setStore) => (v) => setStore(() => { const n = new Set(store); n.has(v) ? n.delete(v) : n.add(v); return n; });
   const tInd = toggle(sel, setSel), tMeas = toggle(meas, setMeas);
+  // press a box and drag over others to switch them all the same way (useDragToggle, as in the
+  // Feeding "Customize view"). The grid is ONE list (data-dt-list), so a stroke may cross groups;
+  // rows skipped between groups are filled in by document order. The measurement keys carry a prefix so they never collide with an indicator of the same name.
+  const setIn = (setStore) => (v, on) => setStore((s) => { if (s.has(v) === on) return s; const n = new Set(s); on ? n.add(v) : n.delete(v); return n; });
+  const setInd = setIn(setSel), setMea = setIn(setMeas);
+  const paint = useDragToggle((k) => (k.startsWith("m:") ? meas.has(k.slice(2)) : sel.has(k)), (k, on) => (k.startsWith("m:") ? setMea(k.slice(2), on) : setInd(k, on)));
   const ok = f.batch.trim() && f.dept && f.tank && sel.size > 0 && Number(f.fish) > 0;
   return (
     <div className="card">
@@ -243,13 +249,13 @@ function WfSetup({ onStart, onCancel, onDirty }) {
           <button className="linkbtn" onClick={() => setSel(new Set())}>Clear</button>
         </span>
       </div>
-      <div className="wf-checkgrid">
+      <div className="wf-checkgrid" data-dt-list="">
         {WF_GROUPS.map((g) => (
           <div className="wf-checkgroup" key={g.group}>
             <div className="wf-checkgroup-h">{g.group}</div>
             {g.items.map((ind) => (
-              <button key={ind} className={"wf-check" + (sel.has(ind) ? " on" : "")} onClick={() => tInd(ind)} role="checkbox" aria-checked={sel.has(ind)}>
-                <Check on={sel.has(ind)} /> {ind}
+              <button key={ind} className={"wf-check" + (sel.has(ind) ? " on" : "")} onClick={() => tInd(ind)} role="checkbox" aria-checked={sel.has(ind)} {...paint(ind)}>
+                <span className="wf-check-box" data-dt-handle=""><Check on={sel.has(ind)} /></span> {ind}
               </button>
             ))}
           </div>
@@ -257,12 +263,13 @@ function WfSetup({ onStart, onCancel, onDirty }) {
         <div className="wf-checkgroup">
           <div className="wf-checkgroup-h">Measurements</div>
           {WF_MEASURES.map((m) => (
-            <button key={m} className={"wf-check" + (meas.has(m) ? " on" : "")} onClick={() => tMeas(m)} role="checkbox" aria-checked={meas.has(m)}>
-              <Check on={meas.has(m)} /> {m}
+            <button key={m} className={"wf-check" + (meas.has(m) ? " on" : "")} onClick={() => tMeas(m)} role="checkbox" aria-checked={meas.has(m)} {...paint("m:" + m)}>
+              <span className="wf-check-box" data-dt-handle=""><Check on={meas.has(m)} /></span> {m}
             </button>
           ))}
         </div>
       </div>
+      <div className="wf-check-hint">Drag over the boxes to set several at once.</div>
 
       <div className="filterbar" style={{ borderBottom: "none" }}>
         <div className="field" style={{ flex: 1 }}>

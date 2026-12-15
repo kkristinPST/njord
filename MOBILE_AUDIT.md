@@ -389,3 +389,16 @@ Deliberate differences (leave them):
   as the control room does, with the same head bootstrap and the same Light / Dark / Legacy values.
   Outdoor mode (`hcStore`) is a separate, mobile-only high-contrast layer for sunlight — it is not
   a theme and must not be conflated with one.
+
+## 2026-12-15 · Parked — mobile is out of scope for now
+Mobile is only kept roughly in step with desktop so it isn't left far behind; it isn't being
+designed further at the moment. These open questions are parked until mobile is picked up again:
+- **Mortality sheet:** Department and Tank start preselected; should they start empty like Batch?
+- **Mortality list:** registrations made on the phone are not saved anywhere they can be looked up
+  later (only the receipt and a toast). Edit/delete of registrations exists on desktop only.
+- **Welfare sheet:** "Start scoring" stays disabled until every field is filled. Should it follow the
+  mortality rule (always pressable, marks what is missing after the press)?
+- **Face ID login:** should "Use Face ID" still show while the phone is offline (today it shows,
+  then fails with the server message)? Should there be a way to switch Face ID off?
+- **Top bar at 390 px:** the building and department pickers shrink to "B… › D…".
+- **Loading:** the phone page still loads React from unpkg, so it can fail on a slow connection.

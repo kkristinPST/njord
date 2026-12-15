@@ -2,7 +2,7 @@
 // Follows the DPT2 P&ID: fish-tank inlet → 2 drum filters (each with a backwash pump) → UV plant →
 // MBBR bioreactor (2 blowers) → CO₂ stripper (2 fans) → pump sump (2 lift pumps + sensor list) →
 // SIX oxygenation columns (kar 7–12): pump → O₂ cone, the cone dosed from the oxygen header through
-// its own dose valve → fish tanks. Lye dosing joins the filter outlet ahead of the bioreactor.
+// its own base + extra dose valves in parallel (as every oxygen cone in the reference is) → fish tanks. Lye dosing joins the filter outlet ahead of the bioreactor.
 // Symbols, indicator placement (Unit / njMarks / BoxMarks) and readouts come from ras-mimic.jsx.
 
 function d2Eq(tag, name, kind, extra) { return () => openEquipment(njBuildEquip(tag, name, kind, extra)); }
@@ -19,7 +19,8 @@ const D2_OX = [
 // rows of the oxygenation section
 const D2_Y = { feed: 640, pump: 700, cone: 850, coll: 930, o2: 1000 };
 const D2_CONE_S = 1, D2_CONE_TOP = D2_Y.cone - 22.6 * D2_CONE_S, D2_CONE_BOT = D2_Y.cone + 22.5 * D2_CONE_S;
-const D2_VALVE_DX = 60, D2_O2_DX = 105;   // dose valve and O₂ branch riser, right of the cone
+const D2_VALVE_DX = 60, D2_O2_DX = 105;   // dose valves and O₂ branch riser, right of the cone
+const D2_EXTRA_Y = D2_Y.cone + 45, D2_MERGE_DX = 18;   // extra dose valve row; its branch rejoins the base branch
 
 // drum filter box (64×58, motor inside) with its indicators placed by the shared rule
 function D2Drum({ x, y, tag, name, onClick }) {
@@ -76,10 +77,12 @@ function D2OxCol({ cx, n, kar, hz, bar, open }) {
       <Tag2 x={cx - 76} y={D2_Y.cone - 60} tag={tag + "-PT1"} desc={["Pressure in", "O₂ cone " + kar]} />
       <RD x={cx - 112} y={D2_Y.cone - 12} value={bar.toFixed(1)} unit="bar" tag={tag + "-PT1"} name={"Cone pressure tank " + kar} group="Oxygenation" />
 
-      {/* dose valve on the horizontal O₂ branch into the cone's shoulder */}
-      <Unit kind="valve" cx={vx} cy={D2_Y.cone} running={open} tag={tag + "-SV1"} mode="A" name={"Dose valve tank " + kar}
-        onClick={d2Eq(tag + "-SV1", "Dose valve tank " + kar, "valve", { primary: { l: "Opening", v: open ? "100" : "0", u: "%" }, readouts: [{ l: "Valve opening", v: open ? "100" : "0", u: "%", tag: tag + "-SV1" }] })} />
-      <Tag2 x={vx} y={D2_Y.cone + 34} tag={tag + "-SV1"} desc={["Dose valve"]} />
+      {/* base + extra dose valves in parallel on horizontal O₂ branches into the cone's shoulder */}
+      <Tag2 x={vx} y={D2_Y.cone - 50} desc={["Base / extra", "dose valves"]} />
+      <Unit kind="valve" cx={vx} cy={D2_Y.cone} running={open} tag={tag + "-SV1"} mode="A" name={"Base dose valve tank " + kar}
+        onClick={d2Eq(tag + "-SV1", "Base dose valve tank " + kar, "valve", { primary: { l: "Opening", v: open ? "100" : "0", u: "%" }, readouts: [{ l: "Valve opening", v: open ? "100" : "0", u: "%", tag: tag + "-SV1" }] })} />
+      <Unit kind="valve" cx={vx} cy={D2_EXTRA_Y} running={false} tag={tag + "-SV2"} mode="A" name={"Extra dose valve tank " + kar}
+        onClick={d2Eq(tag + "-SV2", "Extra dose valve tank " + kar, "valve", { primary: { l: "Opening", v: "0", u: "%" }, status: "low", readouts: [{ l: "Valve opening", v: "0", u: "%", tag: tag + "-SV2" }] })} />
     </g>
   );
 }
@@ -100,7 +103,8 @@ function Dpt2RasMimic() {
   const colPipes = D2_OX.map((c) => [
     { k: "proc", d: `M${c.cx},${Y.feed} V${D2_CONE_TOP + 1}` },                       // feed header → pump → cone top
     { k: "proc", d: `M${c.cx},${D2_CONE_BOT - 1} V${Y.coll}` },                       // cone outlet → collector
-    { k: "o2",   d: `M${c.cx + D2_O2_DX},${Y.o2} V${Y.cone} H${c.cx + 6}` },           // O₂ header → dose valve → cone shoulder
+    { k: "o2",   d: `M${c.cx + D2_O2_DX},${Y.o2} V${Y.cone} H${c.cx + 6}` },           // O₂ header → base dose valve → cone shoulder
+    { k: "o2",   d: `M${c.cx + D2_O2_DX},${D2_EXTRA_Y} H${c.cx + D2_MERGE_DX} V${Y.cone}` }, // extra dose valve, in parallel
   ]).flat();
   return (
     <svg className="rasm" viewBox="0 0 2000 1060" role="img" aria-label="DPT2 RAS process mimic" preserveAspectRatio="xMidYMid meet">

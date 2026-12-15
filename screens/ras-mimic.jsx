@@ -360,9 +360,10 @@ const RASM_PIPES = [
   { k: "o2", d: "M1440,130 H1290 V210 H1188" }, { k: "o2", d: "M1420,130 V180 H1290" },
   // cone outlet (oxygenated water) → fish tanks
   { k: "proc", d: "M1180,236 V250 H1440" }, { k: "proc", d: "M1232,250 V470 H1440" },
-  // lye supply → BOTH lye pumps (duty / standby share the supply) → bioreactor loop
+  // lye supply → BOTH lye pumps (duty / standby share the supply) → up into the bottom of the
+  // bioreactor → CO₂ stripper junction (as the reference draws it)
   { k: "chem", d: "M150,790 H201" }, { k: "chem", d: "M165,790 V890 H201" },
-  { k: "chem", d: "M243,790 H440 V650" }, { k: "chem", d: "M243,890 H300 V790" },
+  { k: "chem", d: "M243,790 H660 V630" }, { k: "chem", d: "M243,890 H300 V790" },
 ];
 
 function RasMimic() {
