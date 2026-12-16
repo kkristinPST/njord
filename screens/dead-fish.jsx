@@ -33,7 +33,7 @@ function DfBasin({ x, y, w, h, fill = 0.45 }) {
   const wall = 3;
   return (
     <g aria-hidden="true">
-      <rect x={x + wall} y={y + h * (1 - fill)} width={w - wall * 2} height={h * fill - wall} fill="var(--sc-line)" opacity="0.5" />
+      <rect x={x + wall} y={y + h * (1 - fill)} width={w - wall * 2} height={h * fill - wall} style={{ fill: "color-mix(in srgb, var(--sc-line) 50%, var(--sc-canvas))" }} />
       <path d={`M${x},${y} V${y + h} H${x + w} V${y}`} fill="none" stroke="var(--sc-edge)" strokeWidth={wall} strokeLinejoin="round" />
     </g>
   );

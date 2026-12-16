@@ -13,7 +13,7 @@ function OvVessel({ x, y, w, h, fill = 0.55 }) {
   return (
     <g aria-hidden="true">
       <rect x={x} y={y} width={w} height={h} rx="8" fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" />
-      <rect x={x + 5} y={y + h - 6 - wh} width={w - 10} height={wh} rx="5" fill="var(--sc-water)" opacity="0.5" />
+      <rect x={x + 5} y={y + h - 6 - wh} width={w - 10} height={wh} rx="5" style={{ fill: "color-mix(in srgb, var(--sc-water) 50%, var(--sc-vessel))" }} />
     </g>
   );
 }

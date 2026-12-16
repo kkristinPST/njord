@@ -25,7 +25,7 @@ function SlTank({ x, y, w, h, fill = "var(--sc-line)" }) {
   return (
     <g aria-hidden="true">
       {/* water */}
-      <rect x={x + wall} y={y + h * 0.18} width={w - wall * 2} height={h * 0.82 - wall} fill={fill} opacity="0.55" />
+      <rect x={x + wall} y={y + h * 0.18} width={w - wall * 2} height={h * 0.82 - wall} style={{ fill: "color-mix(in srgb, " + fill + " 55%, var(--sc-canvas))" }} />
       {/* U-shape walls (open top) */}
       <path d={`M${x},${y} V${y + h} H${x + w} V${y}`} fill="none" stroke="var(--sc-edge)" strokeWidth={wall} strokeLinejoin="round" />
     </g>
@@ -70,6 +70,8 @@ function SludgeMimic() {
       <Eq tag="WWT0-INN0-LT1" title="Sludge drain sump" onClick={open(njBuildEquip("WWT0-INN0-LT1", "Sludge drain sump", "vessel", { primary: { l: "Level", v: "42", u: "cm" }, readouts: [{ l: "Level in sludge drain sump", v: "42", u: "cm", tag: "WWT0-INN0-LT1" }] }))}>
         <SlTank x={330} y={150} w={200} h={150} />
       </Eq>
+      {/* the pump's own riser stays visible through the water (the inlets end at the surface) */}
+      <path d="M470,229.5 V177" className="rasm-pipe fl-sludge" />
       <Tag2 x={255} y={196} tag="WWT0-INN0-LT1" desc={["Level in sludge", "drain sump"]} />
       <RD x={219} y={232} value="42" unit="cm" tag="WWT0-INN0-LT1" name="Level in sludge drain sump" group="Sludge Treatment" />
 

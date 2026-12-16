@@ -34,7 +34,7 @@ function WtFilterVessel({ cx, top, w = 40, h = 150 }) {
   return (
     <g aria-hidden="true">
       <path d={`M${x},${top + r} a${r},${r} 0 0 1 ${w},0 V${top + h - r} a${r},${r} 0 0 1 ${-w},0 Z`} fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" />
-      <rect x={x + 5} y={top + h * 0.34} width={w - 10} height={h * 0.6} rx="3" fill="var(--sc-water)" opacity="0.5" />
+      <rect x={x + 5} y={top + h * 0.34} width={w - 10} height={h * 0.6} rx="3" style={{ fill: "color-mix(in srgb, var(--sc-water) 50%, var(--sc-vessel))" }} />
     </g>
   );
 }

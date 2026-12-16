@@ -302,7 +302,7 @@ function Bioreactor({ x, y, w, h }) {
   return (
     <g aria-hidden="true">
       <rect x={x} y={y} width={w} height={h} rx="4" fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" />
-      <rect x={x + 6} y={y + h * 0.42} width={w - 12} height={h * 0.58 - 6} fill="var(--sc-water)" opacity="0.55" />
+      <rect x={x + 6} y={y + h * 0.42} width={w - 12} height={h * 0.58 - 6} style={{ fill: "color-mix(in srgb, var(--sc-water) 55%, var(--sc-vessel))" }} />
       {/* diffuser grid along the floor */}
       {Array.from({ length: 2 }).map((_, b) => (
         <g key={b}>
@@ -324,7 +324,7 @@ function StripperColumn({ x, y, w, h }) {
       {Array.from({ length: 9 }).map((_, i) => (
         <line key={i} x1={x + 7} y1={y + 16 + i * ((h - 56) / 9)} x2={x + w - 7} y2={y + 16 + i * ((h - 56) / 9)} stroke="var(--sc-line)" strokeWidth="1.2" />
       ))}
-      <rect x={x + 7} y={y + h - 30} width={w - 14} height={22} fill="var(--sc-water)" opacity="0.5" />
+      <rect x={x + 7} y={y + h - 30} width={w - 14} height={22} style={{ fill: "color-mix(in srgb, var(--sc-water) 50%, var(--sc-vessel))" }} />
     </g>
   );
 }
@@ -332,7 +332,7 @@ function SumpBasin({ x, y, w, h }) {
   return (
     <g aria-hidden="true">
       <path d={`M${x},${y} H${x + w} V${y + h} H${x} Z`} fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" />
-      <rect x={x + 5} y={y + h * 0.34} width={w - 10} height={h * 0.66 - 5} fill="var(--sc-water)" opacity="0.5" />
+      <rect x={x + 5} y={y + h * 0.34} width={w - 10} height={h * 0.66 - 5} style={{ fill: "color-mix(in srgb, var(--sc-water) 50%, var(--sc-vessel))" }} />
     </g>
   );
 }
