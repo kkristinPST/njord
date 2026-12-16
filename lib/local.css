@@ -1050,7 +1050,6 @@ html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm {
   --sc-stop: #8D99A8;
 }
 /* every equipment outline (valves, cones) is the same dark neutral at the same weight */
-html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .sc-cone path { stroke: var(--sc-run); }
 html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .rasm-box { stroke: var(--sc-edge); }
 /* no halo stroke on labels: with the lighter vessels the plain text clears AA on every ground */
 html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm :is(.rasm-tag, .rasm-desc, .rasm-sensl) { stroke: none; }
@@ -1060,3 +1059,12 @@ html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm path.sc-body
 /* labels that sit on vessel water: a touch darker so they clear 4.5:1 without the halo */
 html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm { --warning-text: #7A4F00; }
 html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .rasm-desc { fill: #4D5561; }
+
+/* ── STATE COLOUR (DPT1 RAS, calm) ── fill means state, and only state:
+   running / open = solid dark · stopped / closed = white with a dark outline (pumps, blowers and
+   motors also turn 90°) · out of service = mid grey, faded, lock chip. Passive equipment (cone,
+   vessels, cabinets) never looks on or off: vessel fill with the light container edge. */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .sc-off .sc-body {
+  fill: #FFFFFF; stroke: var(--sc-run); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .eq-oos .sc-body {
+  fill: var(--sc-stop); stroke: var(--sc-stop); }

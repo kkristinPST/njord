@@ -23,7 +23,7 @@ function njSymRot(dir, base, running) {
 function SymPump({ cx, cy, s = 1.25, running, dir }) {
   const body = running ? "var(--sc-run)" : "var(--sc-stop)";
   return (
-    <g transform={`translate(${cx},${cy}) rotate(${njSymRot(dir, "u", running)}) scale(${s}) translate(-17.32,-16.43)`}>
+    <g className={running ? "sc-on" : "sc-off"} transform={`translate(${cx},${cy}) rotate(${njSymRot(dir, "u", running)}) scale(${s}) translate(-17.32,-16.43)`}>
       <path d="M33.75 16.4297C33.75 7.3558 26.3942 0 17.3203 0C8.24645 0 0.890625 7.3558 0.890625 16.4297C0.890625 25.5035 8.24645 32.8594 17.3203 32.8594C26.3942 32.8594 33.75 25.5035 33.75 16.4297Z" fill="var(--sc-fill-lite)" />
       <path d="M17.2688 0.102936C8.22342 0.102936 0.890625 7.43573 0.890625 16.4812C0.890625 25.5267 8.22353 32.8594 17.2688 32.8594C26.3142 32.8594 33.6471 25.5266 33.6471 16.4812C33.6471 7.43562 26.3142 0.102936 17.2688 0.102936ZM17.013 2.66203L3.48148 17.2165C3.46834 16.9704 3.44972 16.73 3.44972 16.4807C3.44972 8.93509 9.50045 2.80004 17.013 2.66203ZM17.5247 2.66203C25.0374 2.80013 31.088 8.93565 31.088 16.4816C31.088 16.7309 31.0694 16.9713 31.0562 17.2174L17.5247 2.66203ZM4.44119 21.6318L30.0967 21.6318C28.0529 26.7094 23.0782 30.3007 17.2695 30.3007C11.4608 30.3007 6.48472 26.7094 4.44119 21.6318Z" className="sc-body" fill={body} />
     </g>
@@ -33,7 +33,7 @@ function SymPump({ cx, cy, s = 1.25, running, dir }) {
 function SymFan({ cx, cy, s = 1.25, running, dir }) {
   const body = running ? "var(--sc-run)" : "var(--sc-stop)";
   return (
-    <g transform={`translate(${cx},${cy}) rotate(${njSymRot(dir, "d", running)}) scale(${s}) translate(-17.32,-16.43)`}>
+    <g className={running ? "sc-on" : "sc-off"} transform={`translate(${cx},${cy}) rotate(${njSymRot(dir, "d", running)}) scale(${s}) translate(-17.32,-16.43)`}>
       <path d="M33.75 16.4297C33.75 7.3558 26.3942 0 17.3203 0C8.24645 0 0.890625 7.3558 0.890625 16.4297C0.890625 25.5035 8.24645 32.8594 17.3203 32.8594C26.3942 32.8594 33.75 25.5035 33.75 16.4297Z" fill="var(--sc-fill-lite)" />
       <path d="M0.890625 16.4324C0.890625 7.38686 8.21067 0.0664062 17.2567 0.0664062C26.3026 0.0664062 33.6227 7.38635 33.6227 16.4324C33.6227 25.4785 26.3026 32.7985 17.2567 32.7985C8.21067 32.7985 0.890625 25.4785 0.890625 16.4324ZM3.26523 16.4324C3.26523 22.1259 6.6631 27.0193 11.5443 29.2045L7.91822 6.06838C5.07763 8.62916 3.26523 12.3066 3.26523 16.4324ZM22.9685 29.2045C27.8497 27.0203 31.2476 22.1265 31.2476 16.4324C31.2476 12.3068 29.4353 8.62833 26.5947 6.06735L22.9685 29.2045Z" className="sc-body" fill={body} />
     </g>
@@ -45,7 +45,7 @@ function SymFan({ cx, cy, s = 1.25, running, dir }) {
 function SymMotor({ cx, cy, s = 1, running, dir }) {
   const body = running ? "var(--sc-run)" : "var(--sc-stop)";
   return (
-    <g transform={`translate(${cx},${cy}) rotate(${njSymRot(dir, "u", running)}) scale(${s}) translate(-21.08,-18.55)`}>
+    <g className={running ? "sc-on" : "sc-off"} transform={`translate(${cx},${cy}) rotate(${njSymRot(dir, "u", running)}) scale(${s}) translate(-21.08,-18.55)`}>
       <path d="M39.637 18.5555C39.637 8.30849 31.3302 0.00164795 21.0832 0.00164795C10.8361 0.00164795 2.5293 8.30849 2.5293 18.5555C2.5293 28.8025 10.8361 37.1094 21.0832 37.1094C31.3302 37.1094 39.637 28.8025 39.637 18.5555Z" className="sc-body" fill={body} />
       <path d="M36.7374 18.5561C36.7374 9.91019 29.7285 2.90129 21.0826 2.90129C12.4366 2.90129 5.42773 9.91019 5.42773 18.5561C5.42773 27.202 12.4366 34.2109 21.0826 34.2109C29.7285 34.2109 36.7374 27.202 36.7374 18.5561Z" fill="var(--sc-fill-lite)" />
       <path d="M15.2852 5.79898L15.2852 31.3105H26.8813V5.79898H15.2852Z" className="sc-body" fill={body} />
@@ -71,7 +71,7 @@ function SymDrum({ cx, cy, running, dir }) {
 function SymValve({ cx, cy, s = 1.1, running, vertical }) {
   const body = running ? "var(--sc-run)" : "var(--sc-stop)";
   return (
-    <g transform={`translate(${cx},${cy})${vertical ? "" : " rotate(90)"} scale(${s}) translate(-10.32,-16.15)`}>
+    <g className={running ? "sc-on" : "sc-off"} transform={`translate(${cx},${cy})${vertical ? "" : " rotate(90)"} scale(${s}) translate(-10.32,-16.15)`}>
       <path fillRule="evenodd" clipRule="evenodd" d="M19.6426 1.79492L10.3217 15.7762L1.00081 1.79492L19.6426 1.79492Z" className="sc-body" fill={body} stroke="var(--sc-edge)" strokeWidth="0.926" />
       <path fillRule="evenodd" clipRule="evenodd" d="M19.6426 30.5008H1.00081L10.3217 16.5195L19.6426 30.5008Z" className="sc-body" fill={body} stroke="var(--sc-edge)" strokeWidth="0.926" />
     </g>
