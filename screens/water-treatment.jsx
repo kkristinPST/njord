@@ -79,7 +79,7 @@ const WT = {
   // left wall; the valve's bypass port drops onto the return. The exchanger's process side is a
   // side-stream of the growth loop: in from row b ahead of the heat pump, out to row b after it.
   chx: { x: 931, y: 596, s: 58 },              // centre (960, 625)
-  gly: { sup: 960, valve: 560, ret: 915, retIn: 482, out: 1165 },
+  gly: { sup: 960, feed: 1040, valve: 560, ret: 915, retIn: 482, out: 1165 },
 };
 const WT_HXC = WT.hx.x + WT.hx.s / 2;
 
@@ -102,11 +102,13 @@ const WTM_PIPES = (() => {
     // energy-system circulation loops through the heat pump, back to the RAS
     { k: "glycol", d: `M${fl},${WT.rows.b} H${WT.flagR}` },
     { k: "glycol", d: `M${fl},${WT.rows.c} H${WT.flagR}` },
-    // chiller glycol: supply down through the shunt valve into the chiller exchanger's top,
-    // out of its left side and back up into the chiller; bypass port → return
-    { k: "glycol", d: `M${WT.gly.sup},${chBot} V${cxTop}` },
+    // chiller glycol: supply out of the chiller's bottom → right port of the horizontal 3-way
+    // shunt valve; bypass from the return → left port; mixed glycol leaves the bottom port into
+    // the chiller exchanger's top, out of its left side and back up into the chiller
+    { k: "glycol", d: `M${WT.gly.feed},${chBot} V${WT.gly.valve} H${WT.gly.sup + 15.8}` },
+    { k: "glycol", d: `M${WT.gly.sup},${WT.gly.valve + 10.3} V${cxTop}` },
     { k: "glycol", d: `M${WT.chx.x},${cxC} H${WT.gly.ret} V${WT.gly.retIn} H${WT.ch.x}` },
-    { k: "glycol", d: `M${WT.gly.sup - 10.3},${WT.gly.valve} H${WT.gly.ret}` },
+    { k: "glycol", d: `M${WT.gly.sup - 15.8},${WT.gly.valve} H${WT.gly.ret}` },
     // growth loop side-stream through the chiller exchanger: row b (before the heat pump) →
     // exchanger bottom; exchanger right → row b after the heat pump (on to RAS DPT2)
     { k: "glycol", d: `M${WT.gly.sup},${WT.rows.b} V${cxTop + WT.chx.s}` },
@@ -220,10 +222,10 @@ function WaterTreatmentMimic() {
       <Eq tag="DPT2-ENS1-HEX1" title="Chiller exchanger" onClick={open(njBuildEquip("DPT2-ENS1-HEX1", "Chiller exchanger", "drumfilter", { primary: { l: "Process water after chiller", v: "7.8", u: "°C" }, readouts: [{ l: "Process water temperature supply: chiller", v: "9.2", u: "°C", tag: "DPT2-ENS1-TT2" }, { l: "Process water temperature after chiller", v: "7.8", u: "°C", tag: "DPT2-ENS1-TT4" }] }))}>
         <WtHeatExchanger x={WT.chx.x} y={WT.chx.y} s={WT.chx.s} />
       </Eq>
-      <Unit kind="valve" vertical cx={WT.gly.sup} cy={WT.gly.valve} running={true} tag="DPT2-ENS1-MV1" name="Chiller shunt valve"
+      <Unit kind="valve" cx={WT.gly.sup} cy={WT.gly.valve} running={true} tag="DPT2-ENS1-MV1" name="Chiller shunt valve"
         onClick={open(njBuildEquip("DPT2-ENS1-MV1", "Chiller shunt valve", "valve", { primary: { l: "Opening", v: "0", u: "%" }, readouts: [{ l: "Valve opening", v: "0", u: "%", tag: "DPT2-ENS1-MV1" }] }))} />
-      <Tag2 x={980} y={544} anchor="start" tag="DPT2-ENS1-MV1" desc={["Chiller shunt valve"]} />
-      <RD x={980} y={566} value="0" unit="%" tag="DPT2-ENS1-MV1" name="Chiller shunt valve opening" group="Heat Control" />
+      <Tag2 x={1050} y={542} anchor="start" tag="DPT2-ENS1-MV1" desc={["Chiller shunt valve"]} />
+      <RD x={1050} y={562} value="0" unit="%" tag="DPT2-ENS1-MV1" name="Chiller shunt valve opening" group="Heat Control" />
 
       {/* ───── heat-control rows ───── */}
       {[
