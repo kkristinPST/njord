@@ -1034,3 +1034,18 @@ body:not(.nj-pipes-color) .ras-leg-div:has(+ .ci > .fl-sw) { display: none; }
   .rasm-unit:focus-within .rasm-symtrend,
   .rasm-eq:hover + .rasm-boxmarks .rasm-symtrend, .rasm-eq:focus-visible + .rasm-boxmarks .rasm-symtrend { opacity: 1; }
 }
+
+/* ── CALM (exploration, DPT1 RAS only · light theme) ── visual hierarchy for the process picture:
+   1 values + controllable equipment (pumps, fans, valves) · 2 pipes · 3 vessels, cabinets, boxes.
+   Vessels drop to a light neutral just off the canvas with a soft outline, so the dark running
+   equipment and the white value boxes carry the eye; pipes stay ≥3:1 on the canvas but lighter. */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm {
+  --sc-vessel: #E1E6EC;        /* was #D9D1C8 (beige) */
+  --sc-water: #C3CCD7;         /* was #9E9E9E; mixed 50–55 % with the vessel → ~#D2D9E1 */
+  --sc-edge: #9AA5B3;          /* vessel / cone / box outlines, was #222B3A */
+  --sc-line: #B7C0CB;          /* media hatch, diffusers, packing lines */
+  --sc-cabinet: #E4E8ED; --sc-cabinet-edge: #B3BCC7;
+}
+html:not([data-theme="dark"]):not([data-theme="legacy"]) body:not(.nj-pipes-color) .rasm-calm .rasm-pipe { stroke: #7C8796; }  /* was #4A4A4A · 3.2:1 on the canvas */
+/* valves keep a crisp outline: a stopped valve is a light fill and needs its edge to read */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm path.sc-body[stroke] { stroke: var(--sc-run); }
