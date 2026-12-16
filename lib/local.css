@@ -1044,8 +1044,19 @@ html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm {
   --sc-water: #C3CCD7;         /* was #9E9E9E; mixed 50–55 % with the vessel → ~#D2D9E1 */
   --sc-edge: #9AA5B3;          /* vessel / cone / box outlines, was #222B3A */
   --sc-line: #B7C0CB;          /* media hatch, diffusers, packing lines */
-  --sc-cabinet: #E4E8ED; --sc-cabinet-edge: #B3BCC7;
+  --sc-cabinet: #E4E8ED; --sc-cabinet-edge: #9AA5B3;   /* one container edge for vessels, cabinets, boxes */
+  /* stopped = a clear mid grey, was #C9D2DC: the light grey read as "missing / out of service".
+     Out of service stays distinct: the whole symbol fades to 40 % and carries the lock chip. */
+  --sc-stop: #8D99A8;
 }
+/* every equipment outline (valves, cones) is the same dark neutral at the same weight */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .sc-cone path { stroke: var(--sc-run); }
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .rasm-box { stroke: var(--sc-edge); }
+/* no halo stroke on labels: with the lighter vessels the plain text clears AA on every ground */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm :is(.rasm-tag, .rasm-desc, .rasm-sensl) { stroke: none; }
 html:not([data-theme="dark"]):not([data-theme="legacy"]) body:not(.nj-pipes-color) .rasm-calm .rasm-pipe { stroke: #7C8796; }  /* was #4A4A4A · 3.2:1 on the canvas */
 /* valves keep a crisp outline: a stopped valve is a light fill and needs its edge to read */
 html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm path.sc-body[stroke] { stroke: var(--sc-run); }
+/* labels that sit on vessel water: a touch darker so they clear 4.5:1 without the halo */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm { --warning-text: #7A4F00; }
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .rasm-desc { fill: #4D5561; }
