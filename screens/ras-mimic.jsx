@@ -52,6 +52,18 @@ function SymMotor({ cx, cy, s = 1, running, dir }) {
     </g>
   );
 }
+// drum filter — the rotating drum (motor glyph) sitting in its trough, as on the current Njord
+// screens. Drawn as ONE machine symbol like a pump (no white box around it), so it follows the
+// same indicator rule (mode chip left, run/stop trend right) and the same stopped turn.
+function SymDrum({ cx, cy, s = 1, running, dir }) {
+  const tw = 30 * s, top = cy - 6 * s, bot = cy + 24 * s;
+  return (
+    <g>
+      <path d={`M${cx - tw},${top} V${bot} H${cx + tw} V${top}`} fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" strokeLinejoin="round" />
+      <SymMotor cx={cx} cy={cy} s={s} running={running} dir={dir} />
+    </g>
+  );
+}
 // dose / control valve — bowtie. The triangles point ALONG the pipe, so the valve's orientation
 // must follow its run: horizontal by default (rules §4: valves are always horizontal, as the
 // Ignition valve templates are); `vertical` only where a valve truly sits on a vertical run.
@@ -234,6 +246,7 @@ const NJ_UNIT = {
   fan:   { s: 1.25, hw: 20.5, hh: 20.5 },
   motor: { s: 1.1,  hw: 20.4, hh: 20.4 },
   valve: { s: 1.1,  hw: 15.8, hh: 10.3 },   // horizontal; vertical swaps hw/hh
+  drum:  { s: 1,    hw: 30,   hh: 24 },     // drum filter: drum in its trough
 };
 // ONE placement rule for a symbol's indicators, wherever it is drawn (rules §4: the A/M chip sits
 // BESIDE the symbol). The status column hugs the symbol's LEFT side, 3 u away: mode chip above the
@@ -258,7 +271,7 @@ function Unit({ kind = "pump", cx, cy, s, running, vertical, dir, tag, mode, nam
   const u = NJ_UNIT[kind] || NJ_UNIT.pump, sc = s || u.s;
   const [hw, hh] = njUnitHalf(kind, sc, vertical);
   const m = njMarks(cx, cy, hw, hh);
-  const Sym = kind === "fan" ? SymFan : kind === "motor" ? SymMotor : kind === "valve" ? SymValve : SymPump;
+  const Sym = kind === "fan" ? SymFan : kind === "motor" ? SymMotor : kind === "drum" ? SymDrum : kind === "valve" ? SymValve : SymPump;
   return (
     <g className="rasm-unit">
       <Eq title={title || name} tag={tag} mark={m.mark} onClick={onClick}><Sym cx={cx} cy={cy} s={sc} running={running} vertical={vertical} dir={kind === "valve" ? undefined : dir} /></Eq>
@@ -348,8 +361,8 @@ const RASM_PIPES = [
   { k: "proc",  d: "M200,319 V549" },
   { k: "proc",  d: "M200,319 H250" },
   { k: "proc",  d: "M200,549 H250" },
-  { k: "drain", d: "M281,236 V290" },      // backwash pump 1 → drum filter 1 (from above)
-  { k: "drain", d: "M281,578 V632" },      // backwash pump 2 → drum filter 2 (from below)
+  { k: "drain", d: "M281,236 V300" },      // backwash pump 1 → drum filter 1 (from above, onto the drum)
+  { k: "drain", d: "M281,573 V632" },      // backwash pump 2 → drum filter 2 (from below, into the trough)
   // drum filters → shared collector → ONE run into the reactor's left wall
   { k: "proc", d: "M312,549 H392" },
   { k: "proc", d: "M312,319 H372 V549" },
@@ -370,7 +383,7 @@ const RASM_PIPES = [
   // runs (as every valve is drawn), joining the water line just above the cone: both inputs enter on top
   { k: "o2", d: "M1440,130 H1290 V180" }, { k: "o2", d: "M1420,130 V180 H1180" },
   // cone outlet (oxygenated water) leaves the lower right side → fish tanks
-  { k: "proc", d: "M1190,250 H1440" }, { k: "proc", d: "M1232,250 V470 H1440" },
+  { k: "proc", d: "M1190,250 H1440" }, { k: "proc", d: "M1290,250 V470 H1440" },
   // lye supply → BOTH lye pumps (duty / standby share the supply) → up into the bottom of the
   // bioreactor → CO₂ stripper junction (as the reference draws it)
   { k: "chem", d: "M150,790 H201" }, { k: "chem", d: "M165,790 V890 H201" },
@@ -395,11 +408,7 @@ function RasMimic() {
       <Unit kind="pump" cx={281} cy={215} running={false} dir="d" tag="DPT1-FIL0-PU1" mode="A" name="Backwash pump filter 1" group="Filter" onClick={open("DPT1-SMP0-PU1")} />
       <RD x={245} y={160} value="0" unit="Hz" tag="DPT1-FIL0-PU1" name="Backwash pump 1 speed" group="Filter" />
 
-      <Eq title="Drum filter 1" tag="DPT1-FIL1-FE1" mark={njBoxMark(250, 290, 62, 58)} onClick={open("DPT1-FIL0")}>
-        <rect className="rasm-box" x={250} y={290} width={62} height={58} rx="6" />
-        <SymMotor cx={281} cy={319} s={0.7} running={false} dir="r" />
-      </Eq>
-      <BoxMarks x={250} y={290} w={62} h={58} tag="DPT1-FIL1-FE1" mode="A" name="Drum filter 1" group="Filter" running={false} />
+      <Unit kind="drum" cx={281} cy={319} running={false} dir="r" tag="DPT1-FIL1-FE1" mode="A" name="Drum filter 1" group="Filter" onClick={open("DPT1-FIL0")} />
       <RD x={290} y={255} value="0" unit="Hz" tag="DPT1-FIL1-FE1" name="Drum filter 1 speed" group="Filter" />
       <Tag2 x={281} y={366} tag="DPT1-FIL1-FE1" desc={["Drum filter 1"]} />
 
@@ -408,11 +417,7 @@ function RasMimic() {
       <Tag2 x={281} y={444} tag="DPT1-FIL0-PT1" desc={["Drum filter ΔP"]} />
 
       <Tag2 x={281} y={490} tag="DPT1-FIL2-FE1" desc={["Drum filter 2"]} />
-      <Eq title="Drum filter 2" tag="DPT1-FIL2-FE1" mark={njBoxMark(250, 520, 62, 58)} onClick={open("DPT1-FIL0")}>
-        <rect className="rasm-box" x={250} y={520} width={62} height={58} rx="6" />
-        <SymMotor cx={281} cy={549} s={0.7} running={false} dir="r" />
-      </Eq>
-      <BoxMarks x={250} y={520} w={62} h={58} tag="DPT1-FIL2-FE1" mode="A" name="Drum filter 2" group="Filter" running={false} />
+      <Unit kind="drum" cx={281} cy={549} running={false} dir="r" tag="DPT1-FIL2-FE1" mode="A" name="Drum filter 2" group="Filter" onClick={open("DPT1-FIL0")} />
       <RD x={290} y={590} value="0" unit="Hz" tag="DPT1-FIL2-FE1" name="Drum filter 2 speed" group="Filter" />
 
       <Unit kind="pump" cx={281} cy={653} running={false} dir="u" tag="DPT1-FIL0-PU2" mode="A" name="Backwash pump filter 2" group="Filter" onClick={open("DPT1-SMP0-PU1")} />
@@ -436,7 +441,7 @@ function RasMimic() {
         <SymFan cx={490} cy={282} s={0.82} running={true} dir="l" />
       </Eq>
       <BoxMarks x={448} y={222} w={84} h={86} tag="DPT1-AEB0-BM1" mode="A" name="Blower 1 MBBR" group="MBBR" running={true} trendAt={[544, 282]} />
-      <RD x={464} y={230} w={52} h={24} value="42" unit="Hz" tag="DPT1-AEB0-BM1" name="Blower 1 MBBR speed" group="MBBR" trX={544} />
+      <RD x={454} y={230} value="42" unit="Hz" tag="DPT1-AEB0-BM1" name="Blower 1 MBBR speed" group="MBBR" trX={544} />
       <Tag2 x={490} y={326} tag="DPT1-AEB0-BM1" desc={["Blower 1 MBBR"]} />
 
       <Tag2 x={622} y={148} tag="DPT1-AEB0-BM2-TT1" desc={["Blower cabinet", "temperature 2"]} />
@@ -446,7 +451,7 @@ function RasMimic() {
         <SymFan cx={622} cy={282} s={0.82} running={false} dir="l" />
       </Eq>
       <BoxMarks x={580} y={222} w={84} h={86} tag="DPT1-AEB0-BM2" mode="A" name="Blower 2 MBBR" group="MBBR" running={false} trendAt={[676, 282]} />
-      <RD x={596} y={230} w={52} h={24} value="0" unit="Hz" tag="DPT1-AEB0-BM2" name="Blower 2 MBBR speed" group="MBBR" trX={676} />
+      <RD x={586} y={230} value="0" unit="Hz" tag="DPT1-AEB0-BM2" name="Blower 2 MBBR speed" group="MBBR" trX={676} />
       <Tag2 x={622} y={326} tag="DPT1-AEB0-BM2" desc={["Blower 2 MBBR"]} />
 
       <Eq title="Bioreactor (MBBR)" onClick={open("DPT1-AEB0-BL1")}><Bioreactor x={392} y={470} w={228} h={180} /></Eq>
@@ -509,8 +514,8 @@ function RasMimic() {
       <Tag2 x={1010} y={326} tag="DPT1-DOX0-PU2" desc={["Oxygenation pump 2"]} />
 
       <Eq title="O₂ cone" onClick={open("DPT1-DOX0")}><SymCone cx={1180} cy={234} s={1.15} /></Eq>
-      <RD x={1120} y={300} value="0.3" unit="bar" tag="DPT1-DOX1-PT1" name="Oxygen water pressure" group="Oxygenation" />
-      <Tag2 x={1156} y={342} tag="DPT1-DOX1-PT1" desc={["Oxygen water pressure"]} />
+      <RD x={1144} y={290} value="0.3" unit="bar" tag="DPT1-DOX1-PT1" name="Oxygen water pressure" group="Oxygenation" />
+      <Tag2 x={1180} y={332} tag="DPT1-DOX1-PT1" desc={["Oxygen water pressure"]} />
 
       <Tag2 x={1366} y={84} tag="DPT1-DOX1-SV1" desc={["Base dose valve"]} />
       <Unit kind="valve" cx={1366} cy={130} running={false} tag="DPT1-DOX1-SV1" mode="M" name="Base dose valve" onClick={dose("DPT1-DOX1-SV1", "Base dose valve")} />
