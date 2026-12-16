@@ -14,7 +14,7 @@ function ScTank({ x, y, w, h, fill = 0.6 }) {
   const wh = Math.max(0, (h - 12) * fill);
   return (
     <g aria-hidden="true">
-      <rect x={x} y={y} width={w} height={h} rx="8" fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" />
+      <rect x={x} y={y} width={w} height={h} rx="4" fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" />
       <rect x={x + 6} y={y + h - 6 - wh} width={w - 12} height={wh} rx="3" style={{ fill: "color-mix(in srgb, var(--sc-water) 55%, var(--sc-vessel))" }} />
       <line x1={x} y1={y + h - 6 - wh} x2={x + w} y2={y + h - 6 - wh} stroke="var(--sc-line)" strokeWidth="1.2" strokeDasharray="4 4" />
     </g>

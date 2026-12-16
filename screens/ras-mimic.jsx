@@ -52,15 +52,16 @@ function SymMotor({ cx, cy, s = 1, running, dir }) {
     </g>
   );
 }
-// drum filter — the rotating drum (motor glyph) sitting in its trough, as on the current Njord
-// screens. Drawn as ONE machine symbol like a pump (no white box around it), so it follows the
-// same indicator rule (mode chip left, run/stop trend right) and the same stopped turn.
-function SymDrum({ cx, cy, s = 1, running, dir }) {
-  const tw = 30 * s, top = cy - 6 * s, bot = cy + 24 * s;
+// drum filter — a box like the blower cabinets: its speed readout sits INSIDE at the top, the drum
+// (motor glyph) below it. Same indicator rule as every machine (mode chip left, alarm badge, run/stop
+// trend right, level with the drum) and the same stopped turn. Box: 84 × 70, centred on (cx, cy).
+const NJ_DRUM = { w: 84, h: 70, glyph: 12 };
+function SymDrum({ cx, cy, running, dir }) {
+  const { w, h, glyph } = NJ_DRUM;
   return (
     <g>
-      <path d={`M${cx - tw},${top} V${bot} H${cx + tw} V${top}`} fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" strokeLinejoin="round" />
-      <SymMotor cx={cx} cy={cy} s={s} running={running} dir={dir} />
+      <rect className="rasm-cab" x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx="4" />
+      <SymMotor cx={cx} cy={cy + glyph} s={0.7} running={running} dir={dir} />
     </g>
   );
 }
@@ -246,7 +247,7 @@ const NJ_UNIT = {
   fan:   { s: 1.25, hw: 20.5, hh: 20.5 },
   motor: { s: 1.1,  hw: 20.4, hh: 20.4 },
   valve: { s: 1.1,  hw: 15.8, hh: 10.3 },   // horizontal; vertical swaps hw/hh
-  drum:  { s: 1,    hw: 30,   hh: 24 },     // drum filter: drum in its trough
+  drum:  { s: 1,    hw: 42,   hh: 35 },     // drum filter box (NJ_DRUM)
 };
 // ONE placement rule for a symbol's indicators, wherever it is drawn (rules §4: the A/M chip sits
 // BESIDE the symbol). The status column hugs the symbol's LEFT side, 3 u away: mode chip above the
@@ -267,10 +268,11 @@ function njUnitHalf(kind, s, vertical) {
 }
 // A machine or valve with its indicators, all placed by the rule above. Use this rather than
 // hand-placing ModeChip / SymTrend / mark, so indicators can never drift away from their symbol.
-function Unit({ kind = "pump", cx, cy, s, running, vertical, dir, tag, mode, name, group, title, onClick, trend = true }) {
+function Unit({ kind = "pump", cx, cy, s, running, vertical, dir, tag, mode, name, group, title, onClick, trend = true, trendAt }) {
   const u = NJ_UNIT[kind] || NJ_UNIT.pump, sc = s || u.s;
   const [hw, hh] = njUnitHalf(kind, sc, vertical);
   const m = njMarks(cx, cy, hw, hh);
+  if (trendAt) m.trend = trendAt;
   const Sym = kind === "fan" ? SymFan : kind === "motor" ? SymMotor : kind === "drum" ? SymDrum : kind === "valve" ? SymValve : SymPump;
   return (
     <g className="rasm-unit">
@@ -332,7 +334,7 @@ function Bioreactor({ x, y, w, h }) {
 function StripperColumn({ x, y, w, h }) {
   return (
     <g aria-hidden="true">
-      <rect x={x} y={y} width={w} height={h} rx="3" fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" />
+      <rect x={x} y={y} width={w} height={h} rx="4" fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" />
       {/* packing media: stacked hatch */}
       <rect x={x + 7} y={y + 8} width={w - 14} height={h - 40} fill="var(--sc-node)" stroke="var(--sc-line)" strokeWidth="1" />
       {Array.from({ length: 9 }).map((_, i) => (
@@ -345,7 +347,7 @@ function StripperColumn({ x, y, w, h }) {
 function SumpBasin({ x, y, w, h }) {
   return (
     <g aria-hidden="true">
-      <path d={`M${x},${y} H${x + w} V${y + h} H${x} Z`} fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" />
+      <rect x={x} y={y} width={w} height={h} rx="4" fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.4" />
       <rect x={x + 5} y={y + h * 0.34} width={w - 10} height={h * 0.66 - 5} style={{ fill: "color-mix(in srgb, var(--sc-water) 50%, var(--sc-vessel))" }} />
     </g>
   );
@@ -359,13 +361,13 @@ const RASM_PIPES = [
   // centre line (the backwash spray line comes in from above / below, so the two never share a side)
   { k: "proc",  d: "M150,424 H200" },
   { k: "proc",  d: "M200,319 V549" },
-  { k: "proc",  d: "M200,319 H250" },
-  { k: "proc",  d: "M200,549 H250" },
-  { k: "drain", d: "M281,236 V300" },      // backwash pump 1 → drum filter 1 (from above, onto the drum)
-  { k: "drain", d: "M281,573 V632" },      // backwash pump 2 → drum filter 2 (from below, into the trough)
+  { k: "proc",  d: "M200,319 H239" },
+  { k: "proc",  d: "M200,549 H239" },
+  { k: "drain", d: "M281,236 V284" },      // backwash pump 1 → drum filter 1 (from above)
+  { k: "drain", d: "M281,584 V619" },      // backwash pump 2 → drum filter 2 (from below)
   // drum filters → shared collector → ONE run into the reactor's left wall
-  { k: "proc", d: "M312,549 H392" },
-  { k: "proc", d: "M312,319 H372 V549" },
+  { k: "proc", d: "M323,549 H392" },
+  { k: "proc", d: "M323,319 H372 V549" },
   // blower cabinets → bioreactor (process air): out of the cabinet's left flank, straight down into the reactor top
   { k: "gas", d: "M448,294 H430 V470" },
   { k: "gas", d: "M580,294 H562 V470" },
@@ -408,21 +410,21 @@ function RasMimic() {
       <Unit kind="pump" cx={281} cy={215} running={false} dir="d" tag="DPT1-FIL0-PU1" mode="A" name="Backwash pump filter 1" group="Filter" onClick={open("DPT1-SMP0-PU1")} />
       <RD x={245} y={160} value="0" unit="Hz" tag="DPT1-FIL0-PU1" name="Backwash pump 1 speed" group="Filter" />
 
-      <Unit kind="drum" cx={281} cy={319} running={false} dir="r" tag="DPT1-FIL1-FE1" mode="A" name="Drum filter 1" group="Filter" onClick={open("DPT1-FIL0")} />
-      <RD x={290} y={255} value="0" unit="Hz" tag="DPT1-FIL1-FE1" name="Drum filter 1 speed" group="Filter" />
-      <Tag2 x={281} y={366} tag="DPT1-FIL1-FE1" desc={["Drum filter 1"]} />
+      <Unit kind="drum" cx={281} cy={319} running={false} dir="r" tag="DPT1-FIL1-FE1" mode="A" name="Drum filter 1" group="Filter" onClick={open("DPT1-FIL0")} trendAt={[336, 331]} />
+      <RD x={245} y={290} value="0" unit="Hz" tag="DPT1-FIL1-FE1" name="Drum filter 1 speed" group="Filter" trX={336} />
+      <Tag2 x={281} y={372} tag="DPT1-FIL1-FE1" desc={["Drum filter 1"]} />
 
       {/* drum filter differential pressure: it raises an alarm, so it is drawn where the filters are */}
       <RD x={237} y={402} value="0.032" unit="bar" tag="DPT1-FIL0-PT1" name="Drum filter ΔP" group="Filter" />
       <Tag2 x={281} y={444} tag="DPT1-FIL0-PT1" desc={["Drum filter ΔP"]} />
 
-      <Tag2 x={281} y={490} tag="DPT1-FIL2-FE1" desc={["Drum filter 2"]} />
-      <Unit kind="drum" cx={281} cy={549} running={false} dir="r" tag="DPT1-FIL2-FE1" mode="A" name="Drum filter 2" group="Filter" onClick={open("DPT1-FIL0")} />
-      <RD x={290} y={590} value="0" unit="Hz" tag="DPT1-FIL2-FE1" name="Drum filter 2 speed" group="Filter" />
+      <Tag2 x={281} y={486} tag="DPT1-FIL2-FE1" desc={["Drum filter 2"]} />
+      <Unit kind="drum" cx={281} cy={549} running={false} dir="r" tag="DPT1-FIL2-FE1" mode="A" name="Drum filter 2" group="Filter" onClick={open("DPT1-FIL0")} trendAt={[336, 561]} />
+      <RD x={245} y={520} value="0" unit="Hz" tag="DPT1-FIL2-FE1" name="Drum filter 2 speed" group="Filter" trX={336} />
 
-      <Unit kind="pump" cx={281} cy={653} running={false} dir="u" tag="DPT1-FIL0-PU2" mode="A" name="Backwash pump filter 2" group="Filter" onClick={open("DPT1-SMP0-PU1")} />
-      <RD x={330} y={660} value="0" unit="Hz" tag="DPT1-FIL0-PU2" name="Backwash pump 2 speed" group="Filter" />
-      <Tag2 x={281} y={696} tag="DPT1-FIL0-PU2" desc={["Backwash pump filter 2"]} />
+      <Unit kind="pump" cx={281} cy={640} running={false} dir="u" tag="DPT1-FIL0-PU2" mode="A" name="Backwash pump filter 2" group="Filter" onClick={open("DPT1-SMP0-PU1")} />
+      <RD x={245} y={672} value="0" unit="Hz" tag="DPT1-FIL0-PU2" name="Backwash pump 2 speed" group="Filter" />
+      <Tag2 x={281} y={712} tag="DPT1-FIL0-PU2" desc={["Backwash pump filter 2"]} />
 
       {/* ───── LYE DOSING ───── */}
       <Flag x={40} y={773} w={110} label="Lye" dir="r" />
@@ -437,7 +439,7 @@ function RasMimic() {
       <Tag2 x={490} y={148} tag="DPT1-AEB0-BM1-TT1" desc={["Blower cabinet", "temperature 1"]} />
       <RD x={454} y={186} value="24.0" unit="°C" tag="DPT1-AEB0-BM1-TT1" name="Blower cabinet temp 1" group="MBBR" />
       <Eq title="Blower 1 MBBR" onClick={open("DPT1-AEB0-BL1")}>
-        <rect className="rasm-cab" x={448} y={222} width={84} height={86} rx="5" />
+        <rect className="rasm-cab" x={448} y={222} width={84} height={86} rx="4" />
         <SymFan cx={490} cy={282} s={0.82} running={true} dir="l" />
       </Eq>
       <BoxMarks x={448} y={222} w={84} h={86} tag="DPT1-AEB0-BM1" mode="A" name="Blower 1 MBBR" group="MBBR" running={true} trendAt={[544, 282]} />
@@ -447,7 +449,7 @@ function RasMimic() {
       <Tag2 x={622} y={148} tag="DPT1-AEB0-BM2-TT1" desc={["Blower cabinet", "temperature 2"]} />
       <RD x={586} y={186} value="16.8" unit="°C" tag="DPT1-AEB0-BM2-TT1" name="Blower cabinet temp 2" group="MBBR" />
       <Eq title="Blower 2 MBBR" onClick={open("DPT1-AEB0-BL1")}>
-        <rect className="rasm-cab" x={580} y={222} width={84} height={86} rx="5" />
+        <rect className="rasm-cab" x={580} y={222} width={84} height={86} rx="4" />
         <SymFan cx={622} cy={282} s={0.82} running={false} dir="l" />
       </Eq>
       <BoxMarks x={580} y={222} w={84} h={86} tag="DPT1-AEB0-BM2" mode="A" name="Blower 2 MBBR" group="MBBR" running={false} trendAt={[676, 282]} />

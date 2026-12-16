@@ -28,7 +28,7 @@ function D2Drum({ x, y, tag, name, onClick, dir }) {
   return (
     <g className="rasm-unit">
       <Eq tag={tag} title={name} mark={m.mark} onClick={onClick}>
-        <rect className="rasm-box" x={x} y={y} width={w} height={h} rx="6" />
+        <rect className="rasm-box" x={x} y={y} width={w} height={h} rx="4" />
         <SymMotor cx={cx} cy={cy} s={0.7} running={false} dir={dir} />
       </Eq>
       <ModeChip tag={tag} x={m.chip[0]} y={m.chip[1]} mode="A" />
@@ -45,7 +45,7 @@ function D2Blower({ cx, n, temp, hz, running, dir }) {
       <Tag2 x={cx} y={70} tag={tag + "-TT1"} desc={["Blower cabinet", "temperature " + n]} />
       <RD x={cx - 36} y={108} value={temp} unit="°C" tag={tag + "-TT1"} name={"Blower cabinet temp " + n} group="MBBR" />
       <Eq tag={tag} title={name} mark={njBoxMark(x, y, w, h)} onClick={() => openEquipment("DPT2-AEB0-BL1")}>
-        <rect className="rasm-cab" x={x} y={y} width={w} height={h} rx="5" />
+        <rect className="rasm-cab" x={x} y={y} width={w} height={h} rx="4" />
         <SymFan cx={cx} cy={178} running={running} dir={dir} />
       </Eq>
       <RD x={cx - 26} y={206} w={52} h={24} value={hz} unit="Hz" tag={tag} name={name + " speed"} group="MBBR" />

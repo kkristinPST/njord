@@ -42,7 +42,7 @@ function WtFilterVessel({ cx, top, w = 40, h = 150 }) {
 function WtChiller({ x, y, w = 132, h = 84, onClick }) {
   return (
     <Eq onClick={onClick} title={onClick ? "Chiller / heat pump" : undefined}>
-      <rect className="wtm-chbox" x={x} y={y} width={w} height={h} rx="8" />
+      <rect className="wtm-chbox" x={x} y={y} width={w} height={h} rx="4" />
       <circle cx={x + 30} cy={y + h / 2 + 6} r="15" fill="var(--sc-edge)" stroke="var(--sc-line)" strokeWidth="1.4" />
       <path d={`M${x + 30},${y + h / 2 - 9} V${y + h / 2 + 21} M${x + 18},${y + h / 2 + 6} h24`} stroke="var(--sc-line)" strokeWidth="2.4" strokeLinecap="round" />
       <text className="wtm-chttl" x={x + 54} y={y + 30} >Chiller /</text>
@@ -54,7 +54,7 @@ function WtChiller({ x, y, w = 132, h = 84, onClick }) {
 function WtBlock({ x, y, w, h, label, onClick }) {
   return (
     <Eq onClick={onClick} title={onClick ? label : undefined}>
-      <rect className="rasm-box" x={x} y={y} width={w} height={h} rx="8" />
+      <rect className="rasm-box" x={x} y={y} width={w} height={h} rx="4" />
       <text className="wtm-blk" x={x + w / 2} y={y + h / 2 + 5} textAnchor="middle">{label}</text>
     </Eq>
   );
@@ -167,7 +167,7 @@ function WaterTreatmentMimic() {
       <Tag2 x={442} y={218} anchor="start" tag="DPT0-WIN0-PT3" desc={["Differential pressure", "across skid"]} />
       <RD x={442} y={255} value="0.03" unit="bar" tag="DPT0-WIN0-PT3" name="Differential pressure across filter skid" group="Filter Skid" />
       <Eq tag="WIN0-FIL0" title="Filter skid" onClick={open(njBuildEquip("WIN0-FIL0", "Filter skid", "drumfilter", { primary: { l: "ΔP", v: "0.03", u: "bar" }, readouts: [{ l: "Differential pressure", v: "0.03", u: "bar", tag: "DPT0-WIN0-PT3" }] }))}>
-        <rect className="wtm-skid" x={WT.skid.x} y={WT.skid.y} width={WT.skid.w} height={WT.skid.h} rx="8" />
+        <rect className="wtm-skid" x={WT.skid.x} y={WT.skid.y} width={WT.skid.w} height={WT.skid.h} rx="4" />
         <WtFilterVessel cx={WT.skid.x + 26} top={WT.skid.y + 14} h={WT.skid.h - 28} />
         <WtFilterVessel cx={WT.skid.x + 70} top={WT.skid.y + 14} h={WT.skid.h - 28} />
       </Eq>

@@ -153,7 +153,7 @@ function PumpSumpMimic2() {
       <rect x={596} y={600} width={14} height={180} rx="2" fill="var(--sc-fill-lite)" stroke="var(--sc-line)" strokeWidth="1" />
       <path d="M598,636 l10,6 l-10,6 Z" fill="var(--ink)" />
       {/* header box above the sump, dropping into it */}
-      <rect className="wtm-skid" x={450} y={420} width={46} height={50} rx="6" />
+      <rect className="wtm-skid" x={450} y={420} width={46} height={50} rx="4" />
 
       {/* sump internal pumps */}
       <RD x={344} y={690} value="42" unit="Hz" tag="DPT3-ENS0-PU1" name="Top exchanger pump speed" group="Pump Sump" />
@@ -172,7 +172,7 @@ function PumpSumpMimic2() {
       {/* ───── analysis pump → analysis cabinet ───── */}
       <Unit kind="pump" cx={680} cy={420} running={true} dir="r" tag="DPT3-SMP0-PU6" mode="A" name="Analysis pump" group="Pump Sump" onClick={open("DPT3-SMP0-PU6")} />
       <Tag2 x={680} y={456} tag="DPT3-SMP0-PU6" desc={["Analysis pump"]} />
-      <rect className="rasm-box" x={760} y={388} width={270} height={76} rx="6" />
+      <rect className="rasm-box" x={760} y={388} width={270} height={76} rx="4" />
       {cab.map((s, i) => {
         const x = 772 + (i % 2) * 128, y = 398 + Math.floor(i / 2) * 31;
         return (

@@ -158,7 +158,7 @@ function EnergyPlantMimic() {
 
       {/* ───── Refra heat pump ───── */}
       <Eq tag="DPT1-ENS0" title="Refra heat pump · DPT1-ENS0" onClick={open("DPT1-ENS0")} mark={njBoxMark(REFRA.x, REFRA.y, REFRA.w, REFRA.h)}>
-        <rect className="rasm-box" x={REFRA.x} y={REFRA.y} width={REFRA.w} height={REFRA.h} rx="6" />
+        <rect className="rasm-box" x={REFRA.x} y={REFRA.y} width={REFRA.w} height={REFRA.h} rx="4" />
       </Eq>
       <BoxMarks {...REFRA} tag="DPT1-ENS0" mode="A" name="Refra heat pump" group={G} running={true} trend={false} />
       <SymPump cx={1540} cy={462} running={true} />
@@ -183,7 +183,7 @@ function EnergyPlantMimic() {
       <RD x={1664} y={958} value="5.2" unit="%" tag="DPT1-ENS0-RV1" name="Shunt valve brine loop" group={G} />
 
       <Eq title="Brine loop" onClick={open("DPT1-ENS0")}>
-        <rect className="rasm-box" x={1420} y={860} width={200} height={80} rx="6" />
+        <rect className="rasm-box" x={1420} y={860} width={200} height={80} rx="4" />
       </Eq>
       <text className="rasm-flag" x={1520} y={906} textAnchor="middle" style={{ fontWeight: 700, fontSize: "18px" }}>Brinesløyfe</text>
     </svg>
@@ -251,7 +251,7 @@ function Dpt2EnergyPlantMimic() {
       <text className="rasm-flag" x={450} y={1022} textAnchor="middle" style={{ fontWeight: 700 }}>Kloven</text>
 
       {/* ───── Therma heat pump ───── */}
-      <Eq title="Heat pump Therma"><rect className="rasm-box" x={TH.x} y={TH.y} width={TH.w} height={TH.h} rx="6" /></Eq>
+      <Eq title="Heat pump Therma"><rect className="rasm-box" x={TH.x} y={TH.y} width={TH.w} height={TH.h} rx="4" /></Eq>
       <text className="rasm-flag" x={TH.x + TH.w / 2} y={TH.y + TH.h / 2 + 6} textAnchor="middle" style={{ fontWeight: 700, fontSize: "18px" }}>Heat pump Therma</text>
       <Tag2 x={870} y={512} tag="DPT2-ENS0-TT2" desc={["Temperature water after", "glycol exchanger"]} />
       <RD x={834} y={460} value="8.0" unit="°C" tag="DPT2-ENS0-TT2" name="Temperature water after glycol exchanger" group={G} />

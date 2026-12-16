@@ -82,7 +82,7 @@ function HxUv({ x, y, tag, name, value, mode }) {
   return (
     <g>
       <Eq tag={tag} title={name} mark={njBoxMark(x, y, w, h)} onClick={() => openEquipment(njBuildEquip(tag, name, "sensor", { primary: { l: "Irradiance", v: value, u: "W/m²" }, readouts: [{ l: "UV irradiance", v: value, u: "W/m²", tag }] }))}>
-        <rect className="rasm-box" x={x} y={y} width={w} height={h} rx="6" />
+        <rect className="rasm-box" x={x} y={y} width={w} height={h} rx="4" />
         <line x1={x + 10} y1={y + 8} x2={x + 118} y2={y + 8} stroke="var(--sc-line)" strokeWidth="2" />
         <line x1={x + 10} y1={y + 46} x2={x + 118} y2={y + 46} stroke="var(--sc-line)" strokeWidth="2" />
       </Eq>
