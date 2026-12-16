@@ -115,7 +115,7 @@ function EnergyPlantMimic() {
       <Flag x={FR.x} w={FR.w} y={133} label="Flush water" />
 
       {/* ───── raw-water intake ───── */}
-      <Unit kind="pump" cx={480} cy={130} running={true} tag="WIN0-PBS0-PU1" mode="A" name="Raw water pump" group={G} title="Raw water pump · WIN0-PBS0-PU1" onClick={pumpEq("WIN0-PBS0-PU1", "Raw water pump", "31")} />
+      <Unit kind="pump" cx={480} cy={130} running={true} dir="r" tag="WIN0-PBS0-PU1" mode="A" name="Raw water pump" group={G} title="Raw water pump · WIN0-PBS0-PU1" onClick={pumpEq("WIN0-PBS0-PU1", "Raw water pump", "31")} />
       <Tag2 x={480} y={62} tag="WIN0-PBS0-PU1" desc={["Raw water pump"]} />
       <RD x={444} y={162} value="31" unit="Hz" tag="WIN0-PBS0-PU1" name="Raw water pump speed" group={G} />
 
@@ -145,7 +145,7 @@ function EnergyPlantMimic() {
       <RD x={524} y={801} value="0.2" unit="%" tag="DPT1-ENS2-RV1" name="Shunt valve top exchanger" group={G} />
 
       {/* ───── glycol circulation ───── */}
-      <Unit kind="pump" cx={920} cy={460} running={true} tag="DPT1-ENS0-PU1" mode="A" name="Circulation pump glycol heat pump" group={G} title="Circulation pump glycol · DPT1-ENS0-PU1" onClick={pumpEq("DPT1-ENS0-PU1", "Circulation pump glycol heat pump", "50")} />
+      <Unit kind="pump" cx={920} cy={460} running={true} dir="r" tag="DPT1-ENS0-PU1" mode="A" name="Circulation pump glycol heat pump" group={G} title="Circulation pump glycol · DPT1-ENS0-PU1" onClick={pumpEq("DPT1-ENS0-PU1", "Circulation pump glycol heat pump", "50")} />
       <Tag2 x={920} y={386} tag="DPT1-ENS0-PU1" desc={["Circulation pump", "glycol heat pump"]} />
       <RD x={884} y={492} value="50" unit="Hz" tag="DPT1-ENS0-PU1" name="Circulation pump speed" group={G} />
 
@@ -169,7 +169,7 @@ function EnergyPlantMimic() {
       <Tag2 x={1370} y={724} tag="DPT1-ENS0-TT1" desc={["Temperature sensor", "glycol brine loop supply"]} />
       <RD x={1334} y={762} value="14.0" unit="°C" tag="DPT1-ENS0-TT1" name="Temp glycol brine loop supply" group={G} />
 
-      <Unit kind="pump" cx={1700} cy={700} running={true} tag="DPT1-ENS0-PU2" mode="A" name="Circulation pump glycol brine loop" group={G} title="Circulation pump glycol brine loop · DPT1-ENS0-PU2" onClick={pumpEq("DPT1-ENS0-PU2", "Circulation pump glycol brine loop", "30")} />
+      <Unit kind="pump" cx={1700} cy={700} running={true} dir="r" tag="DPT1-ENS0-PU2" mode="A" name="Circulation pump glycol brine loop" group={G} title="Circulation pump glycol brine loop · DPT1-ENS0-PU2" onClick={pumpEq("DPT1-ENS0-PU2", "Circulation pump glycol brine loop", "30")} />
       <Tag2 x={1700} y={746} tag="DPT1-ENS0-PU2" desc={["Circulation pump", "glycol brine loop"]} />
       <RD x={1664} y={784} value="30" unit="Hz" tag="DPT1-ENS0-PU2" name="Brine circulation pump speed" group={G} />
 
@@ -264,12 +264,12 @@ function Dpt2EnergyPlantMimic() {
       <Tag2 x={1000} y={710} tag="DPT2-ENS0-TT1" desc={["Temperature glycol", "from Kloven"]} />
       <RD x={964} y={752} value="4.6" unit="°C" tag="DPT2-ENS0-TT1" name="Temperature glycol from Kloven" group={G} />
 
-      <Unit kind="pump" cx={1330} cy={820} running={true} tag="DPT0-ENS0-PU2" mode="A" name="Glycol pump cooling circuit to heat pump" group={G} title="Glycol pump · DPT0-ENS0-PU2" onClick={pumpEq("DPT0-ENS0-PU2", "Glycol pump cooling circuit to heat pump", "44")} />
+      <Unit kind="pump" cx={1330} cy={820} running={true} dir="l" tag="DPT0-ENS0-PU2" mode="A" name="Glycol pump cooling circuit to heat pump" group={G} title="Glycol pump · DPT0-ENS0-PU2" onClick={pumpEq("DPT0-ENS0-PU2", "Glycol pump cooling circuit to heat pump", "44")} />
       <Tag2 x={1330} y={698} tag="DPT0-ENS0-PU2" desc={["Glycol pump cooling", "circuit to heat pump"]} />
       <RD x={1294} y={740} value="44" unit="Hz" tag="DPT0-ENS0-PU2" name="Glycol pump speed" group={G} />
 
       {/* ───── seawater ───── */}
-      <Unit kind="pump" cx={290} cy={950} running={true} tag="DPT0-ENS0-PU1" mode="A" name="Seawater pump to heat pump cooling circuit exchanger" group={G} title="Seawater pump · DPT0-ENS0-PU1" onClick={pumpEq("DPT0-ENS0-PU1", "Seawater pump to heat pump cooling circuit exchanger", "50")} />
+      <Unit kind="pump" cx={290} cy={950} running={true} dir="r" tag="DPT0-ENS0-PU1" mode="A" name="Seawater pump to heat pump cooling circuit exchanger" group={G} title="Seawater pump · DPT0-ENS0-PU1" onClick={pumpEq("DPT0-ENS0-PU1", "Seawater pump to heat pump cooling circuit exchanger", "50")} />
       <RD x={254} y={868} value="50" unit="Hz" tag="DPT0-ENS0-PU1" name="Seawater pump speed" group={G} />
       <Tag2 x={250} y={994} tag="DPT0-ENS0-PU1" desc={["Seawater pump to exchanger,", "heat pump cooling circuit"]} />
     </svg>

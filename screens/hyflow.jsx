@@ -100,7 +100,7 @@ function HyFlowMimic() {
       {/* ───── supply side ───── */}
       <Flag x={40} y={HF_SUP - 17} w={150} label="Transport water" />
       <RD x={264} y={82} value={HF_STATION.hz} unit="Hz" tag="FED10-PU1" name="Wet-feeding pump speed" group="HyFlow" />
-      <Unit kind="pump" cx={300} cy={HF_SUP} running={true} tag="FED10-PU1" mode="A" name="Wet-feeding pump" title="Wet-feeding pump" group="HyFlow"
+      <Unit kind="pump" cx={300} cy={HF_SUP} dir="r" running={true} tag="FED10-PU1" mode="A" name="Wet-feeding pump" title="Wet-feeding pump" group="HyFlow"
         onClick={() => openEquipment(njBuildEquip("FED10-PU1", "Wet-feeding pump", "pump",
         { primary: { l: "Speed", v: HF_STATION.hz, u: "Hz" }, running: true,
           readouts: [{ l: "Speed", v: HF_STATION.hz, u: "Hz", tag: "FED10-PU1" }, { l: "Pump pressure", v: HF_STATION.bar, u: "bar", tag: "FED10-PT1" }, { l: "Transport flow", v: HF_STATION.flow, u: "m³/h", tag: "FED10-FT1" }],

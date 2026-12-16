@@ -23,13 +23,13 @@ const D2_VALVE_DX = 60, D2_O2_DX = 105;   // dose valves and O₂ branch riser, 
 const D2_EXTRA_Y = D2_Y.cone + 45, D2_MERGE_DX = 18;   // extra dose valve row; its branch rejoins the base branch
 
 // drum filter box (64×58, motor inside) with its indicators placed by the shared rule
-function D2Drum({ x, y, tag, name, onClick }) {
+function D2Drum({ x, y, tag, name, onClick, dir }) {
   const w = 64, h = 58, cx = x + w / 2, cy = y + h / 2, m = njMarks(cx, cy, w / 2, h / 2);
   return (
     <g className="rasm-unit">
       <Eq tag={tag} title={name} mark={m.mark} onClick={onClick}>
         <rect className="rasm-box" x={x} y={y} width={w} height={h} rx="6" />
-        <SymMotor cx={cx} cy={cy} s={0.7} running={false} />
+        <SymMotor cx={cx} cy={cy} s={0.7} running={false} dir={dir} />
       </Eq>
       <ModeChip tag={tag} x={m.chip[0]} y={m.chip[1]} mode="A" />
       <SymTrend cx={m.trend[0]} cy={m.trend[1]} tag={tag} name={name} group="Filter" running={false} />
@@ -38,7 +38,7 @@ function D2Drum({ x, y, tag, name, onClick }) {
 }
 
 // blower cabinet (fan on top, speed readout in the cabinet face), indicators via BoxMarks
-function D2Blower({ cx, n, temp, hz, running }) {
+function D2Blower({ cx, n, temp, hz, running, dir }) {
   const x = cx - 33, y = 150, w = 66, h = 86, tag = "DPT2-AEB0-BM" + n, name = "Blower " + n + " MBBR";
   return (
     <React.Fragment>
@@ -46,7 +46,7 @@ function D2Blower({ cx, n, temp, hz, running }) {
       <RD x={cx - 36} y={108} value={temp} unit="°C" tag={tag + "-TT1"} name={"Blower cabinet temp " + n} group="MBBR" />
       <Eq tag={tag} title={name} mark={njBoxMark(x, y, w, h)} onClick={() => openEquipment("DPT2-AEB0-BL1")}>
         <rect className="rasm-cab" x={x} y={y} width={w} height={h} rx="5" />
-        <SymFan cx={cx} cy={178} running={running} />
+        <SymFan cx={cx} cy={178} running={running} dir={dir} />
       </Eq>
       <RD x={cx - 26} y={206} w={52} h={24} value={hz} unit="Hz" tag={tag} name={name + " speed"} group="MBBR" />
       <BoxMarks x={x} y={y} w={w} h={h} tag={tag} mode="A" name={name} group="MBBR" running={running} />
@@ -61,7 +61,7 @@ function D2OxCol({ cx, n, kar, hz, bar, open }) {
   return (
     <g>
       {/* pump, in line on the drop from the feed header; label + speed to its right */}
-      <Unit kind="pump" cx={cx} cy={D2_Y.pump} running tag={tag + "-PU1"} mode="A" name={pname} group="Oxygenation"
+      <Unit kind="pump" cx={cx} cy={D2_Y.pump} running dir="d" tag={tag + "-PU1"} mode="A" name={pname} group="Oxygenation"
         onClick={d2Eq(tag + "-PU1", pname, "pump", { primary: { l: "Speed", v: String(hz), u: "Hz" },
           readouts: [{ l: "Speed", v: String(hz), u: "Hz", tag: tag + "-PU1" }], setpoints: [{ key: "s", l: "Speed setpoint", v: hz, u: "Hz", step: 0.5, min: 0, max: 60 }],
           trend: { label: "Pump speed", base: hz, amp: 3, seed: n + 0.5, unit: "Hz", hi: 60 } })} />
@@ -145,19 +145,19 @@ function Dpt2RasMimic() {
 
       <Tag2 x={200} y={214} tag="DPT2-FIL0-PU1" desc={["Backwash pump filter 1"]} />
       <RD x={164} y={244} value="0" unit="Hz" tag="DPT2-FIL0-PU1" name="Backwash pump filter 1 speed" group="Filter" />
-      <Unit kind="pump" cx={200} cy={300} running={false} tag="DPT2-FIL0-PU1" mode="A" name="Backwash pump filter 1" group="Filter"
+      <Unit kind="pump" cx={200} cy={300} running={false} dir="r" tag="DPT2-FIL0-PU1" mode="A" name="Backwash pump filter 1" group="Filter"
         onClick={d2Eq("DPT2-FIL0-PU1", "Backwash pump filter 1", "pump", { primary: { l: "Speed", v: "0", u: "Hz" }, status: "low", readouts: [{ l: "Speed", v: "0", u: "Hz", tag: "DPT2-FIL0-PU1" }] })} />
 
-      <Unit kind="pump" cx={200} cy={540} running={false} tag="DPT2-FIL0-PU2" mode="A" name="Backwash pump filter 2" group="Filter"
+      <Unit kind="pump" cx={200} cy={540} running={false} dir="r" tag="DPT2-FIL0-PU2" mode="A" name="Backwash pump filter 2" group="Filter"
         onClick={d2Eq("DPT2-FIL0-PU2", "Backwash pump filter 2", "pump", { primary: { l: "Speed", v: "0", u: "Hz" }, status: "low", readouts: [{ l: "Speed", v: "0", u: "Hz", tag: "DPT2-FIL0-PU2" }] })} />
       <RD x={164} y={575} value="0" unit="Hz" tag="DPT2-FIL0-PU2" name="Backwash pump filter 2 speed" group="Filter" />
       <Tag2 x={200} y={620} tag="DPT2-FIL0-PU2" desc={["Backwash pump filter 2"]} />
 
       <Tag2 x={332} y={206} tag="DPT2-FIL1-FE1" desc={["Drum filter 1"]} />
       <RD x={296} y={236} value="0" unit="Hz" tag="DPT2-FIL1-FE1" name="Drum filter 1 speed" group="Filter" />
-      <D2Drum x={300} y={271} tag="DPT2-FIL1-FE1" name="Drum filter 1" onClick={open("DPT2-FIL0")} />
+      <D2Drum x={300} y={271} tag="DPT2-FIL1-FE1" name="Drum filter 1" dir="r" onClick={open("DPT2-FIL0")} />
 
-      <D2Drum x={300} y={511} tag="DPT2-FIL2-FE1" name="Drum filter 2" onClick={open("DPT2-FIL0")} />
+      <D2Drum x={300} y={511} tag="DPT2-FIL2-FE1" name="Drum filter 2" dir="r" onClick={open("DPT2-FIL0")} />
       <RD x={296} y={585} value="0" unit="Hz" tag="DPT2-FIL2-FE1" name="Drum filter 2 speed" group="Filter" />
       <Tag2 x={332} y={625} tag="DPT2-FIL2-FE1" desc={["Drum filter 2"]} />
 
@@ -175,16 +175,16 @@ function Dpt2RasMimic() {
       {/* ───── LYE DOSING ───── */}
       <Tag2 x={215} y={670} tag="DPT2-DNA0-PU1" desc={["Lye pump 1"]} />
       <RD x={179} y={697} value="4.4" unit="l/h" tag="DPT2-DNA0-PU1" name="Lye pump 1 rate" group="Lye Dosing" />
-      <Unit kind="pump" cx={215} cy={750} running tag="DPT2-DNA0-PU1" mode="M" name="Lye pump 1" group="Lye Dosing"
+      <Unit kind="pump" cx={215} cy={750} running dir="r" tag="DPT2-DNA0-PU1" mode="M" name="Lye pump 1" group="Lye Dosing"
         onClick={d2Eq("DPT2-DNA0-PU1", "Lye pump 1", "pump", { primary: { l: "Rate", v: "4.4", u: "l/h" }, readouts: [{ l: "Dosing rate", v: "4.4", u: "l/h", tag: "DPT2-DNA0-PU1" }], setpoints: [{ key: "r", l: "Dosing rate setpoint", v: 4.4, u: "l/h", step: 0.1, min: 0, max: 60 }], trend: { label: "Dosing rate", base: 4.4, amp: 0.5, seed: 2.1, unit: "l/h", hi: 60 } })} />
-      <Unit kind="pump" cx={215} cy={850} running={false} tag="DPT2-DNA0-PU2" mode="M" name="Lye pump 2" group="Lye Dosing"
+      <Unit kind="pump" cx={215} cy={850} running={false} dir="r" tag="DPT2-DNA0-PU2" mode="M" name="Lye pump 2" group="Lye Dosing"
         onClick={d2Eq("DPT2-DNA0-PU2", "Lye pump 2", "pump", { primary: { l: "Rate", v: "0.0", u: "l/h" }, status: "low", readouts: [{ l: "Dosing rate", v: "0.0", u: "l/h", tag: "DPT2-DNA0-PU2" }] })} />
       <RD x={179} y={880} value="0.0" unit="l/h" tag="DPT2-DNA0-PU2" name="Lye pump 2 rate" group="Lye Dosing" />
       <Tag2 x={215} y={925} tag="DPT2-DNA0-PU2" desc={["Lye pump 2"]} />
 
       {/* ───── MBBR / BIOREACTOR ───── */}
-      <D2Blower cx={990} n={1} temp="24.8" hz="45" running />
-      <D2Blower cx={1150} n={2} temp="19.9" hz="0" running={false} />
+      <D2Blower cx={990} n={1} temp="24.8" hz="45" running dir="d" />
+      <D2Blower cx={1150} n={2} temp="19.9" hz="0" running={false} dir="d" />
       <Eq tag="DPT2-AEB0-BL1" title="Bioreactor (MBBR)" onClick={open("DPT2-AEB0-BL1")}><Bioreactor x={930} y={330} w={300} h={180} /></Eq>
       <RD x={1044} y={356} value="261" unit="cm" tag="DPT2-AEB0-LT1" name="Level in bioreactor" group="MBBR" />
       <Tag2 x={1080} y={400} tag="DPT2-AEB0-LT1" desc={["Level in bioreactor"]} />
@@ -192,10 +192,10 @@ function Dpt2RasMimic() {
       {/* ───── CO₂ STRIPPER ───── */}
       <Tag2 x={1280} y={130} tag="DPT2-STR0-AV1" desc={["CO₂-fan 1"]} />
       <RD x={1244} y={160} value="50" unit="Hz" tag="DPT2-STR0-AV1" name="CO₂-fan 1 speed" group="CO₂ Stripper" />
-      <Unit kind="fan" cx={1280} cy={230} running tag="DPT2-STR0-AV1" mode="A" name="CO₂-fan 1" group="CO₂ Stripper" onClick={open("DPT2-STR0-FAN")} />
+      <Unit kind="fan" cx={1280} cy={230} running dir="u" tag="DPT2-STR0-AV1" mode="A" name="CO₂-fan 1" group="CO₂ Stripper" onClick={open("DPT2-STR0-FAN")} />
       <Tag2 x={1400} y={130} tag="DPT2-STR0-AV2" desc={["CO₂-fan 2"]} />
       <RD x={1364} y={160} value="50" unit="Hz" tag="DPT2-STR0-AV2" name="CO₂-fan 2 speed" group="CO₂ Stripper" />
-      <Unit kind="fan" cx={1400} cy={230} running tag="DPT2-STR0-AV2" mode="A" name="CO₂-fan 2" group="CO₂ Stripper" onClick={open("DPT2-STR0-FAN")} />
+      <Unit kind="fan" cx={1400} cy={230} running dir="u" tag="DPT2-STR0-AV2" mode="A" name="CO₂-fan 2" group="CO₂ Stripper" onClick={open("DPT2-STR0-FAN")} />
 
       <Eq tag="DPT2-STR0-FAN" title="CO₂ stripper" onClick={open("DPT2-STR0-FAN")}><StripperColumn x={1260} y={365} w={160} h={110} /></Eq>
       <RD x={1296} y={490} value="−24.6" unit="mbar" tag="DPT2-STR1-PT1" name="Vacuum in CO₂ stripping" group="CO₂ Stripper" />
@@ -204,11 +204,11 @@ function Dpt2RasMimic() {
       {/* ───── PUMP SUMP ───── */}
       <Eq title="Pump sump" onClick={open("DPT2-SMP0")}><SumpBasin x={1460} y={360} w={240} h={120} /></Eq>
       <RD x={1484} y={367} value="0" unit="Hz" tag="DPT2-SMP0-PU1" name="Lift pump 1 speed" group="Pump Sump" />
-      <Unit kind="pump" cx={1520} cy={430} running={false} tag="DPT2-SMP0-PU1" mode="A" name="Lift pump 1" group="Pump Sump"
+      <Unit kind="pump" cx={1520} cy={430} running={false} dir="u" tag="DPT2-SMP0-PU1" mode="A" name="Lift pump 1" group="Pump Sump"
         onClick={d2Eq("DPT2-SMP0-PU1", "Lift pump 1", "pump", { primary: { l: "Speed", v: "0", u: "Hz" }, status: "low", readouts: [{ l: "Speed", v: "0", u: "Hz", tag: "DPT2-SMP0-PU1" }] })} />
       <Tag2 x={1520} y={497} tag="DPT2-SMP0-PU1" desc={["Lift pump 1"]} />
       <RD x={1604} y={367} value="36" unit="Hz" tag="DPT2-SMP0-PU2" name="Lift pump 2 speed" group="Pump Sump" />
-      <Unit kind="pump" cx={1640} cy={430} running tag="DPT2-SMP0-PU2" mode="A" name="Lift pump 2" group="Pump Sump"
+      <Unit kind="pump" cx={1640} cy={430} running dir="u" tag="DPT2-SMP0-PU2" mode="A" name="Lift pump 2" group="Pump Sump"
         onClick={d2Eq("DPT2-SMP0-PU2", "Lift pump 2", "pump", { primary: { l: "Speed", v: "36", u: "Hz" }, readouts: [{ l: "Speed", v: "36", u: "Hz", tag: "DPT2-SMP0-PU2" }], setpoints: [{ key: "s", l: "Speed setpoint", v: 36, u: "Hz", step: 0.5, min: 0, max: 60 }], trend: { label: "Pump speed", base: 36, amp: 4, seed: 1.7, unit: "Hz", hi: 60 } })} />
       <Tag2 x={1640} y={497} tag="DPT2-SMP0-PU2" desc={["Lift pump 2"]} />
 

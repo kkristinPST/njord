@@ -24,7 +24,7 @@ function SortingMimic() {
           <Flag x={FL} y={r.cy - 17} w={WL} label={r.inlet} dir="r" />
           <Flag x={FR} y={r.cy - 17} w={WR} label={r.outlet} dir="r" />
           <Tag2 x={PX} y={r.cy - 56} tag={r.tag} desc={[r.name]} />
-          <Unit kind="pump" cx={PX} cy={r.cy} running={false} tag={r.tag} mode={r.mode} name={r.name} group="Sorting" onClick={open(pumpEq(r.tag, r.name))} />
+          <Unit kind="pump" cx={PX} cy={r.cy} dir="r" running={false} tag={r.tag} mode={r.mode} name={r.name} group="Sorting" onClick={open(pumpEq(r.tag, r.name))} />
           <RD x={PX - 36} y={r.cy + 32} value="0" unit="Hz" tag={r.tag} name={r.name + " speed"} group="Sorting" />
         </React.Fragment>
       ))}
@@ -145,14 +145,14 @@ function HxLoop({ r, c }) {
 
       {/* pump sump + agitator (agitator motor sits on the sump lid) */}
       <Eq tag={`DPT1-SMP${c.n}`} title={`Pump sump · DPT1-SMP${c.n}`} onClick={open(`DPT1-SMP${c.n}`)}><SumpBasin x={X.sx} y={r.sumpY} w={X.sw} h={X.sh} /></Eq>
-      <Unit kind="motor" cx={X.agit} cy={r.sumpY} running={run} title="Agitator" onClick={open(njBuildEquip(`DPT1-SMP${c.n}-AG1`, "Sump agitator", "motor"))} />
+      <Unit kind="motor" cx={X.agit} cy={r.sumpY} dir="r" running={run} title="Agitator" onClick={open(njBuildEquip(`DPT1-SMP${c.n}-AG1`, "Sump agitator", "motor"))} />
       <RD x={420} y={r.sumpY + 55} value={c.smpLt} unit="cm" tag={`DPT1-SMP${c.n}-LT1`} name="Level pump sump" group="Hatchery" />
       <RD x={420} y={r.sumpY + 95} value={c.smpTt} unit="°C" tag={`DPT1-SMP${c.n}-TT1`} name="Pump sump temperature" group="Hatchery" />
       <Tag2 x={X.sx + X.sw / 2} y={r.sumpY + X.sh + 22} tag={`DPT1-SMP${c.n}`} desc={["Pump sump · level, temperature"]} />
 
       {/* circulation pump */}
       <RD x={X.pump - 36} y={r.C - 55} value={c.circHz} unit="Hz" tag={`DPT1-SMP${c.n}-PU1`} name="Circulation pump speed" group="Hatchery" />
-      <Unit kind="pump" cx={X.pump} cy={r.C} running={run} tag={`DPT1-SMP${c.n}-PU1`} mode={mode} name="Circulation pump" group="Hatchery"
+      <Unit kind="pump" cx={X.pump} cy={r.C} dir="r" running={run} tag={`DPT1-SMP${c.n}-PU1`} mode={mode} name="Circulation pump" group="Hatchery"
         title={`Circulation pump · DPT1-SMP${c.n}-PU1`} onClick={open(`DPT1-SMP${c.n}-PU1`)} />
       <Tag2 x={X.pump} y={r.C + 38} tag={`DPT1-SMP${c.n}-PU1`} desc={["Circulation pump"]} />
 
@@ -171,13 +171,13 @@ function HxLoop({ r, c }) {
 
       {/* heat-exchanger circulation pumps → off-page returns (right edge) */}
       <RD x={X.pump - 36} y={r.A - 55} value={c.topHz} unit="Hz" tag={`DPT1-ENS${c.n}-PU1`} name="Top exchanger pump speed" group="Hatchery" />
-      <Unit kind="pump" cx={X.pump} cy={r.A} running={run} tag={`DPT1-ENS${c.n}-PU1`} mode={mode} name="Top exchanger pump" group="Hatchery"
+      <Unit kind="pump" cx={X.pump} cy={r.A} dir="r" running={run} tag={`DPT1-ENS${c.n}-PU1`} mode={mode} name="Top exchanger pump" group="Hatchery"
         title={`Top exchanger pump · DPT1-ENS${c.n}-PU1`} onClick={open(`DPT1-ENS${c.n}-PU1`)} />
       <Tag2 x={X.pump} y={r.A + 38} tag={`DPT1-ENS${c.n}-PU1`} desc={["Top exchanger pump"]} />
       <Flag x={X.fr} y={r.A - 17} w={X.fw} label="Top exchanger" dir="r" />
 
       <RD x={X.pump - 36} y={r.B - 55} value={c.avlHz} unit="Hz" tag={`DPT1-ENS${c.n}-PU2`} name="Drain exchanger pump speed" group="Hatchery" />
-      <Unit kind="pump" cx={X.pump} cy={r.B} running={run} tag={`DPT1-ENS${c.n}-PU2`} mode={mode} name="Drain exchanger pump" group="Hatchery"
+      <Unit kind="pump" cx={X.pump} cy={r.B} dir="r" running={run} tag={`DPT1-ENS${c.n}-PU2`} mode={mode} name="Drain exchanger pump" group="Hatchery"
         title={`Drain exchanger pump · DPT1-ENS${c.n}-PU2`} onClick={open(`DPT1-ENS${c.n}-PU2`)} />
       <Tag2 x={X.pump} y={r.B + 38} tag={`DPT1-ENS${c.n}-PU2`} desc={["Drain exchanger pump"]} />
       <Flag x={X.fr} y={r.B - 17} w={X.fw} label="Drain exchanger" dir="r" />

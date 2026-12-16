@@ -32,7 +32,7 @@ const PS_IN = [530, 600, 670, 740];
 
 // oxygenation pump row: suction from the left, discharge to the right; kW + Hz as a list
 // above the discharge run, label under the pump
-function PsOxyPump({ cy, n, kw, hz, running }) {
+function PsOxyPump({ cy, n, kw, hz, running, dir = "r" }) {
   const cx = PS_OX.xp, tag = "DPT3-DOX0-PU" + n;
   const open = () => openEquipment(njBuildEquip(tag, "Oxygenation pump " + n, "pump",
     { primary: { l: "Power", v: kw, u: "kW" }, running, readouts: [{ l: "Power", v: kw, u: "kW", tag }, { l: "Speed", v: hz, u: "Hz" }] }));
@@ -40,7 +40,7 @@ function PsOxyPump({ cy, n, kw, hz, running }) {
     <g>
       <RD x={cx + 52} y={cy - 58} value={kw} unit="kW" tag={tag + "-PWR"} name={"Oxygenation pump " + n + " power"} group="Oxygenation" />
       <RD x={cx + 52} y={cy - 30} value={hz} unit="Hz" tag={tag} name={"Oxygenation pump " + n + " speed"} group="Oxygenation" />
-      <Unit kind="pump" cx={cx} cy={cy} running={running} tag={tag} mode="A" name={"Oxygenation pump " + n} group="Oxygenation" onClick={open} />
+      <Unit kind="pump" cx={cx} cy={cy} running={running} dir={dir} tag={tag} mode="A" name={"Oxygenation pump " + n} group="Oxygenation" onClick={open} />
       <Tag2 x={cx} y={cy + 36} tag={tag} desc={["Oxygenation", "pump " + n]} />
     </g>
   );
@@ -61,12 +61,12 @@ function PsCone({ cx, n }) {
 }
 // lift pump row (also the sorting water pump): inlet valve, pump, Hz above the discharge run,
 // label below it
-function PsLiftPump({ cy, tag, name, group, hz, running, mode = "A", onClick }) {
+function PsLiftPump({ cy, tag, name, group, hz, running, dir = "r", mode = "A", onClick }) {
   const cx = PS_LIFT.xp;
   return (
     <g>
       <SymValve cx={PS_LIFT.xv} cy={cy} running={running} />
-      <Unit kind="pump" cx={cx} cy={cy} running={running} tag={tag} mode={mode} name={name} group={group} onClick={onClick || (() => openEquipment(tag))} />
+      <Unit kind="pump" cx={cx} cy={cy} running={running} dir={dir} tag={tag} mode={mode} name={name} group={group} onClick={onClick || (() => openEquipment(tag))} />
       <RD x={cx + 50} y={cy - 30} value={hz} unit="Hz" tag={tag} name={name + " speed"} group={group} />
       <Tag2 x={cx + 26} y={cy + 16} anchor="start" tag={tag} desc={[name]} />
     </g>
@@ -157,10 +157,10 @@ function PumpSumpMimic2() {
 
       {/* sump internal pumps */}
       <RD x={344} y={690} value="42" unit="Hz" tag="DPT3-ENS0-PU1" name="Top exchanger pump speed" group="Pump Sump" />
-      <Unit kind="pump" cx={380} cy={740} running={true} tag="DPT3-ENS0-PU1" mode="A" name="Top exchanger pump" group="Pump Sump" onClick={open("DPT3-ENS0-PU1")} />
+      <Unit kind="pump" cx={380} cy={740} running={true} dir="u" tag="DPT3-ENS0-PU1" mode="A" name="Top exchanger pump" group="Pump Sump" onClick={open("DPT3-ENS0-PU1")} />
       <Tag2 x={380} y={776} tag="DPT3-ENS0-PU1" desc={["Top exchanger pump"]} />
       <RD x={484} y={690} value="0" unit="Hz" tag="DPT3-ENS0-PU3" name="Drain pump speed" group="Pump Sump" />
-      <Unit kind="pump" cx={520} cy={740} running={false} tag="DPT3-ENS0-PU3" mode="M" name="Drain pump" group="Pump Sump" onClick={open("DPT3-ENS0-PU3")} />
+      <Unit kind="pump" cx={520} cy={740} running={false} dir="u" tag="DPT3-ENS0-PU3" mode="M" name="Drain pump" group="Pump Sump" onClick={open("DPT3-ENS0-PU3")} />
       <Tag2 x={520} y={776} tag="DPT3-ENS0-PU3" desc={["Drain pump"]} />
 
       {/* sump measurements, beside the sump */}
@@ -170,7 +170,7 @@ function PumpSumpMimic2() {
       <RD x={648} y={736} value="12.6" unit="°C" tag="DPT3-SMP0-TT1" name="Temperature in pump sump" group="Pump Sump" />
 
       {/* ───── analysis pump → analysis cabinet ───── */}
-      <Unit kind="pump" cx={680} cy={420} running={true} tag="DPT3-SMP0-PU6" mode="A" name="Analysis pump" group="Pump Sump" onClick={open("DPT3-SMP0-PU6")} />
+      <Unit kind="pump" cx={680} cy={420} running={true} dir="r" tag="DPT3-SMP0-PU6" mode="A" name="Analysis pump" group="Pump Sump" onClick={open("DPT3-SMP0-PU6")} />
       <Tag2 x={680} y={456} tag="DPT3-SMP0-PU6" desc={["Analysis pump"]} />
       <rect className="rasm-box" x={760} y={388} width={270} height={76} rx="6" />
       {cab.map((s, i) => {

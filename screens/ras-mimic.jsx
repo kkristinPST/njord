@@ -9,21 +9,31 @@
 // Pure SVG (scales to its card); window.RasMimic replaces the old abstract mimic.
 
 /* ───────────────────────── symbols ───────────────────────── */
+// FLOW DIRECTION + STOPPED TURN (Njord convention, not in the written rules; Ignition's Motor
+// template does the same): pumps, motors and blowers point ALONG their pipe flow (rules §4)
+// and turn 90° when they are not running, so a stopped machine reads as "across the line".
+// `dir` is the flow direction at the symbol: "r" | "l" | "u" | "d". Each glyph declares the
+// direction it points when unrotated (pump ▲ = "u", blower narrow end ▼ = "d", motor bar = "u").
+const NJ_DIR_DEG = { u: 0, r: 90, d: 180, l: 270 };
+function njSymRot(dir, base, running) {
+  if (!dir) return 0;
+  return ((NJ_DIR_DEG[dir] || 0) - (NJ_DIR_DEG[base] || 0) + (running ? 0 : 90) + 360) % 360;
+}
 // centrifugal pump — light "windowed" disc; HP-HMI: solid neutral when running, light when stopped
-function SymPump({ cx, cy, s = 1.25, running }) {
+function SymPump({ cx, cy, s = 1.25, running, dir }) {
   const body = running ? "var(--sc-run)" : "var(--sc-stop)";
   return (
-    <g transform={`translate(${cx},${cy}) scale(${s}) translate(-17.32,-16.43)`}>
+    <g transform={`translate(${cx},${cy}) rotate(${njSymRot(dir, "u", running)}) scale(${s}) translate(-17.32,-16.43)`}>
       <path d="M33.75 16.4297C33.75 7.3558 26.3942 0 17.3203 0C8.24645 0 0.890625 7.3558 0.890625 16.4297C0.890625 25.5035 8.24645 32.8594 17.3203 32.8594C26.3942 32.8594 33.75 25.5035 33.75 16.4297Z" fill="var(--sc-fill-lite)" />
       <path d="M17.2688 0.102936C8.22342 0.102936 0.890625 7.43573 0.890625 16.4812C0.890625 25.5267 8.22353 32.8594 17.2688 32.8594C26.3142 32.8594 33.6471 25.5266 33.6471 16.4812C33.6471 7.43562 26.3142 0.102936 17.2688 0.102936ZM17.013 2.66203L3.48148 17.2165C3.46834 16.9704 3.44972 16.73 3.44972 16.4807C3.44972 8.93509 9.50045 2.80004 17.013 2.66203ZM17.5247 2.66203C25.0374 2.80013 31.088 8.93565 31.088 16.4816C31.088 16.7309 31.0694 16.9713 31.0562 17.2174L17.5247 2.66203ZM4.44119 21.6318L30.0967 21.6318C28.0529 26.7094 23.0782 30.3007 17.2695 30.3007C11.4608 30.3007 6.48472 26.7094 4.44119 21.6318Z" className="sc-body" fill={body} />
     </g>
   );
 }
 // CO₂ stripping fan / blower — two-leaf rotor
-function SymFan({ cx, cy, s = 1.25, running }) {
+function SymFan({ cx, cy, s = 1.25, running, dir }) {
   const body = running ? "var(--sc-run)" : "var(--sc-stop)";
   return (
-    <g transform={`translate(${cx},${cy}) scale(${s}) translate(-17.32,-16.43)`}>
+    <g transform={`translate(${cx},${cy}) rotate(${njSymRot(dir, "d", running)}) scale(${s}) translate(-17.32,-16.43)`}>
       <path d="M33.75 16.4297C33.75 7.3558 26.3942 0 17.3203 0C8.24645 0 0.890625 7.3558 0.890625 16.4297C0.890625 25.5035 8.24645 32.8594 17.3203 32.8594C26.3942 32.8594 33.75 25.5035 33.75 16.4297Z" fill="var(--sc-fill-lite)" />
       <path d="M0.890625 16.4324C0.890625 7.38686 8.21067 0.0664062 17.2567 0.0664062C26.3026 0.0664062 33.6227 7.38635 33.6227 16.4324C33.6227 25.4785 26.3026 32.7985 17.2567 32.7985C8.21067 32.7985 0.890625 25.4785 0.890625 16.4324ZM3.26523 16.4324C3.26523 22.1259 6.6631 27.0193 11.5443 29.2045L7.91822 6.06838C5.07763 8.62916 3.26523 12.3066 3.26523 16.4324ZM22.9685 29.2045C27.8497 27.0203 31.2476 22.1265 31.2476 16.4324C31.2476 12.3068 29.4353 8.62833 26.5947 6.06735L22.9685 29.2045Z" className="sc-body" fill={body} />
     </g>
@@ -32,10 +42,10 @@ function SymFan({ cx, cy, s = 1.25, running }) {
 // motor — used inside drum filter & sump agitator. Same two-tone rule as pump/fan/valve: the ring + shaft
 // are the BODY (run/stop fill), the ground is always --sc-fill-lite. It used to paint ring and shaft in
 // --sc-edge in both states, so a stopped motor read almost as dark as a running one.
-function SymMotor({ cx, cy, s = 1, running }) {
+function SymMotor({ cx, cy, s = 1, running, dir }) {
   const body = running ? "var(--sc-run)" : "var(--sc-stop)";
   return (
-    <g transform={`translate(${cx},${cy}) scale(${s}) translate(-21.08,-18.55)`}>
+    <g transform={`translate(${cx},${cy}) rotate(${njSymRot(dir, "u", running)}) scale(${s}) translate(-21.08,-18.55)`}>
       <path d="M39.637 18.5555C39.637 8.30849 31.3302 0.00164795 21.0832 0.00164795C10.8361 0.00164795 2.5293 8.30849 2.5293 18.5555C2.5293 28.8025 10.8361 37.1094 21.0832 37.1094C31.3302 37.1094 39.637 28.8025 39.637 18.5555Z" className="sc-body" fill={body} />
       <path d="M36.7374 18.5561C36.7374 9.91019 29.7285 2.90129 21.0826 2.90129C12.4366 2.90129 5.42773 9.91019 5.42773 18.5561C5.42773 27.202 12.4366 34.2109 21.0826 34.2109C29.7285 34.2109 36.7374 27.202 36.7374 18.5561Z" fill="var(--sc-fill-lite)" />
       <path d="M15.2852 5.79898L15.2852 31.3105H26.8813V5.79898H15.2852Z" className="sc-body" fill={body} />
@@ -244,14 +254,14 @@ function njUnitHalf(kind, s, vertical) {
 }
 // A machine or valve with its indicators, all placed by the rule above. Use this rather than
 // hand-placing ModeChip / SymTrend / mark, so indicators can never drift away from their symbol.
-function Unit({ kind = "pump", cx, cy, s, running, vertical, tag, mode, name, group, title, onClick, trend = true }) {
+function Unit({ kind = "pump", cx, cy, s, running, vertical, dir, tag, mode, name, group, title, onClick, trend = true }) {
   const u = NJ_UNIT[kind] || NJ_UNIT.pump, sc = s || u.s;
   const [hw, hh] = njUnitHalf(kind, sc, vertical);
   const m = njMarks(cx, cy, hw, hh);
   const Sym = kind === "fan" ? SymFan : kind === "motor" ? SymMotor : kind === "valve" ? SymValve : SymPump;
   return (
     <g className="rasm-unit">
-      <Eq title={title || name} tag={tag} mark={m.mark} onClick={onClick}><Sym cx={cx} cy={cy} s={sc} running={running} vertical={vertical} /></Eq>
+      <Eq title={title || name} tag={tag} mark={m.mark} onClick={onClick}><Sym cx={cx} cy={cy} s={sc} running={running} vertical={vertical} dir={kind === "valve" ? undefined : dir} /></Eq>
       {mode && <ModeChip x={m.chip[0]} y={m.chip[1]} mode={mode} tag={tag} />}
       {trend && tag && kind !== "valve" && <SymTrend cx={m.trend[0]} cy={m.trend[1]} tag={tag} name={name || title} group={group} running={running} />}
     </g>
@@ -381,12 +391,12 @@ function RasMimic() {
 
       {/* ───── FILTER / BACKWASH ───── */}
       <Tag2 x={281} y={130} tag="DPT1-FIL0-PU1" desc={["Backwash pump filter 1"]} />
-      <Unit kind="pump" cx={281} cy={215} running={false} tag="DPT1-FIL0-PU1" mode="A" name="Backwash pump filter 1" group="Filter" onClick={open("DPT1-SMP0-PU1")} />
+      <Unit kind="pump" cx={281} cy={215} running={false} dir="d" tag="DPT1-FIL0-PU1" mode="A" name="Backwash pump filter 1" group="Filter" onClick={open("DPT1-SMP0-PU1")} />
       <RD x={245} y={160} value="0" unit="Hz" tag="DPT1-FIL0-PU1" name="Backwash pump 1 speed" group="Filter" />
 
       <Eq title="Drum filter 1" tag="DPT1-FIL1-FE1" mark={njBoxMark(250, 290, 62, 58)} onClick={open("DPT1-FIL0")}>
         <rect className="rasm-box" x={250} y={290} width={62} height={58} rx="6" />
-        <SymMotor cx={281} cy={319} s={0.7} running={false} />
+        <SymMotor cx={281} cy={319} s={0.7} running={false} dir="r" />
       </Eq>
       <BoxMarks x={250} y={290} w={62} h={58} tag="DPT1-FIL1-FE1" mode="A" name="Drum filter 1" group="Filter" running={false} />
       <RD x={290} y={255} value="0" unit="Hz" tag="DPT1-FIL1-FE1" name="Drum filter 1 speed" group="Filter" />
@@ -399,21 +409,21 @@ function RasMimic() {
       <Tag2 x={281} y={490} tag="DPT1-FIL2-FE1" desc={["Drum filter 2"]} />
       <Eq title="Drum filter 2" tag="DPT1-FIL2-FE1" mark={njBoxMark(250, 520, 62, 58)} onClick={open("DPT1-FIL0")}>
         <rect className="rasm-box" x={250} y={520} width={62} height={58} rx="6" />
-        <SymMotor cx={281} cy={549} s={0.7} running={false} />
+        <SymMotor cx={281} cy={549} s={0.7} running={false} dir="r" />
       </Eq>
       <BoxMarks x={250} y={520} w={62} h={58} tag="DPT1-FIL2-FE1" mode="A" name="Drum filter 2" group="Filter" running={false} />
       <RD x={290} y={590} value="0" unit="Hz" tag="DPT1-FIL2-FE1" name="Drum filter 2 speed" group="Filter" />
 
-      <Unit kind="pump" cx={281} cy={653} running={false} tag="DPT1-FIL0-PU2" mode="A" name="Backwash pump filter 2" group="Filter" onClick={open("DPT1-SMP0-PU1")} />
+      <Unit kind="pump" cx={281} cy={653} running={false} dir="u" tag="DPT1-FIL0-PU2" mode="A" name="Backwash pump filter 2" group="Filter" onClick={open("DPT1-SMP0-PU1")} />
       <RD x={330} y={660} value="0" unit="Hz" tag="DPT1-FIL0-PU2" name="Backwash pump 2 speed" group="Filter" />
       <Tag2 x={281} y={696} tag="DPT1-FIL0-PU2" desc={["Backwash pump filter 2"]} />
 
       {/* ───── LYE DOSING ───── */}
       <Flag x={40} y={773} w={110} label="Lye" dir="r" />
       <RD x={186} y={738} value="0.0" unit="l/h" tag="DPT1-DNA0-PU1" name="Lye pump 1 rate" group="Lye Dosing" />
-      <Unit kind="pump" cx={222} cy={790} running={false} tag="DPT1-DNA0-PU1" mode="M" name="Lye pump 1" group="Lye Dosing" onClick={open("DPT1-DNA0-PU1")} />
+      <Unit kind="pump" cx={222} cy={790} running={false} dir="r" tag="DPT1-DNA0-PU1" mode="M" name="Lye pump 1" group="Lye Dosing" onClick={open("DPT1-DNA0-PU1")} />
       <Tag2 x={222} y={828} tag="DPT1-DNA0-PU1" desc={["Lye pump 1"]} />
-      <Unit kind="pump" cx={222} cy={890} running={false} tag="DPT1-DNA0-PU2" mode="M" name="Lye pump 2" group="Lye Dosing" onClick={open("DPT1-DNA0-PU2")} />
+      <Unit kind="pump" cx={222} cy={890} running={false} dir="r" tag="DPT1-DNA0-PU2" mode="M" name="Lye pump 2" group="Lye Dosing" onClick={open("DPT1-DNA0-PU2")} />
       <RD x={186} y={918} value="0.0" unit="l/h" tag="DPT1-DNA0-PU2" name="Lye pump 2 rate" group="Lye Dosing" />
       <Tag2 x={318} y={898} anchor="start" tag="DPT1-DNA0-PU2" desc={["Lye pump 2"]} />
 
@@ -422,7 +432,7 @@ function RasMimic() {
       <RD x={454} y={186} value="24.0" unit="°C" tag="DPT1-AEB0-BM1-TT1" name="Blower cabinet temp 1" group="MBBR" />
       <Eq title="Blower 1 MBBR" onClick={open("DPT1-AEB0-BL1")}>
         <rect className="rasm-cab" x={448} y={222} width={84} height={86} rx="5" />
-        <SymFan cx={490} cy={282} s={0.82} running={true} />
+        <SymFan cx={490} cy={282} s={0.82} running={true} dir="l" />
       </Eq>
       <RD x={452} y={226} w={52} h={24} value="42" unit="Hz" tag="DPT1-AEB0-BM1" name="Blower 1 MBBR speed" group="MBBR" />
       <BoxMarks x={448} y={222} w={84} h={86} tag="DPT1-AEB0-BM1" mode="A" name="Blower 1 MBBR" group="MBBR" running={true} />
@@ -432,7 +442,7 @@ function RasMimic() {
       <RD x={586} y={186} value="16.8" unit="°C" tag="DPT1-AEB0-BM2-TT1" name="Blower cabinet temp 2" group="MBBR" />
       <Eq title="Blower 2 MBBR" onClick={open("DPT1-AEB0-BL1")}>
         <rect className="rasm-cab" x={580} y={222} width={84} height={86} rx="5" />
-        <SymFan cx={622} cy={282} s={0.82} running={false} />
+        <SymFan cx={622} cy={282} s={0.82} running={false} dir="l" />
       </Eq>
       <RD x={584} y={226} w={52} h={24} value="0" unit="Hz" tag="DPT1-AEB0-BM2" name="Blower 2 MBBR speed" group="MBBR" />
       <BoxMarks x={580} y={222} w={84} h={86} tag="DPT1-AEB0-BM2" mode="A" name="Blower 2 MBBR" group="MBBR" running={false} />
@@ -445,11 +455,11 @@ function RasMimic() {
       {/* ───── CO₂ STRIPPER ───── */}
       <Tag2 x={752} y={246} tag="DPT1-STR0-AV1" desc={["CO₂-fan 1"]} />
       <RD x={716} y={278} value="0" unit="Hz" tag="DPT1-STR0-AV1" name="CO₂-fan 1 speed" group="CO₂ Stripper" />
-      <Unit kind="fan" cx={752} cy={330} running={false} tag="DPT1-STR0-AV1" mode="M" name="CO₂-fan 1" group="CO₂ Stripper" onClick={open("DPT1-STR0-FAN")} />
+      <Unit kind="fan" cx={752} cy={330} running={false} dir="d" tag="DPT1-STR0-AV1" mode="M" name="CO₂-fan 1" group="CO₂ Stripper" onClick={open("DPT1-STR0-FAN")} />
 
       <Tag2 x={848} y={246} tag="DPT1-STR0-AV2" desc={["CO₂-fan 2"]} />
       <RD x={812} y={278} value="0" unit="Hz" tag="DPT1-STR0-AV2" name="CO₂-fan 2 speed" group="CO₂ Stripper" />
-      <Unit kind="fan" cx={848} cy={330} running={false} tag="DPT1-STR0-AV2" mode="M" name="CO₂-fan 2" group="CO₂ Stripper" onClick={open("DPT1-STR0-FAN")} />
+      <Unit kind="fan" cx={848} cy={330} running={false} dir="d" tag="DPT1-STR0-AV2" mode="M" name="CO₂-fan 2" group="CO₂ Stripper" onClick={open("DPT1-STR0-FAN")} />
 
       <Eq title="CO₂ stripper column" tag="DPT1-STR1-PT1" onClick={open("DPT1-STR0-FAN")}><StripperColumn x={700} y={556} w={184} h={150} /></Eq>
       <RD x={748} y={742} value="−14.4" unit="mbar" tag="DPT1-STR1-PT1" name="Vacuum in CO₂ stripping" group="CO₂ Stripper" />
@@ -459,11 +469,11 @@ function RasMimic() {
       <Eq title="Pump sump" onClick={open("DPT1-SMP0")}><SumpBasin x={904} y={604} w={296} h={146} /></Eq>
 
       <RD x={949} y={616} value="37" unit="Hz" tag="DPT1-SMP0-PU1" name="Lift pump 1 speed" group="Pump Sump" />
-      <Unit kind="pump" cx={985} cy={672} running={true} tag="DPT1-SMP0-PU1" mode="A" name="Lift pump 1" group="Pump Sump" onClick={open("DPT1-SMP0-PU1")} />
+      <Unit kind="pump" cx={985} cy={672} running={true} dir="u" tag="DPT1-SMP0-PU1" mode="A" name="Lift pump 1" group="Pump Sump" onClick={open("DPT1-SMP0-PU1")} />
       <Tag2 x={985} y={712} tag="DPT1-SMP0-PU1" desc={["Lift pump 1"]} />
 
       <RD x={1064} y={616} value="0" unit="Hz" tag="DPT1-SMP0-PU2" name="Lift pump 2 speed" group="Pump Sump" />
-      <Unit kind="pump" cx={1100} cy={672} running={false} tag="DPT1-SMP0-PU2" mode="A" name="Lift pump 2" group="Pump Sump" onClick={open("DPT1-SMP0-PU1")} />
+      <Unit kind="pump" cx={1100} cy={672} running={false} dir="u" tag="DPT1-SMP0-PU2" mode="A" name="Lift pump 2" group="Pump Sump" onClick={open("DPT1-SMP0-PU1")} />
       <Tag2 x={1100} y={712} tag="DPT1-SMP0-PU2" desc={["Lift pump 2"]} />
 
       <RD x={951} y={470} value="1.2" unit="mVs" tag="DPT1-SMP0-PT1" name="Fish tank pressure" group="Pump Sump" />
@@ -491,9 +501,9 @@ function RasMimic() {
       {/* ───── OXYGENATION ───── */}
       <Tag2 x={1010} y={70} tag="DPT1-DOX0-PU1" desc={["Oxygenation pump 1"]} anchor="middle" />
       <RD x={974} y={97} value="0" unit="Hz" tag="DPT1-DOX0-PU1" name="Oxygenation pump 1 speed" group="Oxygenation" />
-      <Unit kind="pump" cx={1010} cy={150} running={false} tag="DPT1-DOX0-PU1" mode="M" name="Oxygenation pump 1" group="Oxygenation" onClick={open("DPT1-DOX0")} />
+      <Unit kind="pump" cx={1010} cy={150} running={false} dir="r" tag="DPT1-DOX0-PU1" mode="M" name="Oxygenation pump 1" group="Oxygenation" onClick={open("DPT1-DOX0")} />
 
-      <Unit kind="pump" cx={1010} cy={250} running={false} tag="DPT1-DOX0-PU2" mode="M" name="Oxygenation pump 2" group="Oxygenation" onClick={open("DPT1-DOX0")} />
+      <Unit kind="pump" cx={1010} cy={250} running={false} dir="r" tag="DPT1-DOX0-PU2" mode="M" name="Oxygenation pump 2" group="Oxygenation" onClick={open("DPT1-DOX0")} />
       <RD x={974} y={284} value="0" unit="Hz" tag="DPT1-DOX0-PU2" name="Oxygenation pump 2 speed" group="Oxygenation" />
       <Tag2 x={1010} y={326} tag="DPT1-DOX0-PU2" desc={["Oxygenation pump 2"]} />
 

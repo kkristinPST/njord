@@ -46,10 +46,10 @@ function ScSwitch({ x, y, label, level = "ok", anchor = "start" }) {
 
 /* ───────── shared pump block: the standard Unit (chip / badge / run-trend by the shared rule),
    its value readout above and tag + name below ───────── */
-function ScPump({ cx, cy, tag, name, group, value, unit = "Hz", running, mode = "A", onClick }) {
+function ScPump({ cx, cy, dir, tag, name, group, value, unit = "Hz", running, mode = "A", onClick }) {
   return (
     <g>
-      <Unit kind="pump" cx={cx} cy={cy} running={running} tag={tag} mode={mode} name={name} group={group} onClick={onClick} />
+      <Unit kind="pump" cx={cx} cy={cy} dir={dir} running={running} tag={tag} mode={mode} name={name} group={group} onClick={onClick} />
       <RD x={cx - 36} y={cy - 55} value={value} unit={unit} tag={tag} name={name + " " + (unit === "l/h" ? "rate" : "speed")} group={group} />
       <Tag2 x={cx} y={cy + 38} tag={tag} desc={[name]} />
     </g>
@@ -97,18 +97,18 @@ function LyeMimic() {
       <RD x={684} y={120} value="13.9" unit="°C" tag="CHM0-DNA0-TT1" name="Lye room temperature" group="Lye Dosing" />
 
       {/* metering pumps → pump sumps */}
-      <ScPump cx={880} cy={180} tag="CHM0-DNA1-PU1" name="Dosing pump 1-1" group="Lye Dosing" value="0.0" unit="l/h" running={false} mode="M"
+      <ScPump cx={880} cy={180} dir="r" tag="CHM0-DNA1-PU1" name="Dosing pump 1-1" group="Lye Dosing" value="0.0" unit="l/h" running={false} mode="M"
         onClick={scEq("CHM0-DNA1-PU1", "Dosing Pump 1-1 · lye", "pump", { primary: { l: "Rate", v: "0.0", u: "l/h" }, status: "low",
           readouts: [{ l: "Dosing rate", v: "0.0", u: "l/h", tag: "CHM0-DNA1-PU1" }], setpoints: [{ key: "r", l: "Dosing rate setpoint", v: 0, u: "l/h", step: 0.1, min: 0, max: 60 }] })} />
-      <ScPump cx={880} cy={340} tag="CHM0-DNA1-PU2" name="Dosing pump 1-2" group="Lye Dosing" value="6.2" unit="l/h" running mode="M"
+      <ScPump cx={880} cy={340} dir="r" tag="CHM0-DNA1-PU2" name="Dosing pump 1-2" group="Lye Dosing" value="6.2" unit="l/h" running mode="M"
         onClick={scEq("CHM0-DNA1-PU2", "Dosing Pump 1-2 · lye", "pump", { primary: { l: "Rate", v: "6.2", u: "l/h" },
           readouts: [{ l: "Dosing rate", v: "6.2", u: "l/h", tag: "CHM0-DNA1-PU2" }], setpoints: [{ key: "r", l: "Dosing rate setpoint", v: 6.2, u: "l/h", step: 0.1, min: 0, max: 60 }],
           trend: { label: "Dosing rate", base: 6.2, amp: 0.8, seed: 2.1, unit: "l/h", hi: 60 } })} />
-      <ScPump cx={880} cy={500} tag="CHM0-DNA2-PU1" name="Dosing pump 2-1" group="Lye Dosing" value="5.6" unit="l/h" running mode="M"
+      <ScPump cx={880} cy={500} dir="r" tag="CHM0-DNA2-PU1" name="Dosing pump 2-1" group="Lye Dosing" value="5.6" unit="l/h" running mode="M"
         onClick={scEq("CHM0-DNA2-PU1", "Dosing Pump 2-1 · lye", "pump", { primary: { l: "Rate", v: "5.6", u: "l/h" },
           readouts: [{ l: "Dosing rate", v: "5.6", u: "l/h", tag: "CHM0-DNA2-PU1" }], setpoints: [{ key: "r", l: "Dosing rate setpoint", v: 5.6, u: "l/h", step: 0.1, min: 0, max: 60 }],
           trend: { label: "Dosing rate", base: 5.6, amp: 0.7, seed: 3.3, unit: "l/h", hi: 60 } })} />
-      <ScPump cx={880} cy={660} tag="CHM0-DNA2-PU2" name="Dosing pump 2-2" group="Lye Dosing" value="0.0" unit="l/h" running={false} mode="M"
+      <ScPump cx={880} cy={660} dir="r" tag="CHM0-DNA2-PU2" name="Dosing pump 2-2" group="Lye Dosing" value="0.0" unit="l/h" running={false} mode="M"
         onClick={scEq("CHM0-DNA2-PU2", "Dosing Pump 2-2 · lye", "pump", { primary: { l: "Rate", v: "0.0", u: "l/h" }, status: "low",
           readouts: [{ l: "Dosing rate", v: "0.0", u: "l/h", tag: "CHM0-DNA2-PU2" }], setpoints: [{ key: "r", l: "Dosing rate setpoint", v: 0, u: "l/h", step: 0.1, min: 0, max: 60 }] })} />
 
@@ -146,7 +146,7 @@ function SweMimic() {
       <Flag x={40} y={413} w={FW} label="Heat pump DPT4" dir="r" />
 
       {/* seawater pump */}
-      <ScPump cx={300} cy={200} tag="DPT0-ENS0-PU1" name="Seawater pump" group="Seawater Exchange" value="45" unit="Hz" running
+      <ScPump cx={300} cy={200} dir="r" tag="DPT0-ENS0-PU1" name="Seawater pump" group="Seawater Exchange" value="45" unit="Hz" running
         onClick={scEq("DPT0-ENS0-PU1", "Seawater Pump · exchange to heat-pump cooling circuit", "pump", { primary: { l: "Speed", v: "45", u: "Hz" },
           readouts: [{ l: "Speed", v: "45", u: "Hz", tag: "DPT0-ENS0-PU1" }, { l: "Pressure before exch.", v: "0.9", u: "bar", tag: "DPT0-ENS0-PT1" }],
           setpoints: [{ key: "s", l: "Speed setpoint", v: 45, u: "Hz", step: 0.5, min: 0, max: 60 }],
@@ -170,7 +170,7 @@ function SweMimic() {
       <RD x={744} y={145} value="2.5" unit="bar" tag="DPT0-ENS0-PT3" name="Glycol circuit pressure" group="Seawater Exchange" />
 
       {/* glycol pump */}
-      <ScPump cx={940} cy={200} tag="DPT0-ENS0-PU2" name="Glycol pump" group="Seawater Exchange" value="43" unit="Hz" running
+      <ScPump cx={940} cy={200} dir="r" tag="DPT0-ENS0-PU2" name="Glycol pump" group="Seawater Exchange" value="43" unit="Hz" running
         onClick={scEq("DPT0-ENS0-PU2", "Glycol Pump · cooling circuit to heat pump", "pump", { primary: { l: "Speed", v: "43", u: "Hz" },
           readouts: [{ l: "Speed", v: "43", u: "Hz", tag: "DPT0-ENS0-PU2" }, { l: "Glycol circuit pressure", v: "2.5", u: "bar", tag: "DPT0-ENS0-PT3" }],
           setpoints: [{ key: "s", l: "Speed setpoint", v: 43, u: "Hz", step: 0.5, min: 0, max: 60 }],
@@ -239,7 +239,7 @@ function FbMimic() {
       </Eq>
       <RD x={232} y={612} value="140" unit="cm" tag="OTL2-FHA1-LT1" name="Return sump DPT3 level" group="Fish Barrier" />
       <Tag2 x={290} y={692} tag="OTL2-FHA1-LT1" desc={["Return sump DPT3"]} />
-      <ScPump cx={420} cy={620} tag="OTL2-FHA1-PU1" name="Return pump DPT3" group="Fish Barrier" value="8" unit="Hz" running
+      <ScPump cx={420} cy={620} dir="r" tag="OTL2-FHA1-PU1" name="Return pump DPT3" group="Fish Barrier" value="8" unit="Hz" running
         onClick={scEq("OTL2-FHA1-PU1", "Return-water Pump DPT3", "pump", { primary: { l: "Speed", v: "8", u: "Hz" },
           readouts: [{ l: "Speed", v: "8", u: "Hz", tag: "OTL2-FHA1-PU1" }], setpoints: [{ key: "s", l: "Speed setpoint", v: 8, u: "Hz", step: 0.5, min: 0, max: 60 }],
           trend: { label: "Pump speed", base: 8, amp: 2, seed: 2.2, unit: "Hz", hi: 60 } })} />
@@ -252,7 +252,7 @@ function FbMimic() {
       </Eq>
       <RD x={572} y={612} value="122" unit="cm" tag="OTL2-FHA2-LT1" name="Return sump DPT4 level" group="Fish Barrier" />
       <Tag2 x={630} y={692} tag="OTL2-FHA2-LT1" desc={["Return sump DPT4"]} />
-      <ScPump cx={760} cy={620} tag="OTL2-FHA2-PU1" name="Return pump DPT4" group="Fish Barrier" value="0" unit="Hz" running={false}
+      <ScPump cx={760} cy={620} dir="r" tag="OTL2-FHA2-PU1" name="Return pump DPT4" group="Fish Barrier" value="0" unit="Hz" running={false}
         onClick={scEq("OTL2-FHA2-PU1", "Return-water Pump DPT4", "pump", { primary: { l: "Speed", v: "0", u: "Hz" }, status: "low",
           readouts: [{ l: "Speed", v: "0", u: "Hz", tag: "OTL2-FHA2-PU1" }], setpoints: [{ key: "s", l: "Speed setpoint", v: 0, u: "Hz", step: 0.5, min: 0, max: 60 }] })} />
 

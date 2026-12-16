@@ -73,7 +73,7 @@ function SludgeMimic() {
       <Tag2 x={255} y={196} tag="WWT0-INN0-LT1" desc={["Level in sludge", "drain sump"]} />
       <RD x={219} y={232} value="42" unit="cm" tag="WWT0-INN0-LT1" name="Level in sludge drain sump" group="Sludge Treatment" />
 
-      <Unit kind="pump" cx={470} cy={250} running={true} tag="WWT0-INN0-PU1" mode="A" name="Sludge intake pump" group="Sludge Treatment" title="Sludge intake pump" onClick={open("WWT0-INN0-PU1")} />
+      <Unit kind="pump" cx={470} cy={250} running={true} dir="u" tag="WWT0-INN0-PU1" mode="A" name="Sludge intake pump" group="Sludge Treatment" title="Sludge intake pump" onClick={open("WWT0-INN0-PU1")} />
       <Tag2 x={550} y={186} tag="WWT0-INN0-PU1" desc={["Sludge intake pump"]} anchor="start" />
       <RD x={550} y={208} value="50" unit="Hz" tag="WWT0-INN0-PU1" name="Sludge intake pump speed" group="Sludge Treatment" />
 

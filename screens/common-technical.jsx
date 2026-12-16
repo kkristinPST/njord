@@ -26,7 +26,7 @@ function CommonTechMimic() {
 
       {/* raw water pump */}
       <RD x={268} y={112} value="27" unit="Hz" tag="WIN0-PBS0-PU1" name="Raw water pump speed" group="Common Technical" />
-      <Unit kind="pump" cx={304} cy={170} running={true} tag="WIN0-PBS0-PU1" mode="A" name="Raw water pump" title="Raw Water Pump" group="Common Technical"
+      <Unit kind="pump" cx={304} cy={170} running={true} dir="r" tag="WIN0-PBS0-PU1" mode="A" name="Raw water pump" title="Raw Water Pump" group="Common Technical"
         onClick={open(njBuildEquip("WIN0-PBS0-PU1", "Raw Water Pump", "pump", { primary: { l: "Speed", v: "27", u: "Hz" }, running: true, readouts: [{ l: "Speed", v: "27", u: "Hz", tag: "WIN0-PBS0-PU1" }, { l: "Raw water pressure", v: "2.43", u: "bar", tag: "WIN0-PBS0-PT1" }, { l: "Raw water temperature", v: "5.3", u: "°C", tag: "WIN0-PBS0-TT1" }], setpoints: [{ key: "p", l: "Raw water pressure setpoint", v: 2.43, u: "bar", step: 0.05, min: 0, max: 5 }, { key: "h", l: "Pump start hysteresis", v: 0.4, u: "bar", step: 0.05, min: 0, max: 2 }], trend: { label: "Raw water pressure", base: 2.43, amp: 0.25, seed: 2.2, unit: "bar", hi: 3.5 } }))} />
       <Tag2 x={304} y={212} tag="WIN0-PBS0-PU1" desc={["Raw water pump"]} />
 

@@ -20,11 +20,11 @@ function OvVessel({ x, y, w, h, fill = 0.55 }) {
 
 // pump / fan with its indicators (shared Unit rule) and its speed readout + tag. `lab` says where the
 // label block goes: "above" / "below" (pipe runs through horizontally) or "right" (pipe enters from below)
-function OvPump({ cx, cy, tag, name, group, value, unit = "Hz", running, mode = "A", fan, onClick, lab = "above" }) {
+function OvPump({ cx, cy, tag, name, group, value, unit = "Hz", running, dir, mode = "A", fan, onClick, lab = "above" }) {
   const rdW = njRdWidth(value, unit);
   return (
     <g>
-      <Unit kind={fan ? "fan" : "pump"} cx={cx} cy={cy} running={running} tag={tag} mode={mode} name={name} group={group} onClick={onClick} />
+      <Unit kind={fan ? "fan" : "pump"} cx={cx} cy={cy} running={running} dir={dir} tag={tag} mode={mode} name={name} group={group} onClick={onClick} />
       {lab === "right" ? (
         <React.Fragment>
           <Tag2 x={cx + 50} y={cy - 5} anchor="start" tag={tag} desc={[name]} />
@@ -107,17 +107,17 @@ function OvMimic() {
       </Eq>
       <Tag2 x={385} y={230} tag="DPT2-STR0" desc={["CO₂ degasser"]} />
       <RD x={349} y={262} value="89.8" unit="cm" tag="DPT2-STR0-LT1" name="Degasser level" group="Overview" />
-      <OvPump cx={385} cy={150} lab="right" tag="DPT2-STR0-AV1" name="Degasser fan" group="Overview" value="Run" unit="" running mode="A" fan
+      <OvPump cx={385} cy={150} dir="u" lab="right" tag="DPT2-STR0-AV1" name="Degasser fan" group="Overview" value="Run" unit="" running mode="A" fan
         onClick={ovEq("DPT2-STR0-AV1", "CO₂ Degasser Fan", "fan", { primary: { l: "Status", v: "Running" },
           readouts: [{ l: "Run command", v: "On" }, { l: "Degasser valve", v: "81.3", u: "%" }] })} />
 
       {/* pumps */}
-      <OvPump cx={560} cy={300} tag="DPT2-DOX0-PU1" name="Oxygenation pump" group="Overview" value="42" unit="Hz" running mode="A"
+      <OvPump cx={560} cy={300} dir="r" tag="DPT2-DOX0-PU1" name="Oxygenation pump" group="Overview" value="42" unit="Hz" running mode="A"
         onClick={ovEq("DPT2-DOX0-PU1", "Oxygenation Pump", "pump", { primary: { l: "Speed", v: "42", u: "Hz" },
           readouts: [{ l: "Speed", v: "42", u: "Hz", tag: "DPT2-DOX0-PU1" }, { l: "O₂ cone pressure", v: "2.67", u: "bar", tag: "DPT2-DOX0-PT1" }],
           setpoints: [{ key: "s", l: "Cone pressure setpoint", v: 2.7, u: "bar", step: 0.05, min: 0, max: 6 }],
           trend: { label: "Pump speed", base: 42, amp: 5, seed: 1.4, unit: "Hz", hi: 60 } })} />
-      <OvPump cx={540} cy={560} tag="DPT2-SMP0-PU1" name="Main pump" group="Overview" value="33" unit="Hz" running mode="A"
+      <OvPump cx={540} cy={560} dir="r" tag="DPT2-SMP0-PU1" name="Main pump" group="Overview" value="33" unit="Hz" running mode="A"
         onClick={ovEq("DPT2-SMP0-PU1", "Main Pump", "pump", { primary: { l: "Speed", v: "33", u: "Hz" },
           readouts: [{ l: "Speed", v: "33", u: "Hz", tag: "DPT2-SMP0-PU1" }, { l: "Header temperature", v: "11.6", u: "°C", tag: "DPT2-SMP0-TT1" }, { l: "Make-up water", v: "0.22", u: "bar", tag: "DPT2-SMP0-PT1" }],
           setpoints: [{ key: "f", l: "Flow setpoint", v: 33, u: "Hz", step: 0.5, min: 0, max: 60 }],
@@ -168,11 +168,11 @@ function OvMimic() {
       <RD x={809} y={712} value="42.4" unit="cm" tag="DPT2-SMP2-LT1" name="Sump post-filter level" group="Overview" />
       <Tag2 x={845} y={840} tag="DPT2-SMP2" desc={["Sump · post-filter"]} />
 
-      <OvPump cx={1008} cy={760} tag="DPT2-ENS0-PU1" name="Drain pump" group="Overview" value="60" unit="Hz" running mode="A"
+      <OvPump cx={1008} cy={760} dir="r" tag="DPT2-ENS0-PU1" name="Drain pump" group="Overview" value="60" unit="Hz" running mode="A"
         onClick={ovEq("DPT2-ENS0-PU1", "Drain Pump", "pump", { primary: { l: "Speed", v: "60", u: "Hz" },
           readouts: [{ l: "Speed", v: "60", u: "Hz", tag: "DPT2-ENS0-PU1" }], setpoints: [{ key: "f", l: "Speed setpoint", v: 60, u: "Hz", step: 0.5, min: 0, max: 60 }],
           trend: { label: "Pump speed", base: 60, amp: 0, seed: 1, unit: "Hz", hi: 60 } })} />
-      <OvPump cx={1008} cy={880} lab="below" tag="DPT2-EFL0-PU1" name="Slaughterhouse pump" group="Overview" value="0" unit="Hz" running={false} mode="A"
+      <OvPump cx={1008} cy={880} dir="r" lab="below" tag="DPT2-EFL0-PU1" name="Slaughterhouse pump" group="Overview" value="0" unit="Hz" running={false} mode="A"
         onClick={ovEq("DPT2-EFL0-PU1", "Slaughterhouse Pump", "pump", { primary: { l: "Speed", v: "0", u: "Hz" }, status: "low",
           readouts: [{ l: "Speed", v: "0", u: "Hz", tag: "DPT2-EFL0-PU1" }], setpoints: [{ key: "f", l: "Speed setpoint", v: 0, u: "Hz", step: 0.5, min: 0, max: 60 }] })} />
 

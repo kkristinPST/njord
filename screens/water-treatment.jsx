@@ -158,7 +158,7 @@ function WaterTreatmentMimic() {
 
       {/* ───── intake pump ───── */}
       <RD x={WT.pump - 36} y={M - 56} value="0" unit="Hz" tag="WIN0-PBS0-PU1" name="Intake pump speed" group="Water Treatment" />
-      <Unit kind="pump" cx={WT.pump} cy={M} running={false} tag="WIN0-PBS0-PU1" mode="M" name="Intake pump to plant" group="Water Treatment" onClick={open("WIN0-PBS0-PU1")} />
+      <Unit kind="pump" cx={WT.pump} cy={M} running={false} dir="r" tag="WIN0-PBS0-PU1" mode="M" name="Intake pump to plant" group="Water Treatment" onClick={open("WIN0-PBS0-PU1")} />
       <Tag2 x={WT.pump} y={M + 36} tag="WIN0-PBS0-PU1" desc={["Intake pump to plant"]} />
       <Tag2 x={300} y={M - 62} anchor="start" tag="DPT0-WIN0-PT1" desc={["Pressure before", "filter skid"]} />
       <RD x={300} y={M - 29} value="1.8" unit="bar" tag="DPT0-WIN0-PT1" name="Pressure before filter skid" group="Filter Skid" />
@@ -192,7 +192,7 @@ function WaterTreatmentMimic() {
       <RD x={800} y={262} value="7.2" unit="°C" tag="DPT1-WIN0-TT2" name="Make-up water temp after exchanger" group="Heat Control" />
 
       {/* ───── drain booster pump → fish barrier ───── */}
-      <Unit kind="pump" cx={WT.booster} cy={M} running={false} tag="DPT0-ENS0-PU1" mode="M" name="Drain water booster pump" group="Heat Control" onClick={open("DPT0-ENS0-PU1")} />
+      <Unit kind="pump" cx={WT.booster} cy={M} running={false} dir="r" tag="DPT0-ENS0-PU1" mode="M" name="Drain water booster pump" group="Heat Control" onClick={open("DPT0-ENS0-PU1")} />
       <RD x={WT.booster + 50} y={M - 30} value="0" unit="Hz" tag="DPT0-ENS0-PU1" name="Drain water booster pump speed" group="Heat Control" />
       <Tag2 x={WT.booster + 26} y={M + 16} anchor="start" tag="DPT0-ENS0-PU1" desc={["Drain water booster pump"]} />
 
@@ -240,7 +240,7 @@ function WaterTreatmentMimic() {
       ].map((r) => (
         <g key={r.pu}>
           <RD x={WT.pump - 36} y={r.y - 56} value={r.hz} unit="Hz" tag={r.pu} name={r.pt} group="Heat Control" />
-          <Unit kind="pump" cx={WT.pump} cy={r.y} running={r.run} tag={r.pu} mode="M" name={r.pn} group="Heat Control" onClick={open(r.pu)} />
+          <Unit kind="pump" cx={WT.pump} cy={r.y} running={r.run} dir="r" tag={r.pu} mode="M" name={r.pn} group="Heat Control" onClick={open(r.pu)} />
           <Tag2 x={WT.pump} y={r.y + 36} tag={r.pu} desc={r.pd} />
           <Tag2 x={330} y={r.y - 62} anchor="start" tag={r.ft} desc={r.fd} />
           <RD x={330} y={r.y - 29} value={r.fv} unit="m³/h" tag={r.ft} name={r.fn} group="Heat Control" />

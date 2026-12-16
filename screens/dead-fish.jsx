@@ -105,7 +105,7 @@ function DeadFishMimic() {
       <path d="M592,252 l6,11 l6,-11 Z" fill="var(--sc-edge)" />
       <DfValve cx={598} cy={290} vertical tag="DFS0-FHA0-PV4" desc={["Vent valve"]} open={false} lx={558} ly={282} anchor="end" />
       <DfValve cx={740} cy={282} vertical tag="DFS0-FHA0-PV3" desc={["Vacuum pump", "shutoff valve"]} open={true} lx={766} ly={276} anchor="start" />
-      <Unit kind="fan" cx={1010} cy={225} running={true} tag="DFS0-FHA0-JK1" mode="A" name="Vacuum pump" title="Vacuum pump" group="Dead Fish"
+      <Unit kind="fan" cx={1010} cy={225} running={true} dir="r" tag="DFS0-FHA0-JK1" mode="A" name="Vacuum pump" title="Vacuum pump" group="Dead Fish"
         onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-JK1", "Vacuum pump", "blower", {
           running: true, primary: { l: "Vacuum in cyclone", v: "-482", u: "mbar" },
           readouts: [{ l: "Vacuum in cyclone", v: "-482", u: "mbar", tag: "DFS0-FHA0-PT1" }, { l: "Run-on time", v: "600", u: "s" }],
@@ -142,7 +142,7 @@ function DeadFishMimic() {
       }))}>
         <DfBasin x={480} y={740} w={420} h={150} />
       </Eq>
-      <Unit kind="pump" cx={680} cy={848} running={false} tag="DFS0-FHA0-GR1" mode="A" name="Grinder pump" title="Grinder pump" group="Dead Fish"
+      <Unit kind="pump" cx={680} cy={848} running={false} dir="d" tag="DFS0-FHA0-GR1" mode="A" name="Grinder pump" title="Grinder pump" group="Dead Fish"
         onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-GR1", "Grinder pump", "pump", {
           running: false, primary: { l: "Run time", v: "0", u: "s" },
           readouts: [{ l: "Actual grinder run time", v: "0", u: "s" }, { l: "Grinding time", v: "3600", u: "s" }],
@@ -155,7 +155,7 @@ function DeadFishMimic() {
       <RD x={930} y={876} value="317" unit="min" tag="DFS0-FHA0-GR1-IDLE" name="Time since last grinding" group="Dead Fish" />
 
       {/* ───── acid dosing ───── */}
-      <Unit kind="pump" cx={1120} cy={700} running={true} tag="DFS0-FHA0-PU2" mode="M" name="Acid pump" title="Acid pump" group="Dead Fish"
+      <Unit kind="pump" cx={1120} cy={700} running={true} dir="l" tag="DFS0-FHA0-PU2" mode="M" name="Acid pump" title="Acid pump" group="Dead Fish"
         onClick={() => openEquipment(njBuildEquip("DFS0-FHA0-PU2", "Acid pump", "pump", {
           running: true, primary: { l: "Pump output", v: "100", u: "%" },
           readouts: [{ l: "Pump output", v: "100", u: "%", tag: "DFS0-FHA0-PU2" }, { l: "Desired batch volume", v: "1.0", u: "L" }, { l: "Remaining fill time", v: "2:23", u: "mm:ss" }],
