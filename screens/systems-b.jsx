@@ -75,19 +75,6 @@ function SortingScreen() {
 // shared bank of 4 incubation cabinets. Reuses the exact SymPump / SymValve / SymMotor /
 // RD / Tag2 / Eq / Flag / SumpBasin / StripperColumn / ModeChip primitives.
 
-/// solid directional check valve (▶) — sits beside the emergency bowtie valve
-function HxCheck({ cx, cy, s = 1 }) {
-  return <path d={`M${cx - 9 * s},${cy - 9 * s} L${cx + 9 * s},${cy} L${cx - 9 * s},${cy + 9 * s} Z`} fill="#2b3647" />;
-}
-// small rotameter / flow sight glass (float in line colour: red is for alarms) — on the flush-water inlet
-function HxRota({ cx, cy }) {
-  return (
-    <g aria-hidden="true">
-      <circle cx={cx} cy={cy} r={16} fill="var(--sc-fill-lite)" stroke="var(--sc-edge)" strokeWidth="1.6" />
-      <circle cx={cx} cy={cy} r={4.5} fill="var(--sc-edge)" />
-    </g>
-  );
-}
 // UV-filter body — horizontal lamp chamber, inline on the circulation run, irradiance readout
 // inside its frame; mode chip + alarm badge by the shared box rule
 function HxUv({ x, y, tag, name, value, mode }) {
@@ -123,7 +110,7 @@ function HxCabinet({ x, y, w, h }) {
 // right edge; each loop's sump feeds a suction header (HX_COL.hdr) that branches to three
 // inline pumps (HX_COL.pump). Loop 2 is loop 1 mirrored about the cabinet bank, so both
 // degassers sit next to the manifold they feed.
-const HX_COL = { fl: 40, fw: 150, rota: 245, sx: 300, sw: 230, sh: 150, agit: 350, hdr: 570, pump: 640, ft: 760, uv: 900, dx: 1100, dw: 94, riser: 1250, fr: 1640 };
+const HX_COL = { fl: 40, fw: 150, sx: 300, sw: 230, sh: 150, agit: 350, hdr: 570, pump: 640, ft: 760, uv: 900, dx: 1100, dw: 94, riser: 1250, fr: 1640 };
 // one degasser loop. `r` = the loop's row y's, `c` = per-loop live values.
 //   A top-exchanger pump row · B drain-exchanger pump row · C circulation row · D make-up row
 function HxLoop({ r, c }) {
@@ -133,8 +120,7 @@ function HxLoop({ r, c }) {
   const pipes = [
     { k: "raw",   d: `M${X.fl + X.fw},${r.D} H${X.dx}` },                         // make-up → emergency valve → degasser
     { k: "proc",  d: `M${X.fl + X.fw},${r.top} H${X.sx}` },                       // top exchanger → sump
-    { k: "raw",   d: `M${X.fl + X.fw},${r.flush} H${X.rota - 16}` },              // flush water → rotameter
-    { k: "raw",   d: `M${X.rota + 16},${r.flush} H${X.sx}` },                     //   rotameter → sump
+    { k: "raw",   d: `M${X.fl + X.fw},${r.flush} H${X.sx}` },                     // flush water → sump
     { k: "proc",  d: `M${sR},${r.B} H${X.hdr}` },                                 // sump → suction header
     { k: "proc",  d: `M${X.hdr},${Math.min(r.A, r.C)} V${Math.max(r.A, r.C)}` },  // suction header
     { k: "proc",  d: `M${X.hdr},${r.C} H${X.dx}` },                               // circ pump → flowmeter → UV → degasser
@@ -151,13 +137,11 @@ function HxLoop({ r, c }) {
       <Flag x={X.fl} y={r.D - 17} w={X.fw} label="Make-up water" dir="r" />
       <Flag x={X.fl} y={r.top - 17} w={X.fw} label="Top exchanger" dir="r" />
       <Flag x={X.fl} y={r.flush - 17} w={X.fw} label="Flush water" dir="r" />
-      <HxRota cx={X.rota} cy={r.flush} />
 
-      {/* emergency water valve + check valve on the make-up run */}
+      {/* emergency water valve on the make-up run (check valve left out, rules §2) */}
       <Tag2 x={420} y={r.D - 46} tag={`DPT1-ENS${c.n}-V1`} desc={["Emergency water valve"]} />
       <Unit kind="valve" cx={420} cy={r.D} running={false} tag={`DPT1-ENS${c.n}-V1`} mode="M" name="Emergency water valve"
         title={`Emergency water valve · DPT1-ENS${c.n}-V1`} onClick={open(njBuildEquip(`DPT1-ENS${c.n}-V1`, "Emergency water valve", "valve", { primary: { l: "State", v: "Closed", u: "" } }))} />
-      <HxCheck cx={462} cy={r.D} />
 
       {/* pump sump + agitator (agitator motor sits on the sump lid) */}
       <Eq tag={`DPT1-SMP${c.n}`} title={`Pump sump · DPT1-SMP${c.n}`} onClick={open(`DPT1-SMP${c.n}`)}><SumpBasin x={X.sx} y={r.sumpY} w={X.sw} h={X.sh} /></Eq>
@@ -218,18 +202,14 @@ function HatcheryMimic() {
       <HxLoop r={R1} c={loop1} />
       <HxLoop r={R2} c={loop2} />
 
-      {/* shared incubation cabinet bank */}
+      {/* shared incubation cabinet bank (the hand valves above and below each cabinet are left out, rules §2) */}
       {cabX.map((x, i) => {
         const cx = x + cabW / 2;
         return (
           <g key={"cab" + i}>
             <path d={`M${cx},${R1.bus} V${cabY}`} className="rasm-pipe fl-proc" />
             <path d={`M${cx},${cabY + cabH} V${R2.bus}`} className="rasm-pipe fl-proc" />
-            <SymValve cx={cx} cy={R1.bus + 35} vertical running={false} />
-            <SymValve cx={cx} cy={R1.bus + 75} vertical running={false} />
             <HxCabinet x={x} y={cabY} w={cabW} h={cabH} />
-            <SymValve cx={cx} cy={R2.bus - 75} vertical running={false} />
-            <SymValve cx={cx} cy={R2.bus - 35} vertical running={false} />
           </g>
         );
       })}

@@ -1068,7 +1068,8 @@ textarea.form-input { resize: vertical; min-height: 70px; font-family: var(--fon
 .epm-pipe { stroke-width: 2.8; opacity: .92; }
 .epm-w { stroke: var(--fl-raw); } .epm-d { stroke: var(--fl-drain); } .epm-g { stroke: var(--fl-glycol); } .epm-b { stroke: var(--fl-brine); }
 .epm-joint { stroke: none; }
-.epm-joint.epm-w { fill: #3E88C6; } .epm-joint.epm-d { fill: #98A2B0; } .epm-joint.epm-g { fill: #D98A2B; } .epm-joint.epm-b { fill: #2AA198; }
+.epm-joint.epm-w { fill: var(--fl-raw); } .epm-joint.epm-d { fill: var(--fl-drain); } .epm-joint.epm-g { fill: var(--fl-glycol); } .epm-joint.epm-b { fill: var(--fl-brine); }
+.epm-joint.fl-glycol { fill: var(--fl-glycol); }
 .epm-leg-sw { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
 /* run/stop trend affordance on equipment symbols (binary signal, tied to the graphic) —
    shared across all mimics; placed to the right of the symbol like the value trend icon.

@@ -1007,3 +1007,30 @@ body.nj-text-lg .si-conn, body.nj-text-xl .si-conn { zoom: var(--nj-ts); }
 .dfed-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
 .dfed-head .caption { margin: 0; max-width: 60ch; }
 @media (max-width: 640px) { .dfed-head { flex-direction: column; align-items: stretch; } .dfed-head .dfx-time { align-items: flex-start; } }
+
+/* ── PIPES · process screen pipes in one dark solid colour unless the person picks
+   "Colour by fluid" in Preferences (rules §8: one colour, no dashes, as on the current Njord screens) ── */
+:root { --sc-pipe-mono: #4A4A4A; }
+[data-theme="dark"] { --sc-pipe-mono: #A3AEBD; }
+[data-theme="legacy"] { --sc-pipe-mono: #2B2B2B; }
+body:not(.nj-pipes-color) {
+  --fl-proc: var(--sc-pipe-mono); --fl-raw: var(--sc-pipe-mono); --fl-drain: var(--sc-pipe-mono);
+  --fl-sludge: var(--sc-pipe-mono); --fl-glycol: var(--sc-pipe-mono); --fl-brine: var(--sc-pipe-mono);
+  --fl-o2: var(--sc-pipe-mono); --fl-gas: var(--sc-pipe-mono); --fl-chem: var(--sc-pipe-mono);
+  --fl-feed: var(--sc-pipe-mono); --sc-pipe: var(--sc-pipe-mono);
+}
+body:not(.nj-pipes-color) .rasm-pipe { stroke-dasharray: none; }
+/* a fluid legend means nothing when every pipe is one colour */
+body:not(.nj-pipes-color) .ci:has(> .fl-sw),
+body:not(.nj-pipes-color) .ras-leg-div:has(+ .ci > .fl-sw) { display: none; }
+
+/* ── DECLUTTER · on a desktop the trend buttons beside values and the run/stop trend chip beside
+   machines appear on hover or keyboard focus. A pen already on Trends stays visible (it is state).
+   Touch screens keep them visible: there is no hover there. ── */
+@media (hover: hover) {
+  .rasm-rd-tr:not(.on), .rasm-symtrend:not(.on) { opacity: 0; transition: opacity .12s; }
+  .rasm-rd:hover .rasm-rd-tr, .rasm-rd:focus-within .rasm-rd-tr,
+  .rasm-unit:hover .rasm-symtrend, .rasm-symtrend:hover, .rasm-symtrend:focus-visible,
+  .rasm-unit:focus-within .rasm-symtrend,
+  .rasm-eq:hover + .rasm-boxmarks .rasm-symtrend, .rasm-eq:focus-visible + .rasm-boxmarks .rasm-symtrend { opacity: 1; }
+}

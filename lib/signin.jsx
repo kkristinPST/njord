@@ -156,7 +156,7 @@ function IdleWarnDialog() {
       <div className="dlg-confirm">
         <span className="dlg-confirm-icn"><Icon name="timer" size={24} /></span>
         <div className="dlg-confirm-title">You'll be signed out in <span className="data si-idle-clock">{clock}</span></div>
-        <p className="dlg-confirm-msg">This station has had no activity for a while. {njIdle.label()} without activity signs out, so nobody acts under your name.</p>
+        <p className="dlg-confirm-msg">There has been no activity for a while. After {njIdle.label()} without activity you're signed out, so nobody can act under your name.</p>
         <span className="sr-only" aria-live="assertive">{say}</span>
       </div>
       <div className="dlg-foot">

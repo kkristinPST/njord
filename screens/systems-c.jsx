@@ -230,10 +230,7 @@ function FbMimic() {
       <Tag2 x={990} y={290} tag="OTL0-FHA0-LT1" desc={["Fish barrier sump"]} />
       <RD x={954} y={340} value="21" unit="cm" tag="OTL0-FHA0-LT1" name="Barrier sump level" group="Fish Barrier" />
 
-      {/* barrier sump bottom → manual valves → DPT4 / DPT3 RAS (no tag or feedback in the reference) */}
-      <Eq title="Manual valve: barrier sump → DPT4 RAS"><SymValve cx={950} cy={520} vertical running /></Eq>
-      <Eq title="Manual valve: barrier sump → DPT3 RAS"><SymValve cx={1040} cy={520} vertical running /></Eq>
-      <Tag2 x={1056} y={516} anchor="start" desc={["Manual valves"]} />
+      {/* barrier sump bottom → DPT4 / DPT3 RAS. The hand valves on these lines are left out (rules §2). */}
 
       {/* return-water sumps + lift pumps */}
       <Eq tag="OTL2-FHA1-LT1" title="Return-water sump DPT3" onClick={scEq("OTL2-FHA1-LT1", "Return-water sump DPT3", "vessel", { primary: { l: "Level", v: "140", u: "cm" }, canStartStop: false, noMode: true,

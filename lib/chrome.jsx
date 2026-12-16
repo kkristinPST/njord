@@ -494,6 +494,26 @@ const textSizeStore = {
 textSizeStore.apply();
 function useTextSize() { return React.useSyncExternalStore(textSizeStore.subscribe, textSizeStore.snapshot); }
 Object.assign(window, { NjPrioMark, njResolveAlarm, njFillCols, textSizeStore, useTextSize, TEXT_SIZES });
+// ---- Process screen pipes: one dark colour (default, rules §8) or coloured by fluid ----
+// The rules draw every pipe in one dark solid colour, as the current Njord screens do. Fluid
+// colours stay available as a personal preference; the body class switches the --fl-* tokens.
+const PIPES_KEY = "nj_pipes_v1";
+const pipeColorStore = {
+  v: (() => { try { return localStorage.getItem(PIPES_KEY) === "color"; } catch (e) { return false; } })(),
+  subs: new Set(),
+  apply() { try { document.body.classList.toggle("nj-pipes-color", pipeColorStore.v); } catch (e) {} },
+  set(on) {
+    pipeColorStore.v = !!on;
+    try { localStorage.setItem(PIPES_KEY, on ? "color" : "mono"); } catch (e) {}
+    pipeColorStore.apply(); pipeColorStore.subs.forEach((f) => f());
+  },
+  subscribe(f) { pipeColorStore.subs.add(f); return () => pipeColorStore.subs.delete(f); },
+  snapshot() { return pipeColorStore.v; },
+};
+pipeColorStore.apply();
+function usePipeColor() { return React.useSyncExternalStore(pipeColorStore.subscribe, pipeColorStore.snapshot); }
+Object.assign(window, { pipeColorStore, usePipeColor });
+
 
 // ---- Alarm "area" → process screen resolver ----
 // Maps a free-text area ("DPT2 Drum filter", "Building 2 Dead Fish") to a building + department

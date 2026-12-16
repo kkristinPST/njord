@@ -1102,6 +1102,44 @@ function useTextSize() {
   return React.useSyncExternalStore(textSizeStore.subscribe, textSizeStore.snapshot);
 }
 Object.assign(window, { NjPrioMark, njResolveAlarm, njFillCols, textSizeStore, useTextSize, TEXT_SIZES });
+const PIPES_KEY = "nj_pipes_v1";
+const pipeColorStore = {
+  v: (() => {
+    try {
+      return localStorage.getItem(PIPES_KEY) === "color";
+    } catch (e) {
+      return false;
+    }
+  })(),
+  subs: /* @__PURE__ */ new Set(),
+  apply() {
+    try {
+      document.body.classList.toggle("nj-pipes-color", pipeColorStore.v);
+    } catch (e) {
+    }
+  },
+  set(on) {
+    pipeColorStore.v = !!on;
+    try {
+      localStorage.setItem(PIPES_KEY, on ? "color" : "mono");
+    } catch (e) {
+    }
+    pipeColorStore.apply();
+    pipeColorStore.subs.forEach((f) => f());
+  },
+  subscribe(f) {
+    pipeColorStore.subs.add(f);
+    return () => pipeColorStore.subs.delete(f);
+  },
+  snapshot() {
+    return pipeColorStore.v;
+  }
+};
+pipeColorStore.apply();
+function usePipeColor() {
+  return React.useSyncExternalStore(pipeColorStore.subscribe, pipeColorStore.snapshot);
+}
+Object.assign(window, { pipeColorStore, usePipeColor });
 const NJ_AREA_DEPT = { 1: ["b1", "b1-d1"], 2: ["b1", "b1-d2"], 3: ["b2", "b2-d3"], 4: ["b2", "b2-d4"] };
 const NJ_AREA_SYSTEM = [
   [/fish\s*tank|oxygen|\bdox\b/, ["Fish Tank"]],
@@ -2656,7 +2694,7 @@ function PreferencesDialog() {
     } catch (e) {
     }
   };
-  return /* @__PURE__ */ React.createElement(Dialog, { nodirty: true, width: 600 }, /* @__PURE__ */ React.createElement(DlgHeader, { icon: "sliders-horizontal", name: "Preferences", onClose: closeDialog }), /* @__PURE__ */ React.createElement("div", { className: "dlg-body" }, /* @__PURE__ */ React.createElement("div", { className: "pref-note" }, /* @__PURE__ */ React.createElement(Icon, { name: "info", size: 14, color: "var(--slate-400)" }), " ", /* @__PURE__ */ React.createElement("span", null, "Applies to you on this device. Nobody else's console changes. Theme, density and text size take effect instantly; language and default screen at next sign-in.")), /* @__PURE__ */ React.createElement(PrefSeg, { label: "Theme", options: [["light", "Light"], ["dark", "Dark"], ["legacy", "Legacy"]], value: theme, onChange: (v) => window.njSetTheme && window.njSetTheme(v) }), /* @__PURE__ */ React.createElement(PrefSeg, { label: "Table density", options: [["comfortable", "Comfortable"], ["compact", "Compact"]], value: compact ? "compact" : "comfortable", onChange: (v) => window.densityStore && window.densityStore.set(v === "compact") }), /* @__PURE__ */ React.createElement(PrefSeg, { label: "Text size", options: [["normal", "Normal"], ["large", "Large"], ["xlarge", "Extra large"]], value: tsize, onChange: (v) => window.textSizeStore && window.textSizeStore.set(v) }), /* @__PURE__ */ React.createElement("div", { className: "pref-row" }, /* @__PURE__ */ React.createElement("label", { className: "pref-lbl", htmlFor: "pref-lang" }, "Interface language"), /* @__PURE__ */ React.createElement("select", { id: "pref-lang", className: "de-input pref-select", value: lang, onChange: (e) => setLangV(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "en" }, "English"), /* @__PURE__ */ React.createElement("option", { value: "nb" }, "Norsk bokm\xE5l"))), /* @__PURE__ */ React.createElement("div", { className: "pref-row" }, /* @__PURE__ */ React.createElement("label", { className: "pref-lbl", htmlFor: "pref-lbls" }, "Equipment labels"), /* @__PURE__ */ React.createElement("select", { id: "pref-lbls", className: "de-input pref-select", value: lbl, onChange: (e) => setLblV(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "both" }, "Tag / description"), /* @__PURE__ */ React.createElement("option", { value: "tag" }, "Tag only"), /* @__PURE__ */ React.createElement("option", { value: "desc" }, "Description only"))), window.quickTrendStore && /* @__PURE__ */ React.createElement(PrefSeg, { label: "Quick trending", options: [["on", "On"], ["off", "Off"]], value: window.useQuickTrend() ? "on" : "off", onChange: (v) => window.quickTrendStore.set(v === "on") }), /* @__PURE__ */ React.createElement("div", { className: "pref-row" }, /* @__PURE__ */ React.createElement("label", { className: "pref-lbl", htmlFor: "pref-scr" }, "Default screen"), /* @__PURE__ */ React.createElement("select", { id: "pref-scr", className: "de-input pref-select", value: scr, onChange: (e) => setDefScreen(e.target.value) }, PREF_SCREENS.map(([v, l]) => /* @__PURE__ */ React.createElement("option", { key: v, value: v }, l)))), /* @__PURE__ */ React.createElement("div", { className: "pref-divider" }), /* @__PURE__ */ React.createElement(PrefSeg, { label: "Temperature", options: [["C", "\xB0C"], ["F", "\xB0F"]], value: temp, onChange: setTempU }), /* @__PURE__ */ React.createElement(PrefSeg, { label: "Weight", options: [["kg", "kg"], ["lb", "lb"]], value: wt, onChange: setWtU })), /* @__PURE__ */ React.createElement("div", { className: "dlg-foot" }, /* @__PURE__ */ React.createElement("button", { className: "btn btn-primary", onClick: closeDialog, title: "Every preference applies as soon as you change it" }, "Done")));
+  return /* @__PURE__ */ React.createElement(Dialog, { nodirty: true, width: 600 }, /* @__PURE__ */ React.createElement(DlgHeader, { icon: "sliders-horizontal", name: "Preferences", onClose: closeDialog }), /* @__PURE__ */ React.createElement("div", { className: "dlg-body" }, /* @__PURE__ */ React.createElement("div", { className: "pref-note" }, /* @__PURE__ */ React.createElement(Icon, { name: "info", size: 14, color: "var(--slate-400)" }), " ", /* @__PURE__ */ React.createElement("span", null, "Applies to you on this device. Nobody else's console changes. Theme, density, text size and pipes take effect instantly; language and default screen at next sign-in.")), /* @__PURE__ */ React.createElement(PrefSeg, { label: "Theme", options: [["light", "Light"], ["dark", "Dark"], ["legacy", "Legacy"]], value: theme, onChange: (v) => window.njSetTheme && window.njSetTheme(v) }), /* @__PURE__ */ React.createElement(PrefSeg, { label: "Table density", options: [["comfortable", "Comfortable"], ["compact", "Compact"]], value: compact ? "compact" : "comfortable", onChange: (v) => window.densityStore && window.densityStore.set(v === "compact") }), /* @__PURE__ */ React.createElement(PrefSeg, { label: "Text size", options: [["normal", "Normal"], ["large", "Large"], ["xlarge", "Extra large"]], value: tsize, onChange: (v) => window.textSizeStore && window.textSizeStore.set(v) }), /* @__PURE__ */ React.createElement("div", { className: "pref-row" }, /* @__PURE__ */ React.createElement("label", { className: "pref-lbl", htmlFor: "pref-lang" }, "Interface language"), /* @__PURE__ */ React.createElement("select", { id: "pref-lang", className: "de-input pref-select", value: lang, onChange: (e) => setLangV(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "en" }, "English"), /* @__PURE__ */ React.createElement("option", { value: "nb" }, "Norsk bokm\xE5l"))), /* @__PURE__ */ React.createElement("div", { className: "pref-row" }, /* @__PURE__ */ React.createElement("label", { className: "pref-lbl", htmlFor: "pref-lbls" }, "Equipment labels"), /* @__PURE__ */ React.createElement("select", { id: "pref-lbls", className: "de-input pref-select", value: lbl, onChange: (e) => setLblV(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "both" }, "Tag / description"), /* @__PURE__ */ React.createElement("option", { value: "tag" }, "Tag only"), /* @__PURE__ */ React.createElement("option", { value: "desc" }, "Description only"))), window.pipeColorStore && /* @__PURE__ */ React.createElement(PrefSeg, { label: "Process pipes", options: [["mono", "One colour"], ["color", "Colour by fluid"]], value: window.usePipeColor() ? "color" : "mono", onChange: (v) => window.pipeColorStore.set(v === "color") }), window.quickTrendStore && /* @__PURE__ */ React.createElement(PrefSeg, { label: "Quick trending", options: [["on", "On"], ["off", "Off"]], value: window.useQuickTrend() ? "on" : "off", onChange: (v) => window.quickTrendStore.set(v === "on") }), /* @__PURE__ */ React.createElement("div", { className: "pref-row" }, /* @__PURE__ */ React.createElement("label", { className: "pref-lbl", htmlFor: "pref-scr" }, "Default screen"), /* @__PURE__ */ React.createElement("select", { id: "pref-scr", className: "de-input pref-select", value: scr, onChange: (e) => setDefScreen(e.target.value) }, PREF_SCREENS.map(([v, l]) => /* @__PURE__ */ React.createElement("option", { key: v, value: v }, l)))), /* @__PURE__ */ React.createElement("div", { className: "pref-divider" }), /* @__PURE__ */ React.createElement(PrefSeg, { label: "Temperature", options: [["C", "\xB0C"], ["F", "\xB0F"]], value: temp, onChange: setTempU }), /* @__PURE__ */ React.createElement(PrefSeg, { label: "Weight", options: [["kg", "kg"], ["lb", "lb"]], value: wt, onChange: setWtU })), /* @__PURE__ */ React.createElement("div", { className: "dlg-foot" }, /* @__PURE__ */ React.createElement("button", { className: "btn btn-primary", onClick: closeDialog, title: "Every preference applies as soon as you change it" }, "Done")));
 }
 function openPreferences() {
   openDialog(/* @__PURE__ */ React.createElement(PreferencesDialog, null));
@@ -18308,11 +18346,11 @@ function Unit({ kind = "pump", cx, cy, s, running, vertical, tag, mode, name, gr
   const [hw, hh] = njUnitHalf(kind, sc, vertical);
   const m = njMarks(cx, cy, hw, hh);
   const Sym = kind === "fan" ? SymFan : kind === "motor" ? SymMotor : kind === "valve" ? SymValve : SymPump;
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Eq, { title: title || name, tag, mark: m.mark, onClick }, /* @__PURE__ */ React.createElement(Sym, { cx, cy, s: sc, running, vertical })), mode && /* @__PURE__ */ React.createElement(ModeChip, { x: m.chip[0], y: m.chip[1], mode, tag }), trend && tag && kind !== "valve" && /* @__PURE__ */ React.createElement(SymTrend, { cx: m.trend[0], cy: m.trend[1], tag, name: name || title, group, running }));
+  return /* @__PURE__ */ React.createElement("g", { className: "rasm-unit" }, /* @__PURE__ */ React.createElement(Eq, { title: title || name, tag, mark: m.mark, onClick }, /* @__PURE__ */ React.createElement(Sym, { cx, cy, s: sc, running, vertical })), mode && /* @__PURE__ */ React.createElement(ModeChip, { x: m.chip[0], y: m.chip[1], mode, tag }), trend && tag && kind !== "valve" && /* @__PURE__ */ React.createElement(SymTrend, { cx: m.trend[0], cy: m.trend[1], tag, name: name || title, group, running }));
 }
 function BoxMarks({ x, y, w, h, tag, mode, name, group, running, trend = true }) {
   const m = njMarks(x + w / 2, y + h / 2, w / 2, h / 2);
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, mode && /* @__PURE__ */ React.createElement(ModeChip, { x: m.chip[0], y: m.chip[1], mode, tag }), trend && tag && /* @__PURE__ */ React.createElement(SymTrend, { cx: m.trend[0], cy: m.trend[1], tag, name, group, running }));
+  return /* @__PURE__ */ React.createElement("g", { className: "rasm-boxmarks" }, mode && /* @__PURE__ */ React.createElement(ModeChip, { x: m.chip[0], y: m.chip[1], mode, tag }), trend && tag && /* @__PURE__ */ React.createElement(SymTrend, { cx: m.trend[0], cy: m.trend[1], tag, name, group, running }));
 }
 function njBoxMark(x, y, w, h) {
   return njMarks(x + w / 2, y + h / 2, w / 2, h / 2).mark;
@@ -18433,7 +18471,7 @@ const D2_VALVE_DX = 60, D2_O2_DX = 105;
 const D2_EXTRA_Y = D2_Y.cone + 45, D2_MERGE_DX = 18;
 function D2Drum({ x, y, tag, name, onClick }) {
   const w = 64, h = 58, cx = x + w / 2, cy = y + h / 2, m = njMarks(cx, cy, w / 2, h / 2);
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Eq, { tag, title: name, mark: m.mark, onClick }, /* @__PURE__ */ React.createElement("rect", { className: "rasm-box", x, y, width: w, height: h, rx: "6" }), /* @__PURE__ */ React.createElement(SymMotor, { cx, cy, s: 0.7, running: false })), /* @__PURE__ */ React.createElement(ModeChip, { tag, x: m.chip[0], y: m.chip[1], mode: "A" }), /* @__PURE__ */ React.createElement(SymTrend, { cx: m.trend[0], cy: m.trend[1], tag, name, group: "Filter", running: false }));
+  return /* @__PURE__ */ React.createElement("g", { className: "rasm-unit" }, /* @__PURE__ */ React.createElement(Eq, { tag, title: name, mark: m.mark, onClick }, /* @__PURE__ */ React.createElement("rect", { className: "rasm-box", x, y, width: w, height: h, rx: "6" }), /* @__PURE__ */ React.createElement(SymMotor, { cx, cy, s: 0.7, running: false })), /* @__PURE__ */ React.createElement(ModeChip, { tag, x: m.chip[0], y: m.chip[1], mode: "A" }), /* @__PURE__ */ React.createElement(SymTrend, { cx: m.trend[0], cy: m.trend[1], tag, name, group: "Filter", running: false }));
 }
 function D2Blower({ cx, n, temp, hz, running }) {
   const x = cx - 33, y = 150, w = 66, h = 86, tag = "DPT2-AEB0-BM" + n, name = "Blower " + n + " MBBR";
@@ -19600,6 +19638,49 @@ function EnergyPlantMimic() {
   const REFRA = { x: 1420, y: 390, w: 240, h: 230 };
   return /* @__PURE__ */ React.createElement("svg", { className: "rasm", viewBox: "0 0 1980 1040", role: "img", "aria-label": "Energy plant glycol heat-pump process mimic", preserveAspectRatio: "xMidYMid meet" }, EPM_PIPES.map((p, i) => /* @__PURE__ */ React.createElement("path", { key: "ep" + i, d: p.d, className: "rasm-pipe epm-pipe epm-" + p.k })), EPM_JOINTS.map((j, i) => /* @__PURE__ */ React.createElement("circle", { key: "ej" + i, cx: j.x, cy: j.y, r: 4.2, className: "epm-joint epm-" + j.k })), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 113, label: "Raw water" }), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 228, label: "Make-up water" }), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 328, label: "Drain water" }), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 443, label: "Top exchanger supply" }), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 578, label: "Top exchanger return" }), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 688, label: "Make-up water" }), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 798, label: "Drain water" }), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 848, label: "Top exchanger supply" }), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 958, label: "Top exchanger return" }), /* @__PURE__ */ React.createElement(Flag, { x: FD.x, w: FD.w, y: 228, label: "Drain" }), /* @__PURE__ */ React.createElement(Flag, { x: FD.x, w: FD.w, y: 688, label: "Drain" }), /* @__PURE__ */ React.createElement(Flag, { x: FR.x, w: FR.w, y: 83, label: "Start-Feeding" }), /* @__PURE__ */ React.createElement(Flag, { x: FR.x, w: FR.w, y: 133, label: "Flush water" }), /* @__PURE__ */ React.createElement(Unit, { kind: "pump", cx: 480, cy: 130, running: true, tag: "WIN0-PBS0-PU1", mode: "A", name: "Raw water pump", group: G, title: "Raw water pump \xB7 WIN0-PBS0-PU1", onClick: pumpEq("WIN0-PBS0-PU1", "Raw water pump", "31") }), /* @__PURE__ */ React.createElement(Tag2, { x: 480, y: 62, tag: "WIN0-PBS0-PU1", desc: ["Raw water pump"] }), /* @__PURE__ */ React.createElement(RD, { x: 444, y: 162, value: "31", unit: "Hz", tag: "WIN0-PBS0-PU1", name: "Raw water pump speed", group: G }), /* @__PURE__ */ React.createElement(Tag2, { x: 640, y: 62, tag: "WIN0-PBS0-TT1", desc: ["Raw water temperature"] }), /* @__PURE__ */ React.createElement(RD, { x: 604, y: 86, value: "9.2", unit: "\xB0C", tag: "WIN0-PBS0-TT1", name: "Raw water temperature", group: G }), /* @__PURE__ */ React.createElement(Tag2, { x: 780, y: 62, tag: "WIN0-PBS0-PT1", desc: ["Raw water pressure"] }), /* @__PURE__ */ React.createElement(RD, { x: 744, y: 86, value: "2.42", unit: "bar", tag: "WIN0-PBS0-PT1", name: "Raw water pressure", group: G }), /* @__PURE__ */ React.createElement(ExpVessel, { x: 900, y: 66 }), /* @__PURE__ */ React.createElement(PlateHX, { x: 320, y: 220, w: 105, h: 150 }), /* @__PURE__ */ React.createElement(PlateHX, { x: 320, y: 420, w: 105, h: 200 }), /* @__PURE__ */ React.createElement(Tag2, { x: 130, y: 505, tag: "DPT1-SMP1-TT1", desc: ["Pump sump temperature"] }), /* @__PURE__ */ React.createElement(RD, { x: 94, y: 527, value: "14.4", unit: "\xB0C", tag: "DPT1-SMP1-TT1", name: "Pump sump temperature", group: G }), /* @__PURE__ */ React.createElement(PlateHX, { x: 320, y: 680, w: 105, h: 320, cells: 2 }), /* @__PURE__ */ React.createElement(Tag2, { x: 130, y: 898, tag: "DPT1-SMP2-TT1", desc: ["Pump sump temperature"] }), /* @__PURE__ */ React.createElement(RD, { x: 94, y: 920, value: "9.8", unit: "\xB0C", tag: "DPT1-SMP2-TT1", name: "Pump sump temperature", group: G }), /* @__PURE__ */ React.createElement(Unit, { kind: "valve", cx: 560, cy: 460, running: true, tag: "DPT1-ENS1-RV1", mode: "A", name: "Shunt valve top exchanger", group: G, title: "Shunt valve top exchanger \xB7 DPT1-ENS1-RV1", onClick: valveEq("DPT1-ENS1-RV1", "Shunt valve top exchanger", "100.4") }), /* @__PURE__ */ React.createElement(Tag2, { x: 560, y: 372, tag: "DPT1-ENS1-RV1", desc: ["Shunt valve top exchanger"] }), /* @__PURE__ */ React.createElement(RD, { x: 524, y: 396, value: "100.4", unit: "%", tag: "DPT1-ENS1-RV1", name: "Shunt valve top exchanger", group: G }), /* @__PURE__ */ React.createElement(Unit, { kind: "valve", cx: 560, cy: 865, running: true, tag: "DPT1-ENS2-RV1", mode: "A", name: "Shunt valve top exchanger", group: G, title: "Shunt valve top exchanger \xB7 DPT1-ENS2-RV1", onClick: valveEq("DPT1-ENS2-RV1", "Shunt valve top exchanger", "0.2") }), /* @__PURE__ */ React.createElement(Tag2, { x: 560, y: 777, tag: "DPT1-ENS2-RV1", desc: ["Shunt valve top exchanger"] }), /* @__PURE__ */ React.createElement(RD, { x: 524, y: 801, value: "0.2", unit: "%", tag: "DPT1-ENS2-RV1", name: "Shunt valve top exchanger", group: G }), /* @__PURE__ */ React.createElement(Unit, { kind: "pump", cx: 920, cy: 460, running: true, tag: "DPT1-ENS0-PU1", mode: "A", name: "Circulation pump glycol heat pump", group: G, title: "Circulation pump glycol \xB7 DPT1-ENS0-PU1", onClick: pumpEq("DPT1-ENS0-PU1", "Circulation pump glycol heat pump", "50") }), /* @__PURE__ */ React.createElement(Tag2, { x: 920, y: 386, tag: "DPT1-ENS0-PU1", desc: ["Circulation pump", "glycol heat pump"] }), /* @__PURE__ */ React.createElement(RD, { x: 884, y: 492, value: "50", unit: "Hz", tag: "DPT1-ENS0-PU1", name: "Circulation pump speed", group: G }), /* @__PURE__ */ React.createElement(Tag2, { x: 1090, y: 372, tag: "DPT1-ENS0-PT2", desc: ["Glycol pressure sensor", "top exchanger"] }), /* @__PURE__ */ React.createElement(RD, { x: 1054, y: 420, value: "1.29", unit: "bar", tag: "DPT1-ENS0-PT2", name: "Pressure glycol top exchanger", group: G }), /* @__PURE__ */ React.createElement(Tag2, { x: 1270, y: 372, tag: "DPT1-ENS0-TT4", desc: ["Temperature sensor", "glycol top exchanger return"] }), /* @__PURE__ */ React.createElement(RD, { x: 1234, y: 420, value: "5.2", unit: "\xB0C", tag: "DPT1-ENS0-TT4", name: "Temp glycol top exchanger return", group: G }), /* @__PURE__ */ React.createElement(Tag2, { x: 1270, y: 624, tag: "DPT1-ENS0-TT3", desc: ["Temperature sensor", "glycol top exchanger supply"] }), /* @__PURE__ */ React.createElement(RD, { x: 1234, y: 662, value: "5.2", unit: "\xB0C", tag: "DPT1-ENS0-TT3", name: "Temp glycol top exchanger supply", group: G }), /* @__PURE__ */ React.createElement(Eq, { tag: "DPT1-ENS0", title: "Refra heat pump \xB7 DPT1-ENS0", onClick: open("DPT1-ENS0"), mark: njBoxMark(REFRA.x, REFRA.y, REFRA.w, REFRA.h) }, /* @__PURE__ */ React.createElement("rect", { className: "rasm-box", x: REFRA.x, y: REFRA.y, width: REFRA.w, height: REFRA.h, rx: "6" })), /* @__PURE__ */ React.createElement(BoxMarks, { ...REFRA, tag: "DPT1-ENS0", mode: "A", name: "Refra heat pump", group: G, running: true, trend: false }), /* @__PURE__ */ React.createElement(SymPump, { cx: 1540, cy: 462, running: true }), /* @__PURE__ */ React.createElement("text", { className: "rasm-flag", x: 1540, y: 540, textAnchor: "middle", style: { fontWeight: 700, fontSize: "18px" } }, "Refra Varmpeumpe"), /* @__PURE__ */ React.createElement("circle", { cx: 1540, cy: 585, r: 8, fill: "var(--slate-400)", stroke: "var(--sc-edge)", strokeWidth: "1.2" }), /* @__PURE__ */ React.createElement(Tag2, { x: 1370, y: 724, tag: "DPT1-ENS0-TT1", desc: ["Temperature sensor", "glycol brine loop supply"] }), /* @__PURE__ */ React.createElement(RD, { x: 1334, y: 762, value: "14.0", unit: "\xB0C", tag: "DPT1-ENS0-TT1", name: "Temp glycol brine loop supply", group: G }), /* @__PURE__ */ React.createElement(Unit, { kind: "pump", cx: 1700, cy: 700, running: true, tag: "DPT1-ENS0-PU2", mode: "A", name: "Circulation pump glycol brine loop", group: G, title: "Circulation pump glycol brine loop \xB7 DPT1-ENS0-PU2", onClick: pumpEq("DPT1-ENS0-PU2", "Circulation pump glycol brine loop", "30") }), /* @__PURE__ */ React.createElement(Tag2, { x: 1700, y: 746, tag: "DPT1-ENS0-PU2", desc: ["Circulation pump", "glycol brine loop"] }), /* @__PURE__ */ React.createElement(RD, { x: 1664, y: 784, value: "30", unit: "Hz", tag: "DPT1-ENS0-PU2", name: "Brine circulation pump speed", group: G }), /* @__PURE__ */ React.createElement(Tag2, { x: 1800, y: 640, tag: "DPT1-ENS0-PT1", desc: ["Glycol pressure sensor", "brine loop"], anchor: "start" }), /* @__PURE__ */ React.createElement(RD, { x: 1800, y: 678, value: "2.14", unit: "bar", tag: "DPT1-ENS0-PT1", name: "Pressure glycol brine loop", group: G }), /* @__PURE__ */ React.createElement(Tag2, { x: 1800, y: 734, tag: "DPT1-ENS0-TT2", desc: ["Temperature sensor", "glycol brine loop return"], anchor: "start" }), /* @__PURE__ */ React.createElement(RD, { x: 1800, y: 772, value: "13.9", unit: "\xB0C", tag: "DPT1-ENS0-TT2", name: "Temp glycol brine loop return", group: G }), /* @__PURE__ */ React.createElement(Unit, { kind: "valve", cx: 1700, cy: 900, running: true, tag: "DPT1-ENS0-RV1", mode: "A", name: "Shunt valve brine loop", group: G, title: "Shunt valve brine loop \xB7 DPT1-ENS0-RV1", onClick: valveEq("DPT1-ENS0-RV1", "Shunt valve brine loop", "5.2") }), /* @__PURE__ */ React.createElement(Tag2, { x: 1700, y: 936, tag: "DPT1-ENS0-RV1", desc: ["Brine loop shunt valve"] }), /* @__PURE__ */ React.createElement(RD, { x: 1664, y: 958, value: "5.2", unit: "%", tag: "DPT1-ENS0-RV1", name: "Shunt valve brine loop", group: G }), /* @__PURE__ */ React.createElement(Eq, { title: "Brine loop", onClick: open("DPT1-ENS0") }, /* @__PURE__ */ React.createElement("rect", { className: "rasm-box", x: 1420, y: 860, width: 200, height: 80, rx: "6" })), /* @__PURE__ */ React.createElement("text", { className: "rasm-flag", x: 1520, y: 906, textAnchor: "middle", style: { fontWeight: 700, fontSize: "18px" } }, "Brinesl\xF8yfe"));
 }
+const EP2_PIPES = [
+  { k: "raw", d: "M210,210 H400" },
+  // Raw water → drain exchangers
+  { k: "drain", d: "M500,210 H580 V90 H210" },
+  // drain exchangers → Drain (left)
+  { k: "proc", d: "M500,340 H1080" },
+  // drain exchangers → Therma
+  { k: "proc", d: "M400,340 H340 V610 H400" },
+  // drain exchangers ↔ loop exchanger
+  { k: "proc", d: "M400,480 H370 V430 H1080" },
+  // loop exchanger → Therma
+  { k: "drain", d: "M1290,340 H1790" },
+  // Therma → Drain
+  { k: "proc", d: "M1290,430 H1790" },
+  // Therma → Vacuum aerator
+  { k: "glycol", d: "M500,480 H760 V820" },
+  // loop exchanger ↔ glycol line
+  { k: "glycol", d: "M500,610 H600 V820" },
+  // loop exchanger ↔ glycol line
+  { k: "glycol", d: "M500,820 H664.2" },
+  // Kloven → shunt valve
+  { k: "glycol", d: "M695.8,820 H1309.5" },
+  // shunt valve → glycol pump
+  { k: "glycol", d: "M1350.5,820 H1790" },
+  // glycol pump ↔ Heat pump Kloven
+  { k: "glycol", d: "M500,950 H1790" },
+  // Kloven → Heat pump Kloven
+  { k: "brine", d: "M400,820 H210" },
+  // Kloven → Seawater (out)
+  { k: "brine", d: "M210,950 H269.5" },
+  // Seawater (in) → seawater pump
+  { k: "brine", d: "M310.5,950 H400" }
+  // seawater pump → Kloven
+];
+function Dpt2EnergyPlantMimic() {
+  const open = (t) => () => openEquipment(t);
+  const pumpEq = (tag, name, hz) => open(njBuildEquip(tag, name, "pump", { primary: { l: "Speed", v: hz, u: "Hz" }, readouts: [{ l: "Pump speed", v: hz, u: "Hz", tag }] }));
+  const valveEq = (tag, name, pct) => open(njBuildEquip(tag, name, "valve", { primary: { l: "Opening", v: pct, u: "%" }, readouts: [{ l: "Valve opening", v: pct, u: "%", tag }] }));
+  const G = "Energy Plant";
+  const FL = { x: 40, w: 170 }, FR = { x: 1790, w: 170 };
+  const TH = { x: 1080, y: 300, w: 210, h: 180 };
+  return /* @__PURE__ */ React.createElement("svg", { className: "rasm", viewBox: "0 0 1980 1060", role: "img", "aria-label": "DPT2 energy plant process mimic: Therma heat pump and Kloven seawater exchanger", preserveAspectRatio: "xMidYMid meet" }, EP2_PIPES.map((p, i) => /* @__PURE__ */ React.createElement("path", { key: "e2" + i, d: p.d, className: "rasm-pipe epm-pipe fl-" + p.k })), [[600, 820], [760, 820]].map(([x, y]) => /* @__PURE__ */ React.createElement("circle", { key: x, cx: x, cy: y, r: 4.2, className: "epm-joint fl-glycol" })), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 73, label: "Drain" }), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 193, label: "Raw water" }), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 803, label: "Seawater", dir: "l" }), /* @__PURE__ */ React.createElement(Flag, { x: FL.x, w: FL.w, y: 933, label: "Seawater" }), /* @__PURE__ */ React.createElement(Flag, { x: FR.x, w: FR.w, y: 323, label: "Drain" }), /* @__PURE__ */ React.createElement(Flag, { x: FR.x, w: FR.w, y: 413, label: "Vacuum aerator" }), /* @__PURE__ */ React.createElement(Flag, { x: FR.x, w: FR.w, y: 803, label: "Heat pump Kloven", dir: "l" }), /* @__PURE__ */ React.createElement(Flag, { x: FR.x, w: FR.w, y: 933, label: "Heat pump Kloven" }), /* @__PURE__ */ React.createElement(Tag2, { x: 300, y: 140, tag: "WIN0-PBS0-TT1", desc: ["Raw water temperature"] }), /* @__PURE__ */ React.createElement(RD, { x: 264, y: 164, value: "6.1", unit: "\xB0C", tag: "WIN0-PBS0-TT1", name: "Raw water temperature", group: G }), /* @__PURE__ */ React.createElement(PlateHX, { x: 400, y: 180, w: 100, h: 190 }), /* @__PURE__ */ React.createElement("text", { className: "rasm-flag", x: 450, y: 394, textAnchor: "middle", style: { fontWeight: 700 } }, "Drain exchangers \xD7 3"), /* @__PURE__ */ React.createElement(PlateHX, { x: 400, y: 450, w: 100, h: 190 }), /* @__PURE__ */ React.createElement(PlateHX, { x: 400, y: 790, w: 100, h: 190 }), /* @__PURE__ */ React.createElement("text", { className: "rasm-flag", x: 450, y: 1004, textAnchor: "middle", style: { fontWeight: 700 } }, "Seawater exchanger"), /* @__PURE__ */ React.createElement("text", { className: "rasm-flag", x: 450, y: 1022, textAnchor: "middle", style: { fontWeight: 700 } }, "Kloven"), /* @__PURE__ */ React.createElement(Eq, { title: "Heat pump Therma" }, /* @__PURE__ */ React.createElement("rect", { className: "rasm-box", x: TH.x, y: TH.y, width: TH.w, height: TH.h, rx: "6" })), /* @__PURE__ */ React.createElement("text", { className: "rasm-flag", x: TH.x + TH.w / 2, y: TH.y + TH.h / 2 + 6, textAnchor: "middle", style: { fontWeight: 700, fontSize: "18px" } }, "Heat pump Therma"), /* @__PURE__ */ React.createElement(Tag2, { x: 870, y: 512, tag: "DPT2-ENS0-TT2", desc: ["Temperature water after", "glycol exchanger"] }), /* @__PURE__ */ React.createElement(RD, { x: 834, y: 460, value: "8.0", unit: "\xB0C", tag: "DPT2-ENS0-TT2", name: "Temperature water after glycol exchanger", group: G }), /* @__PURE__ */ React.createElement(Unit, { kind: "valve", cx: 680, cy: 820, running: true, tag: "DPT2-ENS0-RV1", mode: "A", name: "Glycol shunt valve from Kloven", group: G, title: "Glycol shunt valve from Kloven \xB7 DPT2-ENS0-RV1", onClick: valveEq("DPT2-ENS0-RV1", "Glycol shunt valve from Kloven", "100.0") }), /* @__PURE__ */ React.createElement(Tag2, { x: 680, y: 710, tag: "DPT2-ENS0-RV1", desc: ["Glycol shunt valve", "from Kloven"] }), /* @__PURE__ */ React.createElement(RD, { x: 644, y: 752, value: "100.0", unit: "%", tag: "DPT2-ENS0-RV1", name: "Glycol shunt valve from Kloven", group: G }), /* @__PURE__ */ React.createElement(Tag2, { x: 1e3, y: 710, tag: "DPT2-ENS0-TT1", desc: ["Temperature glycol", "from Kloven"] }), /* @__PURE__ */ React.createElement(RD, { x: 964, y: 752, value: "4.6", unit: "\xB0C", tag: "DPT2-ENS0-TT1", name: "Temperature glycol from Kloven", group: G }), /* @__PURE__ */ React.createElement(Unit, { kind: "pump", cx: 1330, cy: 820, running: true, tag: "DPT0-ENS0-PU2", mode: "A", name: "Glycol pump cooling circuit to heat pump", group: G, title: "Glycol pump \xB7 DPT0-ENS0-PU2", onClick: pumpEq("DPT0-ENS0-PU2", "Glycol pump cooling circuit to heat pump", "44") }), /* @__PURE__ */ React.createElement(Tag2, { x: 1330, y: 698, tag: "DPT0-ENS0-PU2", desc: ["Glycol pump cooling", "circuit to heat pump"] }), /* @__PURE__ */ React.createElement(RD, { x: 1294, y: 740, value: "44", unit: "Hz", tag: "DPT0-ENS0-PU2", name: "Glycol pump speed", group: G }), /* @__PURE__ */ React.createElement(Unit, { kind: "pump", cx: 290, cy: 950, running: true, tag: "DPT0-ENS0-PU1", mode: "A", name: "Seawater pump to heat pump cooling circuit exchanger", group: G, title: "Seawater pump \xB7 DPT0-ENS0-PU1", onClick: pumpEq("DPT0-ENS0-PU1", "Seawater pump to heat pump cooling circuit exchanger", "50") }), /* @__PURE__ */ React.createElement(RD, { x: 254, y: 868, value: "50", unit: "Hz", tag: "DPT0-ENS0-PU1", name: "Seawater pump speed", group: G }), /* @__PURE__ */ React.createElement(Tag2, { x: 250, y: 994, tag: "DPT0-ENS0-PU1", desc: ["Seawater pump to exchanger,", "heat pump cooling circuit"] }));
+}
 const EP_TABS2 = ["Heat pump", "Energy Plant", "Raw water"];
 const EP_PARAMS2 = {
   // Varmepumpe — heat-pump control (DPT1-ENS0)
@@ -19657,6 +19738,9 @@ const EP_PARAMS2 = {
   ]
 };
 function EnergyPlantScreen() {
+  const ctx = window.useCtx ? useCtx() : null;
+  const d = ctx && ctx.dept, b = ctx && ctx.building;
+  const isB3D2 = !!(d && (d.id === "b3-d2" || d.name === "DPT2" && b && /3/.test(b.name || b.id || "")));
   return /* @__PURE__ */ React.createElement(
     SystemShell,
     {
@@ -19666,16 +19750,16 @@ function EnergyPlantScreen() {
       metaIcon: "zap",
       metaLabel: "Glycol heat pump \xB7 live",
       mimicIcon: "zap",
-      mimicTitle: "Energy Plant \xB7 DPT1-ENS0",
+      mimicTitle: isB3D2 ? "Energy Plant \xB7 DPT2-ENS0" : "Energy Plant \xB7 DPT1-ENS0",
       mimicCaption: "Click equipment for controls \xB7 tap a value's trend icon to send it to Trends",
-      mimic: /* @__PURE__ */ React.createElement(EnergyPlantMimic, null),
-      legend: /* @__PURE__ */ React.createElement("div", { className: "ras-legend" }, /* @__PURE__ */ React.createElement("span", { className: "ci" }, /* @__PURE__ */ React.createElement("span", { className: "statusdot", style: { background: "var(--sc-run)" } }), " Running"), /* @__PURE__ */ React.createElement("span", { className: "ci" }, /* @__PURE__ */ React.createElement("span", { className: "statusdot", style: { background: "var(--sc-stop)" } }), " Stopped"), /* @__PURE__ */ React.createElement("span", { className: "ci" }, /* @__PURE__ */ React.createElement("span", { className: "rasm-leg-chip" }, "A"), " Auto"), /* @__PURE__ */ React.createElement("span", { className: "ci" }, /* @__PURE__ */ React.createElement("span", { className: "rasm-leg-chip man" }, "M"), " Manual"), /* @__PURE__ */ React.createElement("span", { className: "ras-leg-div", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement(FluidLegend, { of: ["raw", "drain", "glycol", "brine"] })),
+      mimic: isB3D2 ? /* @__PURE__ */ React.createElement(Dpt2EnergyPlantMimic, null) : /* @__PURE__ */ React.createElement(EnergyPlantMimic, null),
+      legend: /* @__PURE__ */ React.createElement("div", { className: "ras-legend" }, /* @__PURE__ */ React.createElement("span", { className: "ci" }, /* @__PURE__ */ React.createElement("span", { className: "statusdot", style: { background: "var(--sc-run)" } }), " Running"), /* @__PURE__ */ React.createElement("span", { className: "ci" }, /* @__PURE__ */ React.createElement("span", { className: "statusdot", style: { background: "var(--sc-stop)" } }), " Stopped"), /* @__PURE__ */ React.createElement("span", { className: "ci" }, /* @__PURE__ */ React.createElement("span", { className: "rasm-leg-chip" }, "A"), " Auto"), /* @__PURE__ */ React.createElement("span", { className: "ci" }, /* @__PURE__ */ React.createElement("span", { className: "rasm-leg-chip man" }, "M"), " Manual"), /* @__PURE__ */ React.createElement("span", { className: "ras-leg-div", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement(FluidLegend, { of: isB3D2 ? ["raw", "proc", "drain", "glycol", "brine"] : ["raw", "drain", "glycol", "brine"] })),
       param: /* @__PURE__ */ React.createElement(ParamTabs, { tabs: EP_TABS2, params: EP_PARAMS2, title: "Energy Plant \xB7 parameters" })
     }
   );
 }
 window.__njSystemScreens = Object.assign(window.__njSystemScreens || {}, { "Energy Plant": EnergyPlantScreen });
-Object.assign(window, { EnergyPlantMimic, EnergyPlantScreen });
+Object.assign(window, { EnergyPlantMimic, Dpt2EnergyPlantMimic, EnergyPlantScreen });
 
 /*screens/pump-sump.jsx*/
 function PsStatusMark({ x, y, tag }) {
@@ -20316,12 +20400,6 @@ function SortingScreen() {
     }
   );
 }
-function HxCheck({ cx, cy, s = 1 }) {
-  return /* @__PURE__ */ React.createElement("path", { d: `M${cx - 9 * s},${cy - 9 * s} L${cx + 9 * s},${cy} L${cx - 9 * s},${cy + 9 * s} Z`, fill: "#2b3647" });
-}
-function HxRota({ cx, cy }) {
-  return /* @__PURE__ */ React.createElement("g", { "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("circle", { cx, cy, r: 16, fill: "var(--sc-fill-lite)", stroke: "var(--sc-edge)", strokeWidth: "1.6" }), /* @__PURE__ */ React.createElement("circle", { cx, cy, r: 4.5, fill: "var(--sc-edge)" }));
-}
 function HxUv({ x, y, tag, name, value, mode }) {
   const w = 128, h = 54;
   return /* @__PURE__ */ React.createElement("g", null, /* @__PURE__ */ React.createElement(Eq, { tag, title: name, mark: njBoxMark(x, y, w, h), onClick: () => openEquipment(njBuildEquip(tag, name, "sensor", { primary: { l: "Irradiance", v: value, u: "W/m\xB2" }, readouts: [{ l: "UV irradiance", v: value, u: "W/m\xB2", tag }] })) }, /* @__PURE__ */ React.createElement("rect", { className: "rasm-box", x, y, width: w, height: h, rx: "6" }), /* @__PURE__ */ React.createElement("line", { x1: x + 10, y1: y + 8, x2: x + 118, y2: y + 8, stroke: "var(--sc-line)", strokeWidth: "2" }), /* @__PURE__ */ React.createElement("line", { x1: x + 10, y1: y + 46, x2: x + 118, y2: y + 46, stroke: "var(--sc-line)", strokeWidth: "2" })), /* @__PURE__ */ React.createElement(RD, { x: x + 8, y: y + 15, w: 88, value, unit: "W/m\xB2", tag, name, group: "Hatchery" }), /* @__PURE__ */ React.createElement(BoxMarks, { x, y, w, h, tag, mode, name, group: "Hatchery", trend: false }));
@@ -20330,7 +20408,7 @@ function HxCabinet({ x, y, w, h }) {
   const rows = 9, ih = h - 16, gap = ih / rows;
   return /* @__PURE__ */ React.createElement("g", { "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x, y, width: w, height: h, rx: "4", fill: "var(--sc-node)", stroke: "var(--sc-edge)", strokeWidth: "1.6" }), /* @__PURE__ */ React.createElement("rect", { x: x + 6, y: y + 8, width: w - 12, height: ih, fill: "var(--sc-vessel)", stroke: "var(--sc-line)", strokeWidth: "1" }), Array.from({ length: rows }).map((_, i) => /* @__PURE__ */ React.createElement("line", { key: i, x1: x + 6, y1: y + 8 + i * gap, x2: x + w - 6, y2: y + 8 + i * gap, stroke: "var(--sc-line)", strokeWidth: "1.3" })), /* @__PURE__ */ React.createElement("line", { x1: x + w / 2, y1: y + 8, x2: x + w / 2, y2: y + 8 + ih, stroke: "var(--sc-edge)", strokeWidth: "3" }));
 }
-const HX_COL = { fl: 40, fw: 150, rota: 245, sx: 300, sw: 230, sh: 150, agit: 350, hdr: 570, pump: 640, ft: 760, uv: 900, dx: 1100, dw: 94, riser: 1250, fr: 1640 };
+const HX_COL = { fl: 40, fw: 150, sx: 300, sw: 230, sh: 150, agit: 350, hdr: 570, pump: 640, ft: 760, uv: 900, dx: 1100, dw: 94, riser: 1250, fr: 1640 };
 function HxLoop({ r, c }) {
   const run = c.running, mode = run ? "A" : "M";
   const open = (t) => () => openEquipment(t);
@@ -20340,10 +20418,8 @@ function HxLoop({ r, c }) {
     // make-up → emergency valve → degasser
     { k: "proc", d: `M${X.fl + X.fw},${r.top} H${X.sx}` },
     // top exchanger → sump
-    { k: "raw", d: `M${X.fl + X.fw},${r.flush} H${X.rota - 16}` },
-    // flush water → rotameter
-    { k: "raw", d: `M${X.rota + 16},${r.flush} H${X.sx}` },
-    //   rotameter → sump
+    { k: "raw", d: `M${X.fl + X.fw},${r.flush} H${X.sx}` },
+    // flush water → sump
     { k: "proc", d: `M${sR},${r.B} H${X.hdr}` },
     // sump → suction header
     { k: "proc", d: `M${X.hdr},${Math.min(r.A, r.C)} V${Math.max(r.A, r.C)}` },
@@ -20358,7 +20434,7 @@ function HxLoop({ r, c }) {
     // degasser → cabinet manifold
   ];
   const degRdY = r.down ? r.degY + r.degH + 8 : r.degY - 33;
-  return /* @__PURE__ */ React.createElement("g", null, pipes.map((p, i) => /* @__PURE__ */ React.createElement("path", { key: "hp" + r.D + i, d: p.d, className: "rasm-pipe fl-" + p.k })), /* @__PURE__ */ React.createElement(Flag, { x: X.fl, y: r.D - 17, w: X.fw, label: "Make-up water", dir: "r" }), /* @__PURE__ */ React.createElement(Flag, { x: X.fl, y: r.top - 17, w: X.fw, label: "Top exchanger", dir: "r" }), /* @__PURE__ */ React.createElement(Flag, { x: X.fl, y: r.flush - 17, w: X.fw, label: "Flush water", dir: "r" }), /* @__PURE__ */ React.createElement(HxRota, { cx: X.rota, cy: r.flush }), /* @__PURE__ */ React.createElement(Tag2, { x: 420, y: r.D - 46, tag: `DPT1-ENS${c.n}-V1`, desc: ["Emergency water valve"] }), /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("g", null, pipes.map((p, i) => /* @__PURE__ */ React.createElement("path", { key: "hp" + r.D + i, d: p.d, className: "rasm-pipe fl-" + p.k })), /* @__PURE__ */ React.createElement(Flag, { x: X.fl, y: r.D - 17, w: X.fw, label: "Make-up water", dir: "r" }), /* @__PURE__ */ React.createElement(Flag, { x: X.fl, y: r.top - 17, w: X.fw, label: "Top exchanger", dir: "r" }), /* @__PURE__ */ React.createElement(Flag, { x: X.fl, y: r.flush - 17, w: X.fw, label: "Flush water", dir: "r" }), /* @__PURE__ */ React.createElement(Tag2, { x: 420, y: r.D - 46, tag: `DPT1-ENS${c.n}-V1`, desc: ["Emergency water valve"] }), /* @__PURE__ */ React.createElement(
     Unit,
     {
       kind: "valve",
@@ -20371,7 +20447,7 @@ function HxLoop({ r, c }) {
       title: `Emergency water valve \xB7 DPT1-ENS${c.n}-V1`,
       onClick: open(njBuildEquip(`DPT1-ENS${c.n}-V1`, "Emergency water valve", "valve", { primary: { l: "State", v: "Closed", u: "" } }))
     }
-  ), /* @__PURE__ */ React.createElement(HxCheck, { cx: 462, cy: r.D }), /* @__PURE__ */ React.createElement(Eq, { tag: `DPT1-SMP${c.n}`, title: `Pump sump \xB7 DPT1-SMP${c.n}`, onClick: open(`DPT1-SMP${c.n}`) }, /* @__PURE__ */ React.createElement(SumpBasin, { x: X.sx, y: r.sumpY, w: X.sw, h: X.sh })), /* @__PURE__ */ React.createElement(Unit, { kind: "motor", cx: X.agit, cy: r.sumpY, running: run, title: "Agitator", onClick: open(njBuildEquip(`DPT1-SMP${c.n}-AG1`, "Sump agitator", "motor")) }), /* @__PURE__ */ React.createElement(RD, { x: 420, y: r.sumpY + 55, value: c.smpLt, unit: "cm", tag: `DPT1-SMP${c.n}-LT1`, name: "Level pump sump", group: "Hatchery" }), /* @__PURE__ */ React.createElement(RD, { x: 420, y: r.sumpY + 95, value: c.smpTt, unit: "\xB0C", tag: `DPT1-SMP${c.n}-TT1`, name: "Pump sump temperature", group: "Hatchery" }), /* @__PURE__ */ React.createElement(Tag2, { x: X.sx + X.sw / 2, y: r.sumpY + X.sh + 22, tag: `DPT1-SMP${c.n}`, desc: ["Pump sump \xB7 level, temperature"] }), /* @__PURE__ */ React.createElement(RD, { x: X.pump - 36, y: r.C - 55, value: c.circHz, unit: "Hz", tag: `DPT1-SMP${c.n}-PU1`, name: "Circulation pump speed", group: "Hatchery" }), /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(Eq, { tag: `DPT1-SMP${c.n}`, title: `Pump sump \xB7 DPT1-SMP${c.n}`, onClick: open(`DPT1-SMP${c.n}`) }, /* @__PURE__ */ React.createElement(SumpBasin, { x: X.sx, y: r.sumpY, w: X.sw, h: X.sh })), /* @__PURE__ */ React.createElement(Unit, { kind: "motor", cx: X.agit, cy: r.sumpY, running: run, title: "Agitator", onClick: open(njBuildEquip(`DPT1-SMP${c.n}-AG1`, "Sump agitator", "motor")) }), /* @__PURE__ */ React.createElement(RD, { x: 420, y: r.sumpY + 55, value: c.smpLt, unit: "cm", tag: `DPT1-SMP${c.n}-LT1`, name: "Level pump sump", group: "Hatchery" }), /* @__PURE__ */ React.createElement(RD, { x: 420, y: r.sumpY + 95, value: c.smpTt, unit: "\xB0C", tag: `DPT1-SMP${c.n}-TT1`, name: "Pump sump temperature", group: "Hatchery" }), /* @__PURE__ */ React.createElement(Tag2, { x: X.sx + X.sw / 2, y: r.sumpY + X.sh + 22, tag: `DPT1-SMP${c.n}`, desc: ["Pump sump \xB7 level, temperature"] }), /* @__PURE__ */ React.createElement(RD, { x: X.pump - 36, y: r.C - 55, value: c.circHz, unit: "Hz", tag: `DPT1-SMP${c.n}-PU1`, name: "Circulation pump speed", group: "Hatchery" }), /* @__PURE__ */ React.createElement(
     Unit,
     {
       kind: "pump",
@@ -20424,7 +20500,7 @@ function HatcheryMimic() {
   const last = cabX[cabX.length - 1] + cabW / 2;
   return /* @__PURE__ */ React.createElement("svg", { className: "rasm", viewBox: "0 0 1830 1040", role: "img", "aria-label": "Hatchery vacuum-degasser process mimic", preserveAspectRatio: "xMidYMid meet" }, /* @__PURE__ */ React.createElement("path", { d: `M${HX_COL.riser},${R1.bus} H${last}`, className: "rasm-pipe fl-proc" }), /* @__PURE__ */ React.createElement("path", { d: `M${HX_COL.riser},${R2.bus} H${last}`, className: "rasm-pipe fl-proc" }), /* @__PURE__ */ React.createElement(HxLoop, { r: R1, c: loop1 }), /* @__PURE__ */ React.createElement(HxLoop, { r: R2, c: loop2 }), cabX.map((x, i) => {
     const cx = x + cabW / 2;
-    return /* @__PURE__ */ React.createElement("g", { key: "cab" + i }, /* @__PURE__ */ React.createElement("path", { d: `M${cx},${R1.bus} V${cabY}`, className: "rasm-pipe fl-proc" }), /* @__PURE__ */ React.createElement("path", { d: `M${cx},${cabY + cabH} V${R2.bus}`, className: "rasm-pipe fl-proc" }), /* @__PURE__ */ React.createElement(SymValve, { cx, cy: R1.bus + 35, vertical: true, running: false }), /* @__PURE__ */ React.createElement(SymValve, { cx, cy: R1.bus + 75, vertical: true, running: false }), /* @__PURE__ */ React.createElement(HxCabinet, { x, y: cabY, w: cabW, h: cabH }), /* @__PURE__ */ React.createElement(SymValve, { cx, cy: R2.bus - 75, vertical: true, running: false }), /* @__PURE__ */ React.createElement(SymValve, { cx, cy: R2.bus - 35, vertical: true, running: false }));
+    return /* @__PURE__ */ React.createElement("g", { key: "cab" + i }, /* @__PURE__ */ React.createElement("path", { d: `M${cx},${R1.bus} V${cabY}`, className: "rasm-pipe fl-proc" }), /* @__PURE__ */ React.createElement("path", { d: `M${cx},${cabY + cabH} V${R2.bus}`, className: "rasm-pipe fl-proc" }), /* @__PURE__ */ React.createElement(HxCabinet, { x, y: cabY, w: cabW, h: cabH }));
   }), /* @__PURE__ */ React.createElement("text", { className: "rasm-flag", x: (cabX[0] + last + cabW / 2) / 2, y: R1.bus - 18, textAnchor: "middle", style: { fontWeight: 700 } }, "Incubation cabinets"));
 }
 const HX_TABS = ["Loop 1", "Loop 2"];
@@ -21292,7 +21368,7 @@ function FbMimic() {
     readouts: [{ l: "Level", v: "21", u: "cm", tag: "OTL0-FHA0-LT1" }],
     trend: { label: "Barrier sump level", base: 21, amp: 6, seed: 1.9, unit: "cm", hi: 90, lo: 0 },
     limits: [{ l: "Barrier sump level \xB7 FHA0-LT1", v: "90.0", u: "cm", hi: 90, lo: 0, step: 1 }]
-  }) }, /* @__PURE__ */ React.createElement(SumpBasin, { x: 880, y: 260, w: 220, h: 180 })), /* @__PURE__ */ React.createElement(Tag2, { x: 990, y: 290, tag: "OTL0-FHA0-LT1", desc: ["Fish barrier sump"] }), /* @__PURE__ */ React.createElement(RD, { x: 954, y: 340, value: "21", unit: "cm", tag: "OTL0-FHA0-LT1", name: "Barrier sump level", group: "Fish Barrier" }), /* @__PURE__ */ React.createElement(Eq, { title: "Manual valve: barrier sump \u2192 DPT4 RAS" }, /* @__PURE__ */ React.createElement(SymValve, { cx: 950, cy: 520, vertical: true, running: true })), /* @__PURE__ */ React.createElement(Eq, { title: "Manual valve: barrier sump \u2192 DPT3 RAS" }, /* @__PURE__ */ React.createElement(SymValve, { cx: 1040, cy: 520, vertical: true, running: true })), /* @__PURE__ */ React.createElement(Tag2, { x: 1056, y: 516, anchor: "start", desc: ["Manual valves"] }), /* @__PURE__ */ React.createElement(Eq, { tag: "OTL2-FHA1-LT1", title: "Return-water sump DPT3", onClick: scEq("OTL2-FHA1-LT1", "Return-water sump DPT3", "vessel", {
+  }) }, /* @__PURE__ */ React.createElement(SumpBasin, { x: 880, y: 260, w: 220, h: 180 })), /* @__PURE__ */ React.createElement(Tag2, { x: 990, y: 290, tag: "OTL0-FHA0-LT1", desc: ["Fish barrier sump"] }), /* @__PURE__ */ React.createElement(RD, { x: 954, y: 340, value: "21", unit: "cm", tag: "OTL0-FHA0-LT1", name: "Barrier sump level", group: "Fish Barrier" }), /* @__PURE__ */ React.createElement(Eq, { tag: "OTL2-FHA1-LT1", title: "Return-water sump DPT3", onClick: scEq("OTL2-FHA1-LT1", "Return-water sump DPT3", "vessel", {
     primary: { l: "Level", v: "140", u: "cm" },
     canStartStop: false,
     noMode: true,

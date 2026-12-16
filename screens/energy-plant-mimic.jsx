@@ -190,6 +190,92 @@ function EnergyPlantMimic() {
   );
 }
 
+// ── Building 3 · DPT2 Energy Plant (Therma heat pump + Kloven seawater exchanger) ──
+// Drawn from the current Njord screen "DPT2 - Energy Plant". Three drain exchangers (one symbol,
+// "x 3" as on that screen) and an unnamed loop exchanger feed the Therma heat pump; the Kloven
+// seawater exchanger cools the glycol circuit to the heat pump. Tags only where the screen has
+// them: the heat pump and the exchangers carry none there, so none are drawn here.
+// Grid: left flags x 40–210 · exchangers x 400–500 · glycol junctions x 600 / 760 · shunt valve
+// x 680 · glycol pump x 1330 · Therma x 1080–1290 · right flags x 1790.
+// Rows: drain 90 · raw water 210 · Therma ports 340 / 430 · glycol 820 / 950.
+const EP2_PIPES = [
+  { k: "raw",    d: "M210,210 H400" },                    // Raw water → drain exchangers
+  { k: "drain",  d: "M500,210 H580 V90 H210" },           // drain exchangers → Drain (left)
+  { k: "proc",   d: "M500,340 H1080" },                   // drain exchangers → Therma
+  { k: "proc",   d: "M400,340 H340 V610 H400" },          // drain exchangers ↔ loop exchanger
+  { k: "proc",   d: "M400,480 H370 V430 H1080" },         // loop exchanger → Therma
+  { k: "drain",  d: "M1290,340 H1790" },                  // Therma → Drain
+  { k: "proc",   d: "M1290,430 H1790" },                  // Therma → Vacuum aerator
+  { k: "glycol", d: "M500,480 H760 V820" },               // loop exchanger ↔ glycol line
+  { k: "glycol", d: "M500,610 H600 V820" },               // loop exchanger ↔ glycol line
+  { k: "glycol", d: "M500,820 H664.2" },                  // Kloven → shunt valve
+  { k: "glycol", d: "M695.8,820 H1309.5" },               // shunt valve → glycol pump
+  { k: "glycol", d: "M1350.5,820 H1790" },                // glycol pump ↔ Heat pump Kloven
+  { k: "glycol", d: "M500,950 H1790" },                   // Kloven → Heat pump Kloven
+  { k: "brine",  d: "M400,820 H210" },                    // Kloven → Seawater (out)
+  { k: "brine",  d: "M210,950 H269.5" },                  // Seawater (in) → seawater pump
+  { k: "brine",  d: "M310.5,950 H400" },                  // seawater pump → Kloven
+];
+function Dpt2EnergyPlantMimic() {
+  const open = (t) => () => openEquipment(t);
+  const pumpEq = (tag, name, hz) => open(njBuildEquip(tag, name, "pump", { primary: { l: "Speed", v: hz, u: "Hz" }, readouts: [{ l: "Pump speed", v: hz, u: "Hz", tag }] }));
+  const valveEq = (tag, name, pct) => open(njBuildEquip(tag, name, "valve", { primary: { l: "Opening", v: pct, u: "%" }, readouts: [{ l: "Valve opening", v: pct, u: "%", tag }] }));
+  const G = "Energy Plant";
+  const FL = { x: 40, w: 170 }, FR = { x: 1790, w: 170 };
+  const TH = { x: 1080, y: 300, w: 210, h: 180 };
+  return (
+    <svg className="rasm" viewBox="0 0 1980 1060" role="img" aria-label="DPT2 energy plant process mimic: Therma heat pump and Kloven seawater exchanger" preserveAspectRatio="xMidYMid meet">
+      {EP2_PIPES.map((p, i) => <path key={"e2" + i} d={p.d} className={"rasm-pipe epm-pipe fl-" + p.k} />)}
+      {[[600, 820], [760, 820]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={4.2} className="epm-joint fl-glycol" />)}
+
+      {/* ───── off-page connectors (placed as on the current screen) ───── */}
+      <Flag x={FL.x} w={FL.w} y={73} label="Drain" />
+      <Flag x={FL.x} w={FL.w} y={193} label="Raw water" />
+      <Flag x={FL.x} w={FL.w} y={803} label="Seawater" dir="l" />
+      <Flag x={FL.x} w={FL.w} y={933} label="Seawater" />
+      <Flag x={FR.x} w={FR.w} y={323} label="Drain" />
+      <Flag x={FR.x} w={FR.w} y={413} label="Vacuum aerator" />
+      <Flag x={FR.x} w={FR.w} y={803} label="Heat pump Kloven" dir="l" />
+      <Flag x={FR.x} w={FR.w} y={933} label="Heat pump Kloven" />
+
+      {/* ───── raw water ───── */}
+      <Tag2 x={300} y={140} tag="WIN0-PBS0-TT1" desc={["Raw water temperature"]} />
+      <RD x={264} y={164} value="6.1" unit="°C" tag="WIN0-PBS0-TT1" name="Raw water temperature" group={G} />
+
+      {/* ───── exchangers ───── */}
+      <PlateHX x={400} y={180} w={100} h={190} />
+      <text className="rasm-flag" x={450} y={394} textAnchor="middle" style={{ fontWeight: 700 }}>Drain exchangers × 3</text>
+      <PlateHX x={400} y={450} w={100} h={190} />
+      <PlateHX x={400} y={790} w={100} h={190} />
+      <text className="rasm-flag" x={450} y={1004} textAnchor="middle" style={{ fontWeight: 700 }}>Seawater exchanger</text>
+      <text className="rasm-flag" x={450} y={1022} textAnchor="middle" style={{ fontWeight: 700 }}>Kloven</text>
+
+      {/* ───── Therma heat pump ───── */}
+      <Eq title="Heat pump Therma"><rect className="rasm-box" x={TH.x} y={TH.y} width={TH.w} height={TH.h} rx="6" /></Eq>
+      <text className="rasm-flag" x={TH.x + TH.w / 2} y={TH.y + TH.h / 2 + 6} textAnchor="middle" style={{ fontWeight: 700, fontSize: "18px" }}>Heat pump Therma</text>
+      <Tag2 x={870} y={512} tag="DPT2-ENS0-TT2" desc={["Temperature water after", "glycol exchanger"]} />
+      <RD x={834} y={460} value="8.0" unit="°C" tag="DPT2-ENS0-TT2" name="Temperature water after glycol exchanger" group={G} />
+
+      {/* ───── glycol circuit to the heat pump ───── */}
+      <Unit kind="valve" cx={680} cy={820} running={true} tag="DPT2-ENS0-RV1" mode="A" name="Glycol shunt valve from Kloven" group={G} title="Glycol shunt valve from Kloven · DPT2-ENS0-RV1" onClick={valveEq("DPT2-ENS0-RV1", "Glycol shunt valve from Kloven", "100.0")} />
+      <Tag2 x={680} y={710} tag="DPT2-ENS0-RV1" desc={["Glycol shunt valve", "from Kloven"]} />
+      <RD x={644} y={752} value="100.0" unit="%" tag="DPT2-ENS0-RV1" name="Glycol shunt valve from Kloven" group={G} />
+
+      <Tag2 x={1000} y={710} tag="DPT2-ENS0-TT1" desc={["Temperature glycol", "from Kloven"]} />
+      <RD x={964} y={752} value="4.6" unit="°C" tag="DPT2-ENS0-TT1" name="Temperature glycol from Kloven" group={G} />
+
+      <Unit kind="pump" cx={1330} cy={820} running={true} tag="DPT0-ENS0-PU2" mode="A" name="Glycol pump cooling circuit to heat pump" group={G} title="Glycol pump · DPT0-ENS0-PU2" onClick={pumpEq("DPT0-ENS0-PU2", "Glycol pump cooling circuit to heat pump", "44")} />
+      <Tag2 x={1330} y={698} tag="DPT0-ENS0-PU2" desc={["Glycol pump cooling", "circuit to heat pump"]} />
+      <RD x={1294} y={740} value="44" unit="Hz" tag="DPT0-ENS0-PU2" name="Glycol pump speed" group={G} />
+
+      {/* ───── seawater ───── */}
+      <Unit kind="pump" cx={290} cy={950} running={true} tag="DPT0-ENS0-PU1" mode="A" name="Seawater pump to heat pump cooling circuit exchanger" group={G} title="Seawater pump · DPT0-ENS0-PU1" onClick={pumpEq("DPT0-ENS0-PU1", "Seawater pump to heat pump cooling circuit exchanger", "50")} />
+      <RD x={254} y={868} value="50" unit="Hz" tag="DPT0-ENS0-PU1" name="Seawater pump speed" group={G} />
+      <Tag2 x={250} y={994} tag="DPT0-ENS0-PU1" desc={["Seawater pump to exchanger,", "heat pump cooling circuit"]} />
+    </svg>
+  );
+}
+
 const EP_TABS2 = ["Heat pump", "Energy Plant", "Raw water"];
 const EP_PARAMS2 = {
   // Varmepumpe — heat-pump control (DPT1-ENS0)
@@ -248,22 +334,26 @@ const EP_PARAMS2 = {
 };
 
 function EnergyPlantScreen() {
+  const ctx = window.useCtx ? useCtx() : null;
+  const d = ctx && ctx.dept, b = ctx && ctx.building;
+  // Building 3 · DPT2 has its own plant (Therma + Kloven); every other department shows the DPT1 Refra plant
+  const isB3D2 = !!(d && (d.id === "b3-d2" || (d.name === "DPT2" && b && /3/.test(b.name || b.id || ""))));
   return (
     <SystemShell title="Energy Plant" active="Energy Plant" statusLevel="ok"
       metaIcon="zap" metaLabel="Glycol heat pump · live"
-      mimicIcon="zap" mimicTitle="Energy Plant · DPT1-ENS0" mimicCaption="Click equipment for controls · tap a value's trend icon to send it to Trends"
-      mimic={<EnergyPlantMimic />}
+      mimicIcon="zap" mimicTitle={isB3D2 ? "Energy Plant · DPT2-ENS0" : "Energy Plant · DPT1-ENS0"} mimicCaption="Click equipment for controls · tap a value's trend icon to send it to Trends"
+      mimic={isB3D2 ? <Dpt2EnergyPlantMimic /> : <EnergyPlantMimic />}
       legend={<div className="ras-legend">
         <span className="ci"><span className="statusdot" style={{ background: "var(--sc-run)" }} /> Running</span>
         <span className="ci"><span className="statusdot" style={{ background: "var(--sc-stop)" }} /> Stopped</span>
         <span className="ci"><span className="rasm-leg-chip">A</span> Auto</span>
         <span className="ci"><span className="rasm-leg-chip man">M</span> Manual</span>
         <span className="ras-leg-div" aria-hidden="true" />
-        <FluidLegend of={["raw", "drain", "glycol", "brine"]} />
+        <FluidLegend of={isB3D2 ? ["raw", "proc", "drain", "glycol", "brine"] : ["raw", "drain", "glycol", "brine"]} />
       </div>}
       param={<ParamTabs tabs={EP_TABS2} params={EP_PARAMS2} title="Energy Plant · parameters" />} />
   );
 }
 
 window.__njSystemScreens = Object.assign(window.__njSystemScreens || {}, { "Energy Plant": EnergyPlantScreen });
-Object.assign(window, { EnergyPlantMimic, EnergyPlantScreen });
+Object.assign(window, { EnergyPlantMimic, Dpt2EnergyPlantMimic, EnergyPlantScreen });

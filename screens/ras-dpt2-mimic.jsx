@@ -26,14 +26,14 @@ const D2_EXTRA_Y = D2_Y.cone + 45, D2_MERGE_DX = 18;   // extra dose valve row; 
 function D2Drum({ x, y, tag, name, onClick }) {
   const w = 64, h = 58, cx = x + w / 2, cy = y + h / 2, m = njMarks(cx, cy, w / 2, h / 2);
   return (
-    <React.Fragment>
+    <g className="rasm-unit">
       <Eq tag={tag} title={name} mark={m.mark} onClick={onClick}>
         <rect className="rasm-box" x={x} y={y} width={w} height={h} rx="6" />
         <SymMotor cx={cx} cy={cy} s={0.7} running={false} />
       </Eq>
       <ModeChip tag={tag} x={m.chip[0]} y={m.chip[1]} mode="A" />
       <SymTrend cx={m.trend[0]} cy={m.trend[1]} tag={tag} name={name} group="Filter" running={false} />
-    </React.Fragment>
+    </g>
   );
 }
 

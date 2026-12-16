@@ -250,11 +250,11 @@ function Unit({ kind = "pump", cx, cy, s, running, vertical, tag, mode, name, gr
   const m = njMarks(cx, cy, hw, hh);
   const Sym = kind === "fan" ? SymFan : kind === "motor" ? SymMotor : kind === "valve" ? SymValve : SymPump;
   return (
-    <React.Fragment>
+    <g className="rasm-unit">
       <Eq title={title || name} tag={tag} mark={m.mark} onClick={onClick}><Sym cx={cx} cy={cy} s={sc} running={running} vertical={vertical} /></Eq>
       {mode && <ModeChip x={m.chip[0]} y={m.chip[1]} mode={mode} tag={tag} />}
       {trend && tag && kind !== "valve" && <SymTrend cx={m.trend[0]} cy={m.trend[1]} tag={tag} name={name || title} group={group} running={running} />}
-    </React.Fragment>
+    </g>
   );
 }
 // the same indicators for a BOX symbol (drum filter, cabinet, UV, skid): x, y, w, h of the box
@@ -262,10 +262,10 @@ function Unit({ kind = "pump", cx, cy, s, running, vertical, tag, mode, name, gr
 function BoxMarks({ x, y, w, h, tag, mode, name, group, running, trend = true }) {
   const m = njMarks(x + w / 2, y + h / 2, w / 2, h / 2);
   return (
-    <React.Fragment>
+    <g className="rasm-boxmarks">
       {mode && <ModeChip x={m.chip[0]} y={m.chip[1]} mode={mode} tag={tag} />}
       {trend && tag && <SymTrend cx={m.trend[0]} cy={m.trend[1]} tag={tag} name={name} group={group} running={running} />}
-    </React.Fragment>
+    </g>
   );
 }
 function njBoxMark(x, y, w, h) { return njMarks(x + w / 2, y + h / 2, w / 2, h / 2).mark; }

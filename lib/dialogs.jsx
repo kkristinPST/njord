@@ -690,7 +690,7 @@ function PreferencesDialog() {
     <Dialog nodirty width={600}>
       <DlgHeader icon="sliders-horizontal" name="Preferences" onClose={closeDialog} />
       <div className="dlg-body">
-        <div className="pref-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Applies to you on this device. Nobody else's console changes. Theme, density and text size take effect instantly; language and default screen at next sign-in.</span></div>
+        <div className="pref-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Applies to you on this device. Nobody else's console changes. Theme, density, text size and pipes take effect instantly; language and default screen at next sign-in.</span></div>
         <PrefSeg label="Theme" options={[["light", "Light"], ["dark", "Dark"], ["legacy", "Legacy"]]} value={theme} onChange={(v) => window.njSetTheme && window.njSetTheme(v)} />
         <PrefSeg label="Table density" options={[["comfortable", "Comfortable"], ["compact", "Compact"]]} value={compact ? "compact" : "comfortable"} onChange={(v) => window.densityStore && window.densityStore.set(v === "compact")} />
         <PrefSeg label="Text size" options={[["normal", "Normal"], ["large", "Large"], ["xlarge", "Extra large"]]} value={tsize} onChange={(v) => window.textSizeStore && window.textSizeStore.set(v)} />
@@ -702,6 +702,7 @@ function PreferencesDialog() {
           <label className="pref-lbl" htmlFor="pref-lbls">Equipment labels</label>
           <select id="pref-lbls" className="de-input pref-select" value={lbl} onChange={(e) => setLblV(e.target.value)}><option value="both">Tag / description</option><option value="tag">Tag only</option><option value="desc">Description only</option></select>
         </div>
+        {window.pipeColorStore && <PrefSeg label="Process pipes" options={[["mono", "One colour"], ["color", "Colour by fluid"]]} value={window.usePipeColor() ? "color" : "mono"} onChange={(v) => window.pipeColorStore.set(v === "color")} />}
         {window.quickTrendStore && <PrefSeg label="Quick trending" options={[["on", "On"], ["off", "Off"]]} value={window.useQuickTrend() ? "on" : "off"} onChange={(v) => window.quickTrendStore.set(v === "on")} />}
         <div className="pref-row">
           <label className="pref-lbl" htmlFor="pref-scr">Default screen</label>
