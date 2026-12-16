@@ -138,7 +138,7 @@ function njRdWidth(value, unit) {
   const need = String(value == null ? "" : value).length * 8.4 + (unit ? (String(unit).length + 1) * 6 : 0) + 14;
   return need <= 72 ? 72 : 88;
 }
-function RD({ x, y, w: wIn, h = 25, value, unit, tag, name, group, accent, mono = true }) {
+function RD({ x, y, w: wIn, h = 25, value, unit, tag, name, group, accent, mono = true, trX }) {
   const w = wIn || njRdWidth(value, unit);
   const trendable = !!tag;
   const active = useTrendActive(tag);
@@ -160,7 +160,7 @@ function RD({ x, y, w: wIn, h = 25, value, unit, tag, name, group, accent, mono 
         <text className={"rasm-rd-v" + (mono ? "" : " s")} x={x + w / 2} y={y + h / 2 + 5} textAnchor="middle" fill={accent}>{value}<tspan className="rasm-rd-u"> {unit}</tspan></text>
       </g>
       {trendable && quick && (
-        <g className={"rasm-rd-tr" + (active ? " on" : "")} transform={`translate(${x + w + 13},${y + h / 2})`} onClick={send} role="button" {...njActivate(send)}>
+        <g className={"rasm-rd-tr" + (active ? " on" : "")} transform={`translate(${trX != null ? trX : x + w + 13},${y + h / 2})`} onClick={send} role="button" {...njActivate(send)}>
           <title>{(active ? "In Trends · click to remove · " : "Send to Trends · ") + (name || tag)}</title>
           <rect className="rasm-rd-trhit" x={-11} y={-11} width={22} height={22} />
           <rect className="rasm-rd-trbg" x={-9} y={-9} width={18} height={18} rx={4.5} />
@@ -269,8 +269,9 @@ function Unit({ kind = "pump", cx, cy, s, running, vertical, dir, tag, mode, nam
 }
 // the same indicators for a BOX symbol (drum filter, cabinet, UV, skid): x, y, w, h of the box
 // (centre line = the box's own centre, where its pipes meet it)
-function BoxMarks({ x, y, w, h, tag, mode, name, group, running, trend = true }) {
+function BoxMarks({ x, y, w, h, tag, mode, name, group, running, trend = true, trendAt }) {
   const m = njMarks(x + w / 2, y + h / 2, w / 2, h / 2);
+  if (trendAt) m.trend = trendAt;   // e.g. level with the symbol inside a cabinet, outside the box
   return (
     <g className="rasm-boxmarks">
       {mode && <ModeChip x={m.chip[0]} y={m.chip[1]} mode={mode} tag={tag} />}
@@ -352,9 +353,9 @@ const RASM_PIPES = [
   // drum filters → shared collector → ONE run into the reactor's left wall
   { k: "proc", d: "M312,549 H392" },
   { k: "proc", d: "M312,319 H372 V549" },
-  // blower cabinets → bioreactor (process air): out of the cabinet's left flank, down, into the reactor top
-  { k: "gas", d: "M448,294 H430 V430 H470 V470" },
-  { k: "gas", d: "M580,294 H562 V430 H602 V470" },
+  // blower cabinets → bioreactor (process air): out of the cabinet's left flank, straight down into the reactor top
+  { k: "gas", d: "M448,294 H430 V470" },
+  { k: "gas", d: "M580,294 H562 V470" },
   // bioreactor → CO₂ stripper
   { k: "proc", d: "M620,630 H700" },
   // CO₂ fans → stripper (off-gas extraction)
@@ -364,12 +365,12 @@ const RASM_PIPES = [
   // pump sump → oxygenation pumps: riser up the left of the pump pair, into each pump's inlet
   { k: "proc", d: "M920,604 V150 H990" }, { k: "proc", d: "M920,250 H990" },
   // oxygenation pumps → common discharge header → cone inlet (top neck)
-  { k: "proc", d: "M1030,150 H1180 V184" }, { k: "proc", d: "M1030,250 H1108 V150" },
+  { k: "proc", d: "M1030,150 H1180 V208" }, { k: "proc", d: "M1030,250 H1108 V150" },
   // oxygen supply: one header from the supply flag, the two dose valves in parallel on horizontal
-  // runs (as every valve is drawn), merging into the cone shoulder
-  { k: "o2", d: "M1440,130 H1290 V210 H1188" }, { k: "o2", d: "M1420,130 V180 H1290" },
-  // cone outlet (oxygenated water) → fish tanks
-  { k: "proc", d: "M1180,236 V250 H1440" }, { k: "proc", d: "M1232,250 V470 H1440" },
+  // runs (as every valve is drawn), joining the water line just above the cone: both inputs enter on top
+  { k: "o2", d: "M1440,130 H1290 V180" }, { k: "o2", d: "M1420,130 V180 H1180" },
+  // cone outlet (oxygenated water) leaves the lower right side → fish tanks
+  { k: "proc", d: "M1190,250 H1440" }, { k: "proc", d: "M1232,250 V470 H1440" },
   // lye supply → BOTH lye pumps (duty / standby share the supply) → up into the bottom of the
   // bioreactor → CO₂ stripper junction (as the reference draws it)
   { k: "chem", d: "M150,790 H201" }, { k: "chem", d: "M165,790 V890 H201" },
@@ -434,8 +435,8 @@ function RasMimic() {
         <rect className="rasm-cab" x={448} y={222} width={84} height={86} rx="5" />
         <SymFan cx={490} cy={282} s={0.82} running={true} dir="l" />
       </Eq>
-      <RD x={452} y={226} w={52} h={24} value="42" unit="Hz" tag="DPT1-AEB0-BM1" name="Blower 1 MBBR speed" group="MBBR" />
-      <BoxMarks x={448} y={222} w={84} h={86} tag="DPT1-AEB0-BM1" mode="A" name="Blower 1 MBBR" group="MBBR" running={true} />
+      <BoxMarks x={448} y={222} w={84} h={86} tag="DPT1-AEB0-BM1" mode="A" name="Blower 1 MBBR" group="MBBR" running={true} trendAt={[544, 282]} />
+      <RD x={464} y={230} w={52} h={24} value="42" unit="Hz" tag="DPT1-AEB0-BM1" name="Blower 1 MBBR speed" group="MBBR" trX={544} />
       <Tag2 x={490} y={326} tag="DPT1-AEB0-BM1" desc={["Blower 1 MBBR"]} />
 
       <Tag2 x={622} y={148} tag="DPT1-AEB0-BM2-TT1" desc={["Blower cabinet", "temperature 2"]} />
@@ -444,13 +445,13 @@ function RasMimic() {
         <rect className="rasm-cab" x={580} y={222} width={84} height={86} rx="5" />
         <SymFan cx={622} cy={282} s={0.82} running={false} dir="l" />
       </Eq>
-      <RD x={584} y={226} w={52} h={24} value="0" unit="Hz" tag="DPT1-AEB0-BM2" name="Blower 2 MBBR speed" group="MBBR" />
-      <BoxMarks x={580} y={222} w={84} h={86} tag="DPT1-AEB0-BM2" mode="A" name="Blower 2 MBBR" group="MBBR" running={false} />
+      <BoxMarks x={580} y={222} w={84} h={86} tag="DPT1-AEB0-BM2" mode="A" name="Blower 2 MBBR" group="MBBR" running={false} trendAt={[676, 282]} />
+      <RD x={596} y={230} w={52} h={24} value="0" unit="Hz" tag="DPT1-AEB0-BM2" name="Blower 2 MBBR speed" group="MBBR" trX={676} />
       <Tag2 x={622} y={326} tag="DPT1-AEB0-BM2" desc={["Blower 2 MBBR"]} />
 
       <Eq title="Bioreactor (MBBR)" onClick={open("DPT1-AEB0-BL1")}><Bioreactor x={392} y={470} w={228} h={180} /></Eq>
-      <RD x={470} y={500} value="248" unit="cm" tag="DPT1-AEB0-LT1" name="Level in bioreactor" group="MBBR" />
-      <Tag2 x={506} y={548} tag="DPT1-AEB0-LT1" desc={["Level in bioreactor"]} />
+      <RD x={470} y={556} value="248" unit="cm" tag="DPT1-AEB0-LT1" name="Level in bioreactor" group="MBBR" />
+      <Tag2 x={506} y={598} tag="DPT1-AEB0-LT1" desc={["Level in bioreactor"]} />
 
       {/* ───── CO₂ STRIPPER ───── */}
       <Tag2 x={752} y={246} tag="DPT1-STR0-AV1" desc={["CO₂-fan 1"]} />
@@ -468,13 +469,13 @@ function RasMimic() {
       {/* ───── PUMP SUMP ───── */}
       <Eq title="Pump sump" onClick={open("DPT1-SMP0")}><SumpBasin x={904} y={604} w={296} h={146} /></Eq>
 
-      <RD x={949} y={616} value="37" unit="Hz" tag="DPT1-SMP0-PU1" name="Lift pump 1 speed" group="Pump Sump" />
-      <Unit kind="pump" cx={985} cy={672} running={true} dir="u" tag="DPT1-SMP0-PU1" mode="A" name="Lift pump 1" group="Pump Sump" onClick={open("DPT1-SMP0-PU1")} />
-      <Tag2 x={985} y={712} tag="DPT1-SMP0-PU1" desc={["Lift pump 1"]} />
+      <RD x={958} y={616} value="37" unit="Hz" tag="DPT1-SMP0-PU1" name="Lift pump 1 speed" group="Pump Sump" />
+      <Unit kind="pump" cx={994} cy={682} running={true} dir="u" tag="DPT1-SMP0-PU1" mode="A" name="Lift pump 1" group="Pump Sump" onClick={open("DPT1-SMP0-PU1")} />
+      <Tag2 x={994} y={720} tag="DPT1-SMP0-PU1" desc={["Lift pump 1"]} />
 
-      <RD x={1064} y={616} value="0" unit="Hz" tag="DPT1-SMP0-PU2" name="Lift pump 2 speed" group="Pump Sump" />
-      <Unit kind="pump" cx={1100} cy={672} running={false} dir="u" tag="DPT1-SMP0-PU2" mode="A" name="Lift pump 2" group="Pump Sump" onClick={open("DPT1-SMP0-PU1")} />
-      <Tag2 x={1100} y={712} tag="DPT1-SMP0-PU2" desc={["Lift pump 2"]} />
+      <RD x={1074} y={616} value="0" unit="Hz" tag="DPT1-SMP0-PU2" name="Lift pump 2 speed" group="Pump Sump" />
+      <Unit kind="pump" cx={1110} cy={682} running={false} dir="u" tag="DPT1-SMP0-PU2" mode="A" name="Lift pump 2" group="Pump Sump" onClick={open("DPT1-SMP0-PU1")} />
+      <Tag2 x={1110} y={720} tag="DPT1-SMP0-PU2" desc={["Lift pump 2"]} />
 
       <RD x={951} y={470} value="1.2" unit="mVs" tag="DPT1-SMP0-PT1" name="Fish tank pressure" group="Pump Sump" />
       <Tag2 x={987} y={516} tag="DPT1-SMP0-PT1" desc={["Fish tank pressure"]} />
@@ -507,7 +508,7 @@ function RasMimic() {
       <RD x={974} y={284} value="0" unit="Hz" tag="DPT1-DOX0-PU2" name="Oxygenation pump 2 speed" group="Oxygenation" />
       <Tag2 x={1010} y={326} tag="DPT1-DOX0-PU2" desc={["Oxygenation pump 2"]} />
 
-      <Eq title="O₂ cone" onClick={open("DPT1-DOX0")}><SymCone cx={1180} cy={210} s={1.15} /></Eq>
+      <Eq title="O₂ cone" onClick={open("DPT1-DOX0")}><SymCone cx={1180} cy={234} s={1.15} /></Eq>
       <RD x={1120} y={300} value="0.3" unit="bar" tag="DPT1-DOX1-PT1" name="Oxygen water pressure" group="Oxygenation" />
       <Tag2 x={1156} y={342} tag="DPT1-DOX1-PT1" desc={["Oxygen water pressure"]} />
 
