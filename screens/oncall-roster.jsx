@@ -211,6 +211,20 @@ function ocRosterIds(st) { return Object.keys(st.cycN ? st.data.cyc || {} : st.d
 function useShifts() { const [, force] = React.useReducer((x) => x + 1, 0); React.useEffect(() => shiftStore.sub(force), []); return shiftStore; }
 // keys are zero-padded, so a plain string compare is a date compare
 shiftStore.prunePast();
+// Duplicate (shift list): a copy named "… (copy)", not built in. The button called a method that
+// was never written.
+shiftStore.duplicate = function (id) {
+  const s = this.byId(id); if (!s) return;
+  let k = 1; while (this.shifts.some((x) => x.id === "sh_c" + k)) k++;
+  const c = Object.assign({}, s, { id: "sh_c" + k, name: s.name + " (copy)" }); delete c.builtin;
+  this.upsert(c); njToast("Duplicated as " + c.name + ".");
+};
+// every change a person makes to shifts goes through the Edit Paging Groups permission (a viewer
+// is asked to sign in). System upkeep (prunePast, assign when a user is removed) is not gated.
+Object.entries({ setCell: "change a shift", setDate: "change a shift", resetOne: "change a shift", clearDay: "reset this day", setRotation: "change the rotation", upsert: "save this shift", remove: "delete this shift", duplicate: "duplicate this shift" }).forEach(([k, what]) => {
+  const f = shiftStore[k]; if (typeof f !== "function") return;
+  shiftStore[k] = function () { if (window.njGate && !njGate("On-call", "Edit Paging Groups", what)) return; return f.apply(this, arguments); };
+});
 
 // ── time helpers ──
 function shMin(t) { const p = String(t).split(":"); return (+p[0] || 0) * 60 + (+p[1] || 0); }
