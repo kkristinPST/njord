@@ -52,7 +52,7 @@ function UserDialog({ user, existing, onSave }) {
   const needPhone = (f.contact === "sms" || f.contact === "voice") && !f.phone.trim();
   const needEmail = f.contact === "email" && !emailTrim;
   const valid = uTrim && f.first.trim() && f.last.trim() && f.roles.size > 0 && !dupU && emailOk && !needPhone && !needEmail;
-  const roleOptions = ["Operator", "Supervisor", "Testmodul", "StatusViewer"];
+  const roleOptions = ["Operator", "Supervisor", "Testmodul"];
   // the one way an assigned person could end up with no contact: taken off every list on save
   const paged = editing && window.njPagedFor ? window.njPagedFor(user.u) : [];
   const dropsOff = editing && !f.contact && paged.length > 0;
@@ -210,7 +210,6 @@ const ROLES = [
   { name: "Operator", users: 21, desc: "Day-to-day monitoring, acknowledge alarms, log readings" },
   { name: "Supervisor", users: 13, desc: "Full control, change parameters, manage alarms & feeding" },
   { name: "Testmodul", users: 4, desc: "Commissioning & test access; no production control" },
-  { name: "StatusViewer", users: 1, desc: "Read-only dashboards and trends" },
   // built in, cannot be deleted or given a write permission: whoever uses NJORD without signing in
   { name: "Viewer", users: null, builtin: true, desc: "Anyone not signed in. Sees, never changes" },
 ];
@@ -220,13 +219,15 @@ const ROLES = [
 const VIEWER_PAGES = { "Pages": ["Dashboard", "Site Plan", "Alarms", "Maneuver History", "Reports", "Fish Feeding", "Fish Biology", "Analytics"] };
 const VIEWER_PAGE_DEFAULT = { "Dashboard": 1, "Site Plan": 1, "Alarms": 1, "Fish Feeding": 1 };
 const PERM_MODULES = {
-  "NJORD": ["Change Parameters", "Control Equipment", "Create & Edit Notes", "Change Alarm Limits", "Acknowledge Alarms", "Block Alarms", "Deactivate Alarms", "Manage Alarm Properties", "Manage Alarm Groups", "Manage Test Alarms", "Manage Alarm Sender", "Change Project Settings", "Configure Sensors", "Log Maintenance", "Manage Users & Roles"],
+  "NJORD": ["Change Parameters", "Control Equipment", "Create & Edit Notes", "Change Alarm Limits", "Acknowledge Alarms", "Block Alarms", "Deactivate Alarms", "Manage Alarm Properties", "Manage Alarm Groups", "Manage Test Alarms", "Change Project Settings", "Configure Sensors", "Log Maintenance", "Manage Users & Roles"],
   "Fish Feeding": ["Adjust Feed Rate", "Edit Feed Curves", "Pause / Resume Feeding", "Manage Feeders", "Manual Feeder Control", "Edit Feed Settings"],
   "Fish Biology": ["Register Welfare Scoring", "Register Mortality", "Correct Mortality Registrations", "Manage Batches", "Generate Welfare Reports"],
   "Analytics": ["View Trends", "Create & Save Trend Views", "Export Trend Data", "Configure Dashboards", "Enter Manual Data"],
   // Pause & Resume Groups: Supervisor only by default. Edit Paging Groups (duty lists, group
   // settings): every signed-in role by default, as before the permission existed.
-  "On-call": ["Pause & Resume Groups", "Edit Paging Groups"],
+  // Manage Alarm Sender: the On-call settings drawer (escalation, duty phones, UHF, rules) and
+  // its scheduled test messages: how a page leaves the site. Supervisor only by default.
+  "On-call": ["Pause & Resume Groups", "Edit Paging Groups", "Manage Alarm Sender"],
   // custom reports (Reports · New report). Default: Supervisor only.
   "Reports": ["Create & Edit Custom Reports"],
 };
@@ -238,7 +239,7 @@ const PERM_MODULES = {
 const PERM_LS = "nj_role_perms_v1", SESS_LS = "nj_session_role_v1";
 const njPerms = {
   data: (function () { try { return JSON.parse(localStorage.getItem(PERM_LS)) || {}; } catch (e) { return {}; } })(),
-  session: (function () { try { return localStorage.getItem(SESS_LS) || null; } catch (e) { return null; } })(),
+  session: (function () { try { const r = localStorage.getItem(SESS_LS); return r && r !== "StatusViewer" ? r : null; } catch (e) { return null; } })(),
   subs: new Set(),
   sub(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
   emit() { try { localStorage.setItem(PERM_LS, JSON.stringify(this.data)); if (this.session) localStorage.setItem(SESS_LS, this.session); else localStorage.removeItem(SESS_LS); } catch (e) {} this.subs.forEach((f) => f()); if (window.oncallStore) window.oncallStore.subs.forEach((f) => f()); },

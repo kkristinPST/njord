@@ -326,6 +326,7 @@ function useOcSettingsForm(onDone) {
   const offList = s0.phones.filter((p) => !kept.has(p.id)).map((p) => ({ p: p, on: window.njPagedFor ? window.njPagedFor(p.id) : [] })).filter((x) => x.on.length);
   const save = () => {
     if (polBad) return;
+    if (!njGate("On-call", "Manage Alarm Sender", "change the on-call settings")) return;
     oncallStore.setSite(Object.assign({}, s, { phones: s.phones.map((p) => { const em = (p.email || (p.via === "email" && /@/.test(p.number || "") ? p.number : "") || "").trim(); const o = Object.assign({}, p, { number: /@/.test(p.number || "") ? "" : (p.number || "").trim(), email: em, vias: ocPhoneVias(p), name: p.name.trim() || p.id }); delete o.via; return o; }) }));
     const np = { resendMin: +pol.resendMin, upscaleAfter: +pol.upscaleAfter, personalShifts: pol.personalShifts };
     if (window.njOcLog && (np.resendMin !== p0.resendMin || np.upscaleAfter !== p0.upscaleAfter)) window.njOcLog.add("Escalation changed", "Resend every " + np.resendMin + " min · upscale after " + np.upscaleAfter + " tries");

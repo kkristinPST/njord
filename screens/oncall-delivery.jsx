@@ -355,15 +355,15 @@ function DeliveryVerificationCard() {
                   <span className="dv-hb-c">{dlPathLabel()}</span>
                   <span className="dv-hb-msg" title="Message text">“{hbMsg(h)}”</span>
                   <div className="dv-hb-act">
-                    <button className="icon-btn" title="Edit this scheduled test" onClick={() => openDialog(<HeartbeatDialog hb={h} />)}><Icon name="pencil" size={16} /></button>
-                    <button className="icon-btn" title="Remove this scheduled test" onClick={() => openDialog(<ConfirmDialog title="Remove scheduled test" message={"Stop the " + hbDayLabel(h.days).toLowerCase() + " test message at " + h.time + "?"} detail="Nothing will verify the dispatch path between real alarms." confirmLabel="Remove" tone="danger" onConfirm={() => { njHeartbeat.remove(h.id); njToast("Scheduled test removed."); }} />)}><Icon name="trash-2" size={16} /></button>
+                    <button className="icon-btn" title="Edit this scheduled test" onClick={() => njGate("On-call", "Manage Alarm Sender", "edit a scheduled test") && openDialog(<HeartbeatDialog hb={h} />)}><Icon name="pencil" size={16} /></button>
+                    <button className="icon-btn" title="Remove this scheduled test" onClick={() => njGate("On-call", "Manage Alarm Sender", "remove a scheduled test") && openDialog(<ConfirmDialog title="Remove scheduled test" message={"Stop the " + hbDayLabel(h.days).toLowerCase() + " test message at " + h.time + "?"} detail="Nothing will verify the dispatch path between real alarms." confirmLabel="Remove" tone="danger" onConfirm={() => { njHeartbeat.remove(h.id); njToast("Scheduled test removed."); }} />)}><Icon name="trash-2" size={16} /></button>
                   </div>
                 </div>
               );
             })}
             {!hb.list.length && <NjInline align="left">No scheduled test. The paths are only exercised by real alarms.</NjInline>}
           </div>
-          <button className="member-add" onClick={() => openDialog(<HeartbeatDialog hb={null} />)}><Icon name="plus" size={14} /> Add scheduled test</button>
+          <button className="member-add" onClick={() => njGate("On-call", "Manage Alarm Sender", "schedule a test message") && openDialog(<HeartbeatDialog hb={null} />)}><Icon name="plus" size={14} /> Add scheduled test</button>
         </div>
       </div>
     </div>
