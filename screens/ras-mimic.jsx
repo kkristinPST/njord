@@ -396,7 +396,7 @@ function RasMimic() {
   const open = (t) => () => openEquipment(t);
   const dose = (tag, name) => open(njBuildEquip(tag, name, "valve", { primary: { l: "Opening", v: "0", u: "%" }, readouts: [{ l: "Valve opening", v: "0", u: "%", tag }] }));
   return (
-    <svg className="rasm rasm-calm" viewBox="0 0 1600 980" role="img" aria-label="RAS process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1600 980" role="img" aria-label="RAS process mimic" preserveAspectRatio="xMidYMid meet">
       {/* pipes */}
       {RASM_PIPES.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
 

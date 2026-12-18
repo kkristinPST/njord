@@ -1035,11 +1035,11 @@ body:not(.nj-pipes-color) .ras-leg-div:has(+ .ci > .fl-sw) { display: none; }
   .rasm-eq:hover + .rasm-boxmarks .rasm-symtrend, .rasm-eq:focus-visible + .rasm-boxmarks .rasm-symtrend { opacity: 1; }
 }
 
-/* ── CALM (exploration, DPT1 RAS only · light theme) ── visual hierarchy for the process picture:
+/* ── CALM (all process screens · light theme) ── visual hierarchy for the process picture:
    1 values + controllable equipment (pumps, fans, valves) · 2 pipes · 3 vessels, cabinets, boxes.
    Vessels drop to a light neutral just off the canvas with a soft outline, so the dark running
    equipment and the white value boxes carry the eye; pipes stay ≥3:1 on the canvas but lighter. */
-html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm {
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm {
   --sc-vessel: #E1E6EC;        /* was #D9D1C8 (beige) */
   --sc-water: #C3CCD7;         /* was #9E9E9E; mixed 50–55 % with the vessel → ~#D2D9E1 */
   --sc-edge: #9AA5B3;          /* vessel / cone / box outlines, was #222B3A */
@@ -1048,23 +1048,26 @@ html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm {
   /* stopped = a clear mid grey, was #C9D2DC: the light grey read as "missing / out of service".
      Out of service stays distinct: the whole symbol fades to 40 % and carries the lock chip. */
   --sc-stop: #8D99A8;
+  --sc-canvas: #F8FAFC;         /* = page background (slate-50), was #EEF1F4 */
 }
 /* every equipment outline (valves, cones) is the same dark neutral at the same weight */
-html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .rasm-box { stroke: var(--sc-edge); }
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .rasm-box { stroke: var(--sc-edge); }
 /* no halo stroke on labels: with the lighter vessels the plain text clears AA on every ground */
-html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm :is(.rasm-tag, .rasm-desc, .rasm-sensl) { stroke: none; }
-html:not([data-theme="dark"]):not([data-theme="legacy"]) body:not(.nj-pipes-color) .rasm-calm .rasm-pipe { stroke: #7C8796; }  /* was #4A4A4A · 3.2:1 on the canvas */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm :is(.rasm-tag, .rasm-desc, .rasm-sensl) { stroke: none; }
+html:not([data-theme="dark"]):not([data-theme="legacy"]) body:not(.nj-pipes-color) .rasm .rasm-pipe { stroke: #7C8796; }  /* was #4A4A4A · 3.2:1 on the canvas */
 /* valves keep a crisp outline: a stopped valve is a light fill and needs its edge to read */
-html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm path.sc-body[stroke] { stroke: var(--sc-run); }
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm path.sc-body[stroke] { stroke: var(--sc-run); }
 /* labels that sit on vessel water: a touch darker so they clear 4.5:1 without the halo */
-html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm { --warning-text: #7A4F00; }
-html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .rasm-desc { fill: #4D5561; }
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm { --warning-text: #7A4F00; }
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .rasm-desc { fill: #4D5561; }
 
-/* ── STATE COLOUR (DPT1 RAS, calm) ── fill means state, and only state:
-   running / open = solid dark · stopped / closed = white with a dark outline (pumps, blowers and
-   motors also turn 90°) · out of service = mid grey, faded, lock chip. Passive equipment (cone,
-   vessels, cabinets) never looks on or off: vessel fill with the light container edge. */
-html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .sc-off .sc-body {
-  fill: #FFFFFF; stroke: var(--sc-run); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm-calm .eq-oos .sc-body {
-  fill: var(--sc-stop); stroke: var(--sc-stop); }
+/* ── STATE COLOUR (all process screens, light theme) ── fill means state, and only state:
+   running / open = solid dark (--sc-run) · stopped / closed = solid mid grey (--sc-stop above;
+   pumps, blowers and motors also turn 90°) · out of service = the same grey faded to 40 % with the
+   lock chip. Passive equipment (cone, vessels, cabinets) never looks on or off: vessel fill with the
+   light container edge. (A white-outline "off" was tried and rejected, Dec 2026.) */
+/* overview gauges sit on the lighter vessel fill: index numbers and gauge titles one step darker (≥ 4.5:1) */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm :is(.ov-g-idx, .ov-g-title) { fill: var(--slate-600); }
+/* chiller / heat pump: a cabinet like the blowers, not a dark block that reads as "running" */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .wtm-chbox { fill: var(--sc-cabinet); stroke: var(--sc-cabinet-edge); stroke-width: 1.3; }
+html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .wtm-chttl { fill: var(--fg); }
