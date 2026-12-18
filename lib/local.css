@@ -1047,7 +1047,6 @@ html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm {
   --sc-cabinet: #E4E8ED; --sc-cabinet-edge: #9AA5B3;   /* one container edge for vessels, cabinets, boxes */
   /* stopped = a clear mid grey, was #C9D2DC: the light grey read as "missing / out of service".
      Out of service stays distinct: the whole symbol fades to 40 % and carries the lock chip. */
-  --sc-stop: #8D99A8;
 }
 /* every equipment outline (valves, cones) is the same dark neutral at the same weight */
 html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .rasm-box { stroke: var(--sc-edge); }
@@ -1061,7 +1060,7 @@ html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm { --warning-text:
 html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .rasm-desc { fill: #4D5561; }
 
 /* ── STATE COLOUR (all process screens, light theme) ── fill means state, and only state:
-   running / open = solid dark (--sc-run) · stopped / closed = solid mid grey (--sc-stop above;
+   running / open = solid dark (--sc-run) · stopped / closed = solid mid grey (--sc-stop, set per theme below;
    pumps, blowers and motors also turn 90°) · out of service = the same grey faded to 40 % with the
    lock chip. Passive equipment (cone, vessels, cabinets) never looks on or off: vessel fill with the
    light container edge. (A white-outline "off" was tried and rejected, Dec 2026.) */
@@ -1086,3 +1085,9 @@ svg.rasm { background: transparent; }
 html[data-theme="dark"] .rasm .ov-g-idx { fill: #B7C2D4; }
 /* legacy: an alarmed equipment tag sitting on sump water was 4.25:1, a darker warning text inside process screens */
 html[data-theme="legacy"] .rasm { --warning-text: #573900; }
+/* STOPPED / CLOSED, per theme: a mid grey that is >= 3:1 against both the process background and a
+   vessel, and still clearly apart from running (the old values were 2.8 / 1.9 / 1.3:1 on the
+   background, so a stopped pump read as missing). Set at theme level, so the legends match. */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) { --sc-stop: #76808E; }   /* 3.8 on bg · 3.2 on vessel */
+html[data-theme="dark"] { --sc-stop: #808897; }                                    /* 4.7 · 3.2 */
+html[data-theme="legacy"] { --sc-stop: #6B7381; }                                  /* 3.9 · 3.2 */
