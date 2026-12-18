@@ -148,7 +148,7 @@ function ParamRow({ r, tag, group, override, onApply }) {
       <div className="param-row">
         <span className="pl">{r.l}</span>
         <span className="param-row-r">{r.v && <span className="pv">{r.v}</span>}
-          <button className="btn btn-secondary btn-sm" onClick={run} disabled={!njCanDo("Control Equipment")} title={njCanDo("Control Equipment") ? undefined : "Needs the Control Equipment permission"}>{r.cmd.label}</button></span>
+          <button className="btn btn-secondary btn-sm" onClick={() => { if (njAskSignIn("control equipment")) return; run(); }} disabled={!njCanDo("Control Equipment") && !njViewing()} title={njViewing() ? "Sign in to control equipment" : njCanDo("Control Equipment") ? undefined : "Needs the Control Equipment permission"}>{r.cmd.label}</button></span>
       </div>
     );
   }

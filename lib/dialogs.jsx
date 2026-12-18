@@ -241,6 +241,18 @@ function NjRange({ from, to, onChange, time = true, label = "Time period" }) {
    Maneuver History, and one Apply. (The equipment popup used to write on Save with no
    confirmation, the docks confirmed, the sensor dialog did neither: three rules for one action.) */
 function njCanDo(perm) { return window.njCan ? njCan("NJORD", perm) : true; }
+// VIEW ONLY: any change attempted while nobody is signed in lands here instead of a refusal.
+// `what` finishes the sentence "Sign in to …". Returns true when it intercepted (caller stops).
+function njViewing() { return !!(window.njViewOnly && njViewOnly()); }
+function njAskSignIn(what) {
+  if (!njViewing()) return false;
+  const page = /^open /.test(what || "");
+  openDialog(<ConfirmDialog title={page ? "Sign in to see this page" : "Sign in to make changes"} icon="log-in"
+    message={"You're viewing NJORD without signing in. Sign in to " + (what || "make this change") + "."}
+    detail={page ? "This page isn't shown to viewers. You'll come back to this screen." : "Every change is recorded under the name of the person who made it. You'll come back to this screen."}
+    confirmLabel="Sign in" onConfirm={() => window.njOpenSignIn && njOpenSignIn()} />);
+  return true;
+}
 function WriteConfirmDialog({ title, tag, rows, onConfirm, note }) {
   const [cm, setCm] = React.useState("");
   const fmt = (v) => (v == null || v === "" ? "Off" : String(v));
@@ -604,6 +616,7 @@ function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options
 function njEditParam(spec) {
   const perm = spec.group === "alarm limit" ? "Change Alarm Limits" : "Change Parameters";
   if (!njCanDo(perm)) {
+    if (njAskSignIn("change " + (spec.label || "this value"))) return;
     openDialog(<ConfirmDialog title="Not permitted" icon="lock" message={"Changing " + (spec.label || "this value") + " needs the " + perm + " permission."} detail="Ask a supervisor, or see Settings · Roles." confirmLabel="OK" />);
     return;
   }
@@ -720,6 +733,7 @@ function PreferencesDialog() {
 }
 function openPreferences() { openDialog(<PreferencesDialog />); }
 
+Object.assign(window, { njViewing, njAskSignIn });
 Object.assign(window, { NjRange, requestCloseDialog, njDialogDirty, njLeaveGuard, njCanDo, WriteConfirmDialog,
   dlgStore, openDialog, closeDialog, closeAllDialogs, DialogHost,
   Dialog, DlgHeader, TrendChart, genTrend, Stepper, SetpointDialog, ConfirmDialog, HelpDialog, openHelp,

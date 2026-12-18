@@ -1071,3 +1071,11 @@ html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm :is(.ov-g-idx, .o
 /* chiller / heat pump: a cabinet like the blowers, not a dark block that reads as "running" */
 html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .wtm-chbox { fill: var(--sc-cabinet); stroke: var(--sc-cabinet-edge); stroke-width: 1.3; }
 html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .wtm-chttl { fill: var(--fg); }
+
+/* ── VIEW ONLY ── signed out: the account button becomes Sign in; the Viewer role note in Settings · Roles */
+.sb-avatar-view { background: var(--slate-100); color: var(--slate-600); }
+.si-view { margin-top: 8px; }
+.role-viewer-note { display: flex; gap: 10px; align-items: flex-start; margin: 14px 20px 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--slate-50); color: var(--slate-700); font-size: 13px; line-height: 19px; }
+.role-viewer-note svg { flex: none; margin-top: 2px; }
+/* Viewer pages: Show / Hide is a choice, not a danger, so "Hide" is neutral rather than alarm red */
+.perm-toggle.perm-view .deny.on { background: var(--slate-600); border-color: var(--slate-600); color: #fff; }

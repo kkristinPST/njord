@@ -402,3 +402,6 @@ designed further at the moment. These open questions are parked until mobile is 
   then fails with the server message)? Should there be a way to switch Face ID off?
 - **Top bar at 390 px:** the building and department pickers shrink to "B… › D…".
 - **Loading:** the phone page still loads React from unpkg, so it can fail on a slow connection.
+- **View without signing in (desktop, 2026-12-18):** signed out, the desktop opens read-only with the
+  built-in Viewer role. The phone still shows its sign-in screen. Should the phone get the same view-only
+  mode, or is a personal device always signed in?

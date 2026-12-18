@@ -210,7 +210,14 @@ const ROLES = [
   { name: "Supervisor", users: 13, desc: "Full control, change parameters, manage alarms & feeding" },
   { name: "Testmodul", users: 4, desc: "Commissioning & test access; no production control" },
   { name: "StatusViewer", users: 1, desc: "Read-only dashboards and trends" },
+  // built in, cannot be deleted or given a write permission: whoever uses NJORD without signing in
+  { name: "Viewer", users: null, builtin: true, desc: "Anyone not signed in. Sees, never changes" },
 ];
+// What the Viewer role may SEE. It has no write permissions at all (every change asks for a
+// sign-in), so its only setting is which pages it gets. Settings is never one of them.
+// Defaults follow the old system's signed-out menu: process, alarms and feeding, nothing else.
+const VIEWER_PAGES = { "Pages": ["Dashboard", "Site Plan", "Alarms", "Maneuver History", "Reports", "Fish Feeding", "Fish Biology", "Analytics"] };
+const VIEWER_PAGE_DEFAULT = { "Dashboard": 1, "Site Plan": 1, "Alarms": 1, "Fish Feeding": 1 };
 const PERM_MODULES = {
   "NJORD": ["Change Parameters", "Control Equipment", "Create & Edit Notes", "Change Alarm Limits", "Acknowledge Alarms", "Block Alarms", "Deactivate Alarms", "Manage Alarm Properties", "Manage Alarm Groups", "Manage Test Alarms", "Manage Alarm Sender", "Change Project Settings", "Configure Sensors"],
   "Fish Feeding": ["Adjust Feed Rate", "Edit Feed Curves", "Pause / Resume Feeding", "Manage Feeders", "Manual Feeder Control", "Edit Feed Settings"],
@@ -233,19 +240,29 @@ const njPerms = {
   subs: new Set(),
   sub(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
   emit() { try { localStorage.setItem(PERM_LS, JSON.stringify(this.data)); if (this.session) localStorage.setItem(SESS_LS, this.session); else localStorage.removeItem(SESS_LS); } catch (e) {} this.subs.forEach((f) => f()); if (window.oncallStore) window.oncallStore.subs.forEach((f) => f()); },
-  get(role, m, p) { const k = role + "|" + m + "|" + p; if (k in this.data) return this.data[k]; if (p === "Manual Feeder Control") return "deny"; return (m === "On-call" || m === "Reports" || p === "Change Project Settings" || p === "Configure Sensors" || p === "Correct Mortality Registrations") && role !== "Supervisor" ? "deny" : "allow"; },
+  get(role, m, p) {
+    if (role === "Viewer" && m !== "Pages") return "deny";
+    if (role === "Viewer" && !((role + "|" + m + "|" + p) in this.data)) return VIEWER_PAGE_DEFAULT[p] ? "allow" : "deny";
+    const k = role + "|" + m + "|" + p; if (k in this.data) return this.data[k]; if (p === "Manual Feeder Control") return "deny"; return (m === "On-call" || m === "Reports" || p === "Change Project Settings" || p === "Configure Sensors" || p === "Correct Mortality Registrations") && role !== "Supervisor" ? "deny" : "allow"; },
   set(role, m, p, v) { this.data = Object.assign({}, this.data, { [role + "|" + m + "|" + p]: v }); this.emit(); },
   copy(from, to) { const n = Object.assign({}, this.data); Object.keys(PERM_MODULES).forEach((m) => PERM_MODULES[m].forEach((p) => { n[to + "|" + m + "|" + p] = this.get(from, m, p); })); this.data = n; this.emit(); },
   setSession(role) { this.session = role || null; if (window.njOcLog) window.njOcLog.add(role ? "Session role set to " + role : "Session role reset", "Demo: permissions follow " + (role || "the account's own roles")); this.emit(); },
 };
 function usePerms() { const [, f] = React.useReducer((x) => x + 1, 0); React.useEffect(() => njPerms.sub(f), []); return njPerms; }
 function njCan(m, p) { return njSessionRoles().some((r) => njPerms.get(r, m, p) === "allow"); }
+// may this session see a top-level page? Signed in: every page. Viewing: the Viewer role's Pages.
+function njCanSee(id) {
+  if (!(window.njViewOnly && njViewOnly())) return true;
+  if (id === "settings") return false;
+  const n = (window.NAV || []).find((x) => x.id === id);
+  return !n || njPerms.get("Viewer", "Pages", n.label) === "allow";
+}
 
-function PermToggle({ value, onChange, label }) {
+function PermToggle({ value, onChange, label, yes = "Allow", no = "Deny" }) {
   return (
-    <span className="perm-toggle" role="radiogroup" aria-label={label}>
-      <button role="radio" aria-checked={value === "allow"} className={"allow" + (value === "allow" ? " on" : "")} onClick={() => onChange("allow")}>Allow</button>
-      <button role="radio" aria-checked={value === "deny"} className={"deny" + (value === "deny" ? " on" : "")} onClick={() => onChange("deny")}>Deny</button>
+    <span className={"perm-toggle" + (yes === "Show" ? " perm-view" : "")} role="radiogroup" aria-label={label}>
+      <button role="radio" aria-checked={value === "allow"} className={"allow" + (value === "allow" ? " on" : "")} onClick={() => onChange("allow")}>{yes}</button>
+      <button role="radio" aria-checked={value === "deny"} className={"deny" + (value === "deny" ? " on" : "")} onClick={() => onChange("deny")}>{no}</button>
     </span>
   );
 }
@@ -301,8 +318,11 @@ function RolesTab() {
     njToast(nDraft + " permission change" + (nDraft === 1 ? "" : "s") + " saved for " + r + ".", "Undo",
       () => { Object.keys(before).forEach((k) => { const [m, p] = k.split("|"); perms.set(r, m, p, before[k]); }); njToast("Permission changes for " + r + " undone."); });
   };
-  const pickRole = (nm) => { if (nm === role) return; njLeaveGuard(nDraft > 0, () => { setDraft({}); setRole(nm); }, nDraft + " unsaved permission change" + (nDraft === 1 ? "" : "s") + " for " + role); };
-  const mods = Object.keys(PERM_MODULES);
+  const pickRole = (nm) => { if (nm === role) return; njLeaveGuard(nDraft > 0, () => { setDraft({}); setRole(nm); setMod(nm === "Viewer" ? "Pages" : "NJORD"); }, nDraft + " unsaved permission change" + (nDraft === 1 ? "" : "s") + " for " + role); };
+  const isViewer = role === "Viewer";
+  const modMap = isViewer ? VIEWER_PAGES : PERM_MODULES;
+  const mods = Object.keys(modMap);
+  const curMod = modMap[mod] ? mod : mods[0];
   const sessOn = perms.session === role;
   const createRole = (nm, base, desc) => {
     setRoles((rs) => [...rs, { name: nm, users: 0, desc: desc || (base ? "Based on " + base : "Custom role") }]);
@@ -315,7 +335,7 @@ function RolesTab() {
       <div className="card">
         <div className="card-head">
           <span className="card-title">Roles</span>
-          <button className="linkbtn" onClick={() => openDialog(<NewRoleDialog roleNames={roles.map((r) => r.name)} onCreate={createRole} />)}><Icon name="plus" size={14} /> New role</button>
+          <button className="linkbtn" onClick={() => openDialog(<NewRoleDialog roleNames={roles.filter((r) => !r.builtin).map((r) => r.name)} onCreate={createRole} />)}><Icon name="plus" size={14} /> New role</button>
         </div>
         <div>
           {roles.map((r) => (
@@ -324,7 +344,7 @@ function RolesTab() {
                 <span className="role-name">{r.name}</span>
                 {r.desc && <span className="role-desc">{r.desc}</span>}
               </span>
-              <span className="role-count">{r.users} {r.users === 1 ? "user" : "users"}</span>
+              <span className="role-count">{r.builtin ? "Built in" : r.users + " " + (r.users === 1 ? "user" : "users")}</span>
             </button>
           ))}
         </div>
@@ -340,24 +360,31 @@ function RolesTab() {
             </div>
           </div>
           <div className="role-head-r">
-            <span className="role-sess" title="Demo only. The app has no login yet: this makes you act as this role on every screen, so both permission levels can be shown.">
+            {!isViewer && <span className="role-sess" title="Demo only. The app has no login yet: this makes you act as this role on every screen, so both permission levels can be shown.">
               <button className={"oc-switch" + (sessOn ? " on" : "")} role="switch" aria-checked={sessOn} aria-label="Use this role for my session" onClick={() => { perms.setSession(sessOn ? null : role); njToast(sessOn ? "Session role reset. You act with your own roles." : "You now act as " + role + " on every screen."); }}><span className="oc-switch-knob" /></button>
               Use for my session
-            </span>
+            </span>}
             {nDraft > 0 && <span className="perm-unsaved" role="status">{nDraft} unsaved</span>}
             {nDraft > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setDraft({})}>Discard</button>}
             <button className="btn btn-primary btn-sm" disabled={!nDraft} title={nDraft ? "Apply " + nDraft + " change" + (nDraft === 1 ? "" : "s") + " to " + role : "No changes to save"} onClick={save}><Icon name="check" size={16} /> Save</button>
           </div>
         </div>
         {perms.session && <div className="role-sess-bar"><Icon name="user-cog" size={14} /> Demo session: you act as <b>{perms.session}</b> on every screen.<button className="linkbtn" onClick={() => perms.setSession(null)}>Reset</button></div>}
-        <div style={{ padding: "14px 20px 0" }}>
-          <NjTabs label="Module" items={mods} value={mod} onChange={setMod} />
-        </div>
+        {isViewer ? (
+          <div className="role-viewer-note">
+            <Icon name="eye" size={16} />
+            <span>Used by anyone who opens NJORD without signing in. A viewer can never change, control or acknowledge anything: every such action asks them to sign in. Choose which pages they see. Settings is never shown.</span>
+          </div>
+        ) : (
+          <div style={{ padding: "14px 20px 0" }}>
+            <NjTabs label="Module" items={mods} value={curMod} onChange={setMod} />
+          </div>
+        )}
         <div style={{ paddingTop: 8 }}>
-          {PERM_MODULES[mod].map((p) => (
-            <div className={"perm-row" + (key(mod, p) in draft ? " perm-chg" : "")} key={p}>
-              <span className="perm-name">{p}{key(mod, p) in draft && <span className="perm-was"> · was {perms.get(role, mod, p) === "allow" ? "Allow" : "Deny"}</span>}</span>
-              <PermToggle value={get(mod, p)} label={p} onChange={(v) => set(mod, p, v)} />
+          {modMap[curMod].map((p) => (
+            <div className={"perm-row" + (key(curMod, p) in draft ? " perm-chg" : "")} key={p}>
+              <span className="perm-name">{p}{key(curMod, p) in draft && <span className="perm-was"> · was {perms.get(role, curMod, p) === "allow" ? (isViewer ? "Shown" : "Allow") : (isViewer ? "Hidden" : "Deny")}</span>}</span>
+              <PermToggle value={get(curMod, p)} label={p} onChange={(v) => set(curMod, p, v)} yes={isViewer ? "Show" : "Allow"} no={isViewer ? "Hide" : "Deny"} />
             </div>
           ))}
         </div>
@@ -732,7 +759,7 @@ window.addEventListener("storage", (e) => { if (e.key === OC_LS) setTimeout(ocPu
 function ocTierLabel(t) { return t === "b247" ? "24/7" : "Priority " + t.slice(1); }
 function njOcFmtAt(ms) { const d = new Date(ms); return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
 // delivery verification (screens/oncall-delivery.jsx) reads the same groups/channels — never fork them
-Object.assign(window, { ocAreaSummary, ocPhoneVias, ocPhoneContacts, ocMinRec, OC_PRIOS, OC_CONTACTS, ocContactMeta, ocContactOfId, ocUserContact, ocSite, ocRosterAll, njPerms, usePerms, njCan, ocCanPause, oncallStore, useOncall, OC_CHANNELS, ocRoster, ocMember, njOcShiftsOn, ocRequired, ocCanEdit, ocLockReason, ocEscIds, ocTierLabel, njOcFmtAt, ocSchedLines, ocPrio, ocPrioColor });
+Object.assign(window, { ocAreaSummary, ocPhoneVias, ocPhoneContacts, ocMinRec, OC_PRIOS, OC_CONTACTS, ocContactMeta, ocContactOfId, ocUserContact, ocSite, ocRosterAll, njPerms, usePerms, njCan, njCanSee, ocCanPause, oncallStore, useOncall, OC_CHANNELS, ocRoster, ocMember, njOcShiftsOn, ocRequired, ocCanEdit, ocLockReason, ocEscIds, ocTierLabel, njOcFmtAt, ocSchedLines, ocPrio, ocPrioColor });
 
 // severity dot color
 function ocPrioColor(id) { const s = (window.SEV && window.SEV[id]) || {}; return s.dot || s.color || "var(--slate-400)"; }

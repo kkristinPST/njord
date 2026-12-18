@@ -1,4 +1,7 @@
 // signin.jsx — the desktop sign-in screen and the inactivity sign-out guard.
+// VIEW ONLY: signed out, the desktop app stays open for viewing (lib/main.jsx); this screen is
+// opened on purpose — the Sign in button, or a change attempted while viewing — and onCancel
+// ("Continue without signing in") returns to the screen you were on.
 //
 // The model (sign-out notice, the simulated server, the idle timer) lives in lib/session.js, a
 // plain script shared with the phone; this file is only the views. main.jsx renders SignInScreen
@@ -26,10 +29,12 @@ function SignInForgot({ onBack }) {
   );
 }
 
-function SignInScreen() {
+function SignInScreen({ onCancel }) {
   const S = window.njSession || {};
   const review = S.review;
-  const notice = S.notice;
+  // opened from the app while viewing, the app has already said why you were signed out (a toast);
+  // the notice here is for the review states only
+  const notice = review ? S.notice : null;
   const [user, setUser] = React.useState(review === "error" || review === "locked" ? "lum" : "");
   const [pass, setPass] = React.useState("");
   const [show, setShow] = React.useState(false);
@@ -120,6 +125,7 @@ function SignInScreen() {
                 {busy ? <React.Fragment><NjSpinner size={16} /> Signing in…</React.Fragment> : <React.Fragment><Icon name="log-in" size={16} /> Sign in</React.Fragment>}
               </button>
               <button type="button" className="linkbtn si-forgot-link" onClick={() => setForgot(true)}>Forgot password?</button>
+              {onCancel && <button type="button" className="btn btn-ghost si-submit si-view" onClick={onCancel}><Icon name="eye" size={16} /> Continue without signing in</button>}
             </form>
           )}
           {/* below the card, outside its box: the card itself stays centred in the viewport */}
@@ -156,7 +162,7 @@ function IdleWarnDialog() {
       <div className="dlg-confirm">
         <span className="dlg-confirm-icn"><Icon name="timer" size={24} /></span>
         <div className="dlg-confirm-title">You'll be signed out in <span className="data si-idle-clock">{clock}</span></div>
-        <p className="dlg-confirm-msg">There has been no activity for a while. After {njIdle.label()} without activity you're signed out, so nobody can act under your name.</p>
+        <p className="dlg-confirm-msg">There has been no activity for a while. After {njIdle.label()} without activity you're signed out, so nobody can act under your name. NJORD stays open for viewing.</p>
         <span className="sr-only" aria-live="assertive">{say}</span>
       </div>
       <div className="dlg-foot">

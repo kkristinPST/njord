@@ -766,7 +766,7 @@ function Sidebar({ active }) {
     document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
   }, [uMenu]);
-  const signOut = () => openDialog(<ConfirmDialog title="Sign out" message="Sign out of NJORD?" detail="Any unsaved changes in open dialogs will be lost. Active alarms keep annunciating for the next operator." confirmLabel="Sign out" onConfirm={() => njSignOut()} />);
+  const signOut = () => openDialog(<ConfirmDialog title="Sign out" message="Sign out of NJORD?" detail="Any unsaved changes in open dialogs will be lost. NJORD stays open for viewing, and active alarms keep annunciating." confirmLabel="Sign out" onConfirm={() => njSignOut()} />);
   return (
     <aside ref={sbRef} id="nj-sidebar" className={"sidebar" + (collapsed ? " collapsed" : "") + (overlay ? " overlay" : "")}
       {...(overlay ? { role: "dialog", "aria-modal": "true", "aria-label": "Main menu" } : {})}>
@@ -789,7 +789,7 @@ function Sidebar({ active }) {
         )}
       </div>
       <nav className="sb-nav">
-        {NAV.map((n) => {
+        {NAV.filter((n) => !window.njCanSee || njCanSee(n.id)).map((n) => {
           const isActive = active === n.id;
           const badge = n.id === "alarms" ? (ac.unack || null) : n.badge;
           return (
@@ -823,7 +823,18 @@ function Sidebar({ active }) {
             <button className="sb-um-item sb-um-danger" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); signOut(); }}><Icon name="log-out" size={16} /> Sign out</button>
           </div>
         )}
-        <button className={"sb-user" + (uMenu ? " open" : "")} onClick={() => setUMenu((v) => !v)} title={njSessionUser() + " · account"} aria-haspopup="menu" aria-expanded={uMenu}>
+        {window.njViewing && njViewing() ? (
+          <button className="sb-user sb-signin" onClick={() => { collapseStore.close(); window.njOpenSignIn && njOpenSignIn(); }} title="Viewing only · sign in to make changes">
+            <span className="sb-avatar sb-avatar-view"><Icon name="eye" size={16} /></span>
+            {!collapsed && (
+              <div className="sb-user-id">
+                <div className="sb-user-name">Sign in</div>
+                <div className="sb-user-role">Viewing only</div>
+              </div>
+            )}
+            {!collapsed && <Icon name="log-in" size={16} color="var(--slate-400)" className="sb-user-caret" />}
+          </button>
+        ) : <button className={"sb-user" + (uMenu ? " open" : "")} onClick={() => setUMenu((v) => !v)} title={njSessionUser() + " · account"} aria-haspopup="menu" aria-expanded={uMenu}>
           <span className="sb-avatar">{njSessionUser().split(/[\s.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span>
           {!collapsed && (
             <div className="sb-user-id">
@@ -832,7 +843,7 @@ function Sidebar({ active }) {
             </div>
           )}
           {!collapsed && <Icon name="chevron-up" size={16} color="var(--slate-400)" className="sb-user-caret" />}
-        </button>
+        </button>}
       </div>
     </aside>
   );

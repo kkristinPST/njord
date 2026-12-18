@@ -405,6 +405,7 @@ function BlockDialog({ rows, ids, label, onDone, denied }) {
   );
 }
 function openBlockDialog(target, onDone) {
+  if (window.njAskSignIn && njAskSignIn("block alarms")) return;
   const rows = (Array.isArray(target) ? target : [target]).filter(Boolean);
   if (!rows.length) return;
   const split = njShelveSplit(rows);
@@ -436,6 +437,7 @@ function OosDialog({ ids, label, onDone }) {
   );
 }
 function openOosDialog(target, onDone) {
+  if (window.njAskSignIn && njAskSignIn("take alarms out of service")) return;
   const arr = Array.isArray(target) ? target : [target];
   const ids = arr.map((r) => (typeof r === "string" ? r : r.id));
   const label = arr.length > 1 ? `${ids.length} selected alarm${ids.length > 1 ? "s" : ""}` : `${arr[0].alarm} · ${arr[0].tag}`;

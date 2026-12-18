@@ -47,10 +47,18 @@ function App() {
   // which already went back to the overview): remount the screen so its tab state resets.
   // Sidebar only; programmatic __njNavigate to the current route never resets.
   const [nonce, setNonce] = React.useState(0);
-  React.useEffect(() => { window.__njNavigate = (id) => { if (window.closeAllDialogs) window.closeAllDialogs(); window.__njRoute = id; setActive(id); };  /* going to another page closes popups (e.g. a toast link to Maneuver History) */ window.__njResetRoute = () => setNonce((n) => n + 1); window.__njRoute = active; }, []);
+  React.useEffect(() => { window.__njNavigate = (id) => { if (window.njCanSee && !njCanSee(id)) { const n = NAV.find((x) => x.id === id); if (window.njAskSignIn) njAskSignIn("open " + (n ? n.label : "this page")); return; } if (window.closeAllDialogs) window.closeAllDialogs(); window.__njRoute = id; setActive(id); };  /* going to another page closes popups (e.g. a toast link to Maneuver History) */ window.__njResetRoute = () => setNonce((n) => n + 1); window.__njRoute = active; }, []);
   React.useEffect(() => { window.__njRoute = active; }, [active]);
   React.useEffect(() => { const id = setTimeout(() => window.njRestartDone && window.njRestartDone(), 250); return () => clearTimeout(id); }, []);
-  const Screen = SCREENS[active];
+  // a page the Viewer role may not see (e.g. a restored route) falls back to the Dashboard
+  const Screen = window.njCanSee && !njCanSee(active) ? SCREENS.start : SCREENS[active];
+  // signed out: say so once, on the screen they were on
+  React.useEffect(() => {
+    const n = NJ_VIEW_ONLY && window.njSession && njSession.notice;
+    if (!n) return;
+    const id = setTimeout(() => njToast((n.kind === "idle" ? "Signed out after " + (n.after || "20 min") + " of inactivity." : "Signed out.") + " You can keep viewing. Sign in to make changes."), 400);
+    return () => clearTimeout(id);
+  }, []);
   return (
     <React.Fragment>
       {Screen ? <Screen key={active + ":" + nonce} /> : <ComingSoon id={active} />}
@@ -62,7 +70,7 @@ function App() {
       <OcDispatchDrawer />
       <CommandPalette />
       <AlarmDrawer />
-      {IdleGuardC && <IdleGuardC />}
+      {IdleGuardC && !NJ_VIEW_ONLY && <IdleGuardC />}
     </React.Fragment>
   );
 }
@@ -71,5 +79,24 @@ function App() {
 // nothing of the previous operator's session is mounted behind it. Read through window: a
 // `--watch` build started before lib/signin.jsx joined the manifest leaves it out, and that must
 // cost the sign-in screen, not the whole app.
+// VIEW ONLY: signed out, the app itself opens for viewing with the Viewer role (Settings · Roles):
+// no write permission at all, and only the pages that role is allowed to see. The sign-in screen
+// is something you open (Sign in, or any change you try), and "Continue without signing in" closes it.
+// ?login=<state> still opens it directly, for review.
 const SignInC = window.SignInScreen, IdleGuardC = window.IdleGuard;
-ReactDOM.createRoot(document.getElementById("root")).render(SignInC && window.njSessionSignedOut && njSessionSignedOut() ? <SignInC /> : <App />);
+const NJ_VIEW_ONLY = !!(window.njViewOnly && njViewOnly());
+if (NJ_VIEW_ONLY) window.NJ_SESSION_ROLES = ["Viewer"];
+function Root() {
+  const [signin, setSignin] = React.useState(() => !!(window.njSession && njSession.review));
+  React.useEffect(() => {
+    window.njOpenSignIn = () => {
+      try { if (window.__njRoute) sessionStorage.setItem("nj_restart_route", window.__njRoute); } catch (e) {}
+      if (window.closeAllDialogs) closeAllDialogs();
+      const th = document.getElementById("nj-toast-host"); if (th) th.innerHTML = "";
+      setSignin(true);
+    };
+  }, []);
+  if (signin && SignInC) return <SignInC onCancel={NJ_VIEW_ONLY ? () => setSignin(false) : null} />;
+  return <App />;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<Root />);
