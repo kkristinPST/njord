@@ -1048,7 +1048,6 @@ html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm {
   /* stopped = a clear mid grey, was #C9D2DC: the light grey read as "missing / out of service".
      Out of service stays distinct: the whole symbol fades to 40 % and carries the lock chip. */
   --sc-stop: #8D99A8;
-  --sc-canvas: #F8FAFC;         /* = page background (slate-50), was #EEF1F4 */
 }
 /* every equipment outline (valves, cones) is the same dark neutral at the same weight */
 html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .rasm-box { stroke: var(--sc-edge); }
@@ -1079,3 +1078,11 @@ html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .wtm-chttl { fill
 .role-viewer-note svg { flex: none; margin-top: 2px; }
 /* Viewer pages: Show / Hide is a choice, not a danger, so "Hide" is neutral rather than alarm red */
 .perm-toggle.perm-view .deny.on { background: var(--slate-600); border-color: var(--slate-600); color: #fff; }
+/* process ground (light): ONE background, painted by the container (.rasm-body / full-screen .scz),
+   the same as the page. The drawing itself is transparent, so there is no second box inside the card. */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) { --sc-canvas: #F8FAFC; }
+svg.rasm { background: transparent; }
+/* dark: overview gauge index numbers on the vessel fill were 3.98:1, one step lighter */
+html[data-theme="dark"] .rasm .ov-g-idx { fill: #B7C2D4; }
+/* legacy: an alarmed equipment tag sitting on sump water was 4.25:1, a darker warning text inside process screens */
+html[data-theme="legacy"] .rasm { --warning-text: #573900; }
