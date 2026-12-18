@@ -134,8 +134,9 @@ function UsersTab() {
     if (window.njOcLog) window.njOcLog.add((active ? "Reactivated " : "Deactivated ") + u.first + " " + u.last, active ? "" : "Removed from every on-call group and shift");
     njToast(u.first + " " + u.last + (active ? " reactivated." : " deactivated."));
   };
-  const openAdd = () => openDialog(<UserDialog existing={users} onSave={saveUser} />);
-  const openEdit = (u) => openDialog(<UserDialog user={u} existing={users} onSave={saveUser} />);
+  const canUsers = (what) => njGate("NJORD", "Manage Users & Roles", what);
+  const openAdd = () => canUsers("add a user") && openDialog(<UserDialog existing={users} onSave={saveUser} />);
+  const openEdit = (u) => canUsers("edit " + u.first + " " + u.last) && openDialog(<UserDialog user={u} existing={users} onSave={saveUser} />);
   return (
     <div className="card">
       <div className="filterbar">
@@ -188,9 +189,9 @@ function UsersTab() {
                       must stop being paged while their name stays readable in every log that
                       already records it. Delete stays for accounts created in error. */}
                   {u.status === "inactive"
-                    ? <button className="icon-btn" title={"Reactivate " + u.first} onClick={() => setActive(u, true)}><Icon name="user-check" size={16} /></button>
-                    : <button className="icon-btn" title={"Deactivate " + u.first} onClick={() => { const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Deactivate user" message={"Deactivate " + u.first + " " + u.last + "?"} detail={"They keep their history but lose access, and are removed from every on-call group and the duty roster." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ", which would then page nobody." : "")} confirmLabel="Deactivate" tone="danger" icon="alert-triangle" onConfirm={() => setActive(u, false)} />); }}><Icon name="user-x" size={16} /></button>}
-                  <button className="icon-btn" title={"Remove " + u.first} onClick={() => { const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Remove user" message={"Remove " + u.first + " " + u.last + "?"} detail={"Their account (" + u.u + ") loses access immediately. This cannot be undone." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ". Removing them leaves " + (sole.length === 1 ? "that group" : "those groups") + " paging nobody." : "")} confirmLabel="Remove" tone="danger" onConfirm={() => removeUser(u)} />); }}><Icon name="trash-2" size={16} /></button>
+                    ? <button className="icon-btn" title={"Reactivate " + u.first} onClick={() => canUsers("reactivate " + u.first + " " + u.last) && setActive(u, true)}><Icon name="user-check" size={16} /></button>
+                    : <button className="icon-btn" title={"Deactivate " + u.first} onClick={() => { if (!canUsers("deactivate " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Deactivate user" message={"Deactivate " + u.first + " " + u.last + "?"} detail={"They keep their history but lose access, and are removed from every on-call group and the duty roster." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ", which would then page nobody." : "")} confirmLabel="Deactivate" tone="danger" icon="alert-triangle" onConfirm={() => setActive(u, false)} />); }}><Icon name="user-x" size={16} /></button>}
+                  <button className="icon-btn" title={"Remove " + u.first} onClick={() => { if (!canUsers("remove " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Remove user" message={"Remove " + u.first + " " + u.last + "?"} detail={"Their account (" + u.u + ") loses access immediately. This cannot be undone." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ". Removing them leaves " + (sole.length === 1 ? "that group" : "those groups") + " paging nobody." : "")} confirmLabel="Remove" tone="danger" onConfirm={() => removeUser(u)} />); }}><Icon name="trash-2" size={16} /></button>
                 </span>
               </td>
             </tr>
@@ -219,12 +220,13 @@ const ROLES = [
 const VIEWER_PAGES = { "Pages": ["Dashboard", "Site Plan", "Alarms", "Maneuver History", "Reports", "Fish Feeding", "Fish Biology", "Analytics"] };
 const VIEWER_PAGE_DEFAULT = { "Dashboard": 1, "Site Plan": 1, "Alarms": 1, "Fish Feeding": 1 };
 const PERM_MODULES = {
-  "NJORD": ["Change Parameters", "Control Equipment", "Create & Edit Notes", "Change Alarm Limits", "Acknowledge Alarms", "Block Alarms", "Deactivate Alarms", "Manage Alarm Properties", "Manage Alarm Groups", "Manage Test Alarms", "Manage Alarm Sender", "Change Project Settings", "Configure Sensors"],
+  "NJORD": ["Change Parameters", "Control Equipment", "Create & Edit Notes", "Change Alarm Limits", "Acknowledge Alarms", "Block Alarms", "Deactivate Alarms", "Manage Alarm Properties", "Manage Alarm Groups", "Manage Test Alarms", "Manage Alarm Sender", "Change Project Settings", "Configure Sensors", "Log Maintenance", "Manage Users & Roles"],
   "Fish Feeding": ["Adjust Feed Rate", "Edit Feed Curves", "Pause / Resume Feeding", "Manage Feeders", "Manual Feeder Control", "Edit Feed Settings"],
   "Fish Biology": ["Register Welfare Scoring", "Register Mortality", "Correct Mortality Registrations", "Manage Batches", "Generate Welfare Reports"],
-  "Analytics": ["View Trends", "Create & Save Trend Views", "Export Trend Data", "Configure Dashboards"],
-  // the two permissions the on-call screens actually enforce. Default: Supervisor only.
-  "On-call": ["Pause & Resume Groups"],
+  "Analytics": ["View Trends", "Create & Save Trend Views", "Export Trend Data", "Configure Dashboards", "Enter Manual Data"],
+  // Pause & Resume Groups: Supervisor only by default. Edit Paging Groups (duty lists, group
+  // settings): every signed-in role by default, as before the permission existed.
+  "On-call": ["Pause & Resume Groups", "Edit Paging Groups"],
   // custom reports (Reports · New report). Default: Supervisor only.
   "Reports": ["Create & Edit Custom Reports"],
 };
@@ -243,7 +245,7 @@ const njPerms = {
   get(role, m, p) {
     if (role === "Viewer" && m !== "Pages") return "deny";
     if (role === "Viewer" && !((role + "|" + m + "|" + p) in this.data)) return VIEWER_PAGE_DEFAULT[p] ? "allow" : "deny";
-    const k = role + "|" + m + "|" + p; if (k in this.data) return this.data[k]; if (p === "Manual Feeder Control") return "deny"; return (m === "On-call" || m === "Reports" || p === "Change Project Settings" || p === "Configure Sensors" || p === "Correct Mortality Registrations") && role !== "Supervisor" ? "deny" : "allow"; },
+    const k = role + "|" + m + "|" + p; if (k in this.data) return this.data[k]; if (p === "Manual Feeder Control") return "deny"; if (p === "Edit Paging Groups") return "allow"; if (p === "Manage Users & Roles") return role === "Supervisor" ? "allow" : "deny"; return (m === "On-call" || m === "Reports" || p === "Change Project Settings" || p === "Configure Sensors" || p === "Correct Mortality Registrations") && role !== "Supervisor" ? "deny" : "allow"; },
   set(role, m, p, v) { this.data = Object.assign({}, this.data, { [role + "|" + m + "|" + p]: v }); this.emit(); },
   copy(from, to) { const n = Object.assign({}, this.data); Object.keys(PERM_MODULES).forEach((m) => PERM_MODULES[m].forEach((p) => { n[to + "|" + m + "|" + p] = this.get(from, m, p); })); this.data = n; this.emit(); },
   setSession(role) { this.session = role || null; if (window.njOcLog) window.njOcLog.add(role ? "Session role set to " + role : "Session role reset", "Demo: permissions follow " + (role || "the account's own roles")); this.emit(); },
@@ -312,6 +314,7 @@ function RolesTab() {
   const set = (m, p, v) => setDraft((d) => { const n = Object.assign({}, d); if (perms.get(role, m, p) === v) delete n[key(m, p)]; else n[key(m, p)] = v; return n; });
   const nDraft = Object.keys(draft).length;
   const save = () => {
+    if (!njGate("NJORD", "Manage Users & Roles", "change role permissions")) return;
     const before = {}, r = role;
     Object.keys(draft).forEach((k) => { const [m, p] = k.split("|"); before[k] = perms.get(r, m, p); perms.set(r, m, p, draft[k]); });
     setDraft({});
@@ -335,7 +338,7 @@ function RolesTab() {
       <div className="card">
         <div className="card-head">
           <span className="card-title">Roles</span>
-          <button className="linkbtn" onClick={() => openDialog(<NewRoleDialog roleNames={roles.filter((r) => !r.builtin).map((r) => r.name)} onCreate={createRole} />)}><Icon name="plus" size={14} /> New role</button>
+          <button className="linkbtn" onClick={() => njGate("NJORD", "Manage Users & Roles", "create a role") && openDialog(<NewRoleDialog roleNames={roles.filter((r) => !r.builtin).map((r) => r.name)} onCreate={createRole} />)}><Icon name="plus" size={14} /> New role</button>
         </div>
         <div>
           {roles.map((r) => (
@@ -361,7 +364,7 @@ function RolesTab() {
           </div>
           <div className="role-head-r">
             {!isViewer && <span className="role-sess" title="Demo only. The app has no login yet: this makes you act as this role on every screen, so both permission levels can be shown.">
-              <button className={"oc-switch" + (sessOn ? " on" : "")} role="switch" aria-checked={sessOn} aria-label="Use this role for my session" onClick={() => { perms.setSession(sessOn ? null : role); njToast(sessOn ? "Session role reset. You act with your own roles." : "You now act as " + role + " on every screen."); }}><span className="oc-switch-knob" /></button>
+              <button className={"oc-switch" + (sessOn ? " on" : "")} role="switch" aria-checked={sessOn} aria-label="Use this role for my session" onClick={() => { if (!sessOn && !njGate("NJORD", "Manage Users & Roles", "act as another role")) return; perms.setSession(sessOn ? null : role); njToast(sessOn ? "Session role reset. You act with your own roles." : "You now act as " + role + " on every screen."); }}><span className="oc-switch-knob" /></button>
               Use for my session
             </span>}
             {nDraft > 0 && <span className="perm-unsaved" role="status">{nDraft} unsaved</span>}
@@ -583,7 +586,9 @@ function ocRequired(g, tier) { return ocMinRec(g, tier) > 0; }
 // role; the app has no session yet, so the role is read from the same account oclWho uses.
 function njSessionRoles() { try { return window.NJ_SESSION_ROLES || (njPerms.session ? [njPerms.session] : (USERS[0] && USERS[0].roles)) || []; } catch (e) { return []; } }
 // Priority 3 is no longer Supervisor-only (user): every level is edited the same way
-function ocCanEdit(tier) { return true; }
+// Every level is edited the same way; the Edit Paging Groups permission decides (default: every
+// signed-in role). A viewer never edits.
+function ocCanEdit(tier) { return !(window.njViewing && njViewing()) && njCan("On-call", "Edit Paging Groups"); }
 // pausing a group takes its whole window offline, so it is a permission, not an everyday act
 function ocCanPause() { return njCan("On-call", "Pause & Resume Groups"); }
 // The last name on a required level is NOT locked any more: edits are a draft, so a level may
@@ -773,7 +778,7 @@ function OcTier({ group, tier, n }) {
       <div className="oc-tier-h">
         <span className="oc-tier-n">{n}</span>
         <span className="oncall-col-h">Priority {n}</span>
-        {!editable && <span className="oc-tier-sup" title="Only a Supervisor can change Priority 3"><Icon name="lock" size={12} /></span>}
+        {!editable && <span className="oc-tier-sup" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={12} /></span>}
         {req && <span className="oc-tier-req" title={"Save is refused with fewer than " + ocMinRec(group, tier) + " here"}>Min {ocMinRec(group, tier)}</span>}
       </div>
       {window.OcLevelList && <window.OcLevelList g={group} tier={tier} />}
@@ -787,7 +792,7 @@ function OcGroupCard({ g, flash }) {
   return (
     <div className={"oncall-group" + (g.enabled ? "" : " oc-off") + (flash ? " oc-flash" : "")} data-oc-id={g.id}>
       <div className="oncall-head">
-        <button className={"oc-switch" + (g.enabled ? " on" : "")} role="switch" aria-checked={g.enabled} disabled={!ocCanPause()} title={!ocCanPause() ? "Pausing a group needs the Pause & Resume Groups permission" : g.enabled ? "On-call active" : "Paused"} onClick={() => { const gap = g.enabled && window.njOcGapDelta ? window.njOcGapDelta(oncallStore.groups.map((x) => (x.id === g.id ? Object.assign({}, x, { enabled: false }) : x))) : []; oncallStore.toggle(g.id); if (gap.length) njToast(g.name + " paused. All alarms now uncovered: " + window.njOcGapText(gap) + "."); }}><span className="oc-switch-knob" /></button>
+        <button className={"oc-switch" + (g.enabled ? " on" : "")} role="switch" aria-checked={g.enabled} disabled={!ocCanPause() && !njViewing()} title={njViewing() ? "Sign in to pause or resume a group" : !ocCanPause() ? "Pausing a group needs the Pause & Resume Groups permission" : g.enabled ? "On-call active" : "Paused"} onClick={() => { if (njAskSignIn("pause or resume a paging group")) return; const gap = g.enabled && window.njOcGapDelta ? window.njOcGapDelta(oncallStore.groups.map((x) => (x.id === g.id ? Object.assign({}, x, { enabled: false }) : x))) : []; oncallStore.toggle(g.id); if (gap.length) njToast(g.name + " paused. All alarms now uncovered: " + window.njOcGapText(gap) + "."); }}><span className="oc-switch-knob" /></button>
         <div className="oc-head-main">
           <span className="name">{g.name}</span>
           <span className="caption">{g.desc}</span>
@@ -929,7 +934,7 @@ function OnCallEditorDialog({ group }) {
     </Dialog>
   );
 }
-function openOnCallEditor(group) { if (group && window.openOcGroup) { window.openOcGroup(group); return; } openDialog(<OnCallEditorDialog group={group} />); }
+function openOnCallEditor(group) { if (window.njViewing && njViewing()) { njAskSignIn("open Paging groups"); return; } if (!group && !njGate("On-call", "Edit Paging Groups", "create a paging group")) return; if (group && window.openOcGroup) { window.openOcGroup(group); return; } openDialog(<OnCallEditorDialog group={group} />); }
 Object.assign(window, { OcGroupFields, ocNewGroup, ocGapFor, OcGapNote, ocNormalize, ocClone, openOnCallEditor });
 
 // ── alarm dispatch (GSM modem) status ──
@@ -1162,12 +1167,12 @@ function AlarmTargetsCard() {
             <div className="set-row" key={r.key}>
               <div className="set-row-l"><span className="set-row-name">{r.name}</span><span className="set-row-desc">{r.desc}{r.hint ? " · " + r.hint : ""}</span></div>
               <span className="at-ctrl">
-                <button className={"at-val" + (v == null ? " unset" : "")} onClick={() => njEditParam({
+                <button className={"at-val" + (v == null ? " unset" : "")} onClick={() => njGate("NJORD", "Manage Alarm Groups", "change alarm performance targets") && njEditParam({
                   tag: "TARGET-" + r.key.toUpperCase(), label: r.name, value: v == null ? (r.key === "flood10" ? 10 : 0) : v,
                   unit: r.unit, min: 0, max: r.max, step: 1, group: "Alarm performance",
                   onApply: (nv) => njAlarmTargets.set({ [r.key]: nv }),
                 })}>{v == null ? "Not set" : <React.Fragment><span className="data">{v}</span> <span className="u">{r.unit}</span></React.Fragment>}</button>
-                {v != null && r.key !== "flood10" && <button className="linkbtn" onClick={() => njAlarmTargets.set({ [r.key]: null })}>Clear</button>}
+                {v != null && r.key !== "flood10" && <button className="linkbtn" onClick={() => njGate("NJORD", "Manage Alarm Groups", "clear an alarm performance target") && njAlarmTargets.set({ [r.key]: null })}>Clear</button>}
               </span>
             </div>
           );

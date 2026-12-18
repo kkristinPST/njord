@@ -452,6 +452,7 @@ function CmLogDialog({ depts, deptId: dept0, entry }) {
   const staged = stage.locs.length + stage.params.length + Object.values(stage.pts).reduce((n, a) => n + a.length, 0);
   const valid = date && (count > 0 || note.trim() || staged > 0);
   const save = () => {
+    if (!cmGate()) return;
     if (staged) cmDefs.add(stage);
     const clean = {};
     Object.keys(vals).forEach((k) => {
@@ -580,11 +581,14 @@ function CmDayDialog({ deptId, deptLabel, date }) {
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
-        <button className="btn btn-primary" onClick={() => { closeDialog(); openDialog(<CmLogDialog depts={[{ id: deptId, label: deptLabel }]} deptId={deptId} entry={row} />); }}><Icon name="pencil" size={16} /> Edit round</button>
+        <button className="btn btn-primary" onClick={() => { if (!cmGate("edit rounds")) return; closeDialog(); openDialog(<CmLogDialog depts={[{ id: deptId, label: deptLabel }]} deptId={deptId} entry={row} />); }}><Icon name="pencil" size={16} /> Edit round</button>
       </div>
     </Dialog>
   );
 }
+
+// every change to the trial-period log needs Analytics · Enter Manual Data
+function cmGate(what) { return njGate("Analytics", "Enter Manual Data", what || "log water quality"); }
 
 /* ── spreadsheet cell: click (or type) to edit, Tab/Enter to move on ── */
 function CmCell({ value, dec, oor, editing, text, onStart, onCommit, onNav, label }) {
@@ -1116,6 +1120,7 @@ function CommissioningScreen({ tab, onTab }) {
   };
   const commit = (r, col, v) => {
     if (v === undefined) return;                             // unparseable — leave as it was
+    if (njViewing() || !njPermitted("Analytics", "Enter Manual Data")) return;
     const row = cmStore.row(r.dept, r.date);
     const [qid, lid] = col === "note" ? [null, null] : col.split("|");
     const prev = col === "note" ? ((row && row.note) || "") : (row && row.vals[qid] ? row.vals[qid][lid] : null);
@@ -1129,8 +1134,8 @@ function CommissioningScreen({ tab, onTab }) {
   };
 
   const apiRef = React.useRef(null);
-  apiRef.current = { move, commit, start: (k, col) => setEdit({ key: k, col }),
-    open: (r) => { const row = cmStore.row(r.dept, r.date); openDialog(<CmLogDialog depts={depts} deptId={r.dept} entry={row || r} />); } };
+  apiRef.current = { move, commit, start: (k, col) => cmGate("edit the log") && setEdit({ key: k, col }),
+    open: (r) => { if (!cmGate("edit rounds")) return; const row = cmStore.row(r.dept, r.date); openDialog(<CmLogDialog depts={depts} deptId={r.dept} entry={row || r} />); } };
   const api = React.useMemo(() => ({
     move: (dx, dy) => apiRef.current.move(dx, dy), commit: (r, c, v) => apiRef.current.commit(r, c, v),
     start: (k, c) => apiRef.current.start(k, c), open: (r) => apiRef.current.open(r),
@@ -1202,9 +1207,9 @@ function CommissioningScreen({ tab, onTab }) {
               ))}
           </div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
-            <button className="btn btn-secondary" disabled={!depts.length} onClick={() => openDialog(<CmAddRowDialog depts={depts} deptId={depts[0].id} length={length} onAdded={(dept, d) => { if (cmDayOf(d) <= CM_ELAPSED - range && range !== 0) setRange(0); setFlash((s) => new Set(s).add(dept + "|" + d)); setGotoKey(dept + "|" + d); setEdit({ key: dept + "|" + d, col: navCols[0] }); }} />)}><Icon name="calendar-plus" size={16} /> Add row</button>
+            <button className="btn btn-secondary" disabled={!depts.length} onClick={() => cmGate("add a row") && openDialog(<CmAddRowDialog depts={depts} deptId={depts[0].id} length={length} onAdded={(dept, d) => { if (cmDayOf(d) <= CM_ELAPSED - range && range !== 0) setRange(0); setFlash((s) => new Set(s).add(dept + "|" + d)); setGotoKey(dept + "|" + d); setEdit({ key: dept + "|" + d, col: navCols[0] }); }} />)}><Icon name="calendar-plus" size={16} /> Add row</button>
             <ExportMenu name={"trial period log " + deptLabel} />
-            <button className="btn btn-primary" disabled={!depts.length} onClick={() => openDialog(<CmLogDialog depts={depts} deptId={depts[0].id} />)}><Icon name="plus" size={16} /> Log water quality</button>
+            <button className="btn btn-primary" disabled={!depts.length} onClick={() => cmGate() && openDialog(<CmLogDialog depts={depts} deptId={depts[0].id} />)}><Icon name="plus" size={16} /> Log water quality</button>
           </div>
         </div>
 

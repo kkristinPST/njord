@@ -116,8 +116,8 @@ function AlarmDrawer() {
 function AlarmTabs({ active }) {
   // Deactivated sits second: the start-of-shift check is "what is new, and what was recently
   // turned off" (operator feedback, Nov 2026), so it moved up from fifth.
-  const tabs = ["Active", "Deactivated", "All Alarms", "Historical", "Statistics", "Rationalization"];
-  return <NjTabs variant="page" label="Alarm pages" items={tabs} value={active} onChange={(t) => window.__njAlarmTab && window.__njAlarmTab(t)} />;
+  const tabs = ["Active", "Deactivated", "All Alarms", "Historical", "Statistics"].concat(window.njViewing && njViewing() ? [] : ["Rationalization"]);
+  return <NjTabs variant="page" label="Alarm pages" items={tabs} value={active === "Rationalization" && tabs.indexOf(active) < 0 ? "Active" : active} onChange={(t) => window.__njAlarmTab && window.__njAlarmTab(t)} />;
 }
 
 // Renders the event it is GIVEN — the old two-way branch printed "Returned" for anything that
@@ -405,7 +405,7 @@ function BlockDialog({ rows, ids, label, onDone, denied }) {
   );
 }
 function openBlockDialog(target, onDone) {
-  if (window.njAskSignIn && njAskSignIn("block alarms")) return;
+  if (!njGate("NJORD", "Block Alarms", "block alarms")) return;
   const rows = (Array.isArray(target) ? target : [target]).filter(Boolean);
   if (!rows.length) return;
   const split = njShelveSplit(rows);
@@ -437,7 +437,7 @@ function OosDialog({ ids, label, onDone }) {
   );
 }
 function openOosDialog(target, onDone) {
-  if (window.njAskSignIn && njAskSignIn("take alarms out of service")) return;
+  if (!njGate("NJORD", "Deactivate Alarms", "take alarms out of service")) return;
   const arr = Array.isArray(target) ? target : [target];
   const ids = arr.map((r) => (typeof r === "string" ? r : r.id));
   const label = arr.length > 1 ? `${ids.length} selected alarm${ids.length > 1 ? "s" : ""}` : `${arr[0].alarm} · ${arr[0].tag}`;
@@ -627,6 +627,7 @@ function ActiveAlarmsScreen({ filter = null }) {
           <div style={{ marginLeft: "auto" }}>
             <button className="btn btn-secondary" disabled={!rows.some((r) => r.state === "unack")}
               onClick={() => {
+                if (!njGate("NJORD", "Acknowledge Alarms", "acknowledge alarms")) return;
                 const ids = rows.filter((r) => r.state === "unack").map((r) => r.id);
                 openDialog(<ConfirmDialog title={"Acknowledge all " + ids.length + " alarms?"}
                   danger

@@ -18,6 +18,10 @@
      bundle/app.js is deferred, so a plain head script gets there first.
      empty-site.js patches Storage and defines njBlank, so it must precede every seed. -->
 <script src="lib/empty-site.js"></script>
+<!-- the DESKTOP app: signed out it opens view-only, and lib/session.js then answers "Viewer" as
+     the session user so nothing lands in the last person's per-user storage. The phone page
+     does not set this and keeps its own sign-in screen. -->
+<script>window.NJ_DESKTOP = true;</script>
 <!-- njSessionUser / njUserKey: per-user preference keys (desktop + phone) -->
 <script src="lib/session.js"></script>
 <!-- One-shot rewrite of copy already persisted in localStorage (the " — " to ", " sweep). -->

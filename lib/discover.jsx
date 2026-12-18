@@ -106,6 +106,7 @@ function DiscoverFeedback() {
   const [v, setV] = React.useState("");
   const send = () => {
     if (!v.trim()) return;
+    if (window.njGate && !njGate(null, null, "send feedback")) return;
     setV("");
     if (window.njToast) window.njToast("Thanks. Sent to the NJORD product team.");
   };

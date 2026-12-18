@@ -650,7 +650,9 @@ function ReportsScreen() {
   const pins = useRepPins();
   if (window.useRepCustom) window.useRepCustom();
   if (window.usePerms) window.usePerms();
-  const [building, setBuilding] = React.useState(null);     // a custom-report draft open in the editor
+  const [building, setBuildingRaw] = React.useState(null);  // a custom-report draft open in the editor
+  // opening the builder (new, edit, duplicate) is the write: a viewer is asked to sign in
+  const setBuilding = (d) => { if (d == null || (window.rbdGate ? rbdGate("build custom reports") : true)) setBuildingRaw(d); };
   const [report, setReportRaw] = React.useState(() => repPins.pins[0] || "Fish Calculation");
   const setReport = setReportRaw;
   const [showCalc, setShowCalc] = React.useState(true);

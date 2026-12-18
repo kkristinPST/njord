@@ -86,12 +86,15 @@ function OcDrawerShell({ d, label, wide, children }) {
     </React.Fragment>
   );
 }
-function openOcGroup(group) { ocGDrawer.show(group); }
-function openOcDispatch() { ocDDrawer.show("dispatch"); }
-function openOcSettings() { ocDDrawer.show("settings"); }
+// viewers never reach on-call: every opener asks them to sign in instead
+function ocAskView(what) { return !!(window.njViewing && njViewing()) && njAskSignIn("open " + what); }
+function openOcGroup(group) { if (ocAskView("Paging groups")) return; ocGDrawer.show(group); }
+function openOcDispatch() { if (ocAskView("On-call settings")) return; ocDDrawer.show("dispatch"); }
+function openOcSettings() { if (ocAskView("On-call settings")) return; ocDDrawer.show("settings"); }
 // pause / resume one group, saying what it does to all-alarms cover. Row switch + group drawer.
 function ocTogglePause(gid) {
   const store = window.oncallStore, g = store.groups.find((x) => x.id === gid);
+  if (njAskSignIn("pause or resume a paging group")) return;
   if (!g || !ocCanPause()) return;
   const gap = g.enabled && window.njOcGapDelta ? window.njOcGapDelta(store.groups.map((x) => (x.id === gid ? Object.assign({}, x, { enabled: false }) : x))) : [];
   const was = g.enabled;
@@ -128,13 +131,15 @@ function OcGroupDrawerBody({ group }) {
   const canSave = g.name.trim().length > 0 && !ocWinBad(g).length;
   const save = () => {
     if (!canSave) return;
+    if (!njGate("On-call", "Edit Paging Groups", editing ? "change this paging group" : "create a paging group")) return;
     store.upsert(Object.assign({}, g, { enabled }));
     close();
     njToast(editing ? "Updated " + g.name + "." : "Created " + g.name + ". Add recipients on Paging groups.");
   };
   const togglePause = () => ocTogglePause(saved.id);
-  const dup = () => { store.duplicate(saved.id); const c = store.groups[store.groups.length - 1]; njToast("Duplicated as " + c.name + "."); ocGDrawer.show(c); };
+  const dup = () => { if (!njGate("On-call", "Edit Paging Groups", "duplicate this paging group")) return; store.duplicate(saved.id); const c = store.groups[store.groups.length - 1]; njToast("Duplicated as " + c.name + "."); ocGDrawer.show(c); };
   const del = () => {
+    if (!njGate("On-call", "Edit Paging Groups", "delete this paging group")) return;
     const gap = window.njOcGapDelta ? window.njOcGapDelta(store.groups.filter((x) => x.id !== saved.id)) : [];
     openDialog(<ConfirmDialog title="Delete on-call group" message={"Delete “" + saved.name + "”?"}
       detail={gap.length ? "All alarms will be uncovered " + window.njOcGapText(gap) + ". The Coverage panel will flag it until another group holds those hours." : "Its recipients will no longer be paged for this coverage."}
@@ -155,7 +160,7 @@ function OcGroupDrawerBody({ group }) {
         {editing && (
           <div className="ocd-pause">
             <div><div className="ocd-pause-t">{enabled ? "Paging" : "Paused"}</div><div className="ocd-pause-d">{enabled ? "Alarms in this group's window are sent to its recipients. Takes effect at once." : "No notifications are sent for this group."}</div></div>
-            <button className={"oc-switch" + (enabled ? " on" : "")} role="switch" aria-checked={enabled} aria-label="Paging" disabled={!ocCanPause()} title={!ocCanPause() ? "Pausing a group needs the Pause & Resume Groups permission" : enabled ? "Pause this group" : "Resume this group"} onClick={togglePause}><span className="oc-switch-knob" /></button>
+            <button className={"oc-switch" + (enabled ? " on" : "")} role="switch" aria-checked={enabled} aria-label="Paging" disabled={!ocCanPause() && !njViewing()} title={njViewing() ? "Sign in to pause or resume a group" : !ocCanPause() ? "Pausing a group needs the Pause & Resume Groups permission" : enabled ? "Pause this group" : "Resume this group"} onClick={togglePause}><span className="oc-switch-knob" /></button>
           </div>
         )}
         <OcGroupFields g={g} setG={setG} />

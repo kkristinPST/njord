@@ -236,6 +236,7 @@ function dfRemove(id, reason) {
 // The age counts from when it was entered, not from its "Registered at" time, which can be backdated.
 const DF_EDIT_WINDOW_MS = 24 * 3600e3;
 function dfCanChange(rec) {
+  if (window.njViewing && njViewing()) return { ok: false, why: "Sign in to change registrations." };
   if (window.njCan && !njCan("Fish Biology", "Register Mortality")) return { ok: false, why: "Needs the Register Mortality permission (Settings · Roles)." };
   if (window.njCan ? njCan("Fish Biology", "Correct Mortality Registrations") : (window.njSessionRoles ? njSessionRoles() : []).includes("Supervisor")) return { ok: true };
   if (rec.by && rec.by !== dfMe()) return { ok: false, why: "Registered by " + rec.by + ". Changing another person's registration needs the Correct Mortality Registrations permission." };
@@ -413,8 +414,8 @@ function DfHistoryDialog({ id }) {
     </Dialog>
   );
 }
-function dfOpenEdit(rec) { const c = dfCanChange(rec); if (!c.ok) return dfNotPermitted(c.why); openDialog(<DfEditDialog rec={rec} />); }
-function dfOpenDelete(rec) { const c = dfCanChange(rec); if (!c.ok) return dfNotPermitted(c.why); openDialog(<DfDeleteDialog rec={rec} />); }
+function dfOpenEdit(rec) { if (njAskSignIn("change a mortality registration")) return; const c = dfCanChange(rec); if (!c.ok) return dfNotPermitted(c.why); openDialog(<DfEditDialog rec={rec} />); }
+function dfOpenDelete(rec) { if (njAskSignIn("delete a mortality registration")) return; const c = dfCanChange(rec); if (!c.ok) return dfNotPermitted(c.why); openDialog(<DfDeleteDialog rec={rec} />); }
 function dfOpenHistory(id) { openDialog(<DfHistoryDialog id={id} />); }
 
 function dfShortTs(ms) { const d = new Date(ms), p = (n) => String(n).padStart(2, "0"); return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
@@ -1088,6 +1089,7 @@ function DeadfishForm({ onBack }) {
   const many = f.entries.length > 1;
   const register = () => {
     if (future || !f.check()) return;
+    if (!njGate("Fish Biology", "Register Mortality", "register mortality")) return;
     const gs = f.payload();
     gs.forEach((g) => dfSave({ ...g, t: dfShortTs(isNaN(atMs) ? nowMs : atMs) }));
     njToast(`Registered ${f.total} mortalities across ${gs.length} tank${gs.length === 1 ? "" : "s"} · ${f.lineCount} cause line${f.lineCount === 1 ? "" : "s"} · ${atLabel}.`, "Mortality", onBack);
@@ -1155,6 +1157,7 @@ function DeadfishRegisterDialog({ tank, record }) {
   const nowMs = window.njClockNow ? njClockNow() : Date.now();
   const register = () => {
     if (!f.check()) return;
+    if (!njGate("Fish Biology", "Register Mortality", "register mortality")) return;
     const g = f.payload()[0];
     if (!g) return;
     const rec = dfSave({ id: attach && attach.batch === g.batch ? attach.id : null, t: dfShortTs(nowMs), loc, batch: g.batch, lines: g.lines });
@@ -1247,6 +1250,7 @@ function MortalitySection() {
     if (window.__njDeadfishPending) { window.__njDeadfishPending = false; return "new"; }
     return "summary";
   }); // summary | report | new
+  const openNew = () => njGate("Fish Biology", "Register Mortality", "register mortality") && setView("new");
   if (view === "report") return <MortalityReport onBack={() => setView("summary")} />;
   if (view === "new") return <DeadfishForm onBack={() => setView("summary")} />;
   return (
@@ -1258,12 +1262,12 @@ function MortalitySection() {
         </div>
         <div className="bio-actions">
           <button className="btn btn-secondary" onClick={() => setView("report")}><Icon name="bar-chart-2" size={16} /> Mortality report</button>
-          <button className="btn btn-primary" onClick={() => setView("new")}><Icon name="plus" size={16} /> New registration</button>
+          <button className="btn btn-primary" onClick={openNew}><Icon name="plus" size={16} /> New registration</button>
         </div>
       </div>
       <div className="bio-grid2">
         <CauseCard action={<button className="linkbtn" onClick={() => setView("report")}>Full report <Icon name="chevron-right" size={14} /></button>} />
-        <RegistrationsCard action={<button className="linkbtn" onClick={() => setView("new")}><Icon name="plus" size={14} /> Register</button>} />
+        <RegistrationsCard action={<button className="linkbtn" onClick={openNew}><Icon name="plus" size={14} /> Register</button>} />
       </div>
     </React.Fragment>
   );
@@ -1321,6 +1325,7 @@ function FishBiologyScreen() {
 // entry point used by the Fish Tank dock: register mortality without leaving the tank.
 // opts.record: add another cause to that registration (no longer offered in Recent Registrations: Edit adds causes there).
 function njOpenDeadfishRegistration(tank, opts) {
+  if (!njGate("Fish Biology", "Register Mortality", "register mortality")) return;
   if (opts && opts.record) { openDialog(<DeadfishRegisterDialog record={opts.record} />); return; }
   if (tank) { openDialog(<DeadfishRegisterDialog tank={tank} />); return; }
   window.__njDeadfishPending = true;

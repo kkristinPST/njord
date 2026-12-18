@@ -41,10 +41,11 @@ const notesStore = {
   persist() { try { localStorage.setItem(NOTES_LS, JSON.stringify(this.rows)); } catch (e) {} },
   add(note) {
     const now = new Date();
-    this.rows = [Object.assign({ id: "n" + Date.now(), by: "E. Sørensen", ts: notesFmt(now), archived: false }, note)].concat(this.rows);
+    this.rows = [Object.assign({ id: "n" + Date.now(), by: window.njSessionUser ? njSessionUser() : "E. Sørensen", ts: notesFmt(now), archived: false }, note)].concat(this.rows);
     this.emit();
   },
-  setArchived(id, val) { this.rows = this.rows.map((n) => (n.id === id ? Object.assign({}, n, { archived: val }) : n)); this.emit(); },
+  // archive / restore is an edit: Create & Edit Notes. Returns false when refused.
+  setArchived(id, val) { if (window.njGate && !njGate("NJORD", "Create & Edit Notes", val ? "archive a note" : "restore a note")) return false; this.rows = this.rows.map((n) => (n.id === id ? Object.assign({}, n, { archived: val }) : n)); this.emit(); return true; },
   forEquip(tag) { return this.rows.filter((n) => n.tag === tag); },
   // "new since last login" — ids of active notes the operator has not yet seen
   newIds() {
@@ -53,7 +54,8 @@ const notesStore = {
     const s = new Set(this.seen);
     return active.filter((n) => !s.has(n.id)).map((n) => n.id);
   },
-  markAllSeen() { this.seen = this.rows.map((n) => n.id); this.emit(); },
+  // a viewer only looks: "new since last login" belongs to whoever signs in next
+  markAllSeen() { if (window.njViewing && njViewing()) return; this.seen = this.rows.map((n) => n.id); this.emit(); },
 };
 function useNotes() {
   const [, force] = React.useReducer((x) => x + 1, 0);
@@ -108,6 +110,7 @@ function NoteComposer({ fixedEquip, onSaved }) {
   const canSave = text.trim() && (!needsEquip || tag);
   const save = () => {
     if (!canSave) return;
+    if (!njGate("NJORD", "Create & Edit Notes", "add a note")) return;
     let note;
     if (fixedEquip || attach) {
       const eq = fixedEquip || equipList.find((e) => e.tag === tag) || { tag, name: tag, area: "" };
@@ -196,8 +199,8 @@ function NoteDetail({ n, onBack }) {
       </div>
       <div className="note-detail-actions">
         {n.archived
-          ? <button className="btn btn-secondary btn-sm" onClick={() => { store.setArchived(n.id, false); onBack(); }}><Icon name="rotate-ccw" size={14} /> Restore</button>
-          : <button className="btn btn-secondary btn-sm" onClick={() => { store.setArchived(n.id, true); onBack(); }}><Icon name="archive" size={14} /> Archive</button>}
+          ? <button className="btn btn-secondary btn-sm" onClick={() => { if (store.setArchived(n.id, false)) onBack(); }}><Icon name="rotate-ccw" size={14} /> Restore</button>
+          : <button className="btn btn-secondary btn-sm" onClick={() => { if (store.setArchived(n.id, true)) onBack(); }}><Icon name="archive" size={14} /> Archive</button>}
       </div>
     </div>
   );

@@ -57,6 +57,7 @@ function TrendGroupEditor({ group, seedPens }) {
   const canSave = name.trim().length > 0 && sel.size > 0;
   const onSave = () => {
     if (!canSave) return;
+    if (!njGate("Analytics", "Create & Save Trend Views", "save trend groups")) return;
     const pens = [...sel].map((t) => universe.get(t)).filter(Boolean);
     if (group) { trendGroupStore.update(group.id, { name, visibility, pens }); njToast(`“${name.trim()}” updated · ${pens.length} parameter${pens.length !== 1 ? "s" : ""}.`); }
     else { trendGroupStore.create({ name, visibility, pens }); njToast(`“${name.trim()}” saved as a ${visibility} Trend Group.`); }
@@ -229,9 +230,10 @@ function TrendGroupsLibrary() {
   });
 
   const onLoad = (g) => { njLoadTrendGroup(g); closeDialog(); };
-  const onEdit = (g) => openDialog(<TrendGroupEditor group={g} />);
-  const onDuplicate = (g) => { const d = trendGroupStore.duplicate(g.id); if (d) openDialog(<TrendGroupEditor group={d} />); };
-  const onDelete = (g) => { trendGroupStore.remove(g.id); njToast(`“${g.name}” deleted.`); };
+  const tgGate = (what) => njGate("Analytics", "Create & Save Trend Views", what);
+  const onEdit = (g) => tgGate("edit trend groups") && openDialog(<TrendGroupEditor group={g} />);
+  const onDuplicate = (g) => { if (!tgGate("duplicate trend groups")) return; const d = trendGroupStore.duplicate(g.id); if (d) openDialog(<TrendGroupEditor group={d} />); };
+  const onDelete = (g) => { if (!tgGate("delete trend groups")) return; trendGroupStore.remove(g.id); njToast(`“${g.name}” deleted.`); };
   const scopes = [["all", "All"], ["mine", "My groups"], ["shared", "Shared"]];
 
   return (
@@ -249,7 +251,7 @@ function TrendGroupsLibrary() {
           <button className={"tg-vt" + (view === "list" ? " on" : "")} title="List view" aria-pressed={view === "list"} onClick={() => setViewP("list")}><Icon name="list" size={16} /></button>
           <button className={"tg-vt" + (view === "cards" ? " on" : "")} title="Card view" aria-pressed={view === "cards"} onClick={() => setViewP("cards")}><Icon name="layout-grid" size={16} /></button>
         </div>
-        <button className="btn btn-primary btn-sm tg-new" onClick={() => openDialog(<TrendGroupEditor seedPens={pens} />)}>
+        <button className="btn btn-primary btn-sm tg-new" onClick={() => tgGate("create trend groups") && openDialog(<TrendGroupEditor seedPens={pens} />)}>
           <Icon name="plus" size={14} /> New group
         </button>
       </div>
@@ -258,7 +260,7 @@ function TrendGroupsLibrary() {
           gs.groups.length === 0 ? (
             <NjEmpty size="card" icon="folder-open" title="No Trend Groups yet"
               body="Plot the parameters you analyse together, then save them as a group to reopen in one click."
-              action={<button className="btn btn-primary btn-sm" onClick={() => openDialog(<TrendGroupEditor seedPens={pens} />)}>
+              action={<button className="btn btn-primary btn-sm" onClick={() => tgGate("create trend groups") && openDialog(<TrendGroupEditor seedPens={pens} />)}>
                 <Icon name="plus" size={14} /> New group{pens.length ? ` from current ${pens.length} signals` : ""}</button>} />
           ) : (
             <NjEmpty size="card" reason="search" title="No groups match your search"
@@ -287,6 +289,6 @@ function TrendGroupsLibrary() {
 
 // entry points
 function openTrendGroups() { openDialog(<TrendGroupsLibrary />); }
-function openTrendGroupEditor(group, seedPens) { openDialog(<TrendGroupEditor group={group} seedPens={seedPens} />); }
+function openTrendGroupEditor(group, seedPens) { if (!njGate("Analytics", "Create & Save Trend Views", group ? "edit trend groups" : "create trend groups")) return; openDialog(<TrendGroupEditor group={group} seedPens={seedPens} />); }
 
 Object.assign(window, { TrendGroupsLibrary, TrendGroupEditor, openTrendGroups, openTrendGroupEditor });

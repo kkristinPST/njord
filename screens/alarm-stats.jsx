@@ -825,6 +825,8 @@ function AlarmsView() {
   if (tab === "Deactivated" || tab === "Suppressed") return <DeactivatedAlarmsScreen />;
   if (tab === "Historical") return <AlarmHistoricalScreen />;
   if (tab === "All Alarms") return <AllAlarmsScreen />;
+  // the Rationalization register is an engineering tool: a viewer never sees it
+  if (tab === "Rationalization" && window.njViewing && njViewing()) return <ActiveAlarmsScreen filter={filter} />;
   if (tab === "Rationalization" && window.AlarmRationalizationScreen) return <window.AlarmRationalizationScreen />;
   if (tab === "Statistics") return <AlarmStatisticsScreen />;
   return <AlarmTabPlaceholder tab={tab} />;

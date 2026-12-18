@@ -6,9 +6,10 @@
 // Loaded AFTER ras-dock.jsx so LimitBlock / DockTrendChart are in scope.
 
 /* ── a state row whose value is a click-to-toggle chip (activate / pause) ── */
-function DockToggleRow({ label, on, onLabel, offLabel, onConfirm, tank }) {
+// gate: [module, permission, what] — checked BEFORE the confirmation opens
+function DockToggleRow({ label, on, onLabel, offLabel, onConfirm, tank, gate }) {
   const target = !on;
-  const click = () => openDialog(<ConfirmDialog
+  const click = () => (!gate || njGate(gate[0], gate[1], gate[2])) && openDialog(<ConfirmDialog
     title={target ? "Activate " + label.toLowerCase() + "?" : "Deactivate " + label.toLowerCase() + "?"}
     message={target
       ? "Return Tank " + tank.n + " to normal automatic operation."
@@ -59,7 +60,7 @@ function FtdControl({ tank }) {
   return (
     <React.Fragment>
       <div className="param-group-h"><Icon name="power" size={14} /> Tank status</div>
-      <DockToggleRow label="Fish tank" on={active} onLabel="Active" offLabel="Deactivated" tank={tank}
+      <DockToggleRow label="Fish tank" on={active} onLabel="Active" offLabel="Deactivated" tank={tank} gate={["NJORD", "Control Equipment", (active ? "deactivate" : "activate") + " Tank " + tank.n]}
         onConfirm={(v) => { setActive(v); njToast("Tank " + tank.n + (v ? " activated." : " deactivated."), "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />
       {/* the tank's live measurements, each trendable from here like in the equipment popup */}
       <div className="param-group-h"><Icon name="activity" size={14} /> Measured values</div>
@@ -91,7 +92,7 @@ function FtdFish({ tank }) {
     { l: "Fish extracted", v: 0, unit: "", edit: true, min: 0, max: 100000, step: 1, tag: tank.tag },
     { l: "Fish inserted", v: 0, unit: "", edit: true, min: 0, max: 100000, step: 1, tag: tank.tag },
   ];
-  const resetTank = () => openDialog(<ConfirmDialog
+  const resetTank = () => njGate("Fish Biology", "Manage Batches", "reset Tank " + tank.n) && openDialog(<ConfirmDialog
     title={"Reset Tank " + tank.n + "?"}
     message="Clears the fish register for this tank (population, biomass and movement counters set to zero). Use when re-stocking."
     detail={tank.tag} confirmLabel="Reset tank" tone="danger"
@@ -154,7 +155,7 @@ function FtdFeeding({ tank }) {
     { l: "Hand feed yesterday", v: "0.0", unit: "kg" },
   ];
   const maneuver = (msg) => njToast(msg, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
-  const startBoost = () => openDialog(<ConfirmDialog
+  const startBoost = () => njGate("Fish Feeding", "Adjust Feed Rate", "boost feed") && openDialog(<ConfirmDialog
     title={"Boost feed on Tank " + tank.n + "?"}
     message={"Runs the feed screw at boosted rate for " + boost + " minute" + (boost === 1 ? "" : "s") + ", then returns to the automatic schedule."}
     detail={tank.tag + " · activity factor " + tank.activity + " %"}
@@ -168,7 +169,7 @@ function FtdFeeding({ tank }) {
   return (
     <React.Fragment>
       <div className="param-group-h"><Icon name="utensils" size={14} /> Feeding</div>
-      <DockToggleRow label="Feeding" on={!paused} onLabel="Feeding" offLabel="Paused" tank={tank}
+      <DockToggleRow label="Feeding" on={!paused} onLabel="Feeding" offLabel="Paused" tank={tank} gate={["Fish Feeding", "Pause / Resume Feeding", (paused ? "resume" : "pause") + " feeding"]}
         onConfirm={(v) => { setPaused(!v); njToast("Feeding " + (v ? "resumed" : "paused") + " on Tank " + tank.n + "."); }} />
       <ParamList rows={rows} tag={tank.tag} key={"fe" + tank.n} />
       <div className="param-row">

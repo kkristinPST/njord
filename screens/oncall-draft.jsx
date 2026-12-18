@@ -110,7 +110,7 @@ function OcPChip({ g, tier, mid, st, editable }) {
         ? <button className="oc-chip-x" title="Undo" aria-label={"Undo removing " + m.name} onClick={() => ocDraft.undo(g.id, tier, mid)}><Icon name="undo-2" size={14} /></button>
         : editable
           ? <button className={"oc-pc-lv" + (el ? " on" : "")} title="Move to another level, or remove" aria-label={"Change level for " + m.name} aria-haspopup="menu" onClick={(e) => { const t = e.currentTarget; setEl((x) => (x ? null : t)); }}><Icon name="chevron-down" size={14} /></button>
-          : <span className="oc-chip-lock" title="Only a Supervisor can change Priority 3"><Icon name="lock" size={13} /></span>}
+          : <span className="oc-chip-lock" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={13} /></span>}
       {window.ShiftBadge && <window.ShiftBadge id={mid} />}
       {el && <OcLevelMenu anchor={el} g={g} tier={tier} mid={mid} onClose={() => setEl(null)} />}
     </span>
@@ -126,7 +126,7 @@ function OcLevelMenu({ anchor, g, tier, mid, onClose }) {
         {OC_LEVELS.map((t) => {
           const on = t === tier, lock = !ocCanEdit(t), there = !on && ((g.tiers && g.tiers[t]) || []).includes(mid);
           return (
-            <button key={t} role="menuitemradio" aria-checked={on} className={"oc-lvm-i" + (on ? " on" : "")} disabled={lock || there} onClick={() => go(t)} title={lock ? "Only a Supervisor can change Priority 3" : there ? "Already on " + ocTierLabel(t) : undefined}>
+            <button key={t} role="menuitemradio" aria-checked={on} className={"oc-lvm-i" + (on ? " on" : "")} disabled={lock || there} onClick={() => go(t)} title={lock ? "Needs the Edit Paging Groups permission" : there ? "Already on " + ocTierLabel(t) : undefined}>
               <span className="oc-lvm-c">{on && <Icon name="check" size={14} />}</span>{ocTierLabel(t)}
               {lock && <Icon name="lock" size={12} />}{there && <span className="oc-lvm-s">Already</span>}
             </button>
@@ -225,6 +225,7 @@ function OcSaveBar({ className }) {
   const planOn = window.njFlag && window.njFlag("oc_plan");
   const at = planOn && w.mode === "later" && window.oclAt ? window.oclAt(w) : null;
   const save = () => {
+    if (!njGate("On-call", "Edit Paging Groups", "save paging group changes")) return;
     const r = ocDraft.save(at);
     const head = (at ? "Planned " : "Saved ") + r.applied.length + (r.applied.length === 1 ? " change" : " changes") + (at ? " from " + njOcFmtAt(at) : "") + ".";
     if (r.skipped.length) openDialog(<OcSaveReport r={r} head={head} />);

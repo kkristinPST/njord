@@ -211,13 +211,13 @@ function DeadFishScreen() {
   const [dock, setDock] = React.useState(false);
   const [full, setFull] = React.useState(false);
   const maneuver = (msg) => njToast(msg, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
-  const emptyCyclone = () => openDialog(<ConfirmDialog
+  const emptyCyclone = () => njGate("NJORD", "Control Equipment", "empty the cyclone") && openDialog(<ConfirmDialog
     title="Empty the vacuum cyclone?"
     message="Opens the emptying valve and drops the collected dead fish into the grinder tank. Vacuum collection pauses until the cyclone is sealed again."
     detail="DFS0-FHA0-PV5 · max emptying time 10 sec · time since last emptying 35:08 mm:ss"
     confirmLabel="Start emptying"
     onConfirm={() => maneuver("Cyclone emptying started")} />);
-  const startGrinding = () => openDialog(<ConfirmDialog
+  const startGrinding = () => njGate("NJORD", "Control Equipment", "start the grinder") && openDialog(<ConfirmDialog
     title="Start the dead-fish grinder?"
     message="Doses acid and runs the grinder pump for the configured grinding time. Normally started automatically after six cyclone emptyings."
     detail="DFS0-FHA0-GR1 · grinding time 3600 sec · 3 of 6 emptyings since last grinding"

@@ -224,20 +224,23 @@ function FeedTablesView({ onBack }) {
       confirmLabel="Discard changes" tone="danger" onConfirm={go} />);
   };
   const pick = (id) => guard(() => setSel(id));
+  // every change to a feed table needs Edit Feed Settings; a viewer reads the grid only
+  const ftGate = (what) => njGate("Fish Feeding", "Edit Feed Settings", what);
+  const ftView = njViewing();
   const discard = () => setDraft(mkDraft(table));
 
-  const save = () => openDialog(<ConfirmDialog title={"Save changes to " + table.name + "?"}
+  const save = () => ftGate("save the feed table") && openDialog(<ConfirmDialog title={"Save changes to " + table.name + "?"}
     message={changed.length + " cell" + (changed.length === 1 ? "" : "s") + " change. Tanks fed from this table use the new values from their next feed calculation."}
     detail="To keep the current table as it is, use Save as new table instead." confirmLabel="Save changes"
     onConfirm={() => { const prev = ftClone(table); store.put({ ...ftClone(table), sgr: draftNumbers() }); njToast("Feed table saved · " + table.name, "Undo", () => { store.put(prev); setDraft(mkDraft(prev)); }); }} />);
-  const saveAsNew = (fromDraft) => openDialog(<FtNameDialog title={fromDraft ? "Save as new table" : "Duplicate table"} icon="copy" initial={table.name + " (copy)"} confirmLabel={fromDraft ? "Save as new table" : "Duplicate"}
+  const saveAsNew = (fromDraft) => ftGate(fromDraft ? "save a new feed table" : "duplicate the feed table") && openDialog(<FtNameDialog title={fromDraft ? "Save as new table" : "Duplicate table"} icon="copy" initial={table.name + " (copy)"} confirmLabel={fromDraft ? "Save as new table" : "Duplicate"}
     lead={fromDraft ? "Your edits go into a new table. " + table.name + " stays as it is." : "A copy of " + table.name + " that you can edit without touching the original."}
     onConfirm={(name) => {
       const t = { ...ftClone(table), id: "ft" + Date.now(), name, sgr: fromDraft ? draftNumbers() : ftClone(table).sgr };
       store.put(t); if (fromDraft) setDraft(mkDraft(table)); setSel(t.id); njToast((fromDraft ? "Saved as new table · " : "Table duplicated · ") + name);
     }} />);
   // one protection, not two: Undo restores the table exactly, so no confirmation in front of it
-  const del = () => { const gone = ftClone(table); store.remove(gone.id); setSel((store.tables[0] || {}).id || ""); njToast("Feed table deleted · " + gone.name + " · tanks fed from it need another table before their next feed calculation", "Undo", () => { store.put(gone); setSel(gone.id); }); };
+  const del = () => { if (!ftGate("delete the feed table")) return; const gone = ftClone(table); store.remove(gone.id); setSel((store.tables[0] || {}).id || ""); njToast("Feed table deleted · " + gone.name + " · tanks fed from it need another table before their next feed calculation", "Undo", () => { store.put(gone); setSel(gone.id); }); };
 
   const onImportFile = (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = "";
@@ -258,11 +261,13 @@ function FeedTablesView({ onBack }) {
   // grid keyboard + paste
   const focusCell = (r, c) => { const el = gridRef.current && gridRef.current.querySelector('input[data-r="' + r + '"][data-c="' + c + '"]'); if (el) { el.focus(); el.select(); } };
   const onKey = (e, r, c) => {
+    if (ftView && (e.key.length === 1 || e.key === "Backspace" || e.key === "Delete")) { e.preventDefault(); njAskSignIn("edit feed tables"); return; }
     if (e.key === "Enter") { e.preventDefault(); focusCell(r + (e.shiftKey ? -1 : 1), c); }
     else if (e.key === "Escape") { setCell(r, c, String(table.sgr[r][c])); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); focusCell(r + (e.key === "ArrowDown" ? 1 : -1), c); }
   };
   const onPaste = (e, r, c) => {
+    if (ftView) { e.preventDefault(); njAskSignIn("edit feed tables"); return; }
     const txt = e.clipboardData && e.clipboardData.getData("text");
     if (!txt || !/[\t\n]/.test(txt.trim())) return;   // a single value pastes normally
     e.preventDefault();
@@ -294,7 +299,7 @@ function FeedTablesView({ onBack }) {
     <React.Fragment>
       <button className="bio-back" onClick={onBack}><Icon name="arrow-left" size={16} /> Back to Feeding</button>
       <NjEmpty size="region" icon="table-2" title="No feed tables" body="Import a table, or download the template and fill it in Excel first."
-        action={<button className="btn btn-primary" onClick={() => fileRef.current && fileRef.current.click()}><Icon name="upload" size={16} /> Import table</button>} />
+        action={<button className="btn btn-primary" onClick={() => ftGate("import a feed table") && fileRef.current && fileRef.current.click()}><Icon name="upload" size={16} /> Import table</button>} />
       <input ref={fileRef} type="file" accept=".csv,.txt,text/csv" hidden onChange={onImportFile} />
     </React.Fragment>
   );
@@ -310,7 +315,7 @@ function FeedTablesView({ onBack }) {
         <div className="bio-actions">
           <button className="btn btn-secondary" onClick={() => ftDownload("feed-table-template.csv", ftCsv(FT_TEMPLATE_WEIGHTS, FT_TEMPS_0_20, null))} title="An empty table in the import format: fill it in Excel, then import it">
             <Icon name="file-down" size={16} /> Download template</button>
-          <button className="btn btn-secondary" onClick={() => fileRef.current && fileRef.current.click()}><Icon name="upload" size={16} /> Import table</button>
+          <button className="btn btn-secondary" onClick={() => ftGate("import a feed table") && fileRef.current && fileRef.current.click()}><Icon name="upload" size={16} /> Import table</button>
           <input ref={fileRef} type="file" accept=".csv,.txt,text/csv,.xlsx,.xls" hidden onChange={onImportFile} />
         </div>
       </div>
@@ -358,7 +363,7 @@ function FeedTablesView({ onBack }) {
                     const bad = !ftCellOk(s), ch = !bad && isChanged(r, c);
                     return (
                       <td key={t} className={"ftbl-cell" + (ftNum(s) === 0 ? " zero" : "") + (ch ? " changed" : "") + (bad ? " bad" : "") + (hlSet.has(r + ":" + c) ? " hl" : "")}>
-                        <input className="ftbl-in data" data-r={r} data-c={c} inputMode="decimal" value={s} aria-label={"SGR at " + w + " g, " + t + " °C"}
+                        <input className="ftbl-in data" data-r={r} data-c={c} inputMode="decimal" value={s} readOnly={ftView} aria-label={"SGR at " + w + " g, " + t + " °C"}
                           title={ch ? "Saved value " + table.sgr[r][c] + " · Esc restores it" : undefined}
                           onChange={(e) => setCell(r, c, e.target.value)} onKeyDown={(e) => onKey(e, r, c)} onPaste={(e) => onPaste(e, r, c)} onFocus={(e) => e.target.select()} />
                       </td>

@@ -108,23 +108,25 @@ function FfManualDialog({ n, s, running }) {
 }
 
 function FfControl({ n, s, ft }) {
-  const can = ffCanManual();
+  // a viewer sees the controls a signed-in operator would; any click asks to sign in
+  const can = ffCanManual() || njViewing();
+  const manGate = () => njGate("Fish Feeding", "Manual Feeder Control", "control the feeder by hand");
   const m = ffMode(n, s);
   const running = ffRunning(ft, s);
   if (!can && !m) return null;
-  const toggleRun = () => openDialog(<ConfirmDialog
+  const toggleRun = () => manGate() && openDialog(<ConfirmDialog
     title={(m.run ? "Stop" : "Start") + " FDR" + s + "?"}
     message={m.run ? "The screw stops until you start it or it returns to Auto." : "The screw runs continuously until you stop it or it returns to Auto. Feed delivered is not planned for."}
     detail={"Tank " + n + " · Manual · " + m.reason} confirmLabel={m.run ? "Stop" : "Start"}
     onConfirm={() => { feedSet(n, ffKey("mode", s), Object.assign({}, m, { run: !m.run })); ffLog("Tank " + n + " FDR" + s + (m.run ? " stopped" : " started") + " manually."); }} />);
-  const toAuto = () => openDialog(<ConfirmDialog
+  const toAuto = () => manGate() && openDialog(<ConfirmDialog
     title={"Return FDR" + s + " to Auto?"} message="The feed calculation takes over again and catches up on today's plan."
     detail={"Tank " + n} confirmLabel="Return to Auto"
     onConfirm={() => { feedSet(n, ffKey("mode", s), null); ffLog("Tank " + n + " FDR" + s + " returned to Auto."); }} />);
   if (!m) return (
     <div className="ffc ffc-auto">
       <div className="ffc-txt"><span className="ffc-mode">Auto</span><span className="caption">The feed calculation starts and stops this screw.</span></div>
-      <button className="btn btn-secondary btn-sm" onClick={() => openDialog(<FfManualDialog n={n} s={s} running={running} />)}>Switch to Manual</button>
+      <button className="btn btn-secondary btn-sm" onClick={() => manGate() && openDialog(<FfManualDialog n={n} s={s} running={running} />)}>Switch to Manual</button>
     </div>
   );
   return (
@@ -182,8 +184,8 @@ function FeederDialog({ n, s = 1, hyflow }) {
   const chg = Object.keys(saved).filter((k) => dr[k] !== saved[k]);
   const fdErr = Object.keys(FD_F).filter((k) => FD_F[k].min != null && (dr[k] == null || dr[k] < FD_F[k].min || dr[k] > FD_F[k].max)).map((k) => FD_F[k].l + ": allowed " + FD_F[k].min + "–" + FD_F[k].max + " " + FD_F[k].u + ".")[0] || null;
   const fdBad = (k) => FD_F[k].min != null && (dr[k] == null || dr[k] < FD_F[k].min || dr[k] > FD_F[k].max);
-  const fdSave = () => { if (fdErr) return; chg.forEach((k) => feedSet(n, ffKey(k, s), dr[k])); njToast(chg.length + (chg.length === 1 ? " change" : " changes") + " saved · Tank " + n + " feeder " + s + "."); };
-  const fdNumF = (k) => <NjNumIn value={dr[k]} unit={FD_F[k].u} bad={fdBad(k)} label={FD_F[k].l} onChange={(v) => setDr((p) => ({ ...p, [k]: v }))} />;
+  const fdSave = () => { if (fdErr) return; if (!njGate("Fish Feeding", "Edit Feed Settings", "change feeder settings")) return; chg.forEach((k) => feedSet(n, ffKey(k, s), dr[k])); njToast(chg.length + (chg.length === 1 ? " change" : " changes") + " saved · Tank " + n + " feeder " + s + "."); };
+  const fdNumF = (k) => <NjNumIn value={dr[k]} unit={FD_F[k].u} bad={fdBad(k)} label={FD_F[k].l} disabled={njViewing()} viewAsk="change feeder settings" onChange={(v) => setDr((p) => ({ ...p, [k]: v }))} />;
 
   const fdNum = (v, u, d = 1) => (v == null ? "—" : v.toFixed(d) + " " + u);
   const extra = [
@@ -425,14 +427,15 @@ function FeedDistributionDialog({ n, todayTarget }) {
   const reset = () => { pushHist(); setVals(EVEN24()); setSelId(null); };
 
   const sel = curves.find((c) => c.id === selId) || null;
-  const newCurve = () => openDialog(<CurveSaveAsDialog onSave={(name) => { const id = feedCurveAdd(name, vals); setSelId(id); if (window.njToast) window.njToast("Curve \u201c" + name + "\u201d saved"); }} />);
+  const curveGate = (what) => njGate("Fish Feeding", "Edit Feed Curves", what);
+  const newCurve = () => curveGate("save a feed curve") && openDialog(<CurveSaveAsDialog onSave={(name) => { const id = feedCurveAdd(name, vals); setSelId(id); if (window.njToast) window.njToast("Curve \u201c" + name + "\u201d saved"); }} />);
   const overwrite = () => {
-    if (!sel) return;
+    if (!sel || !curveGate("overwrite a feed curve")) return;
     openDialog(<ConfirmDialog title="Overwrite curve" message={"Replace \u201c" + sel.name + "\u201d with the current distribution?"} confirmLabel="Overwrite"
       onConfirm={() => { feedCurveUpdate(sel.id, { vals }); if (window.njToast) window.njToast("Curve \u201c" + sel.name + "\u201d updated"); }} />);
   };
   const del = () => {
-    if (!sel) return;
+    if (!sel || !curveGate("delete a feed curve")) return;
     openDialog(<ConfirmDialog title="Delete curve" tone="danger" message={"Delete \u201c" + sel.name + "\u201d? This cannot be undone."} confirmLabel="Delete"
       onConfirm={() => { feedCurveRemove(sel.id); setSelId(null); if (window.njToast) window.njToast("Curve \u201c" + sel.name + "\u201d deleted"); }} />);
   };
@@ -445,6 +448,7 @@ function FeedDistributionDialog({ n, todayTarget }) {
   // ONE commit: the Enabled / Disabled switch above already decides whether the custom curve is
   // active. "Commit" and "Commit & activate" used to run the same code.
   const commit = () => {
+    if (!curveGate("commit the feed distribution")) return;
     feedSetDist(n, vals, custom);
     closeDialog();
     if (window.njToast) window.njToast(

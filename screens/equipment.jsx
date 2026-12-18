@@ -107,9 +107,9 @@ function EquipmentDialog({ equip: equip0 }) {
         </div>
         {!(equip.noMode && equip.canStartStop === false) && (
           <div className="eq-control-r">
-            {!equip.noMode && (canCtl ? <EqModeToggle mode={mode} onChange={requestMode} /> : <span className="eq-mode-ro" title={noPerm("Control Equipment")}><Icon name="lock" size={12} /> {mode}</span>)}
+            {!equip.noMode && (canCtl || njViewing() ? <EqModeToggle mode={mode} onChange={canCtl ? requestMode : () => njAskSignIn("control equipment")} /> : <span className="eq-mode-ro" title={noPerm("Control Equipment")}><Icon name="lock" size={12} /> {mode}</span>)}
             {equip.canStartStop !== false && (
-              <button className={"btn " + (running ? "btn-secondary btn-stop" : "btn-primary")} onClick={requestStartStop} disabled={!canCtl} title={canCtl ? undefined : noPerm("Control Equipment")}>
+              <button className={"btn " + (running ? "btn-secondary btn-stop" : "btn-primary")} {...njGateProps("NJORD", "Control Equipment", "control equipment", requestStartStop)}>
                 <Icon name={running ? "square" : "play"} size={14} /> {running ? "Stop" : "Start"}
               </button>
             )}
@@ -144,7 +144,7 @@ function EquipmentDialog({ equip: equip0 }) {
                     <span className="eq-sp-l">{s.l}{s.min != null && <span className="eq-sp-rng data">{s.min}–{s.max} {s.u}</span>}</span>
                     <span className="eq-sp-r">
                       {sp[s.key] !== spSaved[s.key] && <span className="eq-sp-was data">was {dec(spSaved[s.key])}</span>}
-                      <span title={canSp ? undefined : noPerm("Change Parameters")}><NjNumIn value={sp[s.key]} unit={s.u} bad={spBad(s)} label={s.l} disabled={!canSp} onChange={(v) => setSp((p) => ({ ...p, [s.key]: v }))} /></span>
+                      <span title={canSp || njViewing() ? undefined : noPerm("Change Parameters")}><NjNumIn value={sp[s.key]} unit={s.u} bad={spBad(s)} label={s.l} disabled={!canSp} viewAsk="change setpoints" onChange={(v) => setSp((p) => ({ ...p, [s.key]: v }))} /></span>
                     </span>
                   </div>
                 ))}
@@ -188,7 +188,7 @@ function EquipmentDialog({ equip: equip0 }) {
                         {["hi", "lo"].map((w) => (
                           <label key={w} className="eq-lim-f">
                             <span className={"sn-lim-k " + (w === "hi" ? "warn" : "crit")}>{w === "hi" ? "H" : "L"}</span>
-                            <span title={canLim ? undefined : noPerm("Change Alarm Limits")}><NjNumIn value={lim[w + i]} w={84} unit={l.u} allowEmpty disabled={!canLim} label={l.l + " " + (w === "hi" ? "high" : "low") + " limit"} onChange={(v) => setLim((p) => ({ ...p, [w + i]: v }))} /></span>
+                            <span title={canLim || njViewing() ? undefined : noPerm("Change Alarm Limits")}><NjNumIn value={lim[w + i]} w={84} unit={l.u} allowEmpty disabled={!canLim} viewAsk="change alarm limits" label={l.l + " " + (w === "hi" ? "high" : "low") + " limit"} onChange={(v) => setLim((p) => ({ ...p, [w + i]: v }))} /></span>
                           </label>
                         ))}
                       </div>

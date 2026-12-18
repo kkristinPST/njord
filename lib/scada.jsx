@@ -163,7 +163,7 @@ function ParamRow({ r, tag, group, override, onApply }) {
         <span className="pl">{r.l}</span>
         <span className="param-row-r">
           {trend}
-          {njCanDo("Change Parameters")
+          {njCanDo("Change Parameters") || njViewing()
             ? <button className="pv box pv-edit" onClick={edit} title="Edit value" aria-label={"Edit " + r.l + ", currently " + disp}>{disp}<Icon name="pencil" size={12} /></button>
             : <span className="pv box" title="Needs the Change Parameters permission">{disp} <Icon name="lock" size={12} /></span>}
         </span>

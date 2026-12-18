@@ -153,13 +153,13 @@ function SensorOverview({ s, cfg, draft, setDraft, alarm, supp, canLim }) {
       {shown.length > 0 && (
         <div className="sn-limrow">
           {shown.map(([k, name, sh]) => {
-            const l = draft.limits[k], ed = cfg.limits[k].access === "edit" && cfg.limits[k].v != null && canLim;
+            const l = draft.limits[k], open = cfg.limits[k].access === "edit" && cfg.limits[k].v != null, ed = open && canLim, ask = open && njViewing();
             const tone = k === "hihi" || k === "lolo" ? "crit" : "warn";
             return (
-              <label key={k} className="de-field sn-limf" title={ed ? undefined : cfg.limits[k].access === "edit" && cfg.limits[k].v != null ? "Needs the Change Alarm Limits permission" : "View only"}>
+              <label key={k} className="de-field sn-limf" title={ed || ask ? undefined : open ? "Needs the Change Alarm Limits permission" : "View only"}>
                 <span className="de-field-l"><span className={"sn-lim-k " + tone}>{sh}</span> {name}</span>
-                {ed
-                  ? <NjNumIn value={l.v} unit={cfg.unit || s.unit} label={name + " limit"} onChange={(v) => setDraft({ ...draft, limits: { ...draft.limits, [k]: { ...l, v } } })} />
+                {ed || ask
+                  ? <NjNumIn value={l.v} unit={cfg.unit || s.unit} label={name + " limit"} disabled={!ed} viewAsk="change alarm limits" onChange={(v) => setDraft({ ...draft, limits: { ...draft.limits, [k]: { ...l, v } } })} />
                   : <span className="data sn-limf-v">{l.v == null ? "Off" : snFmt(l.v, Math.max(d, snDec(l.v)))}<span className="u"> {l.v == null ? "" : cfg.unit || s.unit}</span></span>}
               </label>);
           })}
@@ -223,8 +223,8 @@ function SensorAdminTab({ s, draft, setDraft, can }) {
       </div>
       <div className="eqx-h eqx-h2"><Icon name="ruler" size={14} /> Measuring range</div>
       <div className="sn-range">
-        <label className="de-field"><span className="de-field-l">4 mA reads</span><NjNumIn value={draft.min} unit={u} disabled={!can} label="Range at 4 mA" onChange={(v) => setDraft({ ...draft, min: v })} /></label>
-        <label className="de-field"><span className="de-field-l">20 mA reads</span><NjNumIn value={draft.max} unit={u} disabled={!can} label="Range at 20 mA" onChange={(v) => setDraft({ ...draft, max: v })} /></label>
+        <label className="de-field"><span className="de-field-l">4 mA reads</span><NjNumIn value={draft.min} unit={u} disabled={!can} viewAsk="configure sensors" label="Range at 4 mA" onChange={(v) => setDraft({ ...draft, min: v })} /></label>
+        <label className="de-field"><span className="de-field-l">20 mA reads</span><NjNumIn value={draft.max} unit={u} disabled={!can} viewAsk="configure sensors" label="Range at 20 mA" onChange={(v) => setDraft({ ...draft, max: v })} /></label>
       </div>
       <p className="caption sn-cap">Every reading from this transmitter is scaled to this range. Match it to the instrument's own range.</p>
       <div className="eqx-h eqx-h2"><Icon name="sliders-horizontal" size={14} /> Alarm limits</div>
@@ -235,15 +235,15 @@ function SensorAdminTab({ s, draft, setDraft, can }) {
           return (
             <tr key={k}>
               <td className="td-strong"><span className={"sn-lim-k " + (k === "hihi" || k === "lolo" ? "crit" : "warn")}>{sh}</span> {name}</td>
-              <td><NjNumIn value={l.v} unit={u} w={88} allowEmpty disabled={!can} label={name + " limit"} onChange={(v) => setL(k, { v })} /></td>
-              <td><div className="segmented sn-acc">{SN_ACCESS.map(([id, lb]) => <button key={id} className={"seg" + (l.access === id ? " active" : "")} disabled={!can} onClick={() => setL(k, { access: id })}>{lb}</button>)}</div></td>
-              <td><NjNumIn value={l.on} unit="s" w={64} disabled={!can || l.v == null} label={name + " on delay"} onChange={(v) => setL(k, { on: Math.max(0, Math.round(v)) })} /></td>
-              <td><NjNumIn value={l.off} unit="s" w={64} disabled={!can || l.v == null} label={name + " off delay"} onChange={(v) => setL(k, { off: Math.max(0, Math.round(v)) })} /></td>
+              <td><NjNumIn value={l.v} unit={u} w={88} allowEmpty disabled={!can} viewAsk="configure sensors" label={name + " limit"} onChange={(v) => setL(k, { v })} /></td>
+              <td><div className="segmented sn-acc">{SN_ACCESS.map(([id, lb]) => <button key={id} className={"seg" + (l.access === id ? " active" : "")} {...njGateProps("NJORD", "Configure Sensors", "configure sensors", () => setL(k, { access: id }))}>{lb}</button>)}</div></td>
+              <td><NjNumIn value={l.on} unit="s" w={64} disabled={!can || l.v == null} viewAsk={l.v == null ? null : "configure sensors"} label={name + " on delay"} onChange={(v) => setL(k, { on: Math.max(0, Math.round(v)) })} /></td>
+              <td><NjNumIn value={l.off} unit="s" w={64} disabled={!can || l.v == null} viewAsk={l.v == null ? null : "configure sensors"} label={name + " off delay"} onChange={(v) => setL(k, { off: Math.max(0, Math.round(v)) })} /></td>
             </tr>);
         })}</tbody>
       </table>
       <p className="caption sn-cap">Empty value = limit off. Edit: operators see and change it. View: operators see it. Hidden: shown here only, still alarms. On delay = how long the value must stay past the limit before the alarm raises; off delay = how long back inside before it returns.</p>
-      {!can && <p className="caption sn-cap">Changing sensor configuration needs the Configure Sensors permission (Settings · Roles).</p>}
+      {!can && <p className="caption sn-cap">{njViewing() ? "Sign in to change the sensor configuration." : "Changing sensor configuration needs the Configure Sensors permission (Settings · Roles)."}</p>}
     </div>
   );
 }

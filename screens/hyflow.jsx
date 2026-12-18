@@ -175,7 +175,7 @@ function HfTankCard({ L }) {
   const total = L.screws.reduce((a, s) => a + Number(s.today), 0);
   const multi = L.screws.length > 1;
   const share = multi ? L.screws.map((s) => Math.round(Number(s.today) / total * 100)) : null;
-  const toggleRun = () => openDialog(<ConfirmDialog
+  const toggleRun = () => njGate("Fish Feeding", "Pause / Resume Feeding", (run ? "stop" : "start") + " HyFlow feeding") && openDialog(<ConfirmDialog
     title={(run ? "Stop" : "Start") + " HyFlow feeding to Tank " + L.n + "?"}
     message={run
       ? "Stops dosing to this tank. The line is flushed before the feed valve closes."
@@ -183,7 +183,7 @@ function HfTankCard({ L }) {
     detail={L.tag + " · " + L.screws.length + (L.screws.length > 1 ? " feedscrews" : " feedscrew")}
     confirmLabel={run ? "Stop feeding" : "Start feeding"} tone={run ? "danger" : "primary"}
     onConfirm={() => { setRun(!run); njToast("Tank " + L.n + " HyFlow " + (run ? "stopped" : "started"), "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
-  const manualFlush = () => openDialog(<ConfirmDialog
+  const manualFlush = () => njGate("NJORD", "Control Equipment", "flush the HyFlow line") && openDialog(<ConfirmDialog
     title={"Flush the HyFlow line to Tank " + L.n + "?"}
     message="Runs the flushing setpoint through the line to clear remaining pellets. Dosing pauses for the flush duration."
     detail={"Flush duration 300 sec · time since last flush " + hfFlush(L.flush)}

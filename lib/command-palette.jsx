@@ -15,16 +15,21 @@ function cmdGoSystem(bId, dId, label) {
 // build the full command index once (rebuilt each open so live counts are fresh)
 function buildCommandIndex() {
   const items = [];
-  (window.NAV || []).forEach((n) => items.push({
+  // VIEW ONLY: list only what a viewer may open: the Viewer role's pages, no Settings, no
+  // Rationalization, no Paging groups (on-call is never shown to a viewer)
+  const viewing = !!(window.njViewing && njViewing());
+  const see = (id) => !window.njCanSee || njCanSee(id);
+  (window.NAV || []).filter((n) => see(n.id)).forEach((n) => items.push({
     kind: "Screen", label: n.label,
     hint: "Go to screen", run: () => { if (n.id === "navigation" && window.__njGoPlan) window.__njGoPlan(); else if (window.__njNavigate) window.__njNavigate(n.id); },
   }));
-  ["Active", "Deactivated", "All Alarms", "Historical", "Statistics", "Rationalization"].forEach((t) => items.push({
+  (see("alarms") ? ["Active", "Deactivated", "All Alarms", "Historical", "Statistics"].concat(viewing ? [] : ["Rationalization"]) : []).forEach((t) => items.push({
     kind: "Alarms", label: "Alarms · " + t, hint: "Open alarm list",
     run: () => { if (window.__njGoAlarms) window.__njGoAlarms(t); },
   }));
   const toSev = window.njSev || ((s) => s);
   (window.FACILITY || []).forEach((b) => (b.depts || []).forEach((d) => (d.systems || []).forEach((s) => {
+    if (!see(/feeding/i.test(s.label) ? "feeding" : "navigation")) return;
     items.push({
       kind: "System", label: s.label, status: toSev(s.status),
       hint: b.name + " · " + d.name + (d.sub ? " · " + d.sub : ""), sub: b.name + " " + d.name,
@@ -40,9 +45,9 @@ function buildCommandIndex() {
     { label: "Help", sub: "help manual documentation user guide", hint: "Open the user manual", run: () => window.openHelp && window.openHelp() },
     { label: "Preferences", sub: "theme density text size units default screen", hint: "Your per-device view settings", run: () => window.openPreferences && window.openPreferences() },
     { label: "Notes", sub: "shift handover note", hint: "Open notes", run: () => window.openNotes && window.openNotes() },
-    { label: "Paging groups", sub: "on-call duty list vaktliste roster who is on duty tonight swap", hint: "Edit who is on call, in a window", run: () => window.openDutyList && window.openDutyList() },
+    viewing ? null : { label: "Paging groups", sub: "on-call duty list vaktliste roster who is on duty tonight swap", hint: "Edit who is on call, in a window", run: () => window.openDutyList && window.openDutyList() },
     { label: "Discover NJORD", sub: "modules add-ons package licence upgrade", hint: "Your package & further modules", run: () => window.openDiscover && window.openDiscover() },
-  ].forEach((a) => items.push(Object.assign({ kind: "Action" }, a)));
+  ].filter(Boolean).forEach((a) => items.push(Object.assign({ kind: "Action" }, a)));
   return items;
 }
 

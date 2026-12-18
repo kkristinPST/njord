@@ -204,10 +204,22 @@ function Stepper({ value, step, unit, onChange, min, max }) {
 
 /* ── inline number field: the system's standard input (de-input) + unit. Commits on blur / Enter;
    an unparsable entry snaps back. Used wherever a value is edited IN the dialog it is shown in. ── */
-function NjNumIn({ value, onChange, disabled, allowEmpty, unit, w = 120, bad, label, step = "any", min, max }) {
+// viewAsk (optional): what a viewer would do here ("change setpoints"). While viewing, a disabled
+// field stays focusable and read-only, and clicking or typing in it asks to sign in.
+function NjNumIn({ value, onChange, disabled, allowEmpty, unit, w = 120, bad, label, step = "any", min, max, viewAsk }) {
   const [txt, setTxt] = React.useState(value == null ? "" : String(value));
   React.useEffect(() => { setTxt(value == null ? "" : String(value)); }, [value]);
   const commit = (raw) => { const n = parseFloat(String(raw).replace(",", ".")); if (String(raw).trim() === "") { if (allowEmpty) onChange(null); else setTxt(value == null ? "" : String(value)); } else if (!isNaN(n)) { if (n !== value) onChange(n); } else setTxt(value == null ? "" : String(value)); };
+  if (disabled && viewAsk && njViewing()) {
+    const ask = (e) => { e.preventDefault(); njAskSignIn(viewAsk); };
+    return (
+      <span className="nj-num">
+        <input type="number" readOnly className="de-input data nj-num-in" style={{ width: w }} value={txt} placeholder={allowEmpty ? "Off" : ""} aria-label={label} title={"Sign in to " + viewAsk}
+          onMouseDown={ask} onKeyDown={(e) => { if (e.key !== "Tab") ask(e); }} />
+        {unit ? <span className="nj-num-u">{unit}</span> : null}
+      </span>
+    );
+  }
   return (
     <span className="nj-num">
       <input type="number" className={"de-input data nj-num-in" + (bad ? " de-bad" : "")} style={{ width: w }} value={txt} disabled={disabled} placeholder={allowEmpty ? "Off" : ""} aria-label={label} step={step} min={min} max={max}
@@ -252,6 +264,30 @@ function njAskSignIn(what) {
     detail={page ? "This page isn't shown to viewers. You'll come back to this screen." : "Every change is recorded under the name of the person who made it. You'll come back to this screen."}
     confirmLabel="Sign in" onConfirm={() => window.njOpenSignIn && njOpenSignIn()} />);
   return true;
+}
+// ONE gate for every action. `module`/`perm` name the role permission (Settings · Roles); pass
+// perm = null for an action any signed-in user may take (Create ticket, feedback). `what` finishes
+// "Sign in to …" / "… needs the X permission". Returns true when the caller may go ahead.
+//   viewing            → the "Sign in to make changes" dialog, false
+//   signed in, denied  → the "Not permitted" dialog naming the permission, false
+function njPermitted(module, perm) { return !perm || !window.njCan || njCan(module, perm); }
+function njNotPermitted(perm, what) {
+  openDialog(<ConfirmDialog title="Not permitted" icon="lock" message={"To " + (what || "do this") + " you need the " + perm + " permission."} detail="Ask a supervisor, or see Settings · Roles." confirmLabel="OK" />);
+}
+function njGate(module, perm, what) {
+  if (njViewing()) { njAskSignIn(what); return false; }
+  if (njPermitted(module, perm)) return true;
+  njNotPermitted(perm, what);
+  return false;
+}
+// the same rule for a BUTTON: spread the result onto it ({...njGateProps(...)}) after its own
+// title. Viewing: the button stays enabled and a click asks to sign in (title "Sign in to …").
+// Signed in without the permission: disabled, title "Needs the X permission". Allowed: onClick
+// as given, and no title, so the button keeps its own.
+function njGateProps(module, perm, what, onClick) {
+  if (njViewing()) return { onClick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); njAskSignIn(what); }, disabled: false, title: "Sign in to " + (what || "make changes") };
+  if (njPermitted(module, perm)) return { onClick };
+  return { onClick, disabled: true, title: "Needs the " + perm + " permission" };
 }
 function WriteConfirmDialog({ title, tag, rows, onConfirm, note }) {
   const [cm, setCm] = React.useState("");
@@ -452,7 +488,7 @@ function CreateTicketDialog({ preset }) {
     </Dialog>
   );
 }
-function openCreateTicket(preset) { openDialog(<CreateTicketDialog preset={preset} />); }
+function openCreateTicket(preset) { if (!njGate(null, null, "create a support ticket")) return; openDialog(<CreateTicketDialog preset={preset} />); }
 
 /* ── parameter change history (opened from the edit dialog's history icon) ── */
 function genParamHistory(tag, label, value, unit) {
@@ -733,7 +769,7 @@ function PreferencesDialog() {
 }
 function openPreferences() { openDialog(<PreferencesDialog />); }
 
-Object.assign(window, { njViewing, njAskSignIn });
+Object.assign(window, { njViewing, njAskSignIn, njGate, njGateProps, njPermitted, njNotPermitted });
 Object.assign(window, { NjRange, requestCloseDialog, njDialogDirty, njLeaveGuard, njCanDo, WriteConfirmDialog,
   dlgStore, openDialog, closeDialog, closeAllDialogs, DialogHost,
   Dialog, DlgHeader, TrendChart, genTrend, Stepper, SetpointDialog, ConfirmDialog, HelpDialog, openHelp,

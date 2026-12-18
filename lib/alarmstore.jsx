@@ -183,8 +183,10 @@ function alarmCounts() {
   return c;
 }
 
-// VIEW ONLY: nobody signed in may acknowledge, block or restore an alarm; ask for a sign-in instead
-function _viewGuard(what) { return !!(window.njAskSignIn && window.njAskSignIn(what)); }
+// VIEW ONLY: nobody signed in may acknowledge, block or restore an alarm; ask for a sign-in instead.
+// Signed in, the role permission decides (ack: Acknowledge Alarms, block/reactivate: Block Alarms,
+// out of service/restore: Deactivate Alarms). True = refused (the caller stops).
+function _viewGuard(what, perm) { return !!window.njGate && !window.njGate("NJORD", perm, what); }
 function _apply(ids, fn) {
   const set = new Set([].concat(ids));
   alarmHub.rows.forEach((a) => { if (set.has(a.id)) fn(a); });
@@ -195,7 +197,7 @@ function _apply(ids, fn) {
 // acknowledge is a mass-silence, and the one action in this register that must be reversible.
 function ackAlarms(ids) {
   const done = [];
-  if (_viewGuard("acknowledge alarms")) return done;
+  if (_viewGuard("acknowledge alarms", "Acknowledge Alarms")) return done;
   _apply(ids, (a) => { if (a.supp === "none" && a.state === "unack") { a.state = "ack"; done.push(a.id); } });
   return done;
 }
@@ -205,7 +207,7 @@ function unackAlarms(ids) { _apply(ids, (a) => { if (a.supp === "none" && a.stat
 
 // Block an alarm (Deactivated · Blocked). Optional mins>0 sets an auto-reactivate timer.
 function blockAlarms(ids, reason, mins) {
-  if (_viewGuard("block alarms")) return;
+  if (_viewGuard("block alarms", "Block Alarms")) return;
   const m = mins || 0;
   _apply(ids, (a) => {
     a.supp = "blocked"; a.auto = false; a.blockedBy = "E. Sørensen";
@@ -214,11 +216,11 @@ function blockAlarms(ids, reason, mins) {
   });
 }
 // Reactivate a Blocked alarm (operator-blocked only; logic-controlled blocks are read-only).
-function reactivateAlarms(ids) { if (_viewGuard("reactivate alarms")) return; _apply(ids, (a) => { if (a.supp === "blocked" && !a.auto) { a.supp = "none"; a.blockExp = null; } }); }
+function reactivateAlarms(ids) { if (_viewGuard("reactivate alarms", "Block Alarms")) return; _apply(ids, (a) => { if (a.supp === "blocked" && !a.auto) { a.supp = "none"; a.blockExp = null; } }); }
 // Take out of service for maintenance (Deactivated · Out of service).
-function outOfServiceAlarms(ids, reason) { if (_viewGuard("take alarms out of service")) return; _apply(ids, (a) => { a.supp = "oos"; a.oosBy = "E. Sørensen"; a.oosReason = reason || "Maintenance"; a.oosAt = "04/03/2026 13:02"; }); }
+function outOfServiceAlarms(ids, reason) { if (_viewGuard("take alarms out of service", "Deactivate Alarms")) return; _apply(ids, (a) => { a.supp = "oos"; a.oosBy = "E. Sørensen"; a.oosReason = reason || "Maintenance"; a.oosAt = "04/03/2026 13:02"; }); }
 // Return any operator-deactivated alarm (blocked or oos) back to service.
-function restoreAlarms(ids) { if (_viewGuard("return alarms to service")) return; _apply(ids, (a) => { if ((a.supp === "blocked" && !a.auto) || a.supp === "oos") { a.supp = "none"; a.blockExp = null; } }); }
+function restoreAlarms(ids) { if (_viewGuard("return alarms to service", "Deactivate Alarms")) return; _apply(ids, (a) => { if ((a.supp === "blocked" && !a.auto) || a.supp === "oos") { a.supp = "none"; a.blockExp = null; } }); }
 // backward-compat aliases (old shelving API → blocking)
 function shelveAlarms(ids, reason, mins) { blockAlarms(ids, reason, mins); }
 function unshelveAlarms(ids) { reactivateAlarms(ids); }

@@ -9,8 +9,10 @@
 // curated categorical pen palette (reads as data series, not status)
 const TREND_PALETTE = ["#00AEEE", "#7C5CFC", "#00C483", "#E0529C", "#0E7490", "#F2A900", "#EF6C4D", "#5C646F"];
 
-// the signed-in operator (owner attribution for Trend Groups)
+// owner of the seeded Trend Groups. Ownership of anything created is the SESSION user
+// (tgMe), so a viewer ("Viewer") owns nothing and the next person to sign in owns their own.
 const NJ_CURRENT_USER = "E. Sørensen";
+function tgMe() { return window.njSessionUser ? njSessionUser() : NJ_CURRENT_USER; }
 
 // well-known parameters across the facility — tag is the canonical id
 const TREND_CATALOG = [
@@ -814,7 +816,7 @@ function ExportMenu({ label = "Download", icon = "download", primary, disabled, 
   };
   return (
     <div className="exp-menu" ref={wrapRef}>
-      <button className={cls} disabled={disabled} onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}>
+      <button className={cls} disabled={disabled} onClick={() => (open || !window.njGate || njGate("Analytics", "Export Trend Data", "download data")) && setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}>
         <Icon name={icon} size={btnClass ? 14 : 16} /> {label} <Icon name="chevron-down" size={14} />
       </button>
       {open && (
@@ -1748,7 +1750,7 @@ const trendGroupStore = {
   emit() { try { localStorage.setItem(TREND_GROUPS_LS, JSON.stringify(this.groups)); } catch (e) {} this.subs.forEach((f) => f()); },
   create({ name, visibility, pens }) {
     const grp = { id: "tg-" + Date.now(), name: (name || "Untitled group").trim(), visibility: visibility || "private",
-      owner: NJ_CURRENT_USER, pens: (pens || []).map(penDef), updated: tgStamp() };
+      owner: tgMe(), pens: (pens || []).map(penDef), updated: tgStamp() };
     this.groups = [grp, ...this.groups]; this.emit(); return grp;
   },
   update(id, patch) {
@@ -1761,7 +1763,7 @@ const trendGroupStore = {
   remove(id) { this.groups = this.groups.filter((g) => g.id !== id); this.emit(); },
   duplicate(id) {
     const s = this.groups.find((g) => g.id === id); if (!s) return null;
-    const grp = { id: "tg-" + Date.now(), name: s.name + " (copy)", visibility: "private", owner: NJ_CURRENT_USER,
+    const grp = { id: "tg-" + Date.now(), name: s.name + " (copy)", visibility: "private", owner: tgMe(),
       pens: s.pens.map(penDef), updated: tgStamp() };
     this.groups = [grp, ...this.groups]; this.emit(); return grp;
   },
@@ -1771,7 +1773,7 @@ function useTrendGroups() {
   React.useEffect(() => trendGroupStore.sub(force), []);
   return trendGroupStore;
 }
-function trendGroupIsOwner(g) { return g && g.owner === NJ_CURRENT_USER; }
+function trendGroupIsOwner(g) { return !!g && g.owner === tgMe(); }
 // resolve a group's stored defs → live pens (catalog params get fresh catalog data)
 function groupToPens(group) {
   return (group.pens || []).map((p) => {
@@ -2046,7 +2048,7 @@ function TrendExportDialog() {
     </Dialog>
   );
 }
-function openTrendExport() { openDialog(<TrendExportDialog />); }
+function openTrendExport() { if (window.njGate && !njGate("Analytics", "Export Trend Data", "download trend data")) return; openDialog(<TrendExportDialog />); }
 
 // ── signal tree (system → equipment → parameter) — shared by the desktop Browse-signals dialog
 // and the mobile Browse-signals screen, so both surfaces read ONE derivation of the catalog.

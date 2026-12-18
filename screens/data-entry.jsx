@@ -143,6 +143,11 @@ const deStore = {
     entries.forEach((e) => { const t = deStore.tags.find((x) => x.id === e.id); if (t) deStore.raiseIfAlarm(t, e.value, stamp); });
   },
 };
+
+// every manual-data change (tags, readings, folders) needs Analytics · Enter Manual Data.
+// The write dialogs open through deOpen, so a viewer is asked to sign in before typing anything.
+function deGate(what) { return njGate("Analytics", "Enter Manual Data", what || "enter manual data"); }
+function deOpen(node) { if (deGate()) openDialog(node); }
 function useManualTags() { return React.useSyncExternalStore(deStore.subscribe, deStore.tagsSnap); }
 function useManualFolders() { return React.useSyncExternalStore(deStore.subscribe, deStore.foldersSnap); }
 
@@ -406,6 +411,7 @@ function DeMatrix({ rows, showPath, onDone }) {
     if (next && cellRef.current[next.id]) cellRef.current[next.id].focus();
   };
   const save = () => {
+    if (!deGate("save readings")) return;
     const dt = deTsParse(date, time);
     deStore.recordMany(entries, dt ? deTsOf(dt) : null);
     njToast(`${entries.length} reading${entries.length === 1 ? "" : "s"} logged · ${dt ? deTsOf(dt) : deTsNow()}`, "clipboard-check");
@@ -489,8 +495,8 @@ function TagDetailDialog({ tagId, existingPaths }) {
           </div>
           <div className="de-detail-actions">
             {numeric && <TrendBtn id={"MAN-" + tag.id} manual={tag.id} tag={tag.name} name={tag.name} unit={tag.unit} value={deNum(tag)} group="Manual" title="Send to Trends" />}
-            <button className="btn btn-secondary btn-sm" onClick={() => openDialog(<TagDialog tag={tag} existingPaths={existingPaths} />)}><Icon name="pencil" size={14} /> Edit</button>
-            <button className="btn btn-primary btn-sm" onClick={() => openDialog(<RecordValueDialog tag={tag} />)}><Icon name="plus" size={14} /> Add</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => deOpen(<TagDialog tag={tag} existingPaths={existingPaths} />)}><Icon name="pencil" size={14} /> Edit</button>
+            <button className="btn btn-primary btn-sm" onClick={() => deOpen(<RecordValueDialog tag={tag} />)}><Icon name="plus" size={14} /> Add</button>
           </div>
         </div>
         <div className="de-detail-grid">
@@ -728,13 +734,13 @@ function MeasurementRow({ tag, paths, onEnter, showPath }) {
   const st = deState(tag);
   const last = (tag.history || [])[0];
   const items = [
-    { icon: "pencil", label: "Edit tag details", onClick: () => openDialog(<TagDialog tag={tag} existingPaths={paths} />) },
+    { icon: "pencil", label: "Edit tag details", onClick: () => deOpen(<TagDialog tag={tag} existingPaths={paths} />) },
     { icon: "history", label: "View value history", onClick: () => openDialog(<TagDetailDialog tagId={tag.id} existingPaths={paths} />) },
     ...(numeric ? [{ icon: "line-chart", label: "Send to Trends", onClick: () => njSendToTrend("MAN-" + tag.id, { manual: tag.id, name: tag.name, unit: tag.unit, value: deNum(tag), group: "Manual" }) }] : []),
     { sep: true },
-    { icon: "copy", label: "Duplicate", onClick: () => { deStore.duplicateTag(tag.id); njToast(`"${tag.name}" duplicated.`); } },
-    { icon: "folder-input", label: "Move to folder…", onClick: () => openDialog(<MoveTagDialog tag={tag} existingPaths={paths} />) },
-    { icon: "trash-2", label: "Delete tag", danger: true, onClick: () => openDialog(<DeleteTagConfirm tag={tag} />) },
+    { icon: "copy", label: "Duplicate", onClick: () => { if (!deGate()) return; deStore.duplicateTag(tag.id); njToast(`"${tag.name}" duplicated.`); } },
+    { icon: "folder-input", label: "Move to folder…", onClick: () => deOpen(<MoveTagDialog tag={tag} existingPaths={paths} />) },
+    { icon: "trash-2", label: "Delete tag", danger: true, onClick: () => deOpen(<DeleteTagConfirm tag={tag} />) },
   ];
   return (
     <div className={"de-meas" + (st && st.kind !== "ok" ? " de-meas-oor" : "")}>
@@ -768,12 +774,12 @@ function MeasurementRow({ tag, paths, onEnter, showPath }) {
 function LocationRow({ node, name, depth, count, active, hasKids, isCol, paths, onSelect, onToggle }) {
   const [menu, setMenu] = React.useState(false);
   const items = [
-    { icon: "plus", label: "New measurement here", onClick: () => openDialog(<TagDialog existingPaths={paths} seedPath={node} />) },
-    { icon: "folder-plus", label: "New subfolder", onClick: () => openDialog(<FolderDialog existingPaths={paths} seedParent={node} />) },
+    { icon: "plus", label: "New measurement here", onClick: () => deOpen(<TagDialog existingPaths={paths} seedPath={node} />) },
+    { icon: "folder-plus", label: "New subfolder", onClick: () => deOpen(<FolderDialog existingPaths={paths} seedParent={node} />) },
     { sep: true },
-    { icon: "pencil", label: "Rename", onClick: () => openDialog(<RenameFolderDialog src={node} existingPaths={paths} />) },
-    { icon: "copy", label: "Duplicate folder", onClick: () => openDialog(<DuplicateFolderDialog src={node} existingPaths={paths} />) },
-    { icon: "trash-2", label: "Delete folder", danger: true, onClick: () => openDialog(<DeleteFolderConfirm path={node} tagCount={count} subCount={0} />) },
+    { icon: "pencil", label: "Rename", onClick: () => deOpen(<RenameFolderDialog src={node} existingPaths={paths} />) },
+    { icon: "copy", label: "Duplicate folder", onClick: () => deOpen(<DuplicateFolderDialog src={node} existingPaths={paths} />) },
+    { icon: "trash-2", label: "Delete folder", danger: true, onClick: () => deOpen(<DeleteFolderConfirm path={node} tagCount={count} subCount={0} />) },
   ];
   return (
     <div className={"de-loc" + (active ? " active" : "")} style={{ paddingLeft: 8 + depth * 16 }}>
@@ -837,7 +843,7 @@ function DataEntryScreen({ tab, onTab }) {
   else { visible = tags.filter((t) => t.path === active); grouped = false; showPath = false; }
   // stable ordering by path then name
   visible.sort((a, b) => (a.path + a.name).localeCompare(b.path + b.name));
-  const openEnter = (tag) => openDialog(<RecordValueDialog tag={tag} />);
+  const openEnter = (tag) => deOpen(<RecordValueDialog tag={tag} />);
   const subfolders = active ? childFolders(active) : [];
   const oorCount = visible.filter(deOutOfRange).length;
 
@@ -861,7 +867,7 @@ function DataEntryScreen({ tab, onTab }) {
         <aside className="de-rail" aria-label="Locations">
           <div className="de-rail-head">
             <span className="eyebrow">Locations</span>
-            <button className="de-rail-add" title="New folder" onClick={() => openDialog(<FolderDialog existingPaths={paths} />)}><Icon name="folder-plus" size={16} /></button>
+            <button className="de-rail-add" title="New folder" onClick={() => deOpen(<FolderDialog existingPaths={paths} />)}><Icon name="folder-plus" size={16} /></button>
           </div>
           <div className="de-rail-scroll">
             <button className={"de-loc de-loc-all" + (active === "" && !query ? " active" : "")} onClick={() => { setActive(""); setQ(""); }}>
@@ -887,7 +893,7 @@ function DataEntryScreen({ tab, onTab }) {
                     onClick={() => setView(v.k)}><Icon name={v.icon} size={14} /> {v.label}</button>
                 ))}
               </div>
-              <button className={"btn " + (view === "table" ? "btn-secondary" : "btn-primary")} onClick={() => openDialog(<TagDialog existingPaths={paths} seedPath={active || ""} />)}><Icon name="plus" size={16} /> New tag</button>
+              <button className={"btn " + (view === "table" ? "btn-secondary" : "btn-primary")} onClick={() => deOpen(<TagDialog existingPaths={paths} seedPath={active || ""} />)}><Icon name="plus" size={16} /> New tag</button>
             </div>
           </div>
 
@@ -906,7 +912,7 @@ function DataEntryScreen({ tab, onTab }) {
                 : <NjEmpty size="card" icon="clipboard-list"
                     title={subfolders.length ? "Nothing measured at this level" : "No measurements in this location yet"}
                     body={subfolders.length ? "Open a subfolder above to reach its measurement points." : "Create the first tag for this location to start logging readings against it."}
-                    action={!subfolders.length ? <button className="btn btn-primary" onClick={() => openDialog(<TagDialog existingPaths={paths} seedPath={active || ""} />)}><Icon name="plus" size={16} /> New tag</button> : null} />
+                    action={!subfolders.length ? <button className="btn btn-primary" onClick={() => deOpen(<TagDialog existingPaths={paths} seedPath={active || ""} />)}><Icon name="plus" size={16} /> New tag</button> : null} />
             )}
             {visible.length > 0 && (view === "table"
               ? <DeMatrix rows={visible} showPath={showPath} />

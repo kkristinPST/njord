@@ -48,6 +48,10 @@ const RATN_COLUMNS = [
   { key: "modifiedAt", label: "Last modified", type: "modified", w: 156 },
 ];
 const RATN_PRIO_LABEL = Object.fromEntries(RATN_PRIOS.map(([k, l]) => [k, l]));
+// every change to the master register needs NJORD · Manage Alarm Properties. (The tab is hidden
+// from viewers; signed in, a role without the permission is told so before anything opens.)
+function ratnGate(what) { return njGate("NJORD", "Manage Alarm Properties", what || "change alarm properties"); }
+
 // ---- register round trip: Download writes these columns, Import reads them back ----
 const RATN_IO = RATN_COLUMNS.filter((c) => c.key === "tag" || (c.edit && c.type !== "ro"));
 function ratnIoOut(c, r) {
@@ -198,7 +202,7 @@ function RatnCell({ row, col, onCommit }) {
   // boolean toggle (e.g. Allow shelving) — single-click, no two-step editor
   if (col.type === "bool") {
     return (
-      <button className="ratn-cellbtn ratn-boolcell" onClick={() => onCommit(col.key, !raw)} title="Click to toggle">
+      <button className="ratn-cellbtn ratn-boolcell" onClick={() => ratnGate() && onCommit(col.key, !raw)} title="Click to toggle">
         <span className={"ratn-bool" + (raw ? " on" : "")}>{raw ? <Icon name="check" size={12} color="#fff" /> : null}</span>
         <span className="ratn-bool-lbl">{raw ? "Allowed" : "Blocked"}</span>
       </button>
@@ -222,7 +226,7 @@ function RatnCell({ row, col, onCommit }) {
       : <span className="ratn-empty ratn-add">+ add</span>;
     else display = raw ? <span className="ratn-enumv">{raw}</span> : <span className="ratn-empty ratn-add">+ set</span>;
     return (
-      <button className={"ratn-cellbtn" + (col.type === "longtext" ? " ltcell" : "")} onClick={() => setEditing(true)} title="Click to edit">
+      <button className={"ratn-cellbtn" + (col.type === "longtext" ? " ltcell" : "")} onClick={() => ratnGate() && setEditing(true)} title="Click to edit">
         {display}<Icon name="pencil" size={12} />
       </button>
     );
@@ -274,7 +278,7 @@ function RatnCell({ row, col, onCommit }) {
 function RatnChangeNoteDialog({ label, field, from, to, count, onSave }) {
   const [reason, setReason] = React.useState("");
   const ok = reason.trim().length > 2;
-  const save = () => { if (!ok) return; onSave(reason.trim()); closeDialog(); };
+  const save = () => { if (!ok || !ratnGate()) return; onSave(reason.trim()); closeDialog(); };
   return (
     <Dialog width={480}>
       <DlgHeader icon="file-pen-line" name="Reason for change" tag={count > 1 ? count + " alarms" : null} onClose={closeDialog} />
@@ -333,7 +337,7 @@ function RatnHistoryDialog({ row, onRevert }) {
                 </div>
                 <div className="ratn-hist-r">
                   <span className="ratn-hist-by">{e.by} · {e.at}</span>
-                  <button className="linkbtn" onClick={() => { const ent = njRatnHistory.revert(row.id, i); if (ent) onRevert(row.id, ent); }}>Revert</button>
+                  <button className="linkbtn" onClick={() => { if (!ratnGate("revert alarm property changes")) return; const ent = njRatnHistory.revert(row.id, i); if (ent) onRevert(row.id, ent); }}>Revert</button>
                 </div>
               </li>
             ))}
@@ -381,7 +385,7 @@ function RatnReportDialog({ stats, review, changes }) {
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className="btn btn-primary" onClick={() => { closeDialog(); njToast("Master Alarm Report generated · " + RATN_TODAY + " · pending signature.", "View", () => njToast("Document store is not connected in this build.")); }}><Icon name="download" size={16} /> Generate report</button>
+        <button className="btn btn-primary" onClick={() => { if (!ratnGate("generate the Master Alarm Report")) return; closeDialog(); njToast("Master Alarm Report generated · " + RATN_TODAY + " · pending signature.", "View", () => njToast("Document store is not connected in this build.")); }}><Icon name="download" size={16} /> Generate report</button>
       </div>
     </Dialog>
   );
@@ -417,7 +421,7 @@ function RatnBulkEditDialog({ count, onApply }) {
   const canApply = enabled.length > 0 && !invalid;
 
   const apply = () => {
-    if (!canApply) return;
+    if (!canApply || !ratnGate()) return;
     const changes = {};
     enabled.forEach((f) => { changes[f.key] = f.kind === "num" ? (vals[f.key] === "" || vals[f.key] == null ? 0 : Number(vals[f.key])) : (f.kind === "text" ? String(vals[f.key]).trim() : vals[f.key]); });
     onApply(changes, reason.trim());
@@ -496,7 +500,7 @@ function RatnBulkEditDialog({ count, onApply }) {
 
 function RatnBulkEdit({ count, onApply }) {
   return (
-    <button className="bb-btn" onClick={() => openDialog(<RatnBulkEditDialog count={count} onApply={onApply} />)}>
+    <button className="bb-btn" onClick={() => ratnGate() && openDialog(<RatnBulkEditDialog count={count} onApply={onApply} />)}>
       <Icon name="pencil" size={14} /> Bulk edit
     </button>
   );
@@ -852,9 +856,9 @@ function AlarmRationalizationScreen() {
                 </div>
               </React.Fragment>
             )}
-            <button className="btn btn-secondary" onClick={() => openDialog(<RatnReportDialog stats={stats} review={stats.reviewDue} changes={njRatnHistory.total()} />)} title="Master Alarm Report · the signed snapshot of the register (ch. 7)"><Icon name="file-text" size={16} /> Report</button>
+            <button className="btn btn-secondary" onClick={() => ratnGate("generate the Master Alarm Report") && openDialog(<RatnReportDialog stats={stats} review={stats.reviewDue} changes={njRatnHistory.total()} />)} title="Master Alarm Report · the signed snapshot of the register (ch. 7)"><Icon name="file-text" size={16} /> Report</button>
             <input ref={fileRef} type="file" accept=".csv,.txt,text/csv,.xlsx,.xls" hidden onChange={importFile} />
-            <button className="btn btn-secondary" title="Merge a CSV of the register (same columns as Download › CSV)" onClick={() => fileRef.current && fileRef.current.click()}><Icon name="upload" size={16} /> Import</button>
+            <button className="btn btn-secondary" title="Merge a CSV of the register (same columns as Download › CSV)" onClick={() => ratnGate("import alarm properties") && fileRef.current && fileRef.current.click()}><Icon name="upload" size={16} /> Import</button>
             <ExportMenu primary name="alarm rationalization register" data={() => exportRows(filtered)} />
           </div>
         </div>

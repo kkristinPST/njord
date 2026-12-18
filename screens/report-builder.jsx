@@ -17,10 +17,13 @@ const RBD_AGGS = [{ k: "avg", l: "Average" }, { k: "min", l: "Minimum" }, { k: "
 const RBD_SUMS = ["Sum", "Average", "Minimum", "Maximum"];
 const RBD_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-// the signed-in operator, as the sidebar user block shows it (no session model yet)
+// the session user (lib/session.js): "Viewer" while viewing, so a viewer owns no report
 const RBD_ME = "E. Sørensen";
-function rbdMe() { return window.NJ_SESSION_USER || RBD_ME; }
-function rbdCanCreate() { return window.njCan ? window.njCan("Reports", "Create & Edit Custom Reports") : true; }
+function rbdMe() { return window.njSessionUser ? njSessionUser() : (window.NJ_SESSION_USER || RBD_ME); }
+// Viewing: the build / edit / duplicate / delete controls stay visible and every click asks to
+// sign in (rbdGate). Signed in: the Create & Edit Custom Reports permission shows or hides them.
+function rbdCanCreate() { if (window.njViewing && njViewing()) return true; return window.njCan ? window.njCan("Reports", "Create & Edit Custom Reports") : true; }
+function rbdGate(what) { return njGate("Reports", "Create & Edit Custom Reports", what || "build custom reports"); }
 function rbdNowLabel() { const d = new Date(window.njNow ? njNow() : Date.now()); const p = (n) => String(n).padStart(2, "0"); return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
 function rbdHash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003; return h; }
 const rbdCol = (k) => (window.REP_COL || {})[k];
@@ -47,7 +50,7 @@ const repCustom = {
     let v = null; try { v = JSON.parse(localStorage.getItem(RBD_LS)); } catch (e) {}
     this.list = Array.isArray(v) ? v : (window.NJ_EMPTY_SITE ? [] : RBD_SEED.map((r) => ({ ...r, owner: r.owner || rbdMe(), history: r.history.map((h) => ({ ...h, by: h.by || rbdMe() })) })));
     // an earlier build stamped seed cr1 with USERS[0]; it belongs to the session user
-    this.list = this.list.map((r) => (r.id === "cr1" && r.owner === "L. Martin" ? { ...r, owner: rbdMe(), history: (r.history || []).map((h) => (h.by === "L. Martin" ? { ...h, by: rbdMe() } : h)) } : r));
+    if (!(window.njViewing && njViewing())) this.list = this.list.map((r) => (r.id === "cr1" && r.owner === "L. Martin" ? { ...r, owner: rbdMe(), history: (r.history || []).map((h) => (h.by === "L. Martin" ? { ...h, by: rbdMe() } : h)) } : r));
   },
   sub(f) { this.subs.add(f); return () => this.subs.delete(f); },
   persist() { try { localStorage.setItem(RBD_LS, JSON.stringify(this.list)); } catch (e) {} this.register(); this.subs.forEach((f) => f()); },
@@ -350,6 +353,7 @@ function RbdHistoryDialog({ name }) {
 function openRbdHistory(name) { openDialog(<RbdHistoryDialog name={name} />); }
 function rbdConfirmDelete(name, after, onUndo) {
   const r = repCustom.byName(name); if (!r) return;
+  if (!rbdGate("delete custom reports")) return;
   openDialog(<ConfirmDialog tone="danger" title={"Delete " + name + "?"} message="It disappears from everyone's catalog and tabs." confirmLabel="Delete report"
     onConfirm={() => { const snap = repCustom.remove(r.id); njToast("Report deleted · " + name, "Undo", () => { repCustom.restore(snap); njToast("Report restored · " + name); onUndo && onUndo(name); }); after && after(); }} />);
 }
@@ -389,6 +393,7 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
   const calcBad = d.cols.some((c, i) => c.src === "calc" && (!c.label.trim() || rbdCalcErr(d.cols, i)));
   const why = !d.name.trim() ? "Give the report a name" : nameTaken ? "A report with this name already exists" : !d.cols.length ? "Add at least one column" : calcBad ? "Finish the calculated columns (name and a valid expression)" : null;
   const save = () => {
+    if (!rbdGate("save custom reports")) return;
     if (why) { d.cols.forEach((c, i) => { if (c.src === "calc") checkCalc(i); }); return; }
     const saved = repCustom.save({ ...d, name: d.name.trim(), sub: d.sub.trim() });
     njToast((editing ? "Report saved · " : "Report created · ") + saved.name);
@@ -504,4 +509,4 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
 }
 function repScopeLabelExt(sc) { return window.repScopeLabel ? repScopeLabel(sc) : ""; }
 
-Object.assign(window, { rbdBlank, repCustom, useRepCustom, ReportBuilderPage, RbdNewDialog, rbdDraftFrom, openRbdHistory, rbdConfirmDelete, rbdCanCreate, rbdMe });
+Object.assign(window, { rbdBlank, repCustom, useRepCustom, ReportBuilderPage, RbdNewDialog, rbdDraftFrom, openRbdHistory, rbdConfirmDelete, rbdCanCreate, rbdGate, rbdMe });

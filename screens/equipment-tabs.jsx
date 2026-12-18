@@ -86,6 +86,7 @@ function EqMaintTab({ equip }) {
   const valid = f.note.trim().length > 0;
   const now = new Date();
   const save = () => {
+    if (!njGate("NJORD", "Log Maintenance", "log maintenance")) return;
     const date = eqPad(now.getDate()) + "/" + eqPad(now.getMonth() + 1) + "/" + now.getFullYear();
     setRows((rs) => [{ date, type: f.type, tech: f.tech, wo: f.wo.trim() || "—", note: f.note.trim() }, ...rs]);
     setAdding(false); setF({ type: MAINT_TYPES[0], tech: MAINT_TECHS[0], wo: "", note: "" });
@@ -97,7 +98,7 @@ function EqMaintTab({ equip }) {
           <div className="mnt-sum-cell"><span className="mnt-sum-l">Last service</span><span className="mnt-sum-v">{rows[0] ? rows[0].date : "—"}</span></div>
           <div className="mnt-sum-cell"><span className="mnt-sum-l">Next due</span><span className="mnt-sum-v">{seed.nextDue}</span></div>
           <div className="mnt-sum-cell"><span className="mnt-sum-l">Entries</span><span className="mnt-sum-v data">{rows.length}</span></div>
-          <button className="btn btn-primary btn-sm mnt-add" disabled={adding} aria-pressed={adding} title={adding ? "Save or cancel the entry below first" : undefined} onClick={() => setAdding(true)}><Icon name="plus" size={14} /> Log maintenance</button>
+          <button className="btn btn-primary btn-sm mnt-add" disabled={adding} aria-pressed={adding} title={adding ? "Save or cancel the entry below first" : undefined} onClick={() => njGate("NJORD", "Log Maintenance", "log maintenance") && setAdding(true)}><Icon name="plus" size={14} /> Log maintenance</button>
         </div>
 
         {adding && (
@@ -285,7 +286,7 @@ function EqNotesTab({ equip }) {
 
 /* ── Admin tab: general settings + admin functions ── */
 function EqAdminTab({ equip }) {
-  const resetRuntime = () => openDialog(<ConfirmDialog
+  const resetRuntime = () => njGate("NJORD", "Configure Sensors", "reset the total runtime") && openDialog(<ConfirmDialog
     title="Reset total runtime?"
     message={"This clears the accumulated runtime counter for " + equip.name + ". The action is logged to the maneuver history."}
     detail={equip.tag} confirmLabel="Reset runtime" tone="danger"

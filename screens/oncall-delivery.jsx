@@ -180,7 +180,7 @@ function TestDispatchDialog({ groupId }) {
     </Dialog>
   );
 }
-function njOpenTestDispatch(groupId) { openDialog(<TestDispatchDialog groupId={groupId} />); }
+function njOpenTestDispatch(groupId) { if (!njGate("NJORD", "Manage Test Alarms", "send a test alarm")) return; openDialog(<TestDispatchDialog groupId={groupId} />); }
 
 // ── heartbeat editor ──
 function HeartbeatDialog({ hb }) {

@@ -257,6 +257,7 @@ function MbLogDialog({ deptId, deptLabel, entry, strat = "nahco3" }) {
   const num = (o) => { const out = {}; Object.keys(o).forEach((k) => { const n = parseFloat(o[k]); if (!isNaN(n)) out[k] = n; }); return out; };
   const est = mbEstimate(num(meas), strat, mbDayOf(date));
   const save = () => {
+    if (!mbGate()) return;
     mbStore.save(deptId, { date, day: mbDayOf(date), week: mbWeek(mbDayOf(date)), time, by: CM_USER, note: note.trim(), meas: num(meas), dosed: num(dosed) });
     njToast(`${editing ? "Round updated" : "Round logged"} · ${cmFmt(date)} ${time} · ${deptLabel}`, "clipboard-check");
     closeDialog();
@@ -318,6 +319,9 @@ function mbHas(meas, k, volDefault) {
   const v = meas[k];
   return v != null && v !== "" && !isNaN(parseFloat(v));
 }
+// every change to the maturation log needs Analytics · Enter Manual Data
+function mbGate(what) { return njGate("Analytics", "Enter Manual Data", what || "log a round"); }
+
 function MbDoseSheet({ deptId, deptLabel, strat, circ, circVol }) {
   const [date, setDate] = React.useState(MB_LAST_KEY);
   const existing = mbStore.row(deptId, date);
@@ -349,6 +353,7 @@ function MbDoseSheet({ deptId, deptLabel, strat, circ, circVol }) {
   const ready = chems.filter((c) => !waiting.includes(c));
   const doseOf = (c) => (over[c.id] != null && over[c.id] !== "" ? parseFloat(over[c.id]) : est[c.id]);
   const logDay = () => {
+    if (!mbGate("log the day")) return;
     const dosed = {};
     ready.forEach((c) => { const v = doseOf(c); if (!isNaN(v) && v > 0) dosed[c.id] = +v.toFixed(2); });
     mbStore.save(deptId, { date, day: dayNo, week: mbWeek(dayNo), time, by: CM_USER, note: note.trim(),
@@ -605,6 +610,7 @@ function MbbrStartupScreen({ tab, onTab }) {
   };
   const commit = (date, col, v) => {
     if (v === undefined) return;
+    if (njViewing() || !njPermitted("Analytics", "Enter Manual Data")) return;
     const row = mbStore.row(deptId, date);
     if (col === "note") {
       const next = String(v).trim();
@@ -709,7 +715,7 @@ function MbbrStartupScreen({ tab, onTab }) {
 
       <div className="card">
         <div className="cm-chartsel">
-          <button className="btn btn-secondary btn-sm mb-logbtn" onClick={() => openDialog(<MbLogDialog deptId={deptId} deptLabel={deptLabel} strat={strat} />)}><Icon name="plus" size={14} /> Log round</button>
+          <button className="btn btn-secondary btn-sm mb-logbtn" onClick={() => mbGate() && openDialog(<MbLogDialog deptId={deptId} deptLabel={deptLabel} strat={strat} />)}><Icon name="plus" size={14} /> Log round</button>
         </div>
 
         <div className="cm-gridhint">
@@ -779,7 +785,7 @@ function MbbrStartupScreen({ tab, onTab }) {
                       <td key={m.id} className="cm-td-v cm-td-edit">
                         <CmCell value={r.meas[m.id]} dec={m.dec} oor={mbOut(m, r.meas[m.id])} label={`${m.label} on ${cmFmt(r.date)}`}
                           editing={!!edit && edit.date === r.date && edit.col === "m:" + m.id}
-                          onStart={() => setEdit({ date: r.date, col: "m:" + m.id })}
+                          onStart={() => mbGate("edit the log") && setEdit({ date: r.date, col: "m:" + m.id })}
                           onCommit={(v) => commit(r.date, "m:" + m.id, v)} onNav={move} />
                       </td>
                     ))}
@@ -790,7 +796,7 @@ function MbbrStartupScreen({ tab, onTab }) {
                         <td key={c.id} className="cm-td-v cm-td-edit mb-td-dose">
                           <CmCell value={dosedV} dec={c.dec} label={`${c.label} dosed on ${cmFmt(r.date)}`}
                             editing={!!edit && edit.date === r.date && edit.col === "d:" + c.id}
-                            onStart={() => setEdit({ date: r.date, col: "d:" + c.id })}
+                            onStart={() => mbGate("edit the log") && setEdit({ date: r.date, col: "d:" + c.id })}
                             onCommit={(v) => commit(r.date, "d:" + c.id, v)} onNav={move} />
                           {estV > 0 && <span className={"mb-est data" + (missed ? " mb-est-missed" : "")} title={missed ? "Estimated dose not recorded as dosed" : "Model estimate"}>est {estV.toFixed(2)}</span>}
                         </td>
@@ -802,13 +808,13 @@ function MbbrStartupScreen({ tab, onTab }) {
                     <td className="cm-td-note cm-td-edit">
                       <CmCell text value={r.note} label={`Note on ${cmFmt(r.date)}`}
                         editing={!!edit && edit.date === r.date && edit.col === "note"}
-                        onStart={() => setEdit({ date: r.date, col: "note" })}
+                        onStart={() => mbGate("edit the log") && setEdit({ date: r.date, col: "note" })}
                         onCommit={(v) => commit(r.date, "note", v)} onNav={move} />
                     </td>
                     {fW > 0 && <td className="cm-td-fill" />}
                     <td className="cm-td-open">
                       <button className="cm-openbtn" title="Edit round" aria-label={`Edit the round for ${cmFmt(r.date)}`}
-                        onClick={() => openDialog(<MbLogDialog deptId={deptId} deptLabel={deptLabel} strat={strat} entry={mbStore.row(deptId, r.date) || mbStore.blank(r.date)} />)}>
+                        onClick={() => mbGate("edit rounds") && openDialog(<MbLogDialog deptId={deptId} deptLabel={deptLabel} strat={strat} entry={mbStore.row(deptId, r.date) || mbStore.blank(r.date)} />)}>
                         <Icon name="pencil" size={16} />
                       </button>
                     </td>

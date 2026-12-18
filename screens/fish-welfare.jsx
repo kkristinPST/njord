@@ -279,8 +279,8 @@ function WfSetup({ onStart, onCancel, onDirty }) {
         {!ok && <span className="caption" role="status">{!f.batch || !f.dept || !f.tank ? "Select batch, department and tank to start" : sel.size === 0 ? "Select at least one indicator" : "Enter how many fish to inspect"}</span>}
         <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
         <button className="btn btn-primary" disabled={!ok}
-          onClick={() => onStart({ id: "R-new", batch: f.batch, loc: deptName(f.dept) + " · " + f.tank, dept: deptName(f.dept), deptId: f.dept, tank: f.tank,
-            period: "Mar 2026", user: "E. Sørensen", done: 1, fish: Number(f.fish), state: "ongoing", inds: [...sel] })}>
+          onClick={() => njGate("Fish Biology", "Register Welfare Scoring", "start a welfare registration") && onStart({ id: "R-new", batch: f.batch, loc: deptName(f.dept) + " · " + f.tank, dept: deptName(f.dept), deptId: f.dept, tank: f.tank,
+            period: "Mar 2026", user: window.njSessionUser ? njSessionUser() : "E. Sørensen", done: 1, fish: Number(f.fish), state: "ongoing", inds: [...sel] })}>
           <Icon name="play" size={16} /> Start registration
         </button>
       </div>
@@ -311,9 +311,12 @@ function WfScoring({ reg, onDone }) {
   // Every move between fish SAVES the current fish first: the chevrons and Previous used to
   // re-seed the scores and silently throw away what had just been entered.
   const saved = React.useRef({});
+  // a viewer may page through the fish; scoring and saving need Register Welfare Scoring
+  const view = njViewing();
+  const wfGate = (what) => njGate("Fish Biology", "Register Welfare Scoring", what);
   const go = (d) => {
     const n = Math.min(reg.fish, Math.max(1, fish + d));
-    saved.current[fish] = scores;
+    if (!view) saved.current[fish] = scores;
     setFish(n); setScores(saved.current[n] || wfSeedScores(reg, n, inds));
   };
   return (
@@ -335,7 +338,7 @@ function WfScoring({ reg, onDone }) {
                 <button className="wf-guide-btn" onClick={() => openDialog(<WfScoreGuide indicator={ind} />)}
                   title={"How to score " + ind + " · reference photos"} aria-label={"Scoring guide for " + ind}><Icon name="info" size={14} /></button>
               </span>
-              <WfScoreSelect value={scores[ind]} onChange={(n) => setScores((s) => ({ ...s, [ind]: n }))} />
+              <WfScoreSelect value={scores[ind]} onChange={(n) => view ? njAskSignIn("score fish") : setScores((s) => ({ ...s, [ind]: n }))} />
             </div>
           ))}
         </React.Fragment>
@@ -343,11 +346,11 @@ function WfScoring({ reg, onDone }) {
       <div className="filterbar" style={{ borderTop: "1px solid var(--slate-200)", borderBottom: "none" }}>
         <div className="field" style={{ flex: 1 }}>
           <Icon name="message-square" size={16} color="var(--slate-400)" />
-          <input maxLength={NJ_MAX.reason} placeholder="Note for this fish…" />
+          <input maxLength={NJ_MAX.reason} placeholder="Note for this fish…" readOnly={view} onMouseDown={view ? (e) => { e.preventDefault(); njAskSignIn("score fish"); } : undefined} />
         </div>
-        <button className="btn btn-ghost" onClick={onDone}>Save &amp; close</button>
-        <button className="btn btn-secondary" onClick={() => go(-1)}>Save &amp; previous</button>
-        <button className="btn btn-primary" onClick={() => go(1)}>Save &amp; next <Icon name="arrow-right" size={16} /></button>
+        <button className="btn btn-ghost" onClick={() => wfGate("save welfare scores") && onDone()}>Save &amp; close</button>
+        <button className="btn btn-secondary" onClick={() => wfGate("save welfare scores") && go(-1)}>Save &amp; previous</button>
+        <button className="btn btn-primary" onClick={() => wfGate("save welfare scores") && go(1)}>Save &amp; next <Icon name="arrow-right" size={16} /></button>
       </div>
     </div>
   );
@@ -580,7 +583,7 @@ function WfReport({ onBack }) {
             <span className="card-title">{view === "By location" ? indicator + " · by location" : view === "Bubble chart" ? indicator + " · by location and month" : view === "Timeline" ? "Registration timeline" : "Score distribution by indicator"}</span>
           </div>
           {view === "Bubble chart"
-            ? <button className="linkbtn" onClick={() => njToast("Download started: " + indicator + " bubble chart (" + regs.length + " registrations) will download as PNG.")}><Icon name="download" size={12} /> Download chart</button>
+            ? <button className="linkbtn" onClick={() => njGate("Fish Biology", "Generate Welfare Reports", "download welfare charts") && njToast("Download started: " + indicator + " bubble chart (" + regs.length + " registrations) will download as PNG.")}><Icon name="download" size={12} /> Download chart</button>
             : <span className="caption">{regs.length ? "registered scores only" : "no data in scope"}</span>}
         </div>
         <div className="card-body">
@@ -625,7 +628,7 @@ function WelfareSection() {
         </div>
         <div className="bio-actions">
           <button className="btn btn-secondary" onClick={() => setView("report")}><Icon name="file-bar-chart" size={16} /> Welfare report</button>
-          <button className="btn btn-primary" onClick={() => setView("new")}><Icon name="plus" size={16} /> New registration</button>
+          <button className="btn btn-primary" onClick={() => njGate("Fish Biology", "Register Welfare Scoring", "start a welfare registration") && setView("new")}><Icon name="plus" size={16} /> New registration</button>
         </div>
       </div>
       <div style={{ marginBottom: 16 }}>
