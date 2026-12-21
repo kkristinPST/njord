@@ -1119,3 +1119,7 @@ html[data-theme="dark"] :is(.tank-state.on, .tank-state.off, .ftd-toggle.on, .ft
 .ff-card > .ff-curve .ff-curve-cap { padding: 0 16px 10px; margin-top: -4px; }
 /* dark: the selected role sits on the lifted primary tint, so its count takes the body grey */
 html[data-theme="dark"] .role-item.active .role-count { color: var(--slate-600); }
+/* the High mark on the solid amber pill is drawn inverse, like the white mark on solid Critical:
+   dark circle (#1F1500, 8.8 : 1 on the amber) with an amber "!" */
+html[data-theme="dark"] .tb-pill.tb-pill-high .nj-prio circle { fill: #1F1500; }
+html[data-theme="dark"] .tb-pill.tb-pill-high .nj-prio text { fill: #FBA100; }
