@@ -235,7 +235,7 @@ function DockTrends({ tab }) {
   const [day, setDay] = React.useState(0);
   const charts = RAS_TRENDS[tab];
   const d = new Date(2026, 1, 24 + day, 0, 0);
-  const label = d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+  const label = njFmtTs(d.getTime()); // 24 h, the format every other timestamp uses
   return (
     <div className="dock-trends">
       <div className="dtc-date">

@@ -844,7 +844,8 @@ Object.assign(window, { ExportMenu, njExportTable, njTableFromDom, njXlsxBlob, n
 let _njTrendToast = null;
 function njTrendToast(pen, fresh) {
   let host = document.getElementById("nj-toast-host");
-  if (!host) { host = document.createElement("div"); host.id = "nj-toast-host"; host.className = "nj-toast-host"; document.body.appendChild(host); }
+  // same host as njToast, with the same polite live region (a trend toast first must not silence later toasts)
+  if (!host) { host = document.createElement("div"); host.id = "nj-toast-host"; host.className = "nj-toast-host"; host.setAttribute("role", "status"); host.setAttribute("aria-live", "polite"); document.body.appendChild(host); }
 
   // coalesce into the live trend toast if one is still on screen
   if (_njTrendToast && _njTrendToast.el.isConnected && !_njTrendToast.el.classList.contains("out")) {

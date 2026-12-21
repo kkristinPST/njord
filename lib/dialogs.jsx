@@ -177,7 +177,7 @@ function TrendChart({ data, unit, color = "var(--primary)", hi, lo, height = 188
           <text className="tc-ylbl" x={padL - 8} y={y(t) + 3} textAnchor="end">{t.toFixed(0)}</text>
         </g>
       ))}
-      {lo != null && <line x1={padL} y1={y(lo)} x2={W - padR} y2={y(lo)} stroke="var(--critical)" strokeWidth="1.25" strokeDasharray="5 4" opacity="0.7" />}
+      {lo != null && <line x1={padL} y1={y(lo)} x2={W - padR} y2={y(lo)} stroke="var(--warning)" strokeWidth="1.25" strokeDasharray="5 4" opacity="0.8" />}
       {hi != null && <line x1={padL} y1={y(hi)} x2={W - padR} y2={y(hi)} stroke="var(--warning)" strokeWidth="1.25" strokeDasharray="5 4" opacity="0.8" />}
       <path d={area} fill={`url(#${gid})`} />
       <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
@@ -345,9 +345,12 @@ function SetpointDialog({ title, tag, label, value, unit, step = 1, min, max, cu
 }
 
 /* ── confirmation dialog (start/stop, mode change) ── */
-function ConfirmDialog({ title, message, detail, confirmLabel = "Confirm", tone = "primary", danger: dangerProp, icon, onConfirm }) {
+// info: nothing to confirm (no onConfirm, or info set): ONE button. A Cancel next to an OK that does the
+// same thing made the user wonder what Cancel would undo.
+function ConfirmDialog({ title, message, detail, confirmLabel = "Confirm", tone = "primary", danger: dangerProp, icon, onConfirm, info: infoProp }) {
   const danger = tone === "danger" || !!dangerProp;
-  const glyph = icon || (danger ? (/^(delete|remove)/i.test(confirmLabel) || /^(delete|remove)/i.test(title || "") ? "trash-2" : "alert-triangle") : "help-circle");
+  const info = !!infoProp || !onConfirm;
+  const glyph = icon || (info ? "info" : danger ? (/^(delete|remove)/i.test(confirmLabel) || /^(delete|remove)/i.test(title || "") ? "trash-2" : "alert-triangle") : "help-circle");
   return (
     <Dialog width={420}>
       <div className={"dlg-confirm" + (danger ? " danger" : "")}>
@@ -359,8 +362,8 @@ function ConfirmDialog({ title, message, detail, confirmLabel = "Confirm", tone 
         {detail && <div className="dlg-confirm-detail">{detail}</div>}
       </div>
       <div className="dlg-foot">
-        <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className={"btn " + (danger ? "btn-danger" : "btn-primary")} onClick={() => { onConfirm && onConfirm(); closeDialog(); }}>{confirmLabel}</button>
+        {!info && <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>}
+        <button className={"btn " + (danger ? "btn-danger" : "btn-primary")} onClick={() => { onConfirm && onConfirm(); closeDialog(); }}>{info && confirmLabel === "Confirm" ? "OK" : confirmLabel}</button>
       </div>
     </Dialog>
   );

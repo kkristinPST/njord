@@ -184,7 +184,10 @@ function FeederDialog({ n, s = 1, hyflow }) {
   const chg = Object.keys(saved).filter((k) => dr[k] !== saved[k]);
   const fdErr = Object.keys(FD_F).filter((k) => FD_F[k].min != null && (dr[k] == null || dr[k] < FD_F[k].min || dr[k] > FD_F[k].max)).map((k) => FD_F[k].l + ": allowed " + FD_F[k].min + "–" + FD_F[k].max + " " + FD_F[k].u + ".")[0] || null;
   const fdBad = (k) => FD_F[k].min != null && (dr[k] == null || dr[k] < FD_F[k].min || dr[k] > FD_F[k].max);
-  const fdSave = () => { if (fdErr) return; if (!njGate("Fish Feeding", "Edit Feed Settings", "change feeder settings")) return; chg.forEach((k) => feedSet(n, ffKey(k, s), dr[k])); njToast(chg.length + (chg.length === 1 ? " change" : " changes") + " saved · Tank " + n + " feeder " + s + "."); };
+  const fdSave = () => { if (fdErr) return; if (!njGate("Fish Feeding", "Edit Feed Settings", "change feeder settings")) return; // the shared write confirmation (old -> new, range, comment), as every other plant write
+    const rows = chg.map((k) => ({ label: FD_F[k].l, from: saved[k], to: dr[k], unit: FD_F[k].u, min: FD_F[k].min, max: FD_F[k].max }));
+    openDialog(<WriteConfirmDialog title={"Apply changes to Tank " + n + " feeder " + s + "?"} tag={"Tank " + n + " · Feeder " + s} rows={rows}
+      onConfirm={(cm) => { chg.forEach((k) => feedSet(n, ffKey(k, s), dr[k])); njToast(chg.length + (chg.length === 1 ? " change" : " changes") + " applied · Tank " + n + " feeder " + s + (cm ? " · comment saved" : "") + "."); }} />); };
   const fdNumF = (k) => <NjNumIn value={dr[k]} unit={FD_F[k].u} bad={fdBad(k)} label={FD_F[k].l} disabled={njViewing()} viewAsk="change feeder settings" onChange={(v) => setDr((p) => ({ ...p, [k]: v }))} />;
 
   const fdNum = (v, u, d = 1) => (v == null ? "—" : v.toFixed(d) + " " + u);

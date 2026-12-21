@@ -870,7 +870,15 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
           <Icon name="menu" size={20} />
           {ac.unack > 0 && <span className="tb-menu-dot" />}
         </button>
-        <span className="tb-status" style={{ background: (SEV[statusLevel] || SEV.ok).dot }} />
+        {/* one facility-wide fact on every page: the worst ACTIVE alarm priority, drawn with its
+            priority shape; nothing when no alarm is active. Pages no longer pass their own level
+            (statusLevel is ignored): it meant something different on every page. */}
+        {(() => {
+          const worst = ["critical", "high", "medium", "low"].find((k) => ac[k] > 0);
+          if (!worst) return null;
+          const lbl = "Worst active alarm: " + worst[0].toUpperCase() + worst.slice(1);
+          return <span className="tb-status" role="img" aria-label={lbl} title={lbl}><NjPrioMark level={worst} size={13} /></span>;
+        })()}
         {scope !== "facility" && (
           <React.Fragment>
             <BreadcrumbScope />
@@ -973,7 +981,7 @@ function AlarmAnnunciator() {
           announced text has no age, so it speaks when the top alarm changes, not every minute. */}
       <span className="sr-only" role="alert" aria-live="assertive">{top.level === "critical" ? "Critical alarm: " + top.alarm + ", " + top.tag : ""}</span>
       <span className="sr-only" role="status" aria-live="polite">{top.level !== "critical" ? sev.label + " alarm: " + top.alarm + ", " + top.tag : ""}</span>
-      <span className="annun-sev" style={{ background: sev.dot }}>{(SEV[top.level] || {}).label || top.level}</span>
+      <span className="annun-sev" style={top.level === "critical" ? { background: "var(--critical-solid)", color: "#fff" } : { background: sev.bg, color: sev.text }}>{(SEV[top.level] || {}).label || top.level}</span>
       <button className="annun-main" onClick={goTo} title="Open this alarm in the list">
         <span className="annun-txt">{top.alarm}</span>
         <span className="annun-meta">

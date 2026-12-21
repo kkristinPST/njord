@@ -1123,3 +1123,66 @@ html[data-theme="dark"] .role-item.active .role-count { color: var(--slate-600);
    dark amber (#7A4F00, 7.1 : 1 on white): an amber "!" would be 2 : 1 */
 html[data-theme="dark"] .tb-pill.tb-pill-high .nj-prio circle { fill: #fff; }
 html[data-theme="dark"] .tb-pill.tb-pill-high .nj-prio text { fill: #7A4F00; }
+
+/* ── CONSISTENCY FIXES (Dec 2026 audit) ── */
+/* top-bar status: the worst active priority as its shape (was a plain dot whose colour each page chose) */
+.tb-status { width: auto; height: auto; background: none; display: inline-flex; align-items: center; }
+/* welfare score buttons use the SAME scale as the legend and charts (WF_CAT, fish-welfare.jsx):
+   0 green, 1 amber, 2 red, 3 neutral. Was 0 green / 1 cyan / 2 amber / 3 red with white text (2.1–2.5 : 1) */
+.score-cell.sel0 { background: var(--success-bg); color: var(--success-text); border: 2px solid var(--success); }
+.score-cell.sel1 { background: var(--warning-bg); color: var(--warning-text); border: 2px solid var(--warning); }
+.score-cell.sel2 { background: var(--critical-bg); color: var(--critical-text); border: 2px solid var(--critical); }
+.score-cell.sel3 { background: var(--slate-100); color: var(--fg); border: 2px solid var(--fg); }
+/* hovers hard-coded for light: search box turned white in dark (2.5 : 1), link hover #006a93 was 2.6 : 1 on dark */
+.tb-search:hover { background: var(--surface); }
+.linkbtn:hover { color: color-mix(in srgb, var(--primary-text) 78%, var(--fg)); text-decoration: underline; text-underline-offset: 2px; }
+/* danger button: white on --critical was 3.7 : 1 → the solid critical fill used by Critical badges (4.8 : 1) */
+.btn-danger { background: var(--critical-solid); border-color: var(--critical-solid); }
+.btn-danger:hover { background: color-mix(in srgb, var(--critical-solid) 86%, #000); border-color: color-mix(in srgb, var(--critical-solid) 86%, #000); }
+/* dark: chart colours that vanish on the dark card (1.35–2.9 : 1) get a lighter partner (≥ 5 : 1).
+   Pen colours are saved per user as hex, so the swap is done where they are drawn, not in the data. */
+html[data-theme="dark"] :is([stroke="#1F3A5F" i]) { stroke: #7FA6D9; }
+html[data-theme="dark"] :is([fill="#1F3A5F" i]) { fill: #7FA6D9; }
+html[data-theme="dark"] [style*="background: rgb(31, 58, 95)"] { background: #7FA6D9 !important; }
+html[data-theme="dark"] [style*="border-color: rgb(31, 58, 95)"] { border-color: #7FA6D9 !important; }
+html[data-theme="dark"] :is([stroke="#1E3A8A" i]) { stroke: #8DA2F0; }
+html[data-theme="dark"] :is([fill="#1E3A8A" i]) { fill: #8DA2F0; }
+html[data-theme="dark"] [style*="background: rgb(30, 58, 138)"] { background: #8DA2F0 !important; }
+html[data-theme="dark"] [style*="border-color: rgb(30, 58, 138)"] { border-color: #8DA2F0 !important; }
+html[data-theme="dark"] :is([stroke="#2A4DD0" i]) { stroke: #7C95F0; }
+html[data-theme="dark"] :is([fill="#2A4DD0" i]) { fill: #7C95F0; }
+html[data-theme="dark"] [style*="background: rgb(42, 77, 208)"] { background: #7C95F0 !important; }
+html[data-theme="dark"] [style*="border-color: rgb(42, 77, 208)"] { border-color: #7C95F0 !important; }
+html[data-theme="dark"] :is([stroke="#5C646F" i]) { stroke: #A3AEBD; }
+html[data-theme="dark"] :is([fill="#5C646F" i]) { fill: #A3AEBD; }
+html[data-theme="dark"] [style*="background: rgb(92, 100, 111)"] { background: #A3AEBD !important; }
+html[data-theme="dark"] [style*="border-color: rgb(92, 100, 111)"] { border-color: #A3AEBD !important; }
+html[data-theme="dark"] :is([stroke="#0E7490" i]) { stroke: #22A3BF; }
+html[data-theme="dark"] :is([fill="#0E7490" i]) { fill: #22A3BF; }
+html[data-theme="dark"] [style*="background: rgb(14, 116, 144)"] { background: #22A3BF !important; }
+html[data-theme="dark"] [style*="border-color: rgb(14, 116, 144)"] { border-color: #22A3BF !important; }
+html[data-theme="dark"] :is([stroke="#7C3AED" i]) { stroke: #B07CF7; }
+html[data-theme="dark"] :is([fill="#7C3AED" i]) { fill: #B07CF7; }
+html[data-theme="dark"] [style*="background: rgb(124, 58, 237)"] { background: #B07CF7 !important; }
+html[data-theme="dark"] [style*="border-color: rgb(124, 58, 237)"] { border-color: #B07CF7 !important; }
+/* dark: "selected" states filled with --ink (near-black) sat at 1.15–1.26 : 1 on dark cards. Same raised
+   tone the shared .pg.active / .chip-on already get in dark (tokens.css). */
+html[data-theme="dark"] :is(.ftd-tank.active, .as-chip.on, .oc-shift.sel, .oc-area.sel, .btn-active, .dock-rail-btn.active,
+  .ocr-daychip.on, .tg-vt.on, .tg-vis-opt.on, .ratn-sf.on, .de-loc.active, .usr-rolechip.on, .tv-grp-head.on .tv-grp-pick,
+  .tv-nt-chip.on, .ratn-note-chip.on, .oc-chan-btn.on, .man-toc-i.on, .note-typechip.pick.sel, .mb-gchip.on) {
+  background: var(--slate-700); border-color: var(--slate-700); }
+/* acknowledged process badges per theme: the light pastels made acknowledged BRIGHTER than unacknowledged
+   in dark (9.5 vs 6.2 : 1). Dark: the priority colour mixed toward the canvas (≥ 3 : 1, quieter than
+   unacknowledged), white "!". Legacy: its own hues lightened, like the light pastels. */
+html[data-theme="dark"] .rasm-abn:not(.unack) .rasm-abn-dot { fill: #9D6C14; }
+html[data-theme="dark"] .rasm-abn.crit:not(.unack) .rasm-abn-dot { fill: #A04E52; }
+html[data-theme="dark"] .rasm-abn.lo:not(.unack) .rasm-abn-dot { fill: #877C40; }
+html[data-theme="dark"] .rasm-abn:not(.unack) .rasm-abn-g { fill: #fff; }
+html[data-theme="legacy"] .rasm-abn:not(.unack) .rasm-abn-dot { fill: color-mix(in srgb, var(--warning) 45%, #fff); }
+html[data-theme="legacy"] .rasm-abn.crit:not(.unack) .rasm-abn-dot { fill: color-mix(in srgb, var(--sc-abnormal) 45%, #fff); }
+html[data-theme="legacy"] .rasm-abn.lo:not(.unack) .rasm-abn-dot { fill: color-mix(in srgb, var(--sc-alarm-lo) 45%, #fff); }
+/* legacy: Medium was the same blue as links / selection (--primary #2F6CB0 vs --medium #2F5AAE, tints 1.01 : 1).
+   Medium moves to a teal-blue so a MEDIUM badge never reads as "selected" (text 6.4 : 1 on its tint). */
+html[data-theme="legacy"] { --medium: #1E6E8C; --medium-bg: #DCEEF4; --medium-text: #175A73; --sev-med: #1E6E8C; }
+/* legacy: Low was darker than Diagnostic, the reverse of light and dark (charts swapped the order) */
+html[data-theme="legacy"] { --sev-low: #8A929C; --sev-low-ink: #0F182B; --sev-diag: #6B7480; --sev-diag-ink: #FFFFFF; }

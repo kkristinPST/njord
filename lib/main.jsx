@@ -47,7 +47,7 @@ function App() {
   // which already went back to the overview): remount the screen so its tab state resets.
   // Sidebar only; programmatic __njNavigate to the current route never resets.
   const [nonce, setNonce] = React.useState(0);
-  React.useEffect(() => { window.__njNavigate = (id) => { if (window.njCanSee && !njCanSee(id)) { const n = NAV.find((x) => x.id === id); if (window.njAskSignIn) njAskSignIn("open " + (n ? n.label : "this page")); return; } if (window.closeAllDialogs) window.closeAllDialogs(); window.__njRoute = id; setActive(id); };  /* going to another page closes popups (e.g. a toast link to Maneuver History) */ window.__njResetRoute = () => setNonce((n) => n + 1); window.__njRoute = active; }, []);
+  React.useEffect(() => { window.__njNavigate = (id) => { if (window.njCanSee && !njCanSee(id)) { const n = NAV.find((x) => x.id === id); if (window.njAskSignIn) njAskSignIn("open " + (n ? n.label : "this page")); return; } if (window.closeAllDialogs) window.closeAllDialogs(); if (typeof alarmDrawerStore !== "undefined") alarmDrawerStore.close(); if (typeof ocGDrawer !== "undefined") { ocGDrawer.close(); ocDDrawer.close(); } window.__njRoute = id; setActive(id); };  /* going to another page closes popups (e.g. a toast link to Maneuver History) */ window.__njResetRoute = () => setNonce((n) => n + 1); window.__njRoute = active; }, []);
   React.useEffect(() => { window.__njRoute = active; }, [active]);
   React.useEffect(() => { const id = setTimeout(() => window.njRestartDone && window.njRestartDone(), 250); return () => clearTimeout(id); }, []);
   // a page the Viewer role may not see (e.g. a restored route) falls back to the Dashboard

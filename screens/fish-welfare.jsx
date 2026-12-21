@@ -293,7 +293,7 @@ function WfScoreSelect({ value, onChange }) {
   return (
     <span className="score-sel">
       {[0, 1, 2, 3].map((n) => (
-        <button key={n} className={"score-cell" + (value === n ? " sel" + n : "")} onClick={() => onChange(n)}>{n}</button>
+        <button key={n} className={"score-cell" + (value === n ? " sel" + n : "")} aria-pressed={value === n} onClick={() => onChange(n)}>{n}</button>
       ))}
     </span>
   );

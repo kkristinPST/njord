@@ -187,7 +187,7 @@ function EquipmentDialog({ equip: equip0 }) {
                       <div className="eq-lim-chips">
                         {["hi", "lo"].map((w) => (
                           <label key={w} className="eq-lim-f">
-                            <span className={"sn-lim-k " + (w === "hi" ? "warn" : "crit")}>{w === "hi" ? "H" : "L"}</span>
+                            <span className="sn-lim-k warn">{w === "hi" ? "H" : "L"}</span>
                             <span title={canLim || njViewing() ? undefined : noPerm("Change Alarm Limits")}><NjNumIn value={lim[w + i]} w={84} unit={l.u} allowEmpty disabled={!canLim} viewAsk="change alarm limits" label={l.l + " " + (w === "hi" ? "high" : "low") + " limit"} onChange={(v) => setLim((p) => ({ ...p, [w + i]: v }))} /></span>
                           </label>
                         ))}
