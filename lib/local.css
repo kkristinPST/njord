@@ -1066,9 +1066,10 @@ html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .rasm-desc { fill
    light container edge. (A white-outline "off" was tried and rejected, Dec 2026.) */
 /* overview gauges sit on the lighter vessel fill: index numbers and gauge titles one step darker (≥ 4.5:1) */
 html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm :is(.ov-g-idx, .ov-g-title) { fill: var(--slate-600); }
-/* chiller / heat pump: a cabinet like the blowers, not a dark block that reads as "running" */
-html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .wtm-chbox { fill: var(--sc-cabinet); stroke: var(--sc-cabinet-edge); stroke-width: 1.3; }
-html:not([data-theme="dark"]):not([data-theme="legacy"]) .rasm .wtm-chttl { fill: var(--fg); }
+/* chiller / heat pump: a cabinet like the blowers, not a dark block that reads as "running"
+   (all themes: in dark the navy block was 1.09 : 1 on the canvas) */
+.rasm .wtm-chbox { fill: var(--sc-cabinet); stroke: var(--sc-cabinet-edge); stroke-width: 1.3; }
+.rasm .wtm-chttl { fill: var(--fg); }
 
 /* ── VIEW ONLY ── signed out: the account button becomes Sign in; the Viewer role note in Settings · Roles */
 .sb-avatar-view { background: var(--slate-100); color: var(--slate-600); }
@@ -1103,3 +1104,18 @@ html[data-theme="legacy"] .perm-toggle button.deny.on { background: var(--critic
 .ratn-add { color: var(--primary-text); }
 /* small grey on tinted rows / chips (light only; dark and legacy already pass): slate-500 4.2–4.3 → slate-600 5.3+ */
 html:not([data-theme="dark"]):not([data-theme="legacy"]) :is(.supp-detail .caption, .rep-browse-n, .role-item.active .role-count) { color: var(--slate-600); }
+
+/* ── DARK STATUS TINTS (Dec 2026) ── the amber / green / red / blue tints were as dark as the card
+   (1.01–1.08 : 1 against --surface #16243E), so every status chip read as a coloured word with no
+   pill: HIGH badges, BLOCKED, In operation, Paused, UNACK… Lifted to 1.25–1.5 : 1 against the card,
+   text on them stays ≥ 4.5 : 1 (warning 5.9, success 5.7, critical 4.5, primary 5.5, medium 5.5). */
+html[data-theme="dark"] { --warning-bg: #4A3B18; --success-bg: #1A4734; --critical-bg: #552723; --primary-bg: #14405A; --medium-bg: #213A70; }
+/* top bar High counter: solid amber like the solid red Critical one (dark ink 8.8 : 1, pill 7.5 : 1 on the bar) */
+html[data-theme="dark"] .tb-pill.tb-pill-high { background: #FBA100 !important; color: #1F1500 !important; }
+/* Fish Tank "Active" / "On" chips used slate-700, which is near-black in dark's inverted grey scale (1.2 : 1) */
+html[data-theme="dark"] :is(.tank-state.on, .tank-state.off, .ftd-toggle.on, .ftd-toggle.off, .tstat-chip.on) { color: var(--fg); }
+/* Even feed curve: the level line gets a plain-words caption (design choice B, Dec 2026) */
+.ff-curve-cap { font-size: 12px; color: var(--slate-600); }
+.ff-card > .ff-curve .ff-curve-cap { padding: 0 16px 10px; margin-top: -4px; }
+/* dark: the selected role sits on the lifted primary tint, so its count takes the body grey */
+html[data-theme="dark"] .role-item.active .role-count { color: var(--slate-600); }

@@ -905,7 +905,7 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
           <button className="tb-pill" title={`${ac.critical} active critical alarms · opens the Active list filtered to Critical`} aria-label={`${ac.critical} active critical alarms`} onClick={() => window.__njGoAlarms("Active", "critical")} style={ac.critical ? { background: "var(--critical-solid)", color: "#fff" } : { background: "var(--slate-100)", color: "var(--slate-500)" }}>
             <NjPrioMark level="critical" on={ac.critical > 0} inverse /> {ac.critical}
           </button>
-          <button className="tb-pill" title={`${ac.high} active high alarms · opens the Active list filtered to High`} aria-label={`${ac.high} active high alarms`} onClick={() => window.__njGoAlarms("Active", "high")} style={ac.high ? { background: "var(--warning-bg)", color: "var(--warning-text)" } : { background: "var(--slate-100)", color: "var(--slate-500)" }}>
+          <button className={"tb-pill" + (ac.high ? " tb-pill-high" : "")} title={`${ac.high} active high alarms · opens the Active list filtered to High`} aria-label={`${ac.high} active high alarms`} onClick={() => window.__njGoAlarms("Active", "high")} style={ac.high ? { background: "var(--warning-bg)", color: "var(--warning-text)" } : { background: "var(--slate-100)", color: "var(--slate-500)" }}>
             <NjPrioMark level="high" on={ac.high > 0} /> {ac.high}
           </button>
         </span>

@@ -8,7 +8,9 @@ function Sparkline({ vals, custom }) {
   const n = vals.length;
   const sum = vals.reduce((a, b) => a + b, 0) || 1;
   const W = 240, H = 52, pad = 2;
-  const max = Math.max(...vals) || 1;
+  // drawn against at least twice the average hour, so an Even plan sits at half height and reads as
+  // a level line (scaled to its own max it filled the box and looked empty); peaks keep their shape
+  const max = Math.max(Math.max(...vals), (2 * sum) / n) || 1;
   // no side padding: on the card the curve runs edge to edge (only the stroke needs room top/bottom)
   const xs = (i) => (i / (n - 1)) * W;
   const ys = (v) => H - pad - (v / max) * (H - pad * 2);
@@ -293,6 +295,7 @@ function FfFeedBlock({ t, vis, hyflow, showScrews = true }) {
           <span className={"ff-curve-tag" + (custom ? " on" : "")}>{custom ? "Custom" : "Even"}</span>
         </span>
         <Sparkline vals={dist} custom={custom} />
+        {!custom && <span className="ff-curve-cap">Same amount every hour</span>}
         <span className="ff-curve-edit"><Icon name="pencil" size={12} /> Edit distribution</span>
       </button>
     </React.Fragment>

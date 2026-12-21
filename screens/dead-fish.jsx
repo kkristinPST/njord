@@ -19,9 +19,9 @@ function DfCyclone({ x, y, w, h }) {
       <path d={body(0)} fill="var(--sc-vessel)" stroke="var(--sc-edge)" strokeWidth="1.6" strokeLinejoin="round" />
       <path d={body(wall)} fill="var(--sc-fill-lite)" stroke="var(--sc-edge)" strokeWidth="1.1" strokeLinejoin="round" />
       {/* level gauge column + fill */}
-      <rect x={cx - 8} y={y + 26} width="16" height={h * 0.52} rx="2" fill="#fff" stroke="var(--sc-line)" strokeWidth="1" />
+      <rect x={cx - 8} y={y + 26} width="16" height={h * 0.52} rx="2" fill="var(--sc-node)" stroke="var(--sc-line)" strokeWidth="1" />
       <rect x={cx - 7} y={y + h * 0.52 - 22} width="14" height="47" fill="var(--sc-line)" opacity="0.75" />
-      <path d={`M${cx - 6},${y + h * 0.36} l11,7 l-11,7 Z`} fill="var(--ink)" />
+      <path d={`M${cx - 6},${y + h * 0.36} l11,7 l-11,7 Z`} fill="var(--fg)" />
       {/* cone level switches */}
       <circle cx={cx} cy={y + h * 0.72} r="6" fill="var(--sc-line)" stroke="var(--sc-edge)" strokeWidth="1" />
       <circle cx={cx} cy={y + h * 0.85} r="6" fill="var(--sc-line)" stroke="var(--sc-edge)" strokeWidth="1" />
@@ -42,7 +42,7 @@ function DfBasin({ x, y, w, h, fill = 0.45 }) {
 function DfTote({ x, y, w, h }) {
   return (
     <g aria-hidden="true">
-      <rect x={x} y={y} width={w} height={h - 14} rx="3" fill="#fff" stroke="var(--sc-edge)" strokeWidth="1.6" />
+      <rect x={x} y={y} width={w} height={h - 14} rx="3" fill="var(--sc-node)" stroke="var(--sc-edge)" strokeWidth="1.6" />
       {[0.25, 0.5, 0.75].map((f, i) => <path key={"v" + i} d={`M${x + w * f},${y} V${y + h - 14}`} stroke="var(--sc-line)" strokeWidth="1" />)}
       {[0.25, 0.5, 0.75].map((f, i) => <path key={"h" + i} d={`M${x},${y + (h - 14) * f} H${x + w}`} stroke="var(--sc-line)" strokeWidth="1" />)}
       <rect x={x + w * 0.28} y={y + 10} width={w * 0.44} height={(h - 14) * 0.42} fill="var(--sc-fill-lite)" />

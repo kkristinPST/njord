@@ -151,7 +151,7 @@ function PumpSumpMimic2() {
       </Eq>
       {/* level gauge inside */}
       <rect x={596} y={600} width={14} height={180} rx="2" fill="var(--sc-fill-lite)" stroke="var(--sc-line)" strokeWidth="1" />
-      <path d="M598,636 l10,6 l-10,6 Z" fill="var(--ink)" />
+      <path d="M598,636 l10,6 l-10,6 Z" fill="var(--fg)" />
       {/* header box above the sump, dropping into it */}
       <rect className="wtm-skid" x={450} y={420} width={46} height={50} rx="4" />
 
