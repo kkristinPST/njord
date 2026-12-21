@@ -824,7 +824,7 @@ function ReportsScreen() {
 
         {loadingReport
           ? <div style={{ padding: "8px 20px 20px" }}><NjSkeleton variant="table" rows={8} cols={6} note={"Building " + report + " \u00b7 " + repScopeLabel(eff) + "\u2026"} /></div>
-          : <div className="rep-fit" ref={repFitRef} style={repFit ? { maxHeight: repFit } : undefined}><ReportTable def={def} showCalc={showCalc} rows={rows} /></div>}
+          : <div className="rep-fit" ref={repFitRef} tabIndex={0} role="region" aria-label={"Report table: " + def.name} style={repFit ? { maxHeight: repFit } : undefined}><ReportTable def={def} showCalc={showCalc} rows={rows} /></div>}
 
         {(!def.summary || def.summary.length > 0) && <button type="button" className="rep-calc-row" aria-expanded={showCalc} onClick={() => setShowCalc((s) => !s)}>
           <Icon name={showCalc ? "chevron-up" : "chevron-down"} size={16} color="var(--slate-500)" />

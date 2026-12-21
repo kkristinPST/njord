@@ -107,7 +107,7 @@ function Dpt2RasMimic() {
     { k: "o2",   d: `M${c.cx + D2_O2_DX},${D2_EXTRA_Y} H${c.cx + D2_MERGE_DX} V${Y.cone}` }, // extra dose valve, in parallel
   ]).flat();
   return (
-    <svg className="rasm" viewBox="0 0 2000 1060" role="img" aria-label="DPT2 RAS process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 2000 1060" role="group" aria-label="DPT2 RAS process mimic" preserveAspectRatio="xMidYMid meet">
       {/* pipes */}
       {[
         // fish-tank inlet → feed riser between the two drum filters (enters each from the middle)

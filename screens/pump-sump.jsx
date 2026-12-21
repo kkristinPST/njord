@@ -122,7 +122,7 @@ function PumpSumpMimic2() {
     { v: "7.4", u: "pH", tag: "DPT3-SMP0-QT4", n: "pH 2 in pump sump" },
   ];
   return (
-    <svg className="rasm" viewBox="0 0 1456 950" role="img" aria-label="Pump sump process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1456 950" role="group" aria-label="Pump sump process mimic" preserveAspectRatio="xMidYMid meet">
       {PSM_PIPES.map((q, i) => <path key={"p" + i} d={q.d} className={"rasm-pipe fl-" + q.k} />)}
 
       {/* ───── off-page connectors: inputs left, outputs right ───── */}

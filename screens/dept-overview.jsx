@@ -294,7 +294,7 @@ function DeptOverviewMimic({ building, dept }) {
   }
   return (
     <div className="do-wrap" ref={wrapRef}>
-      <svg className="rasm" style={{ maxWidth: W }} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={dept.name + " department process overview"} preserveAspectRatio="xMidYMid meet">
+      <svg className="rasm" style={{ maxWidth: W }} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={dept.name + " department process overview"} preserveAspectRatio="xMidYMid meet">
         {pipes.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
         {stages.map((s, i) => <DoStage key={s.label} st={i === 0 && n > 1 && perRow > 1 ? { ...s, first: true } : s} cx={at(i)} cy={yOf(i)} onOpen={() => doOpenStage(building, dept, s.label)} />)}
         {/* the two numbers that describe the loop itself, on the runs they belong to */}

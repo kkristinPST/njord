@@ -249,7 +249,7 @@ function FfFeedBlock({ t, vis, hyflow, showScrews = true }) {
       <div className="ff-progress">
         <div className="ff-bar-wrap" title={planTip}>
           <div className="ff-bar"><div className="ff-fill" style={{ width: pct + "%" }} /></div>
-          {target > 0 && <span className="ff-plan-tick" style={{ left: planPct + "%" }} aria-label={planTip} />}
+          {target > 0 && <span className="ff-plan-tick" style={{ left: planPct + "%" }} role="img" aria-label={planTip} />}
         </div>
         <div className="ff-progress-lbl">
           <span className="data ff-fed">{fed.toFixed(1)} <span className="u">kg fed</span></span>

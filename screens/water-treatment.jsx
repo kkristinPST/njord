@@ -134,7 +134,7 @@ function WaterTreatmentMimic() {
     { v: "7.8", tag: "DPT2-ENS1-TT4", d: "Process water after chiller", n: "Process water temperature after chiller" },
   ];
   return (
-    <svg className="rasm" viewBox="0 0 1456 950" role="img" aria-label="Water treatment process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1456 950" role="group" aria-label="Water treatment process mimic" preserveAspectRatio="xMidYMid meet">
       {WTM_PIPES.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
 
       {/* ───── summary readouts (top-left) ───── */}

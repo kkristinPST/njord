@@ -95,7 +95,7 @@ function EnergyPlantMimic() {
   const FD = { x: 480, w: 100 };  // exchanger drain outlets
   const REFRA = { x: 1420, y: 390, w: 240, h: 230 };
   return (
-    <svg className="rasm" viewBox="0 0 1980 1040" role="img" aria-label="Energy plant glycol heat-pump process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1980 1040" role="group" aria-label="Energy plant glycol heat-pump process mimic" preserveAspectRatio="xMidYMid meet">
       {EPM_PIPES.map((p, i) => <path key={"ep" + i} d={p.d} className={"rasm-pipe epm-pipe epm-" + p.k} />)}
       {EPM_JOINTS.map((j, i) => <circle key={"ej" + i} cx={j.x} cy={j.y} r={4.2} className={"epm-joint epm-" + j.k} />)}
 
@@ -224,7 +224,7 @@ function Dpt2EnergyPlantMimic() {
   const FL = { x: 40, w: 170 }, FR = { x: 1790, w: 170 };
   const TH = { x: 1080, y: 300, w: 210, h: 180 };
   return (
-    <svg className="rasm" viewBox="0 0 1980 1060" role="img" aria-label="DPT2 energy plant process mimic: Therma heat pump and Kloven seawater exchanger" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1980 1060" role="group" aria-label="DPT2 energy plant process mimic: Therma heat pump and Kloven seawater exchanger" preserveAspectRatio="xMidYMid meet">
       {EP2_PIPES.map((p, i) => <path key={"e2" + i} d={p.d} className={"rasm-pipe epm-pipe fl-" + p.k} />)}
       {[[600, 820], [760, 820]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={4.2} className="epm-joint fl-glycol" />)}
 

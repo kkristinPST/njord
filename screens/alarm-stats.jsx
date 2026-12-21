@@ -591,11 +591,11 @@ function AsPager({ page, totalPages, onGo }) {
   return (
     <div className="pager">
       <button className="pg link" disabled={page === 1} onClick={() => onGo(1)}>First</button>
-      <button className="pg" disabled={page === 1} onClick={() => onGo(page - 1)}><Icon name="chevron-left" size={14} /></button>
+      <button className="pg" disabled={page === 1} onClick={() => onGo(page - 1)} aria-label="Previous page"><Icon name="chevron-left" size={14} /></button>
       {from > 1 && <span className="pg pg-ell">…</span>}
       {win.map((n) => <button key={n} className={"pg" + (n === page ? " active" : "")} onClick={() => onGo(n)}>{n}</button>)}
       {to < totalPages && <span className="pg pg-ell">…</span>}
-      <button className="pg" disabled={page === totalPages} onClick={() => onGo(page + 1)}><Icon name="chevron-right" size={14} /></button>
+      <button className="pg" disabled={page === totalPages} onClick={() => onGo(page + 1)} aria-label="Next page"><Icon name="chevron-right" size={14} /></button>
       <button className="pg link" disabled={page === totalPages} onClick={() => onGo(totalPages)}>Last</button>
     </div>
   );
@@ -738,14 +738,14 @@ function AlarmStatisticsScreen() {
           <span className="fbar-div" />
           <span className="fbar-group">
             <span className="lbl"><Icon name="building-2" size={16} color="var(--slate-500)" /> Area</span>
-            <select className="nj-select" value={sel.loc} onChange={(e) => setSel((s) => ({ ...s, loc: e.target.value, sub: "" }))}>
+            <select className="nj-select" aria-label="Area" value={sel.loc} onChange={(e) => setSel((s) => ({ ...s, loc: e.target.value, sub: "" }))}>
               <option value="">All areas</option>
               {AS_LOCS.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
           </span>
           <span className="fbar-group">
             <span className="lbl">Alarm group</span>
-            <select className="nj-select" value={sel.sub} onChange={(e) => setSel((s) => ({ ...s, sub: e.target.value }))}>
+            <select className="nj-select" aria-label="Alarm group" value={sel.sub} onChange={(e) => setSel((s) => ({ ...s, sub: e.target.value }))}>
               <option value="">{sel.loc ? "All groups in " + sel.loc : "All alarm groups"}</option>
               {subOpts.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>

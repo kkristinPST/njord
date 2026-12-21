@@ -4,7 +4,7 @@
 function CommonTechMimic() {
   const open = (t) => () => openEquipment(t);
   return (
-    <svg className="rasm" viewBox="0 0 1456 660" role="img" aria-label="Common technical process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1456 660" role="group" aria-label="Common technical process mimic" preserveAspectRatio="xMidYMid meet">
       {[
         { k: "raw",   d: "M200,170 H600" },       // raw water → pump → degasser
         { k: "raw",   d: "M730,170 H1176" },      // degasser → backwash water (output bus)

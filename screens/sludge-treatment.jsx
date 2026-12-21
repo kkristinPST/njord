@@ -55,7 +55,7 @@ function SludgeMimic() {
   const open = (t) => () => openEquipment(t);
   const FW = 150; // one width per flag column
   return (
-    <svg className="rasm" viewBox="0 0 1456 580" role="img" aria-label="Sludge treatment process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1456 580" role="group" aria-label="Sludge treatment process mimic" preserveAspectRatio="xMidYMid meet">
       {SLM_PIPES.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
 
       {/* ───── inlet / outlet flags ───── */}

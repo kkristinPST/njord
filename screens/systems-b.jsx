@@ -16,7 +16,7 @@ function SortingMimic() {
   // one pump per row, inline on its run: tag + name above, speed readout below
   const PX = 440, FL = 40, FR = 1040, WL = 150, WR = 120;
   return (
-    <svg className="rasm" viewBox="0 0 1200 610" role="img" aria-label="Sorting process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1200 610" role="group" aria-label="Sorting process mimic" preserveAspectRatio="xMidYMid meet">
       {ROWS.map((r) => <path key={"p" + r.tag} d={`M${FL + WL},${r.cy} H${FR}`} className="rasm-pipe fl-proc" />)}
 
       {ROWS.map((r) => (
@@ -196,7 +196,7 @@ function HatcheryMimic() {
   const cabX = [1308, 1384, 1460, 1536], cabW = 64, cabY = 420, cabH = 200;
   const last = cabX[cabX.length - 1] + cabW / 2;
   return (
-    <svg className="rasm" viewBox="0 0 1830 1040" role="img" aria-label="Hatchery vacuum-degasser process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1830 1040" role="group" aria-label="Hatchery vacuum-degasser process mimic" preserveAspectRatio="xMidYMid meet">
       <path d={`M${HX_COL.riser},${R1.bus} H${last}`} className="rasm-pipe fl-proc" />
       <path d={`M${HX_COL.riser},${R2.bus} H${last}`} className="rasm-pipe fl-proc" />
       <HxLoop r={R1} c={loop1} />

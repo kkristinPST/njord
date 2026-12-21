@@ -614,7 +614,7 @@ function CmCell({ value, dec, oor, editing, text, onStart, onCommit, onNav, labe
     );
   }
   return (
-    <button type="button" className={"cm-cellbtn" + (text ? " cm-cellbtn-t" : "") + (oor ? " cm-oor" : "")} onClick={onStart} aria-label={label} title="Click to edit"
+    <button type="button" className={"cm-cellbtn" + (text ? " cm-cellbtn-t" : "") + (oor ? " cm-oor" : "")} onClick={onStart} aria-label={label + ": " + (text ? (value || "empty") : (value == null ? "empty" : Number(value).toFixed(dec)))} title="Click to edit"
       onKeyDown={(e) => { if (e.key.length === 1 && /[\d.,\-a-zA-Z]/.test(e.key)) onStart(); }}>
       <span className="cm-cellv">
         {text

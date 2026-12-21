@@ -86,7 +86,7 @@ const OV_PIPES = [
 
 function OvMimic() {
   return (
-    <svg className="rasm ov-mimic" viewBox="0 0 1500 1010" role="img" aria-label="DPT2 process overview mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm ov-mimic" viewBox="0 0 1500 1010" role="group" aria-label="DPT2 process overview mimic" preserveAspectRatio="xMidYMid meet">
       {OV_PIPES.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k + (p.idle ? " fl-idle" : "")} />)}
 
       {/* inlets (left edge) */}

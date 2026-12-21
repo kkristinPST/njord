@@ -94,7 +94,7 @@ const HFM_PIPES = [
 ];
 function HyFlowMimic() {
   return (
-    <svg className="rasm" viewBox="0 0 1456 900" role="img" aria-label="HyFlow subsurface feeding process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1456 900" role="group" aria-label="HyFlow subsurface feeding process mimic" preserveAspectRatio="xMidYMid meet">
       {HFM_PIPES.map((q, i) => <path key={"p" + i} d={q.d} className={"rasm-pipe fl-" + q.k} />)}
 
       {/* ───── supply side ───── */}

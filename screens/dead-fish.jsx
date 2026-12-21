@@ -90,7 +90,7 @@ const DFM_PIPES = [
 
 function DeadFishMimic() {
   return (
-    <svg className="rasm" viewBox="0 90 1456 880" role="img" aria-label="Dead fish collection process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 90 1456 880" role="group" aria-label="Dead fish collection process mimic" preserveAspectRatio="xMidYMid meet">
       {DFM_PIPES.map((q, i) => <path key={"p" + i} d={q.d} className={"rasm-pipe fl-" + q.k} />)}
 
       {/* ───── inlets (one column, equal width) ───── */}

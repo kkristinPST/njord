@@ -1091,3 +1091,15 @@ html[data-theme="legacy"] .rasm { --warning-text: #573900; }
 html:not([data-theme="dark"]):not([data-theme="legacy"]) { --sc-stop: #76808E; }   /* 3.8 on bg · 3.2 on vessel */
 html[data-theme="dark"] { --sc-stop: #808897; }                                    /* 4.7 · 3.2 */
 html[data-theme="legacy"] { --sc-stop: #6B7381; }                                  /* 3.9 · 3.2 */
+
+/* ── CONTRAST FIXES (Dec 2026 audit, WCAG AA 4.5:1 for 12–13px text) ──
+   Allow / Deny in Settings · Roles: white on the bright status fills was 2.3 (green) and 3.7 (red).
+   Deeper fills of the same hues: #0F7F59 5.0, #D0312C 5.05. Legacy: #23803F 5.0 (its red passes). */
+.perm-toggle button.allow.on { background: #0F7F59; }
+.perm-toggle button.deny.on { background: #D0312C; }
+html[data-theme="legacy"] .perm-toggle button.allow.on { background: #23803F; }
+html[data-theme="legacy"] .perm-toggle button.deny.on { background: var(--critical); }
+/* "+ add" in alarm comment / justification cells: brand cyan was 2.3–2.5 → link text colour per theme */
+.ratn-add { color: var(--primary-text); }
+/* small grey on tinted rows / chips (light only; dark and legacy already pass): slate-500 4.2–4.3 → slate-600 5.3+ */
+html:not([data-theme="dark"]):not([data-theme="legacy"]) :is(.supp-detail .caption, .rep-browse-n, .role-item.active .role-count) { color: var(--slate-600); }

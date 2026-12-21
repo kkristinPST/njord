@@ -74,7 +74,7 @@ const LYE_PIPES = [
 ];
 function LyeMimic() {
   return (
-    <svg className="rasm" viewBox="0 0 1400 760" role="img" aria-label="Lye dosing process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1400 760" role="group" aria-label="Lye dosing process mimic" preserveAspectRatio="xMidYMid meet">
       {LYE_PIPES.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
 
       <Flag x={40} y={213} label="Lye" dir="r" />
@@ -137,7 +137,7 @@ const SWE_PIPES = [
 function SweMimic() {
   const FW = 150;
   return (
-    <svg className="rasm" viewBox="0 0 1500 490" role="img" aria-label="Seawater exchange process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1500 490" role="group" aria-label="Seawater exchange process mimic" preserveAspectRatio="xMidYMid meet">
       {SWE_PIPES.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
 
       {/* inputs — left edge */}
@@ -205,7 +205,7 @@ const FB_PIPES = [
 function FbMimic() {
   const FW = 150;
   return (
-    <svg className="rasm" viewBox="0 0 1500 750" role="img" aria-label="Fish barrier process mimic" preserveAspectRatio="xMidYMid meet">
+    <svg className="rasm" viewBox="0 0 1500 750" role="group" aria-label="Fish barrier process mimic" preserveAspectRatio="xMidYMid meet">
       {FB_PIPES.map((p, i) => <path key={"p" + i} d={p.d} className={"rasm-pipe fl-" + p.k} />)}
 
       {/* inputs — left edge */}

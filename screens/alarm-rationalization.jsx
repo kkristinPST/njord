@@ -935,11 +935,11 @@ function RatnPager({ page, totalPages, onGo }) {
   return (
     <div className="pager">
       <button className="pg link" disabled={page === 1} onClick={() => onGo(1)}>First</button>
-      <button className="pg" disabled={page === 1} onClick={() => onGo(page - 1)}><Icon name="chevron-left" size={14} /></button>
+      <button className="pg" disabled={page === 1} onClick={() => onGo(page - 1)} aria-label="Previous page"><Icon name="chevron-left" size={14} /></button>
       {from > 1 && <span className="pg pg-ell">…</span>}
       {win.map((n) => <button key={n} className={"pg" + (n === page ? " active" : "")} onClick={() => onGo(n)}>{n}</button>)}
       {to < totalPages && <span className="pg pg-ell">…</span>}
-      <button className="pg" disabled={page === totalPages} onClick={() => onGo(page + 1)}><Icon name="chevron-right" size={14} /></button>
+      <button className="pg" disabled={page === totalPages} onClick={() => onGo(page + 1)} aria-label="Next page"><Icon name="chevron-right" size={14} /></button>
       <button className="pg link" disabled={page === totalPages} onClick={() => onGo(totalPages)}>Last</button>
     </div>
   );
