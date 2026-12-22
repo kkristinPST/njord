@@ -143,7 +143,7 @@ function ParamRow({ r, tag, group, override, onApply }) {
   // a button with a confirmation, never an Off/On option list
   if (r.cmd) {
     const run = () => openDialog(<ConfirmDialog title={r.cmd.title || r.cmd.label + "?"} message={r.cmd.message} detail={rowTag} confirmLabel={r.cmd.label}
-      tone={r.cmd.danger ? "danger" : "primary"} onConfirm={() => { r.cmd.onRun && r.cmd.onRun(); njToast(r.cmd.done || r.l + " started", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
+      tone={r.cmd.danger ? "danger" : "primary"} onConfirm={() => { r.cmd.onRun && r.cmd.onRun(); njToast(r.cmd.done || r.l + " started", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
     return (
       <div className="param-row">
         <span className="pl">{r.l}</span>

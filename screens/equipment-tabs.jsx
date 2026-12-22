@@ -90,7 +90,7 @@ function EqMaintTab({ equip }) {
     const date = eqPad(now.getDate()) + "/" + eqPad(now.getMonth() + 1) + "/" + now.getFullYear();
     setRows((rs) => [{ date, type: f.type, tech: f.tech, wo: f.wo.trim() || "—", note: f.note.trim() }, ...rs]);
     setAdding(false); setF({ type: MAINT_TYPES[0], tech: MAINT_TECHS[0], wo: "", note: "" });
-    njToast("Maintenance logged for " + equip.tag + ".", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
+    njToast("Maintenance logged for " + equip.tag + ".", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
   };
   return (
       <div className="eqx-tab">
@@ -290,7 +290,7 @@ function EqAdminTab({ equip }) {
     title="Reset total runtime?"
     message={"This clears the accumulated runtime counter for " + equip.name + ". The action is logged to the maneuver history."}
     detail={equip.tag} confirmLabel="Reset runtime" tone="danger"
-    onConfirm={() => njToast("Total runtime reset for " + equip.tag + ".", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"))} />);
+    onConfirm={() => njToast("Total runtime reset for " + equip.tag + ".", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))} />);
   return (
     <div className="eqx-tab">
       <div className="eqx-h"><Icon name="shield" size={14} /> General settings</div>

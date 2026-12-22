@@ -106,7 +106,7 @@ const SCADA_MANUAL = {
       { t: "p", x: "Always visible. It shows the facility breadcrumb (Building → Department → System), live alarm pills that deep-link into the alarm list, and quick-access icons for search, maneuver history and help. The NJORD logo returns you to the Dashboard from anywhere." },
       { t: "p", x: "The search button (or Ctrl-K / Cmd-K anywhere in the console) opens the command palette: type a screen, system, department, alarm view or tag name to jump straight to it, or send a tag to Trends without leaving the page." },
       { t: "sub", x: "Left sidebar" },
-      { t: "p", x: "The persistent navigation rail: Dashboard, Site Plan, Alarms, Maneuver History, Reports, Fish Feeding, Fish Biology, Analytics and Settings. It can be collapsed to an icon rail to free up screen space." },
+      { t: "p", x: "The persistent navigation rail: Dashboard, Site plan, Alarms, Maneuver history, Reports, Fish feeding, Fish biology, Analytics and Settings. It can be collapsed to an icon rail to free up screen space." },
       { t: "sub", x: "Right-side docks" },
       { t: "p", x: "Process screens carry context docks that change per page, parameters, alarm limits and preconfigured trends for the system currently open. Expand them from the icon rail on the right edge." },
     ]},
@@ -123,9 +123,9 @@ const SCADA_MANUAL = {
       { t: "p", x: "The Dashboard is the facility overview: KPIs, the annunciator, and the Tank vitals card with every department's tanks in one rail." },
       { t: "p", x: "Click a department's name in the rail to open its process sheet directly beneath: one symbol per process stage in the order water travels, the key reading with its setpoint, run-state dots per unit (green running, amber in service but stopped, gray out of service), a Manual mark on any stage not in Auto, and the last maneuver in that department. Click a stage to open its full process diagram." },
     ]},
-    { id: "nav", title: "Site Plan", blocks: [
+    { id: "nav", title: "Site plan", blocks: [
       { t: "p", x: "The status chips above the plan (Nominal, High, Critical) carry counts and filter the plan: matching systems stay, the rest dim." },
-      { t: "p", x: "The Site Plan screen is a top-down view of the facility: buildings are footprints, departments are zones, and each system is a node showing only its name and status. Click a system node to open its process mimic." },
+      { t: "p", x: "The Site plan screen is a top-down view of the facility: buildings are footprints, departments are zones, and each system is a node showing only its name and status. Click a system node to open its process mimic." },
       { t: "p", x: "Every pipe on a mimic is tinted by the fluid it carries, process water, raw water, drain, sludge, glycol loop, brine loop, lye dosing, and gas lines (oxygen, air and CO₂ off-gas) are dashed. The legend strip under each mimic lists only the fluids that screen carries. Equipment status keeps its own colours (green running, gray stopped, red alarm), which always read louder than the pipework." },
       { t: "p", x: "A department with many systems shows the first few and folds the rest behind Show n more, which is remembered per department. A system in alarm is always visible, the fold can never hide one." },
       { t: "p", x: "Within a process area, the department tab bar switches between the systems of that department. Flow arrows on a mimic show where process fluid comes from or goes to; bold arrows are shortcuts you can click to jump to the connected process page." },
@@ -176,7 +176,7 @@ const SCADA_MANUAL = {
       { t: "p", x: "The chart plots each parameter against its design basis. A sensor is drawn as a solid line, a probe or lab reading as dots on a dotted line. With one department each sampling point is a line; with several, pick a sampling point and each department is a line. Points outside the band are ringed and open that round." },
       { t: "p", x: "Biofilter maturation covers the period before a department is stocked: log the measured nitrogen species and what was actually dosed. The estimate is stoichiometric, computed from the measured change, the reactor volume and the reagent purity, so it can be checked against the sack, and the round list flags doses the model expected but nobody recorded." },
     ]},
-    { id: "maneuver", title: "Maneuver History", blocks: [
+    { id: "maneuver", title: "Maneuver history", blocks: [
       { t: "p", x: "Every maneuver is logged at signal level so changes can be reviewed later." },
       { t: "ul", x: [
         "Quick access: the history icon in the top bar opens the last week of maneuvers from any page.",
@@ -306,7 +306,7 @@ const FEEDING_MANUAL = {
       { t: "note", x: "With the max-speed option, duration is computed from feeder capacity, leave buffer time so the profile does not exceed 60 min, otherwise it cannot hit the hourly target and raises an alarm." },
     ]},
     { id: "calibration", title: "Calibration admin", blocks: [
-      { t: "p", x: "Calibration admin (from the Fish Feeding menu) manages feed types and feeder calibration data as a matrix of feed types × feeders. Click a cell and use the right-side dock to edit. Once a feeder is calibrated for a feed type, that type becomes selectable in the feeder popup." },
+      { t: "p", x: "Calibration admin (from the Fish feeding menu) manages feed types and feeder calibration data as a matrix of feed types × feeders. Click a cell and use the right-side dock to edit. Once a feeder is calibrated for a feed type, that type becomes selectable in the feeder popup." },
       { t: "defs", x: [
         ["New / Delete feed type", "Add or remove a feed type from the plant."],
         ["Calibration value", "Current value for the selected feeder/feed-type; editable to change it directly."],
@@ -316,7 +316,7 @@ const FEEDING_MANUAL = {
       ]},
     ]},
     { id: "feedtables", title: "Feed tables", blocks: [
-      { t: "p", x: "Users with sufficient access can upload, view, modify and delete feed tables from the Fish Feeding menu. A built-in tool lets you enter a temperature and average weight to preview the SGR the table will calculate." },
+      { t: "p", x: "Users with sufficient access can upload, view, modify and delete feed tables from the Fish feeding menu. A built-in tool lets you enter a temperature and average weight to preview the SGR the table will calculate." },
       { t: "p", x: "Import a new table by giving it a unique name and uploading a CSV file. In v2.0 feed-table import also works directly with Excel files." },
       { t: "note", x: "CSV files need a specific layout to import, contact your system provider for help formatting the file the first time." },
     ]},

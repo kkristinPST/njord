@@ -309,8 +309,8 @@ function FfRow({ f, t, n }) {
   );
   if (f.key === "boost") return (
     <div className="ff-row ff-row-act"><span className="ff-row-l">Boost feed</span><button className="btn btn-secondary btn-sm" onClick={() => njGate("Fish Feeding", "Adjust Feed Rate", "boost feed") && openDialog(<ConfirmDialog title={"Start a feed boost on Tank " + n + "?"} icon="utensils"
-      message="The feed screw runs one extra minute of feed now, on top of the plan." detail="Logged to Maneuver History." confirmLabel="Start boost"
-      onConfirm={() => njToast("Feed boost started on Tank " + n + " · 1 min.", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"))} />)} {...njGateAttrs("Fish Feeding", "Adjust Feed Rate", "boost feed")}>Start</button></div>
+      message="The feed screw runs one extra minute of feed now, on top of the plan." detail="Logged to Maneuver history." confirmLabel="Start boost"
+      onConfirm={() => njToast("Feed boost started on Tank " + n + " · 1 min.", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))} />)} {...njGateAttrs("Fish Feeding", "Adjust Feed Rate", "boost feed")}>Start</button></div>
   );
   return (
     <div className="ff-row"><span className="ff-row-l">{f.label}</span><span className="data ff-row-v">{f.get(t)}</span><span className="ff-row-u">{f.unit || ""}</span></div>
@@ -361,7 +361,7 @@ const TANKS = [
 // Feed tables (FeedTablesView) live in screens/feed-tables.jsx.
 
 function FeedingScreen() {
-  if (njNoSite()) return <NjNoSitePage active="feeding" title="Fish Feeding" icon="utensils" what="No feeding lines" body="Feeders and feeding tanks appear here once a department with a feeding line is commissioned." />;
+  if (njNoSite()) return <NjNoSitePage active="feeding" title="Fish feeding" icon="utensils" what="No feeding lines" body="Feeders and feeding tanks appear here once a department with a feeding line is commissioned." />;
   const [view, setView] = React.useState("tanks");
   const ffView = useFfView();
   useAlarmHub();
@@ -378,12 +378,12 @@ function FeedingScreen() {
   const totalFed = TANKS.reduce((s, t) => s + window.ffFedTotal(t), 0);
   const totalTarget = TANKS.reduce((s, t) => s + t.target, 0);
   if (!hasFeed) return (
-    <AppShell active="feeding" title="Fish Feeding" statusLevel="ok">
+    <AppShell active="feeding" title="Fish feeding" statusLevel="ok">
       <div className="pagehead"><div className="pagehead-row"><div><p className="pagehead-sub">{dept.name} has no feeding line · opening {(dept.systems[0] || {}).label}</p></div></div></div>
     </AppShell>
   );
   if (view === "feedtables") return (
-    <AppShell active="feeding" title="Fish Feeding" crumbs={["Feed tables"]} statusLevel={njSev(status)}>
+    <AppShell active="feeding" title="Fish feeding" crumbs={["Feed tables"]} statusLevel={njSev(status)}>
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
@@ -396,7 +396,7 @@ function FeedingScreen() {
     </AppShell>
   );
   return (
-    <AppShell active="feeding" title="Fish Feeding" statusLevel={njSev(status)}>
+    <AppShell active="feeding" title="Fish feeding" statusLevel={njSev(status)}>
       <div className="pagehead">
         <div className="pagehead-row">
           <div>

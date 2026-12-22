@@ -182,13 +182,13 @@ function HfTankCard({ L }) {
       : "Starts dosing to this tank. Feed valve opens once the transport line is pressurised."}
     detail={L.tag + " · " + L.screws.length + (L.screws.length > 1 ? " feedscrews" : " feedscrew")}
     confirmLabel={run ? "Stop feeding" : "Start feeding"} tone={run ? "danger" : "primary"}
-    onConfirm={() => { setRun(!run); njToast("Tank " + L.n + " HyFlow " + (run ? "stopped" : "started"), "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
+    onConfirm={() => { setRun(!run); njToast("Tank " + L.n + " HyFlow " + (run ? "stopped" : "started"), "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
   const manualFlush = () => njGate("NJORD", "Control Equipment", "flush the HyFlow line") && openDialog(<ConfirmDialog
     title={"Flush the HyFlow line to Tank " + L.n + "?"}
     message="Runs the flushing setpoint through the line to clear remaining pellets. Dosing pauses for the flush duration."
     detail={"Flush duration 300 sec · time since last flush " + hfFlush(L.flush)}
     confirmLabel="Start flush"
-    onConfirm={() => { setFlushing(true); njToast("Manual flush started on Tank " + L.n, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
+    onConfirm={() => { setFlushing(true); njToast("Manual flush started on Tank " + L.n, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />);
   return (
     <div className="card hf-card">
       <div className="card-head">
@@ -210,7 +210,7 @@ function HfTankCard({ L }) {
         <HfScrews L={L} multi={multi} share={share} total={total} />
         {ffT && (
           <div className="hf-feedblock">
-            <div className="hf-fb-h"><span>Feeding record</span><span className="hf-fb-src">shared with Fish Feeding</span></div>
+            <div className="hf-fb-h"><span>Feeding record</span><span className="hf-fb-src">shared with Fish feeding</span></div>
             <window.FfFeedBlock t={ffT} vis={ffView.vis} hyflow showScrews={false} />
           </div>
         )}

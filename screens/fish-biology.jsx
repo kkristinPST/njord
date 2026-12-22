@@ -5,7 +5,7 @@
 
 function BioTabs({ active, onChange }) {
   const tabs = ["Overview", "Mortality", "Welfare"];
-  return <NjTabs variant="page" label="Fish Biology sections" items={tabs} value={active} onChange={onChange} />;
+  return <NjTabs variant="page" label="Fish biology sections" items={tabs} value={active} onChange={onChange} />;
 }
 
 // ───────────────────────── shared data ─────────────────────────
@@ -1303,12 +1303,12 @@ function OverviewTab({ onGoto }) {
 }
 
 function FishBiologyScreen() {
-  if (njNoSite()) return <NjNoSitePage active="biology" title="Fish Biology" icon="fish" what="No fish registered" body="Welfare, mortality and batch data appear here once tanks are commissioned and stocked." />;
+  if (njNoSite()) return <NjNoSitePage active="biology" title="Fish biology" icon="fish" what="No fish registered" body="Welfare, mortality and batch data appear here once tanks are commissioned and stocked." />;
   // __njBioTab: a link from elsewhere (the Fish Tank dock's "Open Mortality") picks the tab
   const [tab, setTab] = React.useState(() => { const t = window.__njBioTab; window.__njBioTab = null; return window.__njDeadfishPending ? "Mortality" : (t || "Overview"); });
   const subs = { Overview: "Welfare and mortality at a glance", Mortality: "Mortality registrations and their causes", Welfare: "Welfare registrations, fish scoring and indicator reports" };
   return (
-    <AppShell active="biology" title="Fish Biology" crumbs={[tab]} statusLevel="ok" scope="facility">
+    <AppShell active="biology" title="Fish biology" crumbs={[tab]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
           <div>

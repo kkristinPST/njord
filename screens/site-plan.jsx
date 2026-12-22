@@ -205,7 +205,7 @@ function FacilitySitePlan() {
   const SEV_CHIPS = [["ok", "Nominal"], ["low", "Low"], ["medium", "Medium"], ["high", "High"], ["critical", "Critical"]].filter(([l]) => l === "ok" || l === "high" || l === "critical" || sevCounts[l] > 0);
 
   return (
-    <AppShell active="navigation" title="Site Plan" crumbs={["Facility layout"]} statusLevel={facilityWorst} scope="facility">
+    <AppShell active="navigation" title="Site plan" crumbs={["Facility layout"]} statusLevel={facilityWorst} scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
           <div>

@@ -8,7 +8,7 @@
 const NJ_PACKAGE = {
   name: "SCADA",
   tier: "Basic",
-  includes: ["Dashboard", "Site Plan", "Alarms", "Maneuver History", "Reports", "Trends (in Analytics)", "Settings"],
+  includes: ["Dashboard", "Site plan", "Alarms", "Maneuver history", "Reports", "Trends (in Analytics)", "Settings"],
 };
 
 const NJ_MODULES = [
@@ -26,7 +26,7 @@ const NJ_MODULES = [
         ["Feed types & hoppers", "Pellet size and feed type per screw, so a tank can run two products at once."],
       ] },
       { t: "sub", x: "Where it appears" },
-      { t: "p", x: "Adds a Fish Feeding entry to the sidebar and feed readouts to the tank pages. Nothing else in the console changes." },
+      { t: "p", x: "Adds a Fish feeding entry to the sidebar and feed readouts to the tank pages. Nothing else in the console changes." },
     ],
   },
   {
@@ -42,7 +42,7 @@ const NJ_MODULES = [
         ["Welfare", "Scored welfare rounds against the indicator protocol: fish per round, score 1–3 per indicator with a reference-photo guide, aggregated into the welfare register and the authority's bubble-chart report."],
       ] },
       { t: "sub", x: "Where it appears" },
-      { t: "p", x: "Adds a Fish Biology entry to the sidebar, two report definitions to the report catalog, and both registrations to the mobile app so they can be done at the tank." },
+      { t: "p", x: "Adds a Fish biology entry to the sidebar, two report definitions to the report catalog, and both registrations to the mobile app so they can be done at the tank." },
     ],
   },
   {

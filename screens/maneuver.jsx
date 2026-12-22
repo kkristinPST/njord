@@ -44,7 +44,7 @@ const MVR_LOG = [
 njBlank(MVR_LOG); // empty-site demo (lib/empty-site.js)
 
 function ManeuverHistoryScreen() {
-  if (njNoSite()) return <NjNoSitePage active="maneuver" title="Maneuver History" icon="history" what="No maneuvers recorded" body="Setpoint, mode and equipment changes are logged here once the site is in operation." />;
+  if (njNoSite()) return <NjNoSitePage active="maneuver" title="Maneuver history" icon="history" what="No maneuvers recorded" body="Setpoint, mode and equipment changes are logged here once the site is in operation." />;
   const [q, setQ] = React.useState("");
   const ql = q.trim().toLowerCase();
   const matches = (r) => !ql || [r.t, r.area, r.tag, r.sig, r.from, r.to, r.op, r.cm || ""].join(" ").toLowerCase().includes(ql);
@@ -55,7 +55,7 @@ function ManeuverHistoryScreen() {
   const fitN = window.useFitRows(mvrWrap, true, [rows.length > 0]);
   const pg = window.usePaged(rows, "fit", { key: "nj_mvr_rows_v1", fit: fitN });
   return (
-    <AppShell active="maneuver" title="Maneuver History" crumbs={["Operator log"]} statusLevel="ok" scope="facility">
+    <AppShell active="maneuver" title="Maneuver history" crumbs={["Operator log"]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
           <div>

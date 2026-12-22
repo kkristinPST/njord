@@ -216,8 +216,8 @@ const ROLES = [
 // What the Viewer role may SEE. It has no write permissions at all (every change asks for a
 // sign-in), so its only setting is which pages it gets. Settings is never one of them.
 // Defaults follow the old system's signed-out menu: process, alarms and feeding, nothing else.
-const VIEWER_PAGES = { "Pages": ["Dashboard", "Site Plan", "Alarms", "Maneuver History", "Reports", "Fish Feeding", "Fish Biology", "Analytics"] };
-const VIEWER_PAGE_DEFAULT = { "Dashboard": 1, "Site Plan": 1, "Alarms": 1, "Fish Feeding": 1 };
+const VIEWER_PAGES = { "Pages": ["Dashboard", "Site plan", "Alarms", "Maneuver history", "Reports", "Fish feeding", "Fish biology", "Analytics"] };
+const VIEWER_PAGE_DEFAULT = { "Dashboard": 1, "Site plan": 1, "Alarms": 1, "Fish feeding": 1 };
 const PERM_MODULES = {
   "NJORD": ["Change Parameters", "Control Equipment", "Create & Edit Notes", "Change Alarm Limits", "Acknowledge Alarms", "Block Alarms", "Deactivate Alarms", "Manage Alarm Properties", "Manage Alarm Groups", "Manage Test Alarms", "Change Project Settings", "Configure Sensors", "Log Maintenance", "Manage Users & Roles"],
   "Fish Feeding": ["Adjust Feed Rate", "Edit Feed Curves", "Pause / Resume Feeding", "Manage Feeders", "Manual Feeder Control", "Edit Feed Settings"],
@@ -238,7 +238,13 @@ const PERM_MODULES = {
 // user's own roles (USERS[0]).
 const PERM_LS = "nj_role_perms_v1", SESS_LS = "nj_session_role_v1";
 const njPerms = {
-  data: (function () { try { return JSON.parse(localStorage.getItem(PERM_LS)) || {}; } catch (e) { return {}; } })(),
+  data: (function () {
+    let d; try { d = JSON.parse(localStorage.getItem(PERM_LS)) || {}; } catch (e) { return {}; }
+    // Viewer page rows are keyed by the page's sidebar label; carry choices saved under the old Title Case labels over
+    const OLD = { "Site Plan": "Site plan", "Maneuver History": "Maneuver history", "Fish Feeding": "Fish feeding", "Fish Biology": "Fish biology" };
+    Object.keys(OLD).forEach((o) => { const k = "Viewer|Pages|" + o, n = "Viewer|Pages|" + OLD[o]; if (k in d) { if (!(n in d)) d[n] = d[k]; delete d[k]; } });
+    return d;
+  })(),
   session: (function () { try { const r = localStorage.getItem(SESS_LS); return r && r !== "StatusViewer" ? r : null; } catch (e) { return null; } })(),
   subs: new Set(),
   sub(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },

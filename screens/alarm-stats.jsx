@@ -34,7 +34,7 @@ const AS_REG = [
   { alarm: "Vacuum in CO₂ stripping High alarm",            tag: "DPT2-STR1-PT1", level: "high",     loc: "DPT2", sub: "CO₂ Degasser",   week: 5,  month: 21,  total: 134, ev: "Returned",           last: "04/03/2026 09:51:44" },
   { alarm: "MBBR blower 1 Communication error with drive",  tag: "DPT2-AEB0-BL1", level: "high",     loc: "DPT2", sub: "MBBR",           week: 2,  month: 9,   total: 37,  ev: "Returned",           last: "01/03/2026 13:44:19" },
   { alarm: "Level sensor vacuum degasser 2 High-high",      tag: "DPT1-STR2-LT1", level: "critical", loc: "DPT1", sub: "CO₂ Degasser",   week: 4,  month: 18,  total: 92,  ev: "Returned",           last: "04/03/2026 02:07:55" },
-  { alarm: "Pressure signal error",                         tag: "DPT1-DOX2-PT1", level: "critical", loc: "DPT1", sub: "Oxygenation",    week: 2,  month: 10,  total: 43,  ev: "Returned To Service", last: "03/03/2026 16:28:12" },
+  { alarm: "Pressure signal error",                         tag: "DPT1-DOX2-PT1", level: "critical", loc: "DPT1", sub: "Oxygenation",    week: 2,  month: 10,  total: 43,  ev: "Returned to service", last: "03/03/2026 16:28:12" },
   { alarm: "Lye pump 2 Missing operation feedback",         tag: "DPT1-DNA0-PU2", level: "high",     loc: "DPT1", sub: "Lye Dosing",     week: 3,  month: 13,  total: 58,  ev: "Returned",           last: "02/03/2026 21:11:36" },
   { alarm: "CO₂-fan 2 Communication error with drive",      tag: "DPT1-STR0-AV2", level: "high",     loc: "DPT1", sub: "CO₂ Degasser",   week: 2,  month: 8,   total: 34,  ev: "Returned",           last: "01/03/2026 07:53:41" },
   { alarm: "Grinder pump soft starter fault",               tag: "DFS0-FHA0-GR1", level: "medium",   loc: "Building 2 Dead Fish", sub: "Dead Fish", week: 2, month: 5, total: 22, ev: "Returned",     last: "28/02/2026 18:36:07" },
@@ -516,7 +516,7 @@ const AS_COLS = [
   { k: "n",     label: "In Range", num: true },
   { k: "total", label: "Total activations", num: true },
 ];
-const AS_EV_ICON = { "Returned": "corner-down-left", "Acknowledged": "check", "Returned To Service": "rotate-ccw" };
+const AS_EV_ICON = { "Returned": "corner-down-left", "Acknowledged": "check", "Returned to service": "rotate-ccw" };
 
 function AsSortTh({ col, sort, onSort }) {
   const on = sort.k === col.k;

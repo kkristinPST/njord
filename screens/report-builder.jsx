@@ -205,7 +205,7 @@ function rbdCompile(r) {
 // re-read pins now that custom names exist (reports.jsx filtered them against the built-ins only)
 repCustom.load(); repCustom.register();
 (function () { const rp = window.repPins; if (!rp) return; const rd = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : null; } catch (e) { return null; } };
-  const p = rd("nj_rep_pins_v1"), rc = rd("nj_rep_recent_v1"); if (p) rp.pins = p.filter((n) => REPORTS[n]); if (rc) rp.recent = rc.filter((n) => REPORTS[n]); })();
+  const p = rd("nj_rep_pins_v1"), rc = rd("nj_rep_recent_v1"); const cn = window.repCanon || ((n) => n); if (p) rp.pins = p.map(cn).filter((n) => REPORTS[n]); if (rc) rp.recent = rc.map(cn).filter((n) => REPORTS[n]); })();
 
 // ---- New report dialog: name + where to start (blank, or any report you can see) ----
 function RbdNewDialog({ current, onStart }) {

@@ -182,7 +182,7 @@ function TrendChart({ data, unit, color = "var(--chart-1)", hi, lo, height = 188
       <path d={area} fill={`url(#${gid})`} />
       <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={x(vals.length - 1)} cy={y(last)} r="3.5" fill={color} />
-      {["−6h", "−4h", "−2h", "now"].map((t, i) => (
+      {["−6 h", "−4 h", "−2 h", "now"].map((t, i) => (
         <text key={i} className="tc-xlbl" x={padL + (i / 3) * (W - padL - padR)} y={H - 8} textAnchor={i === 0 ? "start" : i === 3 ? "end" : "middle"}>{t}</text>
       ))}
     </svg>
@@ -325,7 +325,7 @@ function WriteConfirmDialog({ title, tag, rows, onConfirm, note }) {
           ))}</tbody>
         </table>
         {note && <p className="wc-note"><Icon name="alert-triangle" size={14} /> {note}</p>}
-        <label className="de-field wc-cm"><span className="de-field-l">Comment <span className="note-opt">(optional, saved in Maneuver History)</span></span>
+        <label className="de-field wc-cm"><span className="de-field-l">Comment <span className="note-opt">(optional, saved in Maneuver history)</span></span>
           <textarea maxLength={NJ_MAX.reason} className="oos-input" rows={2} value={cm} onChange={(e) => setCm(e.target.value)} placeholder="Why the change, for the next shift" /></label>
       </div>
       <div className="dlg-foot">
@@ -598,7 +598,7 @@ function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options
     const out = numeric ? +(+num).toFixed(dec) : raw;
     onApply && onApply(out);
     closeDialog();
-    if (window.njToast) window.njToast(label + " set to " + (numeric ? fmt(out) : out) + u, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
+    if (window.njToast) window.njToast(label + " set to " + (numeric ? fmt(out) : out) + u, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
   };
   return (
     <Dialog width={444}>
@@ -730,7 +730,7 @@ function ProfileDialog() {
 function openProfile() { openDialog(<ProfileDialog />); }
 
 /* ── Preferences (theme · density · default screen · units) ── */
-const PREF_SCREENS = [["start", "Dashboard"], ["navigation", "Site Plan"], ["alarms", "Alarms"], ["feeding", "Fish Feeding"], ["analytics", "Analytics"]];
+const PREF_SCREENS = [["start", "Dashboard"], ["navigation", "Site plan"], ["alarms", "Alarms"], ["feeding", "Fish feeding"], ["analytics", "Analytics"]];
 function PrefSeg({ label, options, value, onChange }) {
   return (
     <div className="pref-row">

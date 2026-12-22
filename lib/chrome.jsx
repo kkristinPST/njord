@@ -750,12 +750,12 @@ function BreadcrumbScope() {
 
 const NAV = [
   { id: "start",      label: "Dashboard",        icon: "home" },
-  { id: "navigation", label: "Site Plan",        icon: "map" },
+  { id: "navigation", label: "Site plan",        icon: "map" },
   { id: "alarms",     label: "Alarms",           icon: "bell-ring" },
-  { id: "maneuver",   label: "Maneuver History", icon: "history" },
+  { id: "maneuver",   label: "Maneuver history", icon: "history" },
   { id: "reports",    label: "Reports",          icon: "file-text" },
-  { id: "feeding",    label: "Fish Feeding",     icon: "utensils" },
-  { id: "biology",    label: "Fish Biology",     icon: "fish" },
+  { id: "feeding",    label: "Fish feeding",     icon: "utensils" },
+  { id: "biology",    label: "Fish biology",     icon: "fish" },
   { id: "analytics",  label: "Analytics",         icon: "line-chart" },
   { id: "settings",   label: "Settings",         icon: "settings" },
 ];

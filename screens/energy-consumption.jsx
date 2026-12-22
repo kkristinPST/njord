@@ -111,7 +111,7 @@ function EnergyConsumptionScreen() {
             <p className="pagehead-sub">Facility-wide power draw by department · outside the building hierarchy</p>
           </div>
           <div className="pagehead-right">
-            <button className="btn btn-secondary" title="Back to the site plan" onClick={() => window.__njGoPlan && window.__njGoPlan()}><Icon name="map" size={16} /> Site Plan</button>
+            <button className="btn btn-secondary" title="Back to the site plan" onClick={() => window.__njGoPlan && window.__njGoPlan()}><Icon name="map" size={16} /> Site plan</button>
           </div>
         </div>
       </div>

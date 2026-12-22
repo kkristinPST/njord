@@ -59,7 +59,7 @@ function EquipmentDialog({ equip: equip0 }) {
     (equip.setpoints || []).forEach((s) => { if (sp[s.key] !== spSaved[s.key]) rows.push({ label: s.l, from: spSaved[s.key], to: sp[s.key], unit: s.u, min: s.min, max: s.max }); });
     (equip.limits || []).forEach((l, i) => ["hi", "lo"].forEach((w) => { const k = w + i; if (lim[k] !== limSaved[k]) rows.push({ label: l.l.split(" · ")[0] + " · " + (w === "hi" ? "high" : "low") + " alarm", from: limSaved[k], to: lim[k], unit: l.u }); }));
     openDialog(<WriteConfirmDialog title={"Apply changes to " + equip.name + "?"} tag={equip.tag} rows={rows}
-      onConfirm={(cm) => { setSpSaved(sp); setLimSaved(lim); njToast(rows.length + (rows.length === 1 ? " change" : " changes") + " applied on " + equip.tag + (cm ? " · comment saved" : "") + ".", "Maneuver History", () => { closeAllDialogs(); window.__njNavigate && window.__njNavigate("maneuver"); }); }} />);
+      onConfirm={(cm) => { setSpSaved(sp); setLimSaved(lim); njToast(rows.length + (rows.length === 1 ? " change" : " changes") + " applied on " + equip.tag + (cm ? " · comment saved" : "") + ".", "Maneuver history", () => { closeAllDialogs(); window.__njNavigate && window.__njNavigate("maneuver"); }); }} />);
   };
   const editable = (equip.setpoints || []).length + (equip.limits || []).length > 0;
   const kind = EQ_KIND[equip.kind] || EQ_KIND.sensor;

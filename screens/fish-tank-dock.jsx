@@ -61,7 +61,7 @@ function FtdControl({ tank }) {
     <React.Fragment>
       <div className="param-group-h"><Icon name="power" size={14} /> Tank status</div>
       <DockToggleRow label="Fish tank" on={active} onLabel="Active" offLabel="Deactivated" tank={tank} gate={["NJORD", "Control Equipment", (active ? "deactivate" : "activate") + " Tank " + tank.n]}
-        onConfirm={(v) => { setActive(v); njToast("Tank " + tank.n + (v ? " activated." : " deactivated."), "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />
+        onConfirm={(v) => { setActive(v); njToast("Tank " + tank.n + (v ? " activated." : " deactivated."), "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />
       {/* the tank's live measurements, each trendable from here like in the equipment popup */}
       <div className="param-group-h"><Icon name="activity" size={14} /> Measured values</div>
       <FtdMeasRow label="O₂ saturation" value={tank.o2.toFixed(1)} unit="%" tag={tank.tag + "-QT1"} tank={tank} accent={window.o2Color ? o2Color(tank.o2, tank) : undefined} />
@@ -96,7 +96,7 @@ function FtdFish({ tank }) {
     title={"Reset Tank " + tank.n + "?"}
     message="Clears the fish register for this tank (population, biomass and movement counters set to zero). Use when re-stocking."
     detail={tank.tag} confirmLabel="Reset tank" tone="danger"
-    onConfirm={() => njToast("Tank " + tank.n + " register reset.", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"))} />);
+    onConfirm={() => njToast("Tank " + tank.n + " register reset.", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))} />);
   return (
     <React.Fragment>
       <ParamList rows={dataRows} tag={tank.tag} key={"fd" + tank.n} />
@@ -154,7 +154,7 @@ function FtdFeeding({ tank }) {
     { l: "Feed yesterday", v: f(tank.feedTarget * 0.89), unit: "kg" },
     { l: "Hand feed yesterday", v: "0.0", unit: "kg" },
   ];
-  const maneuver = (msg) => njToast(msg, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
+  const maneuver = (msg) => njToast(msg, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
   const startBoost = () => njGate("Fish Feeding", "Adjust Feed Rate", "boost feed") && openDialog(<ConfirmDialog
     title={"Boost feed on Tank " + tank.n + "?"}
     message={"Runs the feed screw at boosted rate for " + boost + " minute" + (boost === 1 ? "" : "s") + ", then returns to the automatic schedule."}
@@ -193,7 +193,7 @@ function FtdFeeding({ tank }) {
       </div>
       <ParamList rows={feedRows} tag={tank.tag} key={"fdt" + tank.n} />
       <div className="ftd-actions">
-        <button className="btn btn-secondary btn-sm" onClick={() => window.__njNavigate && window.__njNavigate("feeding")}><Icon name="utensils" size={14} /> Open Fish Feeding</button>
+        <button className="btn btn-secondary btn-sm" onClick={() => window.__njNavigate && window.__njNavigate("feeding")}><Icon name="utensils" size={14} /> Open fish feeding</button>
       </div>
     </React.Fragment>
   );

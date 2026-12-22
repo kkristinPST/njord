@@ -224,10 +224,10 @@ function NjPenSwatch({ pen, color, size = 12 }) {
 
 function trendXLabels(range) {
   return ({
-    "1h": ["−60m", "−40m", "−20m", "now"],
-    "6h": ["−6h", "−4h", "−2h", "now"],
-    "24h": ["−24h", "−16h", "−8h", "now"],
-    "7d": ["−7d", "−5d", "−3d", "now"],
+    "1h": ["−60 min", "−40 min", "−20 min", "now"],
+    "6h": ["−6 h", "−4 h", "−2 h", "now"],
+    "24h": ["−24 h", "−16 h", "−8 h", "now"],
+    "7d": ["−7 d", "−5 d", "−3 d", "now"],
   })[range] || ["", "", "", "now"];
 }
 // build a deterministic series for a pen at a given range

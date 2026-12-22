@@ -132,8 +132,8 @@ function StartScreen() {
             <p className="pagehead-sub">Land-based RAS facility · 3 buildings · 9 departments · {window.njFmtTs ? window.njFmtTs(window.njClockNow()) : ""}</p>
           </div>
           <div className="pagehead-right">
-            <button className="btn btn-secondary" onClick={() => window.__njNavigate && window.__njNavigate("maneuver")}><Icon name="history" size={16} /> Maneuver History</button>
-            <button className="btn btn-secondary" onClick={() => window.__njGoPlan ? window.__njGoPlan() : window.__njNavigate && window.__njNavigate("navigation")}><Icon name="map" size={16} /> Site Plan</button>
+            <button className="btn btn-secondary" onClick={() => window.__njNavigate && window.__njNavigate("maneuver")}><Icon name="history" size={16} /> Maneuver history</button>
+            <button className="btn btn-secondary" onClick={() => window.__njGoPlan ? window.__njGoPlan() : window.__njNavigate && window.__njNavigate("navigation")}><Icon name="map" size={16} /> Site plan</button>
             {/* stays in place while customizing (pressed, inactive); Done in the edit bar ends it */}
             <button className="btn btn-secondary" disabled={edit} aria-pressed={edit} onClick={() => njGate("Analytics", "Configure Dashboards", "customize the dashboard") && setEdit(true)}
               title={edit ? "Customizing: press Done to finish" : "Choose, reorder and resize the dashboard blocks"} {...njGateAttrs("Analytics", "Configure Dashboards", "customize the dashboard", edit)}><Icon name="layout-dashboard" size={16} /> Customize</button>
@@ -220,7 +220,7 @@ function StartScreen() {
           <div className="card dash-facility">
             <div className="card-head">
               <div className="card-head-l"><Icon name="map" size={16} color="var(--slate-600)" /><span className="card-title">Facility status</span></div>
-              <button className="linkbtn" onClick={() => window.__njGoPlan && window.__njGoPlan()}>Site Plan <Icon name="chevron-right" size={14} /></button>
+              <button className="linkbtn" onClick={() => window.__njGoPlan && window.__njGoPlan()}>Site plan <Icon name="chevron-right" size={14} /></button>
             </div>
             <div className="dash-bld-list">
               {FACILITY.map((b) => <DashBuilding key={b.id} b={b} />)}
@@ -258,7 +258,7 @@ function StartScreen() {
         "maneuver": (
           <div className="card maneuver-panel dash-maneuver">
             <div className="card-head">
-              <div className="card-head-l"><Icon name="history" size={16} color="var(--slate-600)" /><span className="card-title">Maneuver History</span></div>
+              <div className="card-head-l"><Icon name="history" size={16} color="var(--slate-600)" /><span className="card-title">Maneuver history</span></div>
               <button className="linkbtn" onClick={() => window.__njNavigate && window.__njNavigate("maneuver")}>View all <Icon name="chevron-right" size={14} /></button>
             </div>
             <table className="tbl dash-mvr-tbl">

@@ -210,7 +210,7 @@ const DF_PARAMS = {
 function DeadFishScreen() {
   const [dock, setDock] = React.useState(false);
   const [full, setFull] = React.useState(false);
-  const maneuver = (msg) => njToast(msg, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
+  const maneuver = (msg) => njToast(msg, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
   const emptyCyclone = () => njGate("NJORD", "Control Equipment", "empty the cyclone") && openDialog(<ConfirmDialog
     title="Empty the vacuum cyclone?"
     message="Opens the emptying valve and drops the collected dead fish into the grinder tank. Vacuum collection pauses until the cyclone is sealed again."

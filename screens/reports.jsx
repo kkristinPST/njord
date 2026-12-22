@@ -95,62 +95,67 @@ const cs = (s) => s.split(" ").map((k) => COL[k]);
 // department report can never be asked for a single tank. Categories are a flat filter, not a
 // folder tree: at this size search beats hierarchy.
 const REP_CATALOG = [
-  ...[["Fish Calculation", "tank", "Daily biomass, density & population calculation", "biomass density avgW pop dead vol", "biomass density smb"],
-  ["Fish Summary", "dept", "Combined biology summary across the department", "biomass density avgW pop dead", "biology summary"],
+  ...[["Fish calculation", "tank", "Daily biomass, density & population calculation", "biomass density avgW pop dead vol", "biomass density smb"],
+  ["Fish summary", "dept", "Combined biology summary across the department", "biomass density avgW pop dead", "biology summary"],
   ["Growth & SGR", "tank", "Specific growth rate against the production plan", "avgW biomass pop density", "growth sgr plan"],
-  ["Mortality Log", "tank", "Daily mortality with running population balance", "dead pop biomass", "mortality dead"],
-  ["Mortality Summary", "dept", "Department mortality, total and per tank", "dead pop biomass", "mortality summary"],
-  ["Stocking Density", "tank", "Density against the licensed maximum", "density biomass vol pop", "density licence"],
-  ["Biomass Forecast", "dept", "Projected standing biomass over the window", "biomass avgW pop", "forecast plan"],
-  ["Grading Result", "tank", "Size distribution and CV after grading", "avgW pop biomass", "grading cv size"],
-  ["Harvest Register", "facility", "Harvested batches, weight and count", "biomass pop avgW", "harvest slaughter"],
-  ["Fish Movement Log", "dept", "Transfers in and out, per tank", "pop biomass dead", "movement transfer"],
-  ["Population Balance", "facility", "Facility-wide population reconciliation", "pop dead biomass", "population balance"]].map((r) => ({ cat: "Production", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
-  ...[["Feed Report", "tank", "Daily feed delivered per tank", "biomass avgW pop feeding", "feed daily"],
-  ["Feed Consumption", "dept", "Feed delivered across the department", "feeding biomass pop", "feed consumption"],
-  ["Feed Conversion (FCR)", "tank", "Biological and economic feed conversion", "feeding biomass avgW", "fcr conversion"],
-  ["Feed Waste Estimate", "tank", "Uneaten pellets estimated from the pellet sensor", "feeding biomass", "waste pellet"],
-  ["Silo Stock Balance", "facility", "Feed received, dosed and remaining per silo", "feeding", "silo stock"],
-  ["Feeding Hours", "dept", "Active feeding time per feeding day", "feeding runh", "hours feeder"],
-  ["Appetite Index", "tank", "Delivered feed against the appetite curve", "feeding biomass avgW", "appetite curve"]].map((r) => ({ cat: "Feed", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
-  ...[["Key Numbers", "tank", "Daily water chemistry & operational key figures", "temp ph co2 makeup feeding pop biomass", "key figures chemistry"],
-  ["Water Chemistry Daily", "dept", "Full chemistry round for every tank", "temp ph co2 o2 nh4 no2", "chemistry water"],
-  ["Oxygen Log", "tank", "Dissolved oxygen saturation and consumption", "o2 o2use temp", "oxygen o2"],
-  ["CO₂ Log", "tank", "Carbon dioxide against the degassing setpoint", "co2 temp ph", "co2 degasser"],
-  ["pH & Alkalinity", "tank", "pH with alkalinity and lye dosing", "ph alk co2", "ph lye alkalinity"],
-  ["Temperature Log", "tank", "Tank temperature over the window", "temp", "temperature"],
-  ["Nitrogen Compounds", "dept", "TAN, nitrite and biofilter conversion", "nh4 no2 temp ph", "tan nitrite mbbr"],
-  ["Turbidity & Solids", "dept", "Turbidity with drum filter and sludge output", "turb sludge water", "turbidity solids drum"],
-  ["Water Quality Summary", "facility", "Facility chemistry roll-up for the period", "temp ph co2 o2 nh4", "summary chemistry"]].map((r) => ({ cat: "Water quality", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
-  ...[["Energy Consumption", "facility", "Facility energy use per day", "kwh runh", "energy kwh power"],
-  ["Energy per Department", "dept", "Department energy split by main consumer", "kwh runh", "energy department"],
-  ["O₂ Consumption", "dept", "Oxygen delivered against biomass", "o2use biomass o2", "oxygen consumption"],
-  ["Water Intake", "facility", "New water intake and make-up volume", "water makeup", "intake water"],
-  ["Sludge Production", "dept", "Sludge volume and dry matter", "sludge turb water", "sludge waste"],
-  ["Heat Pump Performance", "facility", "Heat pump output, COP and run hours", "kwh temp runh", "heat pump cop"]].map((r) => ({ cat: "Utilities & energy", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
-  ...[["Equipment Run Hours", "facility", "Run hours per equipment for the period", "runh kwh", "run hours equipment"],
-  ["Pump Performance", "dept", "Pump duty, flow and specific energy", "runh kwh water", "pump flow"],
-  ["Alarm Summary", "facility", "Alarm count per day and priority", "alarms", "alarms isa"],
-  ["Filter Backwash Log", "dept", "Drum filter backwash cycles and water use", "turb water runh", "backwash filter"],
-  ["Maintenance Due", "facility", "Equipment approaching its service interval", "runh", "maintenance service"]].map((r) => ({ cat: "Equipment", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
-  ...[["Welfare Register", "dept", "Scored welfare indicators per registration", "dead pop biomass", "welfare scoring"],
-  ["Mortality Report (authority)", "facility", "Monthly mortality in the authority's format", "dead pop biomass", "authority mattilsynet"],
-  ["Medicine & Treatment Log", "dept", "Treatments given, dose and withdrawal period", "biomass pop temp", "medicine treatment"],
-  ["Discharge Report", "facility", "Discharge volume and load against the permit", "water sludge nh4", "discharge permit"],
-  ["Escape Prevention (NS 9416)", "facility", "Barrier checks and fish-tight verification", "alarms runh", "ns9416 escape barrier"],
-  ["Biosecurity Log", "dept", "Zone entries, disinfection and screening", "alarms", "biosecurity hygiene"]].map((r) => ({ cat: "Regulatory", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
+  ["Mortality log", "tank", "Daily mortality with running population balance", "dead pop biomass", "mortality dead"],
+  ["Mortality summary", "dept", "Department mortality, total and per tank", "dead pop biomass", "mortality summary"],
+  ["Stocking density", "tank", "Density against the licensed maximum", "density biomass vol pop", "density licence"],
+  ["Biomass forecast", "dept", "Projected standing biomass over the window", "biomass avgW pop", "forecast plan"],
+  ["Grading result", "tank", "Size distribution and CV after grading", "avgW pop biomass", "grading cv size"],
+  ["Harvest register", "facility", "Harvested batches, weight and count", "biomass pop avgW", "harvest slaughter"],
+  ["Fish movement log", "dept", "Transfers in and out, per tank", "pop biomass dead", "movement transfer"],
+  ["Population balance", "facility", "Facility-wide population reconciliation", "pop dead biomass", "population balance"]].map((r) => ({ cat: "Production", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
+  ...[["Feed report", "tank", "Daily feed delivered per tank", "biomass avgW pop feeding", "feed daily"],
+  ["Feed consumption", "dept", "Feed delivered across the department", "feeding biomass pop", "feed consumption"],
+  ["Feed conversion (FCR)", "tank", "Biological and economic feed conversion", "feeding biomass avgW", "fcr conversion"],
+  ["Feed waste estimate", "tank", "Uneaten pellets estimated from the pellet sensor", "feeding biomass", "waste pellet"],
+  ["Silo stock balance", "facility", "Feed received, dosed and remaining per silo", "feeding", "silo stock"],
+  ["Feeding hours", "dept", "Active feeding time per feeding day", "feeding runh", "hours feeder"],
+  ["Appetite index", "tank", "Delivered feed against the appetite curve", "feeding biomass avgW", "appetite curve"]].map((r) => ({ cat: "Feed", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
+  ...[["Key numbers", "tank", "Daily water chemistry & operational key figures", "temp ph co2 makeup feeding pop biomass", "key figures chemistry"],
+  ["Water chemistry daily", "dept", "Full chemistry round for every tank", "temp ph co2 o2 nh4 no2", "chemistry water"],
+  ["Oxygen log", "tank", "Dissolved oxygen saturation and consumption", "o2 o2use temp", "oxygen o2"],
+  ["CO₂ log", "tank", "Carbon dioxide against the degassing setpoint", "co2 temp ph", "co2 degasser"],
+  ["pH & alkalinity", "tank", "pH with alkalinity and lye dosing", "ph alk co2", "ph lye alkalinity"],
+  ["Temperature log", "tank", "Tank temperature over the window", "temp", "temperature"],
+  ["Nitrogen compounds", "dept", "TAN, nitrite and biofilter conversion", "nh4 no2 temp ph", "tan nitrite mbbr"],
+  ["Turbidity & solids", "dept", "Turbidity with drum filter and sludge output", "turb sludge water", "turbidity solids drum"],
+  ["Water quality summary", "facility", "Facility chemistry roll-up for the period", "temp ph co2 o2 nh4", "summary chemistry"]].map((r) => ({ cat: "Water quality", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
+  ...[["Energy consumption", "facility", "Facility energy use per day", "kwh runh", "energy kwh power"],
+  ["Energy per department", "dept", "Department energy split by main consumer", "kwh runh", "energy department"],
+  ["O₂ consumption", "dept", "Oxygen delivered against biomass", "o2use biomass o2", "oxygen consumption"],
+  ["Water intake", "facility", "New water intake and make-up volume", "water makeup", "intake water"],
+  ["Sludge production", "dept", "Sludge volume and dry matter", "sludge turb water", "sludge waste"],
+  ["Heat pump performance", "facility", "Heat pump output, COP and run hours", "kwh temp runh", "heat pump cop"]].map((r) => ({ cat: "Utilities & energy", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
+  ...[["Equipment run hours", "facility", "Run hours per equipment for the period", "runh kwh", "run hours equipment"],
+  ["Pump performance", "dept", "Pump duty, flow and specific energy", "runh kwh water", "pump flow"],
+  ["Alarm summary", "facility", "Alarm count per day and priority", "alarms", "alarms isa"],
+  ["Filter backwash log", "dept", "Drum filter backwash cycles and water use", "turb water runh", "backwash filter"],
+  ["Maintenance due", "facility", "Equipment approaching its service interval", "runh", "maintenance service"]].map((r) => ({ cat: "Equipment", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
+  ...[["Welfare register", "dept", "Scored welfare indicators per registration", "dead pop biomass", "welfare scoring"],
+  ["Mortality report (authority)", "facility", "Monthly mortality in the authority's format", "dead pop biomass", "authority mattilsynet"],
+  ["Medicine & treatment log", "dept", "Treatments given, dose and withdrawal period", "biomass pop temp", "medicine treatment"],
+  ["Discharge report", "facility", "Discharge volume and load against the permit", "water sludge nh4", "discharge permit"],
+  ["Escape prevention (NS 9416)", "facility", "Barrier checks and fish-tight verification", "alarms runh", "ns9416 escape barrier"],
+  ["Biosecurity log", "dept", "Zone entries, disinfection and screening", "alarms", "biosecurity hygiene"]].map((r) => ({ cat: "Regulatory", name: r[0], level: r[1], sub: r[2], cols: cs(r[3]), tags: r[4] })),
 ];
 const REP_CATS = [...new Set(REP_CATALOG.map((r) => r.cat))];
 const REP_LEVELS = { tank: { lbl: "Tank", icon: "container" }, dept: { lbl: "Department", icon: "layers" }, facility: { lbl: "Facility", icon: "building-2" } };
 // name → definition. Mobile reads this, so the shape stays {sub, cols}.
 const REPORTS = {};
 REP_CATALOG.forEach((r) => { REPORTS[r.name] = r; });
+// built-in names went sentence case (Dec 2026); stars, recents and custom "copied from" saved under the
+// old Title Case names, and the mobile screens, still resolve through these hidden aliases
+const REP_RENAMED = { "Fish Calculation": "Fish calculation", "Fish Summary": "Fish summary", "Mortality Log": "Mortality log", "Mortality Summary": "Mortality summary", "Stocking Density": "Stocking density", "Biomass Forecast": "Biomass forecast", "Grading Result": "Grading result", "Harvest Register": "Harvest register", "Fish Movement Log": "Fish movement log", "Population Balance": "Population balance", "Feed Report": "Feed report", "Feed Consumption": "Feed consumption", "Feed Conversion (FCR)": "Feed conversion (FCR)", "Feed Waste Estimate": "Feed waste estimate", "Silo Stock Balance": "Silo stock balance", "Feeding Hours": "Feeding hours", "Appetite Index": "Appetite index", "Key Numbers": "Key numbers", "Water Chemistry Daily": "Water chemistry daily", "Oxygen Log": "Oxygen log", "CO₂ Log": "CO₂ log", "pH & Alkalinity": "pH & alkalinity", "Temperature Log": "Temperature log", "Nitrogen Compounds": "Nitrogen compounds", "Turbidity & Solids": "Turbidity & solids", "Water Quality Summary": "Water quality summary", "Energy Consumption": "Energy consumption", "Energy per Department": "Energy per department", "O₂ Consumption": "O₂ consumption", "Water Intake": "Water intake", "Sludge Production": "Sludge production", "Heat Pump Performance": "Heat pump performance", "Equipment Run Hours": "Equipment run hours", "Pump Performance": "Pump performance", "Alarm Summary": "Alarm summary", "Filter Backwash Log": "Filter backwash log", "Maintenance Due": "Maintenance due", "Welfare Register": "Welfare register", "Mortality Report (authority)": "Mortality report (authority)", "Medicine & Treatment Log": "Medicine & treatment log", "Discharge Report": "Discharge report", "Escape Prevention (NS 9416)": "Escape prevention (NS 9416)", "Biosecurity Log": "Biosecurity log" };
+Object.keys(REP_RENAMED).forEach((o) => { if (REPORTS[REP_RENAMED[o]]) Object.defineProperty(REPORTS, o, { value: REPORTS[REP_RENAMED[o]], enumerable: false, configurable: true }); });
+function repCanon(n) { return REP_RENAMED[n] || n; }
 
 // ---- pinned reports + recents (per user) ----
-function repLS(k, dflt) { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : dflt; } catch (e) { return dflt; } }
+function repLS(k, dflt) { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v.map(repCanon) : dflt; } catch (e) { return dflt; } }
 // per-user key; the first time a user loads, their old per-device list is adopted
 function repUserLS(k, dflt) { const u = njUserKey(k); try { if (localStorage.getItem(u) != null) return repLS(u, dflt); } catch (e) {} return repLS(k, dflt); }
-const REP_PIN_DEFAULT = ["Fish Calculation", "Feed Report", "Fish Summary", "Key Numbers"];
+const REP_PIN_DEFAULT = ["Fish calculation", "Feed report", "Fish summary", "Key numbers"];
 const repPins = {
   pins: repUserLS("nj_rep_pins_v1", REP_PIN_DEFAULT).filter((n) => REPORTS[n]),
   recent: repUserLS("nj_rep_recent_v1", []).filter((n) => REPORTS[n]),
@@ -282,7 +287,7 @@ function ReportTable({ report, def: defProp, showCalc, rows }) {
 const RWIN_LS = "nj_reportwin_v1";
 function rwinLoad() { try { const r = JSON.parse(localStorage.getItem(RWIN_LS)); if (r && typeof r === "object") return r; } catch (e) {} return {}; }
 const reportWin = {
-  open: false, min: false, report: "Fish Calculation", scope: null, pos: null, size: { w: 860, h: 620 }, subs: new Set(),
+  open: false, min: false, report: "Fish calculation", scope: null, pos: null, size: { w: 860, h: 620 }, subs: new Set(),
   init() { const s = rwinLoad(); if (s.pos) this.pos = s.pos; if (s.size) this.size = s.size; },
   sub(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
   emit() { this.subs.forEach((f) => f()); },
@@ -653,7 +658,7 @@ function ReportsScreen() {
   const [building, setBuildingRaw] = React.useState(null);  // a custom-report draft open in the editor
   // opening the builder (new, edit, duplicate) is the write: a viewer is asked to sign in
   const setBuilding = (d) => { if (d == null || (window.rbdGate ? rbdGate("build custom reports") : true)) setBuildingRaw(d); };
-  const [report, setReportRaw] = React.useState(() => repPins.pins[0] || "Fish Calculation");
+  const [report, setReportRaw] = React.useState(() => repPins.pins[0] || "Fish calculation");
   const setReport = setReportRaw;
   const [showCalc, setShowCalc] = React.useState(true);
   const [ghost, setGhost] = React.useState(null);           // { name, i }: just unstarred while open
@@ -698,8 +703,8 @@ function ReportsScreen() {
   const dpt = bld.depts.find((x) => x.id === scope.d) || bld.depts[0] || NJ_NO_DEPT;
   const tankList = njDeptTanks(dpt.id);
   const tanks = tankList.length;
-  const def = REPORTS[report] || REPORTS["Fish Calculation"];
-  React.useEffect(() => { if (!REPORTS[report]) setReportRaw(repPins.pins[0] || "Fish Calculation"); }, [report, REP_CATALOG.length]);
+  const def = REPORTS[report] || REPORTS["Fish calculation"];
+  React.useEffect(() => { if (!REPORTS[report]) setReportRaw(repPins.pins[0] || "Fish calculation"); }, [report, REP_CATALOG.length]);
   const level = def.level;
   const canCreate = window.rbdCanCreate ? rbdCanCreate() : false;
   const mine = def.custom && def.owner === rbdMe();
@@ -878,4 +883,4 @@ function ReportsScreen() {
 window.ReportsScreen = ReportsScreen;
 // data exported so the mobile app renders the SAME report definitions (desktop is the source
 // of truth for report content; mobile only re-lays it out).
-Object.assign(window, { REP_COL: COL, repSeriesFor, repScopeLabel, repDepts, ReportTable, REPORTS, REP_CATALOG, REP_CATS, REP_LEVELS, repPins, openReportBrowser, REP_SERIES: SERIES, REP_DATES: DATES, repCalcStats: calcStats });
+Object.assign(window, { repCanon, REP_COL: COL, repSeriesFor, repScopeLabel, repDepts, ReportTable, REPORTS, REP_CATALOG, REP_CATS, REP_LEVELS, repPins, openReportBrowser, REP_SERIES: SERIES, REP_DATES: DATES, repCalcStats: calcStats });

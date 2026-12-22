@@ -69,7 +69,7 @@ function ffRunning(t, s) { const m = ffMode(t.n, s); if (m) return m.run; const 
 function ffCanManual() { return window.njCan ? njCan("Fish Feeding", "Manual Feeder Control") : false; }
 function ffClock(ms) { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
 function ffManCount(t) { return ffScrewList(t).filter((_, i) => ffMode(t.n, i + 1)).length; }
-const ffLog = (msg) => njToast(msg, "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
+const ffLog = (msg) => njToast(msg, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
 
 function FfManualDialog({ n, s, running }) {
   const [reason, setReason] = React.useState(FF_MAN_REASONS[0]);
@@ -457,7 +457,7 @@ function FeedDistributionDialog({ n, todayTarget }) {
     closeDialog();
     if (window.njToast) window.njToast(
       "Feed distribution committed for Tank " + n + (custom ? " · custom curve active" : " · even 24 h"),
-      "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"));
+      "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
   };
 
   const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0") + ":00");
