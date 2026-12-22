@@ -174,7 +174,7 @@ function FtdFeeding({ tank }) {
       <ParamList rows={rows} tag={tank.tag} key={"fe" + tank.n} />
       <div className="param-row">
         <span className="pl">Feed screw 1</span>
-        <span className="param-row-r"><span className={"tstat-chip " + (tank.screw === "Running" ? "on" : "idle")}><Dot level={tank.screw === "Running" ? "ok" : "low"} size={6} /> {tank.screw}</span></span>
+        <span className="param-row-r"><span className={"tstat-chip " + (tank.screw === "Running" ? "on" : "idle")}><span className={"st-mark" + (tank.screw === "Running" ? " on" : "")} aria-hidden="true" /> {tank.screw}</span></span>
       </div>
       <div className="param-row">
         <span className="pl">Boost feed</span>

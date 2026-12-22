@@ -147,7 +147,7 @@ function genTrend(seed, base, amp, n) {
   }
   return out;
 }
-function TrendChart({ data, unit, color = "var(--primary)", hi, lo, height = 188 }) {
+function TrendChart({ data, unit, color = "var(--chart-1)", hi, lo, height = 188 }) {
   const W = 580, H = height, padL = 46, padR = 16, padT = 16, padB = 28;
   const vals = data.slice();
   const lows = lo != null ? [lo] : [];

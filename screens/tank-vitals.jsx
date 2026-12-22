@@ -373,12 +373,12 @@ function DashTankVitals() {
 // Counts the register only (it is the list the link opens); none standing → nothing rendered.
 const TVA_LEVELS = [["critical", "Critical"], ["high", "High"], ["medium", "Medium"], ["low", "Low"]];
 function TvaShape({ level }) {
-  const f = level === "critical" ? "var(--critical-solid)" : level === "high" ? "var(--warning-mid)" : "var(--sc-alarm-lo)";
+  const f = level === "critical" ? "var(--critical-solid)" : level === "high" ? "var(--warning-mid)" : level === "medium" ? "var(--sev-med)" : "var(--sc-alarm-lo)";
   return (
     <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true">
       {level === "critical" ? <path d="M0 -5.6 L5.8 4.6 L-5.8 4.6 Z" fill={f} />
         : level === "high" ? <circle r="5" fill={f} />
-        : <rect x="-3.8" y="-3.8" width="7.6" height="7.6" transform="rotate(45)" fill={f} stroke="var(--sc-alarm-lo-edge)" strokeWidth="1" />}
+        : <rect x="-3.8" y="-3.8" width="7.6" height="7.6" transform="rotate(45)" fill={f} stroke={level === "medium" ? "none" : "var(--sc-alarm-lo-edge)"} strokeWidth="1" />}
     </svg>
   );
 }

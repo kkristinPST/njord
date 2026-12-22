@@ -161,7 +161,7 @@ function LimitBlock({ b }) {
 }
 
 /* ───────────── Trends mode ───────────── */
-const TR = (i) => ["#2A4DD0", "#00AEEE", "#00C483", "#FBA100", "#F26A1B", "#C026D3", "#0EA5A0", "#7C3AED"][i % 8];
+const TR = (i) => "var(--chart-" + ((i % 8) + 1) + ")";
 const RAS_TREND_TABS = ["RAS", "Tank", "Lye"];
 const RAS_TRENDS = {
   "RAS": [

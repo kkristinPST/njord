@@ -73,7 +73,7 @@ function UserDialog({ user, existing, onSave }) {
         <DeField label="Username" hint={editing ? "Username can't be changed" : "Short login handle, e.g. lmartin"}>
           <input maxLength={NJ_MAX.user} className="de-input" placeholder="username" value={f.u} disabled={editing} onChange={(e) => set("u", e.target.value)} />
         </DeField>
-        {dupU && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>That username is already taken.</div>}
+        {dupU && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>That username is already taken.</div>}
         <DeField label="Roles">
           <div className="usr-roles">
             {roleOptions.map((r) => (
@@ -86,15 +86,15 @@ function UserDialog({ user, existing, onSave }) {
         <DeField label="Email" hint="For email alarms and account recovery">
           <input maxLength={NJ_MAX.email} className="de-input" type="email" placeholder="name@puresalmontech.com" value={f.email} onChange={(e) => set("email", e.target.value)} />
         </DeField>
-        {emailTrim && !emailOk && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>Enter a valid email address.</div>}
+        {emailTrim && !emailOk && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>Enter a valid email address.</div>}
         <DeField label="Phone"><input maxLength={NJ_MAX.phone} className="de-input" placeholder="47 xxx xxx" value={f.phone} onChange={(e) => set("phone", e.target.value)} /></DeField>
         <DeField label="On-call contact" hint="How alarms reach this person on every on-call list. Without one they are not listed for on-call.">
           <div className="segmented">
             {OC_CONTACTS.concat([{ id: "", label: "None", icon: "minus" }]).map((c) => <button key={c.id || "none"} type="button" className={"seg" + (f.contact === c.id ? " active" : "")} aria-pressed={f.contact === c.id} onClick={() => set("contact", c.id)}><Icon name={c.icon} size={14} /> {c.label}</button>)}
           </div>
         </DeField>
-        {needPhone && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>Add a phone number for {ocContactMeta(f.contact).label.toLowerCase()}.</div>}
-        {needEmail && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>Add an email address for email alarms.</div>}
+        {needPhone && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>Add a phone number for {ocContactMeta(f.contact).label.toLowerCase()}.</div>}
+        {needEmail && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>Add an email address for email alarms.</div>}
         {dropsOff && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>On {paged.length} on-call {paged.length === 1 ? "list" : "lists"} ({paged.map((x) => x.g.name).join(", ")}). Without a contact they come off {paged.length === 1 ? "it" : "them"} when you save.</div>}
       </div>
       <div className="dlg-foot">
@@ -285,7 +285,7 @@ function NewRoleDialog({ roleNames, onCreate }) {
         <DeField label="Role name" hint="e.g. Biologist, Maintenance">
           <input maxLength={NJ_MAX.name} className="de-input" autoFocus placeholder="Role name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
-        {dup && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>A role with that name already exists.</div>}
+        {dup && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>A role with that name already exists.</div>}
         <DeField label="Base permissions on" hint="Copy the permission set from an existing role, then adjust">
           <select className="de-input" value={base} onChange={(e) => setBase(e.target.value)}>
             <option value="">Blank: all allowed</option>
@@ -886,7 +886,7 @@ function OcGroupFields({ g, setG }) {
               <p className="oc-days-hint">An end earlier than the start runs past midnight into the next day.</p>
             </div>
           )}
-          {winBad.length > 0 && <p className="oc-chan-rule"><Icon name="alert-triangle" size={14} color="var(--warning-text)" /> <span>Not a valid window on {winBad.map((d) => OC_DAY_LABEL[d].slice(0, 3)).join(", ")}. Set both times of each window.</span></p>}
+          {winBad.length > 0 && <p className="oc-chan-rule"><Icon name="alert-triangle" size={14} color="var(--critical-text)" /> <span>Not a valid window on {winBad.map((d) => OC_DAY_LABEL[d].slice(0, 3)).join(", ")}. Set both times of each window.</span></p>}
           {ocPresetOf(g) === "split" ? null : ocPresetOf(g) === "custom"
             ? <div className="oc-days">{OC_DAYS.map((d) => (
                 <div className="oc-day" key={d}><span className="oc-day-l">{OC_DAY_LABEL[d]}</span>
@@ -980,7 +980,7 @@ function ModemStatusDialog() {
           {yTicks.map((v) => <g key={v}><line x1={padL} y1={y(v)} x2={W - padR} y2={y(v)} stroke="var(--slate-200)" strokeWidth="1" strokeDasharray="3 4" /><text x={padL - 6} y={y(v) + 3} textAnchor="end" className="oc-modem-axl">{v}</text></g>)}
           {xTicks.map((i) => <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="oc-modem-axl">{String(Math.round(i / 2)).padStart(2, "0")}:00</text>)}
           {show.m2 && <path d={path(s2)} fill="none" stroke="var(--slate-400)" strokeWidth="1.6" strokeLinejoin="round" />}
-          {show.m1 && <path d={path(s1)} fill="none" stroke="var(--primary)" strokeWidth="1.8" strokeLinejoin="round" />}
+          {show.m1 && <path d={path(s1)} fill="none" stroke="var(--chart-1)" strokeWidth="1.8" strokeLinejoin="round" />}
         </svg>
         <div className="oc-modem-legend">
           <label className="oc-leg" {...njCheckable(() => setShow((s) => Object.assign({}, s, { m1: !s.m1 })), { on: show.m1, label: "Modem 1" })}><Check on={show.m1} /> <span className="oc-leg-sw" style={{ background: "var(--primary)" }} /> Modem 1</label>

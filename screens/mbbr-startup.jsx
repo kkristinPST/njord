@@ -463,7 +463,7 @@ function mbUseWidth() {
   }, []);
   return [ref, w];
 }
-const MB_PALETTE = ["#00AEEE", "#FBA100", "#00C483", "#8B5CF6", "#F53E39", "#0E7490", "#B45309"];
+const MB_PALETTE = [1, 2, 3, 4, 5, 6, 7].map((i) => "var(--chart-" + i + ")"); // categorical, no status hues
 function MbChart({ rows, series, unit, title, sub, pick }) {
   const [ref, w] = mbUseWidth();
   const [hidden, setHidden] = React.useState(() => new Set());

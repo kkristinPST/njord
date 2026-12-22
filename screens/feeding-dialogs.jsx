@@ -101,7 +101,7 @@ function FfManualDialog({ n, s, running }) {
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className="btn btn-primary" disabled={!why} title={!why ? "Describe the reason" : undefined} onClick={go}>Switch to Manual</button>
+        <button className="btn btn-danger" disabled={!why} title={!why ? "Describe the reason" : undefined} onClick={go}>Switch to Manual</button>
       </div>
     </Dialog>
   );
@@ -547,8 +547,10 @@ function FeedDistributionDialog({ n, todayTarget }) {
       </div>
       <div className="dlg-foot dlg-foot-split">
         <span className="dlg-foot-meta"><Icon name="info" size={14} /> {custom ? "Custom curve: normalised to 100 % across 24 h" : "Even distribution, 4.17 % per hour"}</span>
-        <button className="btn btn-secondary" onClick={requestCloseDialog}>{dirty ? "Cancel" : "Close"}</button>
-        <button className="btn btn-primary" onClick={commit} disabled={!dirty} title={dirty ? undefined : "Nothing changed yet"}><Icon name="check" size={16} /> Commit</button>
+        <div className="sn-foot-r">
+          <button className="btn btn-secondary" onClick={requestCloseDialog}>{dirty ? "Cancel" : "Close"}</button>
+          <button className="btn btn-primary" onClick={commit} disabled={!dirty} title={dirty ? undefined : "Nothing changed yet"}><Icon name="check" size={16} /> Commit</button>
+        </div>
       </div>
     </Dialog>
   );

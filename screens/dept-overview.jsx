@@ -108,16 +108,17 @@ const DO_GLYPH = { tank: DoTankGlyph, hopper: DoHopperGlyph, drum: DoDrumGlyph, 
 const DO_HALF = { tank: 46, hopper: 38, drum: 46, hx: 36, cone: 30, dose: 26, bio: 48, sump: 48, panel: 34 };
 
 // run-state dots: ONE symbol is drawn, the dots say how many units it stands for and which
-// of them are running. GREY is a unit taken out of service on purpose; AMBER is a unit that is
-// in service and NOT running, which is the only one of the three states worth walking over to.
+// of them are running. The same state colours as everywhere (designer decision 2026-12-22):
+// GREEN filled = running, GREY filled = in service but stopped (the process-screen stop colour),
+// HOLLOW grey = taken out of service on purpose. Amber is for alarms only.
 function DoUnits({ cx, y, units }) {
   const n = units.length, gap = 16, x0 = cx - ((n - 1) * gap) / 2;
   return (
     <g aria-hidden="true">
       {units.map((u, i) => (
         <circle key={i} cx={x0 + i * gap} cy={y} r="5.5"
-          fill={u.run ? "var(--success-solid)" : u.duty ? "var(--warning-mid)" : "var(--sc-stop)"}
-          stroke="var(--sc-edge)" strokeWidth="1">{u.label && <title>{u.label}</title>}</circle>
+          fill={u.run ? "var(--success-solid)" : u.duty ? "var(--sc-stop)" : "none"}
+          stroke={u.run || u.duty ? "var(--sc-edge)" : "var(--sc-stop)"} strokeWidth={u.run || u.duty ? 1 : 1.5}>{u.label && <title>{u.label}</title>}</circle>
       ))}
     </g>
   );
@@ -195,7 +196,7 @@ function DeptOverviewMimic({ building, dept }) {
       .map((s) => {
         const k = DO_KIND[s.label] || { glyph: "drum", units: 2, rd: null, name: s.label };
         const nUnits = k.units || Math.max(1, Math.min(6, nTanks || 2));
-        // duty = the unit is in service. In service and not running is the amber case;
+        // duty = the unit is in service. In service and not running is a grey (stopped) dot;
         // out of service and not running is grey and expected.
         let units = Array.from({ length: nUnits }, () => {
           const duty = r() > 0.12;
@@ -203,7 +204,7 @@ function DeptOverviewMimic({ building, dept }) {
         });
         // Tanks and their feeders are KNOWN per tank — read the same data the rail above shows,
         // so dot n is Tank n. Tank: green in operation / grey deactivated (a tank does not "stop").
-        // Feeder: green feeding / amber in service but not feeding / grey tank deactivated.
+        // Feeder: green feeding / grey in service but not feeding / hollow tank deactivated.
         if (vTanks.length && s.label === "Fish Tank")
           units = vTanks.map((t) => ({ duty: t.active, run: t.active, label: "Tank " + t.n + " · " + (t.active ? "in operation" : "deactivated") }));
         if (vTanks.length && (s.label === "Feeding" || s.label === "HyFlow Feeding"))

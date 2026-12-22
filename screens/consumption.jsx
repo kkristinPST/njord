@@ -7,19 +7,19 @@
 // are marked `est` and rendered with a ≈ — they drift and they miss tanker deliveries.
 
 const CONS_INPUTS = [
-  { key: "feed", label: "Feed", unit: "kg", icon: "utensils", day: 980, color: "#5F7A2E",
+  { key: "feed", label: "Feed", unit: "kg", icon: "utensils", day: 980, color: "var(--chart-5)",
     method: "Counted · screw calibration", methodLong: "Dosed weight from feedscrew calibration (g/rot × rotations), summed over all stations.",
     tag: "FED10-SCR1…3", cross: { label: "Silo weight loss", pct: 1.033 }, route: null, routeLabel: null },
-  { key: "lye", label: "Lye · NaOH", unit: "L", icon: "flask-conical", day: 268, color: "#B0563F", est: true,
+  { key: "lye", label: "Lye · NaOH", unit: "L", icon: "flask-conical", day: 268, color: "var(--chart-3)", est: true,
     method: "Integrated flow · dosing pumps", methodLong: "Dosing-pump rate integrated over time. No totalizer tag exists; deliveries are not seen.",
     tag: "CHM0-DNA1/2-PU*", cross: { label: "Tank level draw", pct: 1.086 } },
-  { key: "o2", label: "Oxygen", unit: "kg", icon: "droplet", day: 1020, color: "#1F8FA8", est: true,
+  { key: "o2", label: "Oxygen", unit: "kg", icon: "droplet", day: 1020, color: "var(--chart-4)", est: true,
     method: "Integrated flow · O₂ meters", methodLong: "Cone flow meters integrated over time. Gas-phase measurement, no counter.",
     tag: "DOX0-FT*", cross: { label: "LOX tank stock draw", pct: 1.041 } },
-  { key: "water", label: "Make-up water", unit: "m³", icon: "waves", day: 1574, color: "#3D6FB4",
+  { key: "water", label: "Make-up water", unit: "m³", icon: "waves", day: 1574, color: "var(--chart-1)",
     method: "Totalizer · plant flow meter", methodLong: "Read straight off the plant intake flow totalizer.",
     tag: "WIN0-FT-PLANT", cross: null },
-  { key: "power", label: "Electricity", unit: "kWh", icon: "zap", day: 3671, color: "#1F3A5F",
+  { key: "power", label: "Electricity", unit: "kWh", icon: "zap", day: 3671, color: "var(--chart-7)",
     method: "Totalizer · energy meters", methodLong: "Sum of the department energy meters.",
     tag: "ENE0-EM*", cross: null, route: "energy", routeLabel: "Energy Consumption" },
 ];

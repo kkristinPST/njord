@@ -7,7 +7,10 @@
 // via a single delegated listener — see below.
 
 // curated categorical pen palette (reads as data series, not status)
-const TREND_PALETTE = ["#00AEEE", "#7C5CFC", "#00C483", "#E0529C", "#0E7490", "#F2A900", "#EF6C4D", "#5C646F"];
+const TREND_PALETTE = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => "var(--chart-" + i + ")"); // tokens.css, per theme
+// pens saved before the palette became tokens keep their slot: old hex -> the token at the same index
+const TREND_OLD_HEX = ["#00AEEE", "#7C5CFC", "#00C483", "#E0529C", "#0E7490", "#F2A900", "#EF6C4D", "#5C646F"];
+function njPenColor(c) { const i = TREND_OLD_HEX.indexOf(String(c || "").toUpperCase()); return i >= 0 ? TREND_PALETTE[i] : c; }
 
 // owner of the seeded Trend Groups. Ownership of anything created is the SESSION user
 // (tgMe), so a viewer ("Viewer") owns nothing and the next person to sign in owns their own.
@@ -450,7 +453,7 @@ function markersForView(pens, view) {
 // ── pen store (persisted) ──
 const TREND_LS = "nj_trend_pens_v1";
 function loadPens() {
-  try { const r = JSON.parse(localStorage.getItem(TREND_LS)); if (Array.isArray(r) && r.length) return r; } catch (e) {}
+  try { const r = JSON.parse(localStorage.getItem(TREND_LS)); if (Array.isArray(r) && r.length) return r.map((p) => ({ ...p, color: njPenColor(p.color) })); } catch (e) {}
   // sensible defaults so the workspace isn't empty on first visit
   return ["DPT1-FT0-OT1", "DPT1-SMP0-QT3"].filter((t) => TREND_BY_TAG[t]).map((t, i) => makePen(TREND_BY_TAG[t], i));
 }
@@ -1740,7 +1743,8 @@ function loadTrendGroups() {
   if (window.NJ_EMPTY_SITE) { try { const r = JSON.parse(localStorage.getItem(TREND_GROUPS_LS)); if (Array.isArray(r)) return r; } catch (e) {} return []; }
   try {
     const r = JSON.parse(localStorage.getItem(TREND_GROUPS_LS));
-    if (Array.isArray(r)) return r.some((g) => g.id === TG_DEMO_GAPS.id) ? r : r.concat(TG_DEMO_GAPS);
+    const fix = (g) => ({ ...g, pens: (g.pens || []).map((p) => (p && p.color ? { ...p, color: njPenColor(p.color) } : p)) });
+    if (Array.isArray(r)) return (r.some((g) => g.id === TG_DEMO_GAPS.id) ? r : r.concat(TG_DEMO_GAPS)).map(fix);
   } catch (e) {}
   return seedTrendGroups();
 }

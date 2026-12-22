@@ -455,3 +455,13 @@
 .t-readout { font: var(--t-readout); letter-spacing: var(--t-readout-ls); color: var(--fg); font-variant-numeric: tabular-nums; }
 .t-badge { font: var(--t-badge); letter-spacing: var(--t-badge-ls); text-transform: uppercase; }
 .t-axis { font: var(--t-axis); color: var(--slate-400); }
+
+/* ── Chart series palette (decision 10, 2026-12-22) ──
+   Categorical, NO status hues (no red / amber / green), each >= 4.6 : 1 on the card and the page in
+   its theme. Series take them in order. Status colours stay for alarm limits and states only. */
+:root { --chart-1: #1F6FB5; --chart-2: #7B4FD6; --chart-3: #B4387F; --chart-4: #0D7A87;
+  --chart-5: #8B5E34; --chart-6: #4B5563; --chart-7: #27408B; --chart-8: #9A4FB8; }
+html[data-theme="dark"] { --chart-1: #5AA9F0; --chart-2: #A98BF5; --chart-3: #E07AB8; --chart-4: #3FB7C4;
+  --chart-5: #C9955E; --chart-6: #A3AEBD; --chart-7: #8DA2F0; --chart-8: #CE8BE6; }
+html[data-theme="legacy"] { --chart-1: #1F5F9E; --chart-2: #6A3FC4; --chart-3: #A02F6F; --chart-4: #0A6873;
+  --chart-5: #774E2A; --chart-6: #3F4856; --chart-7: #223779; --chart-8: #83409D; }

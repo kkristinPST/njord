@@ -3,11 +3,11 @@
 
 // categorical series palette — cool/neutral so it never reads as status color
 const EC_SERIES = [
-  { key: "DPT1", label: "Consumption DPT1", color: "#00AEEE" },
-  { key: "DPT2", label: "Consumption DPT2", color: "#3D6FB4" },
-  { key: "DPT3", label: "Consumption DPT3", color: "#6FB1C9" },
-  { key: "DPT4", label: "Consumption DPT4", color: "#9AA7B5" },
-  { key: "INT",  label: "Intake Building 2", color: "#1F3A5F" },
+  { key: "DPT1", label: "Consumption DPT1", color: "var(--chart-1)" },
+  { key: "DPT2", label: "Consumption DPT2", color: "var(--chart-2)" },
+  { key: "DPT3", label: "Consumption DPT3", color: "var(--chart-4)" },
+  { key: "DPT4", label: "Consumption DPT4", color: "var(--chart-6)" },
+  { key: "INT",  label: "Intake Building 2", color: "var(--chart-7)" },
 ];
 njBlank(EC_SERIES); // empty-site demo (lib/empty-site.js)
 const EC_BASE = { DPT1: 1240, DPT2: 2480, DPT3: 4310, DPT4: 4205, INT: 1760 };

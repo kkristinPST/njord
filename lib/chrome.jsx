@@ -18,8 +18,10 @@ const SEV = {
 // One vocabulary everywhere, so an operator never has to learn two. inverse = drawn on a solid red pill.
 function NjPrioMark({ level, size = 14, on = true, inverse }) {
   const crit = level === "critical", lo = level === "medium" || level === "low";
-  const fill = !on ? "var(--slate-400)" : inverse ? "#fff" : crit ? "var(--sc-abnormal)" : lo ? "var(--sc-alarm-lo)" : "var(--warning)";
-  const ink = !on ? "#fff" : inverse ? "var(--critical-solid)" : crit ? "#fff" : "#3d2c00";
+  // Medium is the medium blue the alarm lists use (it was the Low yellow); Low keeps the yellow diamond
+  const med = level === "medium";
+  const fill = !on ? "var(--slate-400)" : inverse ? "#fff" : crit ? "var(--sc-abnormal)" : med ? "var(--sev-med)" : lo ? "var(--sc-alarm-lo)" : "var(--warning)";
+  const ink = !on ? "#fff" : inverse ? "var(--critical-solid)" : crit ? "#fff" : med ? "var(--sev-med-ink)" : "#3d2c00";
   return (
     <svg className="nj-prio" width={size} height={size} viewBox="-10 -10 20 20" aria-hidden="true">
       {crit ? <path d="M0 -8.8 L9.2 7.2 L-9.2 7.2 Z" fill={fill} strokeLinejoin="round" stroke={fill} strokeWidth="1.2" />
@@ -802,11 +804,11 @@ function Sidebar({ active }) {
               </span>
               {!collapsed && (
                 <span className="sb-item-r">
-                  {badge && <span className="sb-badge" title={n.id === "alarms" ? badge + " alarms await acknowledgement" : undefined}>{badge}</span>}
+                  {badge && <span className={"sb-badge" + (n.id === "alarms" && ac.unackWorst ? " w-" + ac.unackWorst : "")} title={n.id === "alarms" ? badge + " alarms await acknowledgement" : undefined}>{badge}</span>}
                   {n.caret && <Icon name="chevron-right" size={14} color="var(--slate-400)" />}
                 </span>
               )}
-              {collapsed && badge && <span className="sb-badge-mini" />}
+              {collapsed && badge && <span className={"sb-badge-mini" + (n.id === "alarms" && ac.unackWorst ? " w-" + ac.unackWorst : "")} />}
             </button>
           );
         })}
@@ -868,7 +870,7 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
         {/* phones only (CSS): the rail is hidden there, so this opens the overlay menu */}
         <button className="tb-menu" onClick={() => collapseStore.open()} aria-label="Open menu" aria-controls="nj-sidebar" title="Menu">
           <Icon name="menu" size={20} />
-          {ac.unack > 0 && <span className="tb-menu-dot" />}
+          {ac.unack > 0 && <span className={"tb-menu-dot w-" + ac.unackWorst} />}
         </button>
         {/* one facility-wide fact on every page: the worst ACTIVE alarm priority, drawn with its
             priority shape; nothing when no alarm is active. Pages no longer pass their own level
@@ -919,7 +921,7 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
         </span>
         <button className="tb-bell" title={ac.unack > 0 ? `${ac.unack} alarms await acknowledgement · opens the full register` : "Opens the full alarm register"} aria-label={ac.unack > 0 ? `Alarm register · ${ac.unack} unacknowledged` : "Alarm register"} onClick={() => window.__njGoAlarms("All Alarms")}>
           <Icon name="bell" size={20} />
-          {ac.unack > 0 && <span className="tb-bell-dot" />}
+          {ac.unack > 0 && <span className={"tb-bell-dot w-" + ac.unackWorst} />}
         </button>
         <span className="tb-div" />
         <button className="tb-icnbtn" title="Notes" onClick={() => window.openNotes && window.openNotes()}><Icon name="notebook-pen" size={20} /></button>

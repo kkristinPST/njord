@@ -242,15 +242,14 @@ button.rep-calc-row { width: 100%; border-left: none; border-right: none; border
 .perm-was { font-size: 12px; color: var(--slate-500); font-weight: 400; }
 .ratn-imp-sum { margin: 0 0 10px; } .ratn-imp-list { max-height: 320px; overflow: auto; } .ratn-imp-skip { margin-top: 8px; }
 
-/* tank state chips: deliberate states, not alarms (ISA-101). Neutral; a filled mark = active, hollow = off */
-.tank-state.on, .tank-state.off, .ftd-toggle.on, .ftd-toggle.off { color: var(--slate-700); background: var(--slate-100); border-color: var(--border); }
-.tank-state.off, .ftd-toggle.off { color: var(--slate-500); }
+/* ONE state chip everywhere (designer decision 2026-12-22): in operation / active / on = green chip with
+   a filled mark; paused / stopped / idle / deactivated = grey chip with a hollow mark. Shape and colour both. */
+.tank-state.off, .ftd-toggle.off, .ff-state-chip.paused, .tstat-chip.idle { color: var(--slate-600); background: var(--slate-100); border-color: var(--border); }
 .st-mark { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; box-sizing: border-box; flex: none; }
 .st-mark.on { background: currentColor; }
 /* vitals gauges: the value marker is dark when normal; only amber/red say something */
 .tv-mark { background: var(--slate-700); }
-/* feeding on/idle is a normal state, not a colour (emergency O₂ "Open" stays amber: that one is abnormal) */
-.tstat-chip.on { color: var(--slate-700); background: var(--slate-100); }
+
 
 /* ── Tabs (NjTabs): an underlined strip. Switch buttons (.segmented) are for values, not sections ── */
 .nj-tabs { display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--border); min-width: 0; max-width: 100%; position: relative; }
@@ -1096,10 +1095,13 @@ html[data-theme="legacy"] { --sc-stop: #6B7381; }                               
 /* ── CONTRAST FIXES (Dec 2026 audit, WCAG AA 4.5:1 for 12–13px text) ──
    Allow / Deny in Settings · Roles: white on the bright status fills was 2.3 (green) and 3.7 (red).
    Deeper fills of the same hues: #0F7F59 5.0, #D0312C 5.05. Legacy: #23803F 5.0 (its red passes). */
-.perm-toggle button.allow.on { background: #0F7F59; }
-.perm-toggle button.deny.on { background: #D0312C; }
-html[data-theme="legacy"] .perm-toggle button.allow.on { background: #23803F; }
-html[data-theme="legacy"] .perm-toggle button.deny.on { background: var(--critical); }
+/* Allow / Deny are tokens (decision 12). Deny is neutral: a refused permission is not an alarm, and red
+   stays for Critical. White text >= 4.5 : 1 on both in every theme */
+:root { --perm-allow: #0F7F59; --perm-deny: #4A5668; }
+html[data-theme="dark"] { --perm-allow: #0F7F59; --perm-deny: #56657A; }
+html[data-theme="legacy"] { --perm-allow: #23803F; --perm-deny: #5A6472; }
+.perm-toggle button.allow.on { background: var(--perm-allow); color: #fff; }
+.perm-toggle button.deny.on { background: var(--perm-deny); color: #fff; }
 /* "+ add" in alarm comment / justification cells: brand cyan was 2.3–2.5 → link text colour per theme */
 .ratn-add { color: var(--primary-text); }
 /* small grey on tinted rows / chips (light only; dark and legacy already pass): slate-500 4.2–4.3 → slate-600 5.3+ */
@@ -1113,7 +1115,7 @@ html[data-theme="dark"] { --warning-bg: #4A3B18; --success-bg: #1A4734; --critic
 /* top bar High counter: solid amber like the solid red Critical one (dark ink 8.8 : 1, pill 7.5 : 1 on the bar) */
 html[data-theme="dark"] .tb-pill.tb-pill-high { background: #FBA100 !important; color: #1F1500 !important; }
 /* Fish Tank "Active" / "On" chips used slate-700, which is near-black in dark's inverted grey scale (1.2 : 1) */
-html[data-theme="dark"] :is(.tank-state.on, .tank-state.off, .ftd-toggle.on, .ftd-toggle.off, .tstat-chip.on) { color: var(--fg); }
+html[data-theme="dark"] :is(.tank-state.off, .ftd-toggle.off, .ff-state-chip.paused, .tstat-chip.idle) { color: var(--fg); }
 /* Even feed curve: the level line gets a plain-words caption (design choice B, Dec 2026) */
 .ff-curve-cap { font-size: 12px; color: var(--slate-600); }
 .ff-card > .ff-curve .ff-curve-cap { padding: 0 16px 10px; margin-top: -4px; }
@@ -1186,3 +1188,49 @@ html[data-theme="legacy"] .rasm-abn.lo:not(.unack) .rasm-abn-dot { fill: color-m
 html[data-theme="legacy"] { --medium: #1E6E8C; --medium-bg: #DCEEF4; --medium-text: #175A73; --sev-med: #1E6E8C; }
 /* legacy: Low was darker than Diagnostic, the reverse of light and dark (charts swapped the order) */
 html[data-theme="legacy"] { --sev-low: #8A929C; --sev-low-ink: #0F182B; --sev-diag: #6B7480; --sev-diag-ink: #FFFFFF; }
+
+/* Feed distribution: 24 hour columns fit the dialog (no sideways scroll); the value inputs were
+   44 px wide in ~33 px cells and overlapped their neighbours */
+.fdist-tbl th { width: 52px; }
+.fdist-tbl td { padding: 6px 1px; }
+.fdist-vin { width: 100%; min-width: 0; box-sizing: border-box; padding: 0; }
+.fdist-tbl-scroll { overflow-x: visible; }
+
+/* Feeding card: Population / Biomass end where the edit boxes' value + unit end (29 px in from the
+   card edge, the box padding + pencil), with the unit right after the number as in the boxes */
+.ff-row { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 4px; padding-right: 29px; }
+.ff-row-u:empty { display: none; }
+/* Even plan: the level line alone (its grey fill read as a divider with a shadow) */
+.ff-card > .ff-curve .spark { width: auto; margin: 0 16px; height: 40px; }
+
+/* Alarm counts take the colour of the worst priority they include (critical keeps the solid red) */
+.sb-badge.w-high { background: var(--sev-high); color: var(--sev-high-ink); }
+.sb-badge.w-medium { background: var(--sev-med); color: var(--sev-med-ink); }
+.sb-badge.w-low, .sb-badge.w-diagnostic { background: var(--sev-low); color: var(--sev-low-ink); }
+:is(.sb-badge-mini, .tb-bell-dot, .tb-menu-dot).w-high { background: var(--sev-high); }
+:is(.sb-badge-mini, .tb-bell-dot, .tb-menu-dot).w-medium { background: var(--sev-med); }
+:is(.sb-badge-mini, .tb-bell-dot, .tb-menu-dot):is(.w-low, .w-diagnostic) { background: var(--sev-low); }
+.dash-al-count.w-high { color: var(--warning-text); background: var(--warning-bg); }
+.dash-al-count.w-medium { color: var(--medium-text); background: var(--medium-bg); }
+.dash-al-count:is(.w-low, .w-diagnostic, .w-none) { color: var(--slate-700); background: var(--slate-100); }
+
+/* Checked / on is ONE colour: primary (decision 8). The text-strength primary, because the brand
+   #00AEEE is 2.5 : 1 on white and a control state needs 3 : 1 */
+.oc-switch.on { background: var(--primary-text); }
+.ratn-bool.on { background: var(--primary-text); border-color: var(--primary-text); }
+:is(.usr-check, .note-attach, .an-pen-chk, .tsp-leaf) input, input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-text); }
+
+/* Cyan is not a state colour (decision 7): category / state chips are neutral. Primary stays for
+   selection and interaction (checked, on, selected rows) */
+.cm-todaytag, .cm-newtag, .dnote-new, .dv-kind.test, .hf-badge, .ocr-badge.built, .tg-vis.shared, .dl-pend, .ff-curve-tag.on {
+  background: var(--slate-100); color: var(--slate-700); border-color: var(--border); }
+
+/* Invalid input is RED everywhere (decision 9): it blocks the save. Amber stays for warnings that do
+   not block (e.g. "that folder exists: it will be used") and for a value outside an alarm limit */
+.dfx-stepper.bad, .dfe .form-input.dfx-bad, .dfx-causebtn.dfx-bad, #wf-batch.dfx-bad, .de-input.de-bad { border-color: var(--critical); }
+.dfe .form-input.dfx-bad:focus, .dfx-causebtn.dfx-bad:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--critical) 22%, transparent); }
+.ocr-iv.bad { border-color: var(--critical); background: var(--critical-bg); }
+.ocr-iv.bad input, .dl-when-bad { color: var(--critical-text); }
+.oc-sw-dt.bad { border-color: var(--critical); color: var(--critical-text); }
+/* the slate scale is inverted in dark: neutral chip text uses the body colour there */
+html[data-theme="dark"] :is(.cm-todaytag, .cm-newtag, .dnote-new, .dv-kind.test, .hf-badge, .ocr-badge.built, .tg-vis.shared, .dl-pend, .ff-curve-tag.on, .dash-al-count.w-low, .dash-al-count.w-diagnostic, .dash-al-count.w-none) { color: var(--fg); }

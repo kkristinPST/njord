@@ -197,7 +197,7 @@ function StartScreen() {
               <div className="card-head-l">
                 <Icon name="bell-ring" size={16} color="var(--slate-600)" />
                 <span className="card-title">Active Alarms</span>
-                <span className="dash-al-count">{ac.total}</span>
+                <span className={"dash-al-count w-" + (ac.worst || "none")}>{ac.total}</span>
               </div>
               <div className="dash-al-legend">
                 <span className="dal-k"><Dot level="critical" size={7} /> <span className="data">{ac.critical}</span> critical</span>

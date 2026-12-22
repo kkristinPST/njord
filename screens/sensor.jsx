@@ -112,7 +112,7 @@ function SnChart({ data, unit, limits, hours, d }) {
           <text className="tc-ylbl sn-chart-lim" x={W - padR + 6} y={y(l.v) + 3}>{l.s}</text>
         </g>
       ))}
-      <path d={line} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinejoin="round" />
+      <path d={line} fill="none" stroke="var(--chart-1)" strokeWidth="2" strokeLinejoin="round" />
       <circle cx={x(data.length - 1)} cy={y(data[data.length - 1])} r="3.5" fill="var(--primary)" />
       {xl.map((t, i) => <text key={i} className="tc-xlbl" x={padL + (i / 2) * (W - padL - padR)} y={H - 6} textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"}>{t}</text>)}
     </svg>

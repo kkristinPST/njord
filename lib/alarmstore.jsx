@@ -180,6 +180,12 @@ function alarmCounts() {
     if (a.since >= 24) c.stale++;
   });
   c.suppressed = c.deactivated; // legacy alias
+  // worst priority among active / unacknowledged alarms: counts are coloured by it, so three Low alarms
+  // never show a Critical-red badge (designer decision 2026-12-22)
+  const RK = ["critical", "high", "medium", "low", "diagnostic"];
+  const live = alarmHub.rows.filter((a) => !isDeactivated(a) && a.state !== "normal");
+  const worstOf = (rows) => RK.find((l) => rows.some((a) => a.level === l)) || null;
+  c.worst = worstOf(live); c.unackWorst = worstOf(live.filter((a) => a.state === "unack"));
   return c;
 }
 

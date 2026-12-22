@@ -26,7 +26,7 @@ function Sparkline({ vals, custom }) {
           <stop offset="100%" stopColor="rgba(0,0,0,0)" />
         </linearGradient>
       </defs>
-      <path d={area} fill={`url(#${gid})`} />
+      {custom && <path d={area} fill={`url(#${gid})`} />}
       <path d={line} fill="none" stroke={col} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
@@ -332,7 +332,7 @@ function TankCard({ t, alarmLevel, alarmText, vis }) {
         {alarmText
           ? <span className="evt ff-alm" title={alarmText}><Dot level={alarmLevel} size={8} /> {alarmText}</span>
           : <span className={"ff-state-chip " + (paused ? "paused" : "run")}>
-              <Dot level={paused ? "diagnostic" : "ok"} size={7} /> {paused ? "Paused" : "In operation"}
+              <span className={"st-mark" + (paused ? "" : " on")} aria-hidden="true" /> {paused ? "Paused" : "In operation"}
             </span>}
       </div>
       <FfFeedBlock t={t} vis={vis} />

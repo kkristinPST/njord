@@ -591,7 +591,7 @@ function FolderDialog({ existingPaths, seedParent }) {
         <DeField label="Name" hint={trimmed ? "Creates " + trimmed : "One folder name; pick where it goes above"}>
           <input maxLength={NJ_MAX.name} className="de-input" autoFocus placeholder="e.g. Tank 1" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
-        {exists && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>That folder already exists.</div>}
+        {exists && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>That folder already exists.</div>}
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -632,8 +632,8 @@ function RenameFolderDialog({ src, existingPaths }) {
         <DeField label="Folder name" hint={parent ? `Inside ${parent.slice(0, -3)}` : "Renames this folder and everything inside it"}>
           <input maxLength={NJ_MAX.name} className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
-        {trimmed.includes("/") && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>Use the folder’s duplicate or drag to move, a name can’t contain “/”.</div>}
-        {exists && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>A folder with that name already exists here.</div>}
+        {trimmed.includes("/") && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>Use the folder’s duplicate or drag to move, a name can’t contain “/”.</div>}
+        {exists && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>A folder with that name already exists here.</div>}
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -659,7 +659,7 @@ function DuplicateFolderDialog({ src, existingPaths }) {
         <DeField label="Name" hint={trimmed ? "Copy goes to " + trimmed : "Name of the copy"}>
           <input maxLength={NJ_MAX.name} className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
-        {exists && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>That folder already exists, pick another path.</div>}
+        {exists && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>That folder already exists, pick another path.</div>}
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
