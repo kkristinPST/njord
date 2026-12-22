@@ -506,7 +506,19 @@ const textSizeStore = {
 };
 textSizeStore.apply();
 function useTextSize() { return React.useSyncExternalStore(textSizeStore.subscribe, textSizeStore.snapshot); }
-Object.assign(window, { NjPrioMark, njResolveAlarm, njFillCols, textSizeStore, useTextSize, TEXT_SIZES });
+// ONE on/off control for a setting that takes effect at once (designer decision 14): a switch.
+// Checkboxes are for picking items in a list or yes/no fields in a form; Allow / Deny only in Roles.
+// The visible label is a <label> around the button, so clicking the words flips it too.
+function NjSwitch({ on, onChange, label, disabled, title, className }) {
+  return (
+    <label className={"nj-switch" + (disabled ? " dis" : "") + (className ? " " + className : "")} title={title}>
+      <button type="button" className={"oc-switch" + (on ? " on" : "")} role="switch" aria-checked={!!on} disabled={disabled}
+        onClick={() => onChange && onChange(!on)}><span className="oc-switch-knob" /></button>
+      {label && <span className="nj-switch-l">{label}</span>}
+    </label>
+  );
+}
+Object.assign(window, { NjSwitch, NjPrioMark, njResolveAlarm, njFillCols, textSizeStore, useTextSize, TEXT_SIZES });
 // ---- Process screen pipes: one dark colour (default, rules §8) or coloured by fluid ----
 // The rules draw every pipe in one dark solid colour, as the current Njord screens do. Fluid
 // colours stay available as a personal preference; the body class switches the --fl-* tokens.
@@ -883,15 +895,6 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
           <Icon name="menu" size={20} />
           {ac.unack > 0 && <span className={"tb-menu-dot w-" + ac.unackWorst} />}
         </button>
-        {/* one facility-wide fact on every page: the worst ACTIVE alarm priority, drawn with its
-            priority shape; nothing when no alarm is active. Pages no longer pass their own level
-            (statusLevel is ignored): it meant something different on every page. */}
-        {(() => {
-          const worst = ["critical", "high", "medium", "low"].find((k) => ac[k] > 0);
-          if (!worst) return null;
-          const lbl = "Worst active alarm: " + worst[0].toUpperCase() + worst.slice(1);
-          return <span className="tb-status" role="img" aria-label={lbl} title={lbl}><NjPrioMark level={worst} size={13} /></span>;
-        })()}
         {scope !== "facility" && (
           <React.Fragment>
             <BreadcrumbScope />

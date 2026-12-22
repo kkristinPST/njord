@@ -204,7 +204,7 @@ function RatnCell({ row, col, onCommit }) {
   // boolean toggle (e.g. Allow shelving) — single-click, no two-step editor
   if (col.type === "bool") {
     return (
-      <button className="ratn-cellbtn ratn-boolcell" title="Click to toggle" {...ratnGateProps(null, () => ratnGate() && onCommit(col.key, !raw))}>
+      <button className="ratn-cellbtn ratn-boolcell" role="checkbox" aria-checked={!!raw} title="Click to toggle" {...ratnGateProps(null, () => ratnGate() && onCommit(col.key, !raw))}>
         <span className={"ratn-bool" + (raw ? " on" : "")}>{raw ? <Icon name="check" size={12} color="#fff" /> : null}</span>
         <span className="ratn-bool-lbl">{raw ? "Allowed" : "Blocked"}</span>
       </button>

@@ -703,7 +703,7 @@ function MortalityReport({ onBack }) {
                 <button className={"seg" + (split ? " active" : "")} aria-pressed={split} title={"One line per " + mrSplitWord(sc)} onClick={() => setSplit(true)}>By {mrSplitWord(sc)}</button>
               </span>
             )}
-            <label className="mr-prev-t"><input type="checkbox" checked={showPrev} onChange={(e) => setShowPrev(e.target.checked)} /> Compare with previous {per.unitLbl}</label>
+            <NjSwitch className="mr-prev-t" on={showPrev} onChange={setShowPrev} label={"Compare with previous " + per.unitLbl} />
           </div>
           <div className="card-body"><MortalityTimeline per={per} showPrev={showPrev} /></div>
         </div>

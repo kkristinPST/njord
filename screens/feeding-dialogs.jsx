@@ -470,11 +470,7 @@ function FeedDistributionDialog({ n, todayTarget }) {
         {/* top: toggle + targets + stored curves */}
         <div className="fdist-top">
           <div className="fdist-toggle-wrap">
-            <span className="fdist-lbl">Custom feed distribution</span>
-            <div className="segmented fdist-seg">
-              <button className={"seg" + (custom ? " active" : "")} onClick={() => setCustom(true)}>Enabled</button>
-              <button className={"seg" + (!custom ? " active" : "")} onClick={() => setCustom(false)}>Disabled</button>
-            </div>
+            <NjSwitch className="fdist-sw" on={custom} onChange={setCustom} label="Custom feed distribution" />
             <div className="fdist-targets">
               <div className="fdist-tgt"><span>Today's target</span><span className="data">{dailyTarget.toFixed(1)} <span className="u">kg/d</span></span></div>
               <div className="fdist-tgt"><span>Current target</span><span className="data">{(dailyTarget / 24).toFixed(2)} <span className="u">kg/h</span></span></div>

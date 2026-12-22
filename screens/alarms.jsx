@@ -286,8 +286,8 @@ function AlarmCell({ row }) {
 // per-row "investigate" button → opens the trend centered on the alarm event
 function InvBtn({ row }) {
   return (
-    <button className="icnact act-inv" title="Open the trend at the moment this alarm went off"
-      onClick={(e) => { e.stopPropagation(); njInvestigateAlarm(row); }}><Icon name="line-chart" size={14} /> Trend</button>
+    <button className="icnact act-inv icnact-icon" aria-label="Trend" title="Trend: open the trend at the moment this alarm went off"
+      onClick={(e) => { e.stopPropagation(); njInvestigateAlarm(row); }}><Icon name="line-chart" size={14} /></button>
   );
 }
 
@@ -324,7 +324,7 @@ function RowActions({ row }) {
         <button className="icnact" title={sh.ok ? "Block this alarm so it stops annunciating" : sh.why}
           {...njGateProps("NJORD", "Block Alarms", "block alarms", () => openBlockDialog(row), !sh.ok)}><Icon name={sh.ok ? "ban" : "lock"} size={14} /> Block</button>
       ); })()}
-      <button className="icnact act-disable" title="Take out of service while maintenance work is under way" {...njGateProps("NJORD", "Deactivate Alarms", "take alarms out of service", () => openOosDialog(row))}><Icon name="wrench" size={14} /> Out of service</button>
+      <button className="icnact act-disable" aria-label="OOS, out of service" title="Out of service: take the alarm out of service while maintenance work is under way" {...njGateProps("NJORD", "Deactivate Alarms", "take alarms out of service", () => openOosDialog(row))}><Icon name="wrench" size={14} /> OOS</button>
     </span>
   );
 }

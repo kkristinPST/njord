@@ -383,7 +383,7 @@ function FeedTablesView({ onBack }) {
       <div className="card ftc-card">
         <div className="card-head">
           <div className="card-head-l"><Icon name="calculator" size={16} color="var(--slate-600)" /><span className="card-title">Check calculation</span></div>
-          <label className="ftc-hl"><input type="checkbox" checked={hl} onChange={(e) => setHl(e.target.checked)} /> Highlight cells used</label>
+          <NjSwitch className="ftc-hl" on={hl} onChange={setHl} label="Highlight cells used" />
         </div>
         <div className="ftc-body">
           <div className="ftc-in">

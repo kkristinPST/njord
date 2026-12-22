@@ -1245,3 +1245,25 @@ html[data-theme="dark"] :is(.cm-todaytag, .cm-newtag, .dnote-new, .dv-kind.test,
 html[data-theme="dark"] .tstat-chip.closed { color: var(--fg); }
 /* a tag is one code: it never breaks across lines (DPT1-SMP0-QT4 read as three tags) */
 .tbl td > .tag { white-space: nowrap; }
+.icnact-icon { padding-left: 7px; padding-right: 7px; }
+
+/* Amber means High priority and warnings only (designer decision 2026-12-22, item 3):
+   states that are normal or deliberate are neutral; Manual has its own outline (the process-screen
+   Manual colour); unsaved work is a primary outline */
+.statetag.st-rtn, .statetag.sup-blocked { background: var(--slate-100); color: var(--slate-600); border-color: var(--slate-300); }
+.evt.acked { color: var(--slate-600); }
+.ocr-badge.off, .dl-state.off, .wf-state.ongoing, .fd-state.paused, .ff-screws-run, .hf-screws-h .hf-screws-run { background: var(--slate-100); color: var(--slate-600); }
+.ff-screws-run.ff-man, .ffc-man .ffc-mode { background: var(--surface); color: var(--sc-manual); box-shadow: inset 0 0 0 1.5px var(--sc-manual); }
+.ffc-man { background: var(--surface); border-color: var(--sc-manual); }
+.as-range .as-dirty, .perm-unsaved { color: var(--primary-text); }
+.perm-row.perm-chg { background: var(--surface); box-shadow: inset 3px 0 0 var(--primary-text); }
+html[data-theme="dark"] :is(.statetag.st-rtn, .statetag.sup-blocked, .evt.acked, .ocr-badge.off, .dl-state.off, .wf-state.ongoing, .fd-state.paused, .ff-screws-run:not(.ff-man), .hf-screws-h .hf-screws-run) { color: var(--fg); }
+
+/* NjSwitch: the on-call switch with its label beside it */
+.nj-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fg); cursor: pointer; user-select: none; }
+.nj-switch.dis { cursor: not-allowed; opacity: .6; }
+.oc-switch:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; }
+.fdist-sw { font-size: 14px; font-weight: 600; }
+/* off switch: an outlined track with a grey knob (the filled light-grey track was 1.4 : 1 on white) */
+.oc-switch:not(.on) { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--slate-500); }
+.oc-switch:not(.on) .oc-switch-knob { top: 5px; left: 5px; width: 12px; height: 12px; background: var(--slate-500); box-shadow: none; }
