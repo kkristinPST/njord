@@ -3,7 +3,7 @@
 // screens/reports.jsx) so the same key figures are read on both surfaces; only the layout is
 // mobile (a per-day card list instead of a 20×7 table, with the same Sum/Avg/Min/Max footer).
 
-const MRP_ICON = { "Fish Calculation": "calculator", "Feed Report": "utensils", "Fish Summary": "fish", "Key Numbers": "hash" };
+const MRP_ICON = { "Fish calculation": "calculator", "Feed report": "utensils", "Fish summary": "fish", "Key numbers": "hash" };
 const MRP_CAT_ICON = { Production: "fish", Feed: "utensils", "Water quality": "droplet", "Utilities & energy": "zap", Equipment: "settings", Regulatory: "shield", "Custom reports": "file-pen-line" };
 const MRP_PERIODS = [["7d", 7], ["14d", 14], ["20d", 20]];
 // Pinned set + catalog come from the DESKTOP store (repPins / REP_CATALOG) — one catalog and one
