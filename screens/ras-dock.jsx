@@ -169,7 +169,7 @@ const RAS_TRENDS = {
       { name: "Level pump sump", unit: "cm", base: 191, amp: 16, seed: 5.1 },
       { name: "Level MBBR", unit: "cm", base: 253, amp: 6, seed: 2.3 },
     ] },
-    { title: "Level Filter", min: 0, max: 100, series: [{ name: "Level filter", unit: "cm", base: 25, amp: 10, seed: 1.4 }] },
+    { title: "Level filter", min: 0, max: 100, series: [{ name: "Level filter", unit: "cm", base: 25, amp: 10, seed: 1.4 }] },
   ],
   "Tank": [
     { title: "Oxygen", min: 70, max: 120, series: Array.from({ length: 6 }, (_, i) => ({ name: "Oxygen tank " + (i + 1), unit: "%", base: i % 2 ? 102 : 90, amp: i % 2 ? 1.4 : 4, seed: 1 + i * 0.7 })) },

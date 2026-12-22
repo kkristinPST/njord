@@ -31,10 +31,10 @@ function FsKpiRow({ tanks }) {
   const avgDens = tanks.reduce((s, t) => s + fsDensity(t), 0) / tanks.length;
   return (
     <div className="kpi-row" style={{ marginBottom: 16 }}>
-      <KpiCard label="Total Biomass" value={(totBio / 1000).toFixed(1)} unit="t" delta="+1.2 24h" deltaDir="flat" icon="fish" />
-      <KpiCard label="Population" value={totPop.toLocaleString("nb-NO")} delta="−312 24h" deltaDir="flat" icon="hash" />
-      <KpiCard label="Avg Weight" value={avgW.toFixed(2)} unit="g" delta="+0.06 24h" deltaDir="flat" icon="scale" />
-      <KpiCard label="Avg Density" value={avgDens.toFixed(2)} unit="kg/m³" delta="+0.04 24h" deltaDir="flat" icon="layers" />
+      <KpiCard label="Total biomass" value={(totBio / 1000).toFixed(1)} unit="t" delta="+1.2 · 24 h" deltaDir="flat" icon="fish" />
+      <KpiCard label="Population" value={totPop.toLocaleString("nb-NO")} delta="−312 · 24 h" deltaDir="flat" icon="hash" />
+      <KpiCard label="Avg weight" value={avgW.toFixed(2)} unit="g" delta="+0.06 · 24 h" deltaDir="flat" icon="scale" />
+      <KpiCard label="Avg density" value={avgDens.toFixed(2)} unit="kg/m³" delta="+0.04 · 24 h" deltaDir="flat" icon="layers" />
     </div>
   );
 }
@@ -56,7 +56,7 @@ function FsTable({ tanks }) {
           <th className="num">Size CV</th>
           <th className="num">Biomass (kg)</th>
           <th className="num">Density (kg/m³)</th>
-          <th className="num">Feed 24h (kg)</th>
+          <th className="num">Feed 24 h (kg)</th>
           <th className="num">FCR</th>
           <th className="num">SGR (%/d)</th>
           <th className="num">O₂ sat</th>
@@ -105,7 +105,7 @@ function FsDistribution() {
   return (
     <div className="card fs-dist">
       <div className="card-head">
-        <div className="card-head-l"><Icon name="bar-chart-3" size={16} color="var(--slate-600)" /><span className="card-title">Size Distribution</span></div>
+        <div className="card-head-l"><Icon name="bar-chart-3" size={16} color="var(--slate-600)" /><span className="card-title">Size distribution</span></div>
         <span className="caption">by weight · g</span>
       </div>
       <div className="fs-dist-body">
@@ -151,7 +151,7 @@ function FishSummaryView() {
       <div className="fs-stack">
         <div className="card">
           <div className="card-head">
-            <div className="card-head-l"><Icon name="fish" size={16} color="var(--slate-600)" /><span className="card-title">Biology by Tank · {dept.name}</span></div>
+            <div className="card-head-l"><Icon name="fish" size={16} color="var(--slate-600)" /><span className="card-title">Biology by tank · {dept.name}</span></div>
             <span className="caption">live · 01 Jun, 13:53</span>
           </div>
           <div className="fs-tbl-scroll">

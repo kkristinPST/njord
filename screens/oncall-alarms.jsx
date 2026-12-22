@@ -1,4 +1,4 @@
-// oncall-alarms.jsx — which alarms an on-call group pages for.
+// oncall-alarms.jsx — which alarms an paging group pages for.
 // Covers (priority) + Area coverage set the STARTING list (the rule). The tree below edits it by
 // hand: whole departments, systems, equipment or single alarms in or out — parity with the
 // legacy "Alarms In Group" tree. Stored as exceptions to the rule (g.alarmAdd / g.alarmDel, row

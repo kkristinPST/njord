@@ -131,7 +131,7 @@ function UsersTab() {
       if (window.oncallStore) window.oncallStore.purgeMember(u.u);
       if (window.shiftStore) window.shiftStore.assign(u.u, null);
     }
-    if (window.njOcLog) window.njOcLog.add((active ? "Reactivated " : "Deactivated ") + u.first + " " + u.last, active ? "" : "Removed from every on-call group and shift");
+    if (window.njOcLog) window.njOcLog.add((active ? "Reactivated " : "Deactivated ") + u.first + " " + u.last, active ? "" : "Removed from every paging group and shift");
     njToast(u.first + " " + u.last + (active ? " reactivated." : " deactivated."));
   };
   const canUsers = (what) => njGate("NJORD", "Manage Users & Roles", what);
@@ -190,7 +190,7 @@ function UsersTab() {
                       already records it. Delete stays for accounts created in error. */}
                   {u.status === "inactive"
                     ? <button className="icon-btn" title={"Reactivate " + u.first} onClick={() => canUsers("reactivate " + u.first + " " + u.last) && setActive(u, true)}><Icon name="user-check" size={16} /></button>
-                    : <button className="icon-btn" title={"Deactivate " + u.first} onClick={() => { if (!canUsers("deactivate " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Deactivate user" message={"Deactivate " + u.first + " " + u.last + "?"} detail={"They keep their history but lose access, and are removed from every on-call group and the duty roster." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ", which would then page nobody." : "")} confirmLabel="Deactivate" tone="danger" icon="alert-triangle" onConfirm={() => setActive(u, false)} />); }}><Icon name="user-x" size={16} /></button>}
+                    : <button className="icon-btn" title={"Deactivate " + u.first} onClick={() => { if (!canUsers("deactivate " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Deactivate user" message={"Deactivate " + u.first + " " + u.last + "?"} detail={"They keep their history but lose access, and are removed from every paging group and the duty roster." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ", which would then page nobody." : "")} confirmLabel="Deactivate" tone="danger" icon="alert-triangle" onConfirm={() => setActive(u, false)} />); }}><Icon name="user-x" size={16} /></button>}
                   <button className="icon-btn" title={"Remove " + u.first} onClick={() => { if (!canUsers("remove " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Remove user" message={"Remove " + u.first + " " + u.last + "?"} detail={"Their account (" + u.u + ") loses access immediately. This cannot be undone." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ". Removing them leaves " + (sole.length === 1 ? "that group" : "those groups") + " paging nobody." : "")} confirmLabel="Remove" tone="danger" onConfirm={() => removeUser(u)} />); }}><Icon name="trash-2" size={16} /></button>
                 </span>
               </td>
@@ -684,14 +684,14 @@ const oncallStore = {
   // the Coverage panel going quiet.
   pauseAll() {
     this.data.prevEnabled = this.data.groups.reduce((m, g) => { m[g.id] = !!g.enabled; return m; }, {});
-    if (window.njOcLog) window.njOcLog.add("Paused all on-call groups", "No alarm leaves the facility while paused");
+    if (window.njOcLog) window.njOcLog.add("Paused all paging groups", "No alarm leaves the facility while paused");
     this.data.groups = this.data.groups.map((x) => Object.assign({}, x, { enabled: false }));
     this.emit();
   },
   restoreAll() {
     const prev = this.data.prevEnabled;
     const kept = prev ? Object.keys(prev).filter((k) => prev[k] === false).length : 0;
-    if (window.njOcLog) window.njOcLog.add(prev ? "Restored on-call groups" : "Enabled all on-call groups", kept ? kept + " group" + (kept === 1 ? "" : "s") + " left paused, as before" : "");
+    if (window.njOcLog) window.njOcLog.add(prev ? "Restored paging groups" : "Enabled all paging groups", kept ? kept + " group" + (kept === 1 ? "" : "s") + " left paused, as before" : "");
     this.data.groups = this.data.groups.map((x) => Object.assign({}, x, { enabled: prev ? !!prev[x.id] : true }));
     this.data.prevEnabled = null;
     this.emit();
@@ -804,7 +804,7 @@ function OcGroupCard({ g, flash }) {
           <button className="icon-btn" title="Send a test alarm to this group and see who receives it" onClick={() => window.njOpenTestDispatch && window.njOpenTestDispatch(g.id)}><Icon name="send" size={16} /></button>
           <button className="icon-btn" title="Edit group" onClick={() => openOnCallEditor(g)}><Icon name="pencil" size={16} /></button>
           <button className="icon-btn" title="Duplicate" onClick={() => oncallStore.duplicate(g.id)}><Icon name="copy" size={16} /></button>
-          <button className="icon-btn" title="Delete" onClick={() => openDialog(<ConfirmDialog title="Delete on-call group" message={"Delete “" + g.name + "”?"} detail={(() => { const gap = window.njOcGapDelta ? window.njOcGapDelta(oncallStore.groups.filter((x) => x.id !== g.id)) : []; return gap.length ? "All alarms will be uncovered " + window.njOcGapText(gap) + ". The Coverage panel will flag it until another group holds those hours." : "Assigned recipients will no longer be paged for this coverage."; })()} confirmLabel="Delete" tone="danger" onConfirm={() => { oncallStore.remove(g.id); njToast(g.name + " deleted."); }} />)}><Icon name="trash-2" size={16} /></button>
+          <button className="icon-btn" title="Delete" onClick={() => openDialog(<ConfirmDialog title="Delete paging group" message={"Delete “" + g.name + "”?"} detail={(() => { const gap = window.njOcGapDelta ? window.njOcGapDelta(oncallStore.groups.filter((x) => x.id !== g.id)) : []; return gap.length ? "All alarms will be uncovered " + window.njOcGapText(gap) + ". The Coverage panel will flag it until another group holds those hours." : "Assigned recipients will no longer be paged for this coverage."; })()} confirmLabel="Delete" tone="danger" onConfirm={() => { oncallStore.remove(g.id); njToast(g.name + " deleted."); }} />)}><Icon name="trash-2" size={16} /></button>
         </div>
       </div>
       <div className="oncall-cols">
@@ -926,7 +926,7 @@ function OnCallEditorDialog({ group }) {
   const save = () => { if (!canSave) return; oncallStore.upsert(g); closeDialog(); njToast((editing ? "Updated " : "Created ") + g.name + "."); };
   return (
     <Dialog width={640}>
-      <DlgHeader icon={editing ? "pencil" : "plus"} name={editing ? "Edit on-call group" : "New on-call group"} onClose={closeDialog} />
+      <DlgHeader icon={editing ? "pencil" : "plus"} name={editing ? "Edit paging group" : "New paging group"} onClose={closeDialog} />
       <div className="dlg-body"><OcGroupFields g={g} setG={setG} /><OcGapNote gap={ocGapFor(g, editing)} />{!editing && <p className="oc-sched-note txt"><Icon name="users" size={14} color="var(--slate-400)" /> <span>Recipients are added on Paging groups after the group is created.</span></p>}</div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -969,7 +969,7 @@ function ModemStatusDialog() {
           <div className="oc-modem-card"><div className="oc-modem-top"><span className="statusdot" style={{ background: "var(--success)" }} /> UHF sender · Online</div><span className="oc-modem-sig data">169.4 <span className="u">MHz</span></span><span className="caption">Second independent path · last test 14 Jun, ok</span></div>
         </div>
         <div className="oc-modem-chart-head">
-          <span className="eyebrow">Signal strength · 24h</span>
+          <span className="eyebrow">Signal strength · 24 h</span>
           <div className="oc-modem-nav">
             <button className="an-nav" onClick={() => setDay((d) => d + 1)} title="Previous day" aria-label="Previous day"><Icon name="chevron-left" size={16} /></button>
             <span className="oc-modem-date data">{dateLabel}</span>
@@ -1158,7 +1158,7 @@ function AlarmTargetsCard() {
   return (
     <div className="card" ref={ref} style={{ gridColumn: "1 / -1" }}>
       <div className="card-head">
-        <div className="card-head-l"><Icon name="target" size={16} color="var(--slate-600)" /><span className="card-title">Alarm Performance Targets</span></div>
+        <div className="card-head-l"><Icon name="target" size={16} color="var(--slate-600)" /><span className="card-title">Alarm performance targets</span></div>
         <span className="caption">Used to grade Alarms · Statistics · unset metrics are reported, not graded</span>
       </div>
       <div className="set-form">
@@ -1252,14 +1252,14 @@ function GeneralTab() {
   const empty = !!(window.njEmptySite && window.njEmptySite.on);
   const toggleEmpty = () => openDialog(<ConfirmDialog
     title={empty ? "Show demo data again" : "Show the empty site"}
-    message={empty ? "Brings back every building, department, alarm and log exactly as they were." : "Hides every building, department, system, alarm, log, note, measurement and on-call group so each screen shows its empty state."}
+    message={empty ? "Brings back every building, department, alarm and log exactly as they were." : "Hides every building, department, system, alarm, log, note, measurement and paging group so each screen shows its empty state."}
     detail="Demo data is not deleted. The app restarts." confirmLabel={empty ? "Show demo data" : "Show empty site"} icon="inbox"
     onConfirm={() => window.njEmptySite.set(!empty)} />);
   return (
     <div className="set-grid">
       <AlarmTargetsCard />
       <div className="card">
-        <div className="card-head"><span className="card-title">Project Settings</span></div>
+        <div className="card-head"><span className="card-title">Project settings</span></div>
         <div className="set-form">
           <button type="button" className="set-row set-row-btn" onClick={editIdle} disabled={!canEdit} title={canEdit ? undefined : "Needs the Change Project Settings permission"}>
             <div className="set-row-l"><span className="set-row-name">Inactivity logout</span><span className="set-row-desc">Auto sign-out after idle · applies to every operator</span></div>
@@ -1279,7 +1279,7 @@ function GeneralTab() {
       </div>
       {restarting && ReactDOM.createPortal(<div className="set-restart" role="status"><NjSpinner /> <span>Restarting NJORD…</span></div>, document.body)}
       <div className="card">
-        <div className="card-head"><div className="card-head-l"><Icon name="sliders-horizontal" size={16} color="var(--slate-600)" /><span className="card-title">Your Preferences</span></div></div>
+        <div className="card-head"><div className="card-head-l"><Icon name="sliders-horizontal" size={16} color="var(--slate-600)" /><span className="card-title">Your preferences</span></div></div>
         <div className="set-form">
           <div className="set-row">
             <div className="set-row-l"><span className="set-row-name">Theme, density, text size, interface language, equipment labels, units, default screen</span><span className="set-row-desc">Saved for you on this device. They do not change what anyone else sees</span></div>

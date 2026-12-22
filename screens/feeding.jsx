@@ -291,7 +291,7 @@ function FfFeedBlock({ t, vis, hyflow, showScrews = true }) {
 
       <button className="ff-curve" onClick={() => window.openFeedDistribution(n, target)} title="Edit feed distribution">
         <span className="ff-curve-head">
-          <span className="eyebrow">Feed curve · 24h</span>
+          <span className="eyebrow">Feed curve · 24 h</span>
           <span className={"ff-curve-tag" + (custom ? " on" : "")}>{custom ? "Custom" : "Even"}</span>
         </span>
         <Sparkline vals={dist} custom={custom} />

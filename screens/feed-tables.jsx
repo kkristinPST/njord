@@ -309,7 +309,7 @@ function FeedTablesView({ onBack }) {
       <button className="bio-back" onClick={() => guard(onBack)}><Icon name="arrow-left" size={16} /> Back to Feeding</button>
       <div className="bio-actionbar">
         <div className="bio-actionbar-l">
-          <span className="ttl">Feed Table Management</span>
+          <span className="ttl">Feed table management</span>
           <span className="sub">SGR (% body weight per day) per average weight and water temperature. Edit the cells directly; nothing is saved until you press Save.</span>
         </div>
         <div className="bio-actions">

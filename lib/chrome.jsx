@@ -855,8 +855,8 @@ function Sidebar({ active }) {
 // Deep-link into the Alarms screen at a given tab + optional priority filter.
 // Works whether or not AlarmsView is already mounted (uses a pending hand-off read on mount).
 window.__njGoAlarms = function (tab, filter) {
-  window.__njAlarmPending = { tab: tab || "All Alarms", filter: filter || null };
-  if (window.__njAlarmTab) window.__njAlarmTab(tab || "All Alarms", filter || null);
+  window.__njAlarmPending = { tab: tab || "All alarms", filter: filter || null };
+  if (window.__njAlarmTab) window.__njAlarmTab(tab || "All alarms", filter || null);
   if (window.__njNavigate) window.__njNavigate("alarms");
 };
 
@@ -919,7 +919,7 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
             <NjPrioMark level="high" on={ac.high > 0} /> {ac.high}
           </button>
         </span>
-        <button className="tb-bell" title={ac.unack > 0 ? `${ac.unack} alarms await acknowledgement · opens the full register` : "Opens the full alarm register"} aria-label={ac.unack > 0 ? `Alarm register · ${ac.unack} unacknowledged` : "Alarm register"} onClick={() => window.__njGoAlarms("All Alarms")}>
+        <button className="tb-bell" title={ac.unack > 0 ? `${ac.unack} alarms await acknowledgement · opens the full register` : "Opens the full alarm register"} aria-label={ac.unack > 0 ? `Alarm register · ${ac.unack} unacknowledged` : "Alarm register"} onClick={() => window.__njGoAlarms("All alarms")}>
           <Icon name="bell" size={20} />
           {ac.unack > 0 && <span className={"tb-bell-dot w-" + ac.unackWorst} />}
         </button>

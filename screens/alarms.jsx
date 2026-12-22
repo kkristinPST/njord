@@ -116,7 +116,7 @@ function AlarmDrawer() {
 function AlarmTabs({ active }) {
   // Deactivated sits second: the start-of-shift check is "what is new, and what was recently
   // turned off" (operator feedback, Nov 2026), so it moved up from fifth.
-  const tabs = ["Active", "Deactivated", "All Alarms", "Historical", "Statistics"].concat(window.njViewing && njViewing() ? [] : ["Rationalization"]);
+  const tabs = ["Active", "Deactivated", "All alarms", "Historical", "Statistics"].concat(window.njViewing && njViewing() ? [] : ["Rationalization"]);
   return <NjTabs variant="page" label="Alarm pages" items={tabs} value={active === "Rationalization" && tabs.indexOf(active) < 0 ? "Active" : active} onChange={(t) => window.__njAlarmTab && window.__njAlarmTab(t)} />;
 }
 
@@ -163,18 +163,18 @@ function AlarmHistoricalScreen() {
           </div>
           <span className="fbar-div" />
           <span className="fbar-group">
-            <span className="lbl"><Icon name="calendar" size={16} color="var(--slate-500)" /> Time Period</span>
+            <span className="lbl"><Icon name="calendar" size={16} color="var(--slate-500)" /> Time period</span>
             <NjRange from={range[0]} to={range[1]} onChange={(a, b) => setRange([a, b])} />
           </span>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
-            <ExportMenu name="alarm history" data={() => ({ cols: ["Date / Time", "Area", "Tag", "Alarm", "Event", "Priority", "User"], rows: rows.map((r) => [r.t, r.area, r.tag, r.alarm, r.event, (SEV[r.level] || {}).label || r.level, r.user]) })} />
+            <ExportMenu name="alarm history" data={() => ({ cols: ["Date / time", "Area", "Tag", "Alarm", "Event", "Priority", "User"], rows: rows.map((r) => [r.t, r.area, r.tag, r.alarm, r.event, (SEV[r.level] || {}).label || r.level, r.user]) })} />
           </div>
         </div>
         <div className="tbl-scroll">
         <table className="tbl tbl-striped">
           <thead>
             <tr>
-              <Th>Date / Time</Th><Th>Area</Th><Th>Tag</Th><Th>Alarm</Th>
+              <Th>Date / time</Th><Th>Area</Th><Th>Tag</Th><Th>Alarm</Th>
               <Th>Event</Th><Th>Priority</Th><Th>Comment</Th><Th>User</Th>
               <th style={{ textAlign: "right" }}>Trend</th>
             </tr>
@@ -324,7 +324,7 @@ function RowActions({ row }) {
         <button className="icnact" disabled={!sh.ok} onClick={() => openBlockDialog(row)}
           title={sh.ok ? "Block this alarm so it stops annunciating" : sh.why}><Icon name={sh.ok ? "ban" : "lock"} size={14} /> Block</button>
       ); })()}
-      <button className="icnact act-disable" onClick={() => openOosDialog(row)} title="Take out of service while maintenance work is under way"><Icon name="wrench" size={14} /> OOS</button>
+      <button className="icnact act-disable" onClick={() => openOosDialog(row)} title="Take out of service while maintenance work is under way"><Icon name="wrench" size={14} /> Out of service</button>
     </span>
   );
 }
@@ -484,7 +484,7 @@ const ALM_GRP = [
 const ALM_GRP_RANK = { unack: 0, ack: 1, returned: 2 };
 const ALM_PRIO_RANK = { critical: 0, high: 1, medium: 2, low: 3, diagnostic: 4 };
 // time from the displayed timestamp (dd/mm/yyyy hh:mm:ss) so the order never contradicts the
-// Date / Time column; `since` is only a fallback (the fixture's `since` values drift from `t`)
+// Date / time column; `since` is only a fallback (the fixture's `since` values drift from `t`)
 function almTs(r) {
   const m = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})/.exec(r.t || "");
   if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6]);
@@ -514,7 +514,7 @@ const ALM_SORT_OPTS = [
   { id: "level", label: "Priority", s: { k: "level", dir: 1 } },
 ];
 const almSortId = (s) => !s ? "default" : s.k === "t" ? (s.dir === -1 ? "t-desc" : "t-asc") : (s.k === "state" || s.k === "level") && s.dir === 1 ? s.k : "custom";
-const ALM_COL_LBL = { t: "Date / Time", area: "Area", tag: "Tag", alarm: "Alarm", level: "Priority", state: "State" };
+const ALM_COL_LBL = { t: "Date / time", area: "Area", tag: "Tag", alarm: "Alarm", level: "Priority", state: "State" };
 function SortTh({ k, sort, onSort, children }) {
   const on = sort && sort.k === k;
   return (
@@ -647,7 +647,7 @@ function ActiveAlarmsScreen({ filter = null }) {
           <thead>
             <tr>
               <th style={{ width: 40 }}><Check label="Select all shown" on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>
-              <SortTh k="t" sort={sort} onSort={onSort}>Date / Time</SortTh><SortTh k="area" sort={sort} onSort={onSort}>Area</SortTh>
+              <SortTh k="t" sort={sort} onSort={onSort}>Date / time</SortTh><SortTh k="area" sort={sort} onSort={onSort}>Area</SortTh>
               <SortTh k="tag" sort={sort} onSort={onSort}>Tag</SortTh><SortTh k="alarm" sort={sort} onSort={onSort}>Alarm</SortTh>
               <SortTh k="level" sort={sort} onSort={onSort}>Priority</SortTh><SortTh k="state" sort={sort} onSort={onSort}>State</SortTh>
               <th style={{ textAlign: "right" }}>Actions</th>
@@ -661,7 +661,7 @@ function ActiveAlarmsScreen({ filter = null }) {
               ) : null; })()}
               <tr {...njAlmRow(r.state, r.level)} className={(sel.has(r.id) ? "row-sel " : "") + (hl.includes(r.id) ? "row-hl " : "") + (r.state === "unack" && r.level === "critical" ? "row-crit" : r.state === "unack" && r.level === "high" ? "row-warn" : "")}>
                 <td><Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} label={"Select alarm " + r.tag} /></td>
-                <td><span className="data td-strong">{r.t}</span>{isStale(r) && <span className="stale-pill" title={`Standing ${Math.round(r.since)}h: exceeds 24h`}><Icon name="clock" size={12} /> STALE</span>}</td>
+                <td><span className="data td-strong">{r.t}</span>{isStale(r) && <span className="stale-pill" title={`Standing ${Math.round(r.since)}h: exceeds 24 h`}><Icon name="clock" size={12} /> STALE</span>}</td>
                 <td><AreaLink area={r.area} tag={r.tag} strong /></td>
                 <td><span className="tag">{r.tag}</span></td>
                 <td><AlarmCell row={r} /></td>
@@ -720,13 +720,13 @@ function AllAlarmsScreen() {
   const allOn = visibleIds.length > 0 && selVisible.length === visibleIds.length;
 
   return (
-    <AppShell active="alarms" title="Alarms" crumbs={["All Alarms"]} statusLevel="critical" scope="facility">
+    <AppShell active="alarms" title="Alarms" crumbs={["All alarms"]} statusLevel="critical" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
             <p className="pagehead-sub">Every configured alarm · {register.length} alarms · {counts.deactivated} deactivated</p>
           </div>
-          <div className="pagehead-right"><AlarmTabs active="All Alarms" /></div>
+          <div className="pagehead-right"><AlarmTabs active="All alarms" /></div>
         </div>
       </div>
 

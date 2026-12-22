@@ -544,7 +544,7 @@ function MbChart({ rows, series, unit, title, sub, pick }) {
 }
 
 function MbbrStartupScreen({ tab, onTab }) {
-  if (njNoSite()) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Biofilter Maturation"]} head={<window.AnalyticsTabs active={tab} onChange={onTab} />} icon="flask-conical" what="No biofilters maturing" body="Daily readings and chemical additions are logged here once a department's MBBR starts up." />;
+  if (njNoSite()) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Biofilter maturation"]} head={<window.AnalyticsTabs active={tab} onChange={onTab} />} icon="flask-conical" what="No biofilters maturing" body="Daily readings and chemical additions are logged here once a department's MBBR starts up." />;
   useMbbr();
   const opts = mbDepts();
   const [deptId, setDeptId] = React.useState(() => (opts[0] ? opts[0].d.id : ""));
@@ -638,7 +638,7 @@ function MbbrStartupScreen({ tab, onTab }) {
   const fW = groups.auto ? 0 : Math.max(0, avail - vW * nMeas - cW * nDose - nW);
 
   return (
-    <AppShell active="analytics" title="Analytics" crumbs={["Biofilter Maturation"]} statusLevel="ok" scope="facility">
+    <AppShell active="analytics" title="Analytics" crumbs={["Biofilter maturation"]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
           <div>

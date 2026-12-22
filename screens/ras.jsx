@@ -70,7 +70,7 @@ function RASScreen({ active = "RAS" }) {
 
       <div className="card rasm-card">
         <div className="card-head">
-          <div className="card-head-l"><Icon name="git-merge" size={16} color="var(--slate-600)" /><span className="card-title">RAS Process · {dptName}</span></div>
+          <div className="card-head-l"><Icon name="git-merge" size={16} color="var(--slate-600)" /><span className="card-title">RAS process · {dptName}</span></div>
           <span className="caption">Click equipment for controls · tap a value's trend icon to send it to Trends</span>
         </div>
         <div className="card-body rasm-body"><Mimic /></div>
@@ -83,7 +83,7 @@ function RASScreen({ active = "RAS" }) {
       </ParamDrawer>
 
       {/* full-screen SCADA view */}
-      <ScadaFull open={full} onClose={() => setFull(false)} icon="git-merge" title={"RAS Process · " + dptName}><Mimic /></ScadaFull>
+      <ScadaFull open={full} onClose={() => setFull(false)} icon="git-merge" title={"RAS process · " + dptName}><Mimic /></ScadaFull>
     </AppShell>
   );
 }

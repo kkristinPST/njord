@@ -60,7 +60,7 @@ function DashBuilding({ b }) {
       role="button" {...njActivate(openBld)} title={"Open " + b.name + " on the site plan"}>
       <div className="dash-bld-top">
         <span className="dash-bld-name"><Icon name="building-2" size={16} color="var(--slate-500)" /> {b.name}</span>
-        <span className="dash-bld-st" data-st={worst}><Dot level={worst} size={7} /> {worst === "ok" ? "Nominal" : worst === "high" ? "Warning" : "Critical"}</span>
+        <span className="dash-bld-st" data-st={worst}><Dot level={worst} size={7} /> {worst === "ok" ? "Nominal" : worst === "high" ? "High" : "Critical"}</span>
       </div>
       <div className="dash-bld-depts">
         {b.depts.map((d) => (
@@ -154,20 +154,20 @@ function StartScreen() {
             </React.Fragment>
           ),
           cards: {
-            o2: <KpiCard label="Min O₂ Sat" value={o2MinTank ? o2MinTank.o2.toFixed(1) : "—"} unit="%"
+            o2: <KpiCard label="Min O₂ sat" value={o2MinTank ? o2MinTank.o2.toFixed(1) : "—"} unit="%"
                 delta={o2MinTank ? `Tank ${o2MinTank.n} · emergency O₂ limit ${o2MinTank.emgLimit} %` : "no active tanks"}
                 deltaDir={o2St === "critical" ? "alarm" : o2St === "high" ? "warn" : "flat"} icon="droplet" onClick={goFishTank} />,
             // Facility-scoped page: the TOTAL comes from the tank REGISTER (26 tanks across five
             // departments), never from TANK_PANELS — that is the DPT1 instrumented fixture, and
             // reading it here reported "3 of 4" on a page headed Facility overview. Deactivation is
             // only known for instrumented tanks, so it is subtracted from the register total.
-            tanks: <KpiCard label="Tanks in Operation" value={String(regTanks - deactTanks)} unit={"of " + regTanks}
+            tanks: <KpiCard label="Tanks in operation" value={String(regTanks - deactTanks)} unit={"of " + regTanks}
                 delta={deactTanks ? deactTanks + " deactivated" : "all tanks active"}
                 deltaDir="flat" icon="waves" onClick={goFishTank} />,
             tan: <KpiCard label="Max TAN" value={tan ? tan.base.toFixed(2) : "0.62"} unit="mg/L"
                 delta={`Biofilter · alarm limit ${tan ? tan.thr.value.toFixed(2) : "1.50"} mg/L`}
                 deltaDir={tan && tan.base > tan.thr.value ? "alarm" : "flat"} icon="flask-conical" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("RAS") : window.__njNavigate && window.__njNavigate("navigation"); }} />,
-            turb: <KpiCard label="Max Turbidity" value={turb ? turb.base.toFixed(2) : "0.45"} unit="NTU"
+            turb: <KpiCard label="Max turbidity" value={turb ? turb.base.toFixed(2) : "0.45"} unit="NTU"
                 delta={`Drum filter out · alarm limit ${turb ? turb.thr.value.toFixed(1) : "1.0"} NTU`}
                 deltaDir={turb && turb.base > turb.thr.value ? "alarm" : "flat"} icon="waves" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("Water Treatment") : window.__njNavigate && window.__njNavigate("navigation"); }} />,
           },
@@ -181,11 +181,11 @@ function StartScreen() {
             </React.Fragment>
           ),
           cards: {
-            alarms: <KpiCard label="Active Alarms" value={String(ac.total)} delta={`${ac.critical} critical · ${ac.high} high · ${newActive} new ${since.chip}`} deltaDir={ac.critical ? "alarm" : ac.high ? "warn" : "flat"} icon="bell-ring" onClick={() => window.__njGoAlarms ? window.__njGoAlarms("Active", null) : window.__njNavigate && window.__njNavigate("alarms")} />,
-            overcap: <KpiCard label="Over Capacity" value={String(overCap.length)}
+            alarms: <KpiCard label="Active alarms" value={String(ac.total)} delta={`${ac.critical} critical · ${ac.high} high · ${newActive} new ${since.chip}`} deltaDir={ac.critical ? "alarm" : ac.high ? "warn" : "flat"} icon="bell-ring" onClick={() => window.__njGoAlarms ? window.__njGoAlarms("Active", null) : window.__njNavigate && window.__njNavigate("alarms")} />,
+            overcap: <KpiCard label="Over capacity" value={String(overCap.length)}
                 delta={overCap.length ? `Tank ${worstCap.n} · ${Math.round(worstCap.biomass / worstCap.maxBiomass * 100)} % of max` : "all within limits"}
                 deltaDir={overCap.length ? "warn" : "flat"} icon="gauge" onClick={goFishTank} />,
-            mortality: <KpiCard label="Mortality 7d" value="5.0" unit="k" delta="1.9 % of stock · ↓ vs prev week" deltaDir="flat" icon="fish" onClick={() => window.__njNavigate && window.__njNavigate("biology")} />,
+            mortality: <KpiCard label="Mortality · 7 d" value="5.0" unit="k" delta="1.9 % of stock · ↓ vs prev week" deltaDir="flat" icon="fish" onClick={() => window.__njNavigate && window.__njNavigate("biology")} />,
             deact: <KpiCard label="Deactivated" value={String(ac.deactivated)}
                 delta={`${recentDeact} new ${since.chip} · ${ac.blocked} blocked · ${ac.oos} out of service`}
                 deltaDir="flat" icon="bell-off" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Deactivated", null)} />,
@@ -196,7 +196,7 @@ function StartScreen() {
             <div className="card-head">
               <div className="card-head-l">
                 <Icon name="bell-ring" size={16} color="var(--slate-600)" />
-                <span className="card-title">Active Alarms</span>
+                <span className="card-title">Active alarms</span>
                 <span className={"dash-al-count w-" + (ac.worst || "none")}>{ac.total}</span>
               </div>
               <div className="dash-al-legend">
@@ -219,7 +219,7 @@ function StartScreen() {
         "facility": (
           <div className="card dash-facility">
             <div className="card-head">
-              <div className="card-head-l"><Icon name="map" size={16} color="var(--slate-600)" /><span className="card-title">Facility Status</span></div>
+              <div className="card-head-l"><Icon name="map" size={16} color="var(--slate-600)" /><span className="card-title">Facility status</span></div>
               <button className="linkbtn" onClick={() => window.__njGoPlan && window.__njGoPlan()}>Site Plan <Icon name="chevron-right" size={14} /></button>
             </div>
             <div className="dash-bld-list">
@@ -263,7 +263,7 @@ function StartScreen() {
             </div>
             <table className="tbl dash-mvr-tbl">
               <thead>
-                <tr><th>Date / Time</th><th>Area</th><th>Maneuver</th><th>Change</th><th>User</th></tr>
+                <tr><th>Date / time</th><th>Area</th><th>Maneuver</th><th>Change</th><th>User</th></tr>
               </thead>
               <tbody>
                 {MANEUVERS.map((m, i) => (

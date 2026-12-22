@@ -111,7 +111,7 @@ function CauseCard({ action, causes, sub }) {
     <div className="card">
       <div className="card-head">
         <div className="card-head-l mr-head-l"><Icon name="chart-pie" size={16} color="var(--slate-600)" />
-          <span className="mr-head-txt"><span className="card-title">Cause of Death</span><span className="mr-head-sub">{sub || "Whole facility · last 30 days"}</span></span>
+          <span className="mr-head-txt"><span className="card-title">Cause of death</span><span className="mr-head-sub">{sub || "Whole facility · last 30 days"}</span></span>
         </div>
         {action}
       </div>
@@ -439,7 +439,7 @@ function RegistrationsCard({ action, limit = 8 }) {
   return (
     <div className="card">
       <div className="card-head">
-        <div className="card-head-l"><Icon name="list" size={16} color="var(--slate-600)" /><span className="card-title">Recent Registrations</span></div>
+        <div className="card-head-l"><Icon name="list" size={16} color="var(--slate-600)" /><span className="card-title">Recent registrations</span></div>
         <span className="dfr-head-r">
           {logN > 0 && <button className="linkbtn" onClick={() => dfOpenHistory(null)} title="Every correction and deletion, with who, when and why"><Icon name="history" size={14} /> Change log <span className="dfr-logn data">{logN}</span></button>}
           {action}
@@ -496,7 +496,7 @@ function RegistrationsCard({ action, limit = 8 }) {
 //   ("By area" never said which areas). Hidden for a single tank.
 // The previous period of the same length is drawn dashed, and every figure says if it went up or down.
 const MR_LINE_COLORS = ["var(--primary)", "#8B5CF6", "#FBA100", "#00C483", "#F472B6", "#14B8A6"];
-const MR_PRESETS = [{ k: "14d", label: "14 days", days: 14, step: 1 }, { k: "30d", label: "30 days", days: 30, step: 1 }, { k: "8w", label: "8 weeks", days: 56, step: 7 }];
+const MR_PRESETS = [{ k: "14d", label: "14 days", short: "14 d", days: 14, step: 1 }, { k: "30d", label: "30 days", short: "30 d", days: 30, step: 1 }, { k: "8w", label: "8 weeks", short: "8 wk", days: 56, step: 7 }];
 const MR_MAX_DAILY = 92;                                    // more daily points than that is a smear
 const MR_HIST_DAYS = 365;
 // area: "" (facility) · "b:<building name>" · "d:<department id>"; tank: "" or a tank tag
@@ -629,7 +629,7 @@ function MortalityReport({ onBack }) {
       <button className="bio-back" onClick={onBack}><Icon name="arrow-left" size={16} /> Back to Mortality</button>
       <div className="bio-actionbar">
         <div className="bio-actionbar-l">
-          <span className="ttl">Mortality Report</span>
+          <span className="ttl">Mortality report</span>
           <span className="sub">{per.words.long} · {per.range}{showPrev ? " · compared with " + per.prevRange : ""}</span>
         </div>
         <div className="bio-actions">
@@ -667,17 +667,17 @@ function MortalityReport({ onBack }) {
             <span className="mr-period">
               <NjRange time={false} label="Report period" from={range.from} to={range.to} onChange={pickRange} />
               <span className="segmented" role="group" aria-label="Quick period, ending today">
-                {MR_PRESETS.map((p) => <button key={p.k} className={"seg" + (onPreset === p ? " active" : "")} aria-pressed={onPreset === p} onClick={() => preset(p)} title={"The last " + p.label + ", up to today, per " + (p.step === 7 ? "week" : "day")}>{p.label}</button>)}
+                {MR_PRESETS.map((p) => <button key={p.k} className={"seg" + (onPreset === p ? " active" : "")} aria-pressed={onPreset === p} onClick={() => preset(p)} title={"The last " + p.label + ", up to today, per " + (p.step === 7 ? "week" : "day")}>{p.short}</button>)}
               </span>
             </span>
           </div>
         </div>
       </div>
       <div className="kpi-row" style={{ marginBottom: 16 }}>
-        <KpiCard label={"Total Dead · " + per.unitLbl} value={tot.toLocaleString("nb-NO")} delta={dT.txt + vs} deltaDir={dT.dir} icon="fish" />
-        <KpiCard label="Avg Daily" value={Math.round(tot / per.days).toLocaleString("nb-NO")} delta={mrDelta(tot / per.days, ptot / per.days).txt + " · was " + Math.round(ptot / per.days).toLocaleString("nb-NO")} deltaDir={dT.dir} icon="trending-down" />
-        <KpiCard label={step === 7 ? "Peak Week" : "Peak Day"} value={pk.toLocaleString("nb-NO")} delta={(step === 7 ? "w/c " : "") + mrFmt(per.peakOf(pi)) + (per.series.length > 1 ? " · " + peakSeries.name : "") + " · previous peak " + ppk.toLocaleString("nb-NO")} deltaDir="flat" icon="calendar" />
-        <KpiCard label="Dominant Cause" value={top ? (top.n / causes.total * 100).toFixed(1) : "—"} unit={top ? "%" : undefined} delta={top ? top.cause : "no mortality in this period"} deltaDir="flat" icon="chart-pie" />
+        <KpiCard label={"Total dead · " + per.unitLbl} value={tot.toLocaleString("nb-NO")} delta={dT.txt + vs} deltaDir={dT.dir} icon="fish" />
+        <KpiCard label="Avg daily" value={Math.round(tot / per.days).toLocaleString("nb-NO")} delta={mrDelta(tot / per.days, ptot / per.days).txt + " · was " + Math.round(ptot / per.days).toLocaleString("nb-NO")} deltaDir={dT.dir} icon="trending-down" />
+        <KpiCard label={step === 7 ? "Peak week" : "Peak day"} value={pk.toLocaleString("nb-NO")} delta={(step === 7 ? "w/c " : "") + mrFmt(per.peakOf(pi)) + (per.series.length > 1 ? " · " + peakSeries.name : "") + " · previous peak " + ppk.toLocaleString("nb-NO")} deltaDir="flat" icon="calendar" />
+        <KpiCard label="Dominant cause" value={top ? (top.n / causes.total * 100).toFixed(1) : "—"} unit={top ? "%" : undefined} delta={top ? top.cause : "no mortality in this period"} deltaDir="flat" icon="chart-pie" />
       </div>
       <div className="bio-grid2">
         <div className="card">
@@ -1101,7 +1101,7 @@ function DeadfishForm({ onBack }) {
       <button className="bio-back" onClick={leave}><Icon name="arrow-left" size={16} /> Back to Mortality</button>
       <div className="bio-actionbar">
         <div className="bio-actionbar-l">
-          <span className="ttl">Mortality Registration</span>
+          <span className="ttl">Mortality registration</span>
           <span className="sub">Pick a tank and batch once, then add a line per cause of death</span>
         </div>
         <div className="bio-actions">
@@ -1173,7 +1173,7 @@ function DeadfishRegisterDialog({ tank, record }) {
     const addedN = dfSum(added);
     return (
       <Dialog width={640}>
-        <DlgHeader icon="clipboard-list" name="Mortality Registration" tag={name} onClose={closeDialog} />
+        <DlgHeader icon="clipboard-list" name="Mortality registration" tag={name} onClose={closeDialog} />
         <div className="dlg-body dfd">
           <div className="dfd-head">
             <span className="dfd-ok"><Icon name="check" size={18} /></span>
@@ -1209,7 +1209,7 @@ function DeadfishRegisterDialog({ tank, record }) {
 
   return (
     <Dialog width={860}>
-      <DlgHeader icon="clipboard-list" name="Mortality Registration" tag={name} onClose={closeDialog} />
+      <DlgHeader icon="clipboard-list" name="Mortality registration" tag={name} onClose={closeDialog} />
       <div className="dlg-body dfx-dlg-body">
         <p className="caption" style={{ margin: "0 0 12px" }}>
           {attach ? <React.Fragment>Adding causes to the registration of {attach.t}. Tank and batch stay as they are.</React.Fragment>
@@ -1285,9 +1285,9 @@ function OverviewTab({ onGoto }) {
   return (
     <React.Fragment>
       <div className="kpi-row" style={{ marginBottom: 16 }}>
-        <KpiCard label="Mortality · 30d" value={dead30 >= 1000 ? (dead30 / 1000).toFixed(1) : String(dead30)} unit={dead30 >= 1000 ? "k" : undefined} delta="whole facility · from the register" deltaDir="flat" icon="fish" onClick={() => onGoto("Mortality")} />
-        <KpiCard label="Open Registrations" value={String(openReg.length)} delta={openReg.length ? openReg[0].loc + " · " + openReg[0].done + "/" + openReg[0].fish : "none in progress"} deltaDir="flat" icon="clipboard-list" onClick={() => onGoto("Welfare")} />
-        <KpiCard label="Fish Scored · 30d" value={scored.toLocaleString("nb-NO")} delta={regs.length + " registrations logged"} deltaDir="flat" icon="clipboard-check" onClick={() => onGoto("Welfare")} />
+        <KpiCard label="Mortality · 30 d" value={dead30 >= 1000 ? (dead30 / 1000).toFixed(1) : String(dead30)} unit={dead30 >= 1000 ? "k" : undefined} delta="whole facility · from the register" deltaDir="flat" icon="fish" onClick={() => onGoto("Mortality")} />
+        <KpiCard label="Open registrations" value={String(openReg.length)} delta={openReg.length ? openReg[0].loc + " · " + openReg[0].done + "/" + openReg[0].fish : "none in progress"} deltaDir="flat" icon="clipboard-list" onClick={() => onGoto("Welfare")} />
+        <KpiCard label="Fish scored · 30 d" value={scored.toLocaleString("nb-NO")} delta={regs.length + " registrations logged"} deltaDir="flat" icon="clipboard-check" onClick={() => onGoto("Welfare")} />
       </div>
       <div style={{ marginBottom: 16 }}>
         <CauseCard action={<button className="linkbtn" onClick={() => onGoto("Mortality")}>Mortality <Icon name="chevron-right" size={14} /></button>} />

@@ -107,7 +107,7 @@ function ocTogglePause(gid) {
 // ── group drawer ──
 function OcGroupDrawer() {
   const d = useOcDrawer(ocGDrawer);
-  return <OcDrawerShell d={d} label="On-call group"><OcGroupDrawerBody key={d.seq} group={d.arg} /></OcDrawerShell>;
+  return <OcDrawerShell d={d} label="Paging group"><OcGroupDrawerBody key={d.seq} group={d.arg} /></OcDrawerShell>;
 }
 function OcGroupDrawerBody({ group }) {
   const store = window.useOncall();
@@ -141,7 +141,7 @@ function OcGroupDrawerBody({ group }) {
   const del = () => {
     if (!njGate("On-call", "Edit Paging Groups", "delete this paging group")) return;
     const gap = window.njOcGapDelta ? window.njOcGapDelta(store.groups.filter((x) => x.id !== saved.id)) : [];
-    openDialog(<ConfirmDialog title="Delete on-call group" message={"Delete “" + saved.name + "”?"}
+    openDialog(<ConfirmDialog title="Delete paging group" message={"Delete “" + saved.name + "”?"}
       detail={gap.length ? "All alarms will be uncovered " + window.njOcGapText(gap) + ". The Coverage panel will flag it until another group holds those hours." : "Its recipients will no longer be paged for this coverage."}
       confirmLabel="Delete" tone="danger" onConfirm={() => { store.remove(saved.id); close(); njToast(saved.name + " deleted."); }} />);
   };
@@ -151,7 +151,7 @@ function OcGroupDrawerBody({ group }) {
       <div className="ad-head">
         <div className="ad-head-l">
           <div className="ad-badges">{st ? <OcWinBadge st={st} /> : <span className="dl-state idle"><Icon name="plus" size={12} /> New group</span>}</div>
-          <div className="ad-alarm">{g.name.trim() || (editing ? saved.name : "New on-call group")}</div>
+          <div className="ad-alarm">{g.name.trim() || (editing ? saved.name : "New paging group")}</div>
           <div className="ad-sub">{ocPrio(g.minPriority).covers} · {(g.areas || []).length ? ocAreaSummary(g) + " · " : ""}{ocSchedLines(g).join(" · ")}</div>
         </div>
         <button className="ad-x" title="Close" aria-label="Close" onClick={ask}><Icon name="x" size={20} /></button>

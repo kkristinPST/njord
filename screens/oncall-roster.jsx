@@ -929,7 +929,7 @@ function OcCoverageCard() {
       {isOpen && <div className="ocr-cov-body">
         {all.length > 0 && enabled.length === 0 && (
           <div className="ocr-cov-row crit"><Icon name="alert-octagon" size={16} />
-            <div><div className="ocr-cov-t">All {all.length} on-call groups are paused</div>
+            <div><div className="ocr-cov-t">All {all.length} paging groups are paused</div>
               <div className="ocr-cov-d">No alarm leaves the facility to anyone, on any channel, whatever the roster says.</div></div></div>
         )}
         {rows.map((r, i) => (

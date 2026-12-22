@@ -312,7 +312,7 @@ function cmTrend(deptId, deptLabel, p, locId, value) {
   const l = cmLoc(locId);
   njSendToTrend(`CM-${deptId}-${p.id}-${locId}`.toUpperCase(), {
     name: `${p.label} · ${l.label}`, unit: p.unit, value: value == null ? p.base : value,
-    group: "Trial Period · " + deptLabel, tag: `${deptId.toUpperCase()}-${p.id.toUpperCase()}-${locId.toUpperCase()}`,
+    group: "Trial period · " + deptLabel, tag: `${deptId.toUpperCase()}-${p.id.toUpperCase()}-${locId.toUpperCase()}`,
   });
 }
 
@@ -564,7 +564,7 @@ function CmDayDialog({ deptId, deptLabel, date }) {
                     return (
                       <td key={l.id} className={"cm-td-v data" + (oor ? " cm-oor" : "") + (cmVia(p, l.id) === "sensor" ? " cm-td-sensor" : "")} title={CM_VIA[cmVia(p, l.id)]}>
                         {v == null ? <span className="cm-none">—</span> : v.toFixed(p.dec)}
-                        <TrendBtn className="cm-trendbtn" id={`CM-${deptId}-${p.id}-${l.id}`.toUpperCase()} name={`${p.label} · ${l.label}`} unit={p.unit} value={v == null ? p.base : v} group={"Trial Period · " + deptLabel} title={`Send ${p.label} ${l.label} to trends`} />
+                        <TrendBtn className="cm-trendbtn" id={`CM-${deptId}-${p.id}-${l.id}`.toUpperCase()} name={`${p.label} · ${l.label}`} unit={p.unit} value={v == null ? p.base : v} group={"Trial period · " + deptLabel} title={`Send ${p.label} ${l.label} to trends`} />
                       </td>
                     );
                   })}
@@ -1039,7 +1039,7 @@ const CmRow = React.memo(function CmRow({ r, k, editCol, flash, valCols, multi, 
 
 const CM_SELKEY = "nj_cm_depts_v1";
 function CommissioningScreen({ tab, onTab }) {
-  if (njNoSite()) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Trial Period"]} head={<window.AnalyticsTabs active={tab} onChange={onTab} />} icon="clipboard-check" what="No departments in a trial period" body="Daily water-quality rounds start here once a department enters its trial period." />;
+  if (njNoSite()) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Trial period"]} head={<window.AnalyticsTabs active={tab} onChange={onTab} />} icon="clipboard-check" what="No departments in a trial period" body="Daily water-quality rounds start here once a department enters its trial period." />;
   const rev = useCommissioning();
   const opts = cmDepts();
   const [sel, setSel] = React.useState(() => {
@@ -1147,7 +1147,7 @@ function CommissioningScreen({ tab, onTab }) {
   const pct = Math.round((logged / due) * 100);
 
   return (
-    <AppShell active="analytics" title="Analytics" crumbs={["Trial Period"]} statusLevel="ok" scope="facility">
+    <AppShell active="analytics" title="Analytics" crumbs={["Trial period"]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
@@ -1256,7 +1256,7 @@ function CommissioningScreen({ tab, onTab }) {
                 {valCols.map(({ q, l, col, sensor }) => (
                   <th key={col} className="cm-th-v" title={q.label + " · " + (cmLoc(l).full || cmLoc(l).label) + " · " + CM_VIA[cmVia(q, l)]}>
                     <span className="cm-th-vin">{cmLoc(l).label}
-                      {!multi && <TrendBtn className="cm-trendbtn" id={`CM-${depts[0].id}-${q.id}-${l}`.toUpperCase()} name={`${q.label} · ${cmLoc(l).label}`} unit={q.unit} value={q.base} group={"Trial Period · " + deptLabel} title={`Send ${q.label} ${cmLoc(l).label} to trends`} />}
+                      {!multi && <TrendBtn className="cm-trendbtn" id={`CM-${depts[0].id}-${q.id}-${l}`.toUpperCase()} name={`${q.label} · ${cmLoc(l).label}`} unit={q.unit} value={q.base} group={"Trial period · " + deptLabel} title={`Send ${q.label} ${cmLoc(l).label} to trends`} />}
                     </span>
                     <span className={"mb-tag" + (sensor ? " cm-via-s" : "")}>{CM_VIA[cmVia(q, l)]}</span>
                   </th>
@@ -1264,7 +1264,7 @@ function CommissioningScreen({ tab, onTab }) {
                 {autoCols.map((a) => (
                   <th key={a.id} className="cm-th-v" title={a.grp + " · " + a.label + (a.unit ? " · " + a.unit : "") + " · " + a.tag}>
                     <span className="cm-th-vin"><span className="nocaps">{a.label}{a.unit ? " · " + a.unit : ""}</span>
-                      <TrendBtn className="cm-trendbtn" id={a.tag} name={a.grp + " · " + a.label} unit={a.unit} value={a.base} group={"Trial Period · " + deptLabel} title={"Send " + a.label + " to trends"} />
+                      <TrendBtn className="cm-trendbtn" id={a.tag} name={a.grp + " · " + a.label} unit={a.unit} value={a.base} group={"Trial period · " + deptLabel} title={"Send " + a.label + " to trends"} />
                     </span>
                     <span className="mb-tag data">{a.tag}</span>
                   </th>

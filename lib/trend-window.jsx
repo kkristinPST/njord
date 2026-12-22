@@ -193,7 +193,7 @@ function TrendWindow() {
   const panel = win.panel;
   const narrow = size.w < 700;
   const PenRow = window.PenRow, TrendRangeBar = window.TrendRangeBar, AnAlarmRow = window.AnAlarmRow, EventTimeline = window.EventTimeline;
-  const winLbl = (m) => (m < 60 ? m + "m" : (m / 60) + "h");
+  const winLbl = (m) => (m < 60 ? m + " min" : (m / 60) + " h");
 
   const toggleMax = () => {
     if (maxed) {
@@ -279,7 +279,7 @@ function TrendWindow() {
             <div className="twin-navgrp">
               <button className="an-nav" title="Earlier window" disabled={focused || store.customRange} onClick={() => store.prevWindow()}><Icon name="chevron-left" size={16} /></button>
               <div className="segmented twin-seg">
-                {ranges.map((r) => <button key={r} className={"seg" + (!focused && !customOn && r === range ? " active" : "")} onClick={() => { setShowCustom(false); store.setRange(r); }}>{r}</button>)}
+                {ranges.map((r) => <button key={r} className={"seg" + (!focused && !customOn && r === range ? " active" : "")} onClick={() => { setShowCustom(false); store.setRange(r); }}>{r.replace(/^(\d+)([a-z]+)$/, "$1 $2")}</button>)}
                 {TrendRangeBar && <button className={"seg" + (!focused && customOn ? " active" : "")} onClick={() => setShowCustom((v) => !v)} title="Set an explicit start, end and sample interval">Custom</button>}
               </div>
               <button className="an-nav" title="Later window" disabled={focused || store.customRange || !store.rangeOffset} onClick={() => store.nextWindow()}><Icon name="chevron-right" size={16} /></button>
@@ -294,7 +294,7 @@ function TrendWindow() {
             <div className="twin-tools-r">
               <button className={"btn btn-secondary btn-sm" + (store.showMarkers ? " btn-active" : "")} onClick={() => store.toggleMarkers()} title="Mark the alarms these signals raised, and draw the focused signal's limits">
                 <Icon name={store.showMarkers ? "bell-ring" : "bell-off"} size={14} /> Alarms</button>
-              {window.openTrendGroups && <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendGroups()} title="Browse and load saved Trend Groups"><Icon name="folder" size={14} /> Groups</button>}
+              {window.openTrendGroups && <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendGroups()} title="Browse and load saved trend groups"><Icon name="folder" size={14} /> Groups</button>}
               {window.openTrendExport && <button className="btn btn-secondary btn-sm btn-icon" onClick={() => window.openTrendExport()} title="Download the plotted data" aria-label="Download"><Icon name="download" size={14} /></button>}
             </div>
           </div>
@@ -337,14 +337,14 @@ function TrendWindow() {
                 <div className="twin-side-head">
                   <span className="twin-side-title">Signals {pens.length > 0 && <span className="an-pens-n data">{pens.length}</span>}<TrendGroupLabel /></span>
                   <div className="twin-side-head-r">
-                    {window.openTrendGroupEditor && <button className="an-pen-btn" disabled={!pens.length} title="Save these signals as a Trend Group" onClick={() => window.openTrendGroupEditor(null, pens)}><Icon name="folder-plus" size={16} /></button>}
+                    {window.openTrendGroupEditor && <button className="an-pen-btn" disabled={!pens.length} title="Save these signals as a trend group" onClick={() => window.openTrendGroupEditor(null, pens)}><Icon name="folder-plus" size={16} /></button>}
                     <button className="an-pen-btn" disabled={!store.hist.length} title={store.hist.length ? "Undo last change to the signal set" : "Nothing to undo"} aria-label="Undo"
                       onClick={() => { const l = store.undo(); if (l && window.njToast) njToast("Undone: " + l + "."); }}><Icon name="undo-2" size={16} /></button>
                     <button className="an-pen-btn" disabled={!pens.length} title="Clear all signals (undo restores them)" aria-label="Clear all signals" onClick={() => store.clear()}><Icon name="eraser" size={16} /></button>
                   </div>
                 </div>
                 <div className="twin-side-body">
-                  {pens.length === 0 && <div className="twin-side-empty">No signals yet. Add one below, or load a Trend Group.</div>}
+                  {pens.length === 0 && <div className="twin-side-empty">No signals yet. Add one below, or load a trend group.</div>}
                   {PenRow && pens.map((p) => (
                     <PenRow key={p.id} pen={p} current={curOf(p.id)} stats={statsOf[p.id]} focused={store.focus === p.id}
                       onFocus={() => store.setFocus(p.id)} onToggle={() => store.toggle(p.id)} onRemove={() => store.remove(p.id)} />

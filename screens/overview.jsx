@@ -211,7 +211,7 @@ function OverviewScreen() {
 
       <div className="card rasm-card">
         <div className="card-head">
-          <div className="card-head-l"><Icon name="workflow" size={16} color="var(--slate-600)" /><span className="card-title">Process Overview · {dept.name} · {building.name}</span></div>
+          <div className="card-head-l"><Icon name="workflow" size={16} color="var(--slate-600)" /><span className="card-title">Process overview · {dept.name} · {building.name}</span></div>
           <span className="caption">Click equipment for controls · tap a value's trend icon to send it to Trends</span>
         </div>
         <div className="card-body rasm-body"><OvMimic /></div>
@@ -229,7 +229,7 @@ function OverviewScreen() {
       {full && (
         <div className="rasm-full" role="dialog" aria-label="SCADA view">
           <div className="rasm-full-bar">
-            <span className="rasm-full-title"><Icon name="workflow" size={16} /> Process Overview · {dept.name} · {building.name} · SCADA view</span>
+            <span className="rasm-full-title"><Icon name="workflow" size={16} /> Process overview · {dept.name} · {building.name} · SCADA view</span>
             <div className="rasm-full-bar-r">
               <button className="btn btn-secondary btn-sm" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={14} /> Trends</button>
               <button className="rasm-full-x" title="Close (Esc)" onClick={() => setFull(false)}><Icon name="x" size={20} /></button>

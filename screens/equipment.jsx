@@ -157,7 +157,7 @@ function EquipmentDialog({ equip: equip0 }) {
         {tab === "Trend" && (
           <div className="eq-trend">
             <div className="eq-trend-head">
-              <span className="eyebrow">{equip.trend.label || (equip.primary && equip.primary.l) || "Signal"} · last 6h</span>
+              <span className="eyebrow">{equip.trend.label || (equip.primary && equip.primary.l) || "Signal"} · last 6 h</span>
               <span className="eq-trend-now data">{equip.primary ? equip.primary.v + " " + equip.primary.u : ""}</span>
             </div>
             <TrendChart

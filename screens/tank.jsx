@@ -288,7 +288,7 @@ function TankScreen() {
       <div className="tank-stack">
         <div className="card">
           <div className="card-head">
-            <div className="card-head-l"><Icon name="gauge" size={16} color="var(--slate-600)" /><span className="card-title">Tank Vitals</span>
+            <div className="card-head-l"><Icon name="gauge" size={16} color="var(--slate-600)" /><span className="card-title">Tank vitals</span>
               <span className="caption">All tanks on one scale · O₂ saturation, water level, pump sump</span></div>
           </div>
           <div className="card-body tv-body">

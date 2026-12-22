@@ -144,7 +144,7 @@ function TestDispatchDialog({ groupId }) {
       <div className="dlg-body dv-test">
         <p className="dv-test-intro">A test message runs the real dispatch chain (same modem, same UHF sender, same recipients), so the duty phone can confirm it actually rings. Nothing is written to the alarm register.</p>
         <div className="dv-test-row">
-          <span className="oc-field-l">On-call group</span>
+          <span className="oc-field-l">Paging group</span>
           <select className="nj-select" value={gid} onChange={(e) => { setGid(e.target.value); setRows(null); }} disabled={sending}>
             {groups.map((x) => <option key={x.id} value={x.id}>{njClip(x.name)}</option>)}
           </select>
@@ -267,7 +267,7 @@ function DeliveryLogDialog({ initial }) {
         </div>
         <div className="dv-log-scroll">
           <table className="tbl tbl-striped dv-log-tbl">
-            <thead><tr><th>Date / Time</th><th>Type</th><th>Message</th><th>Recipient</th><th>Result</th></tr></thead>
+            <thead><tr><th>Date / time</th><th>Type</th><th>Message</th><th>Recipient</th><th>Result</th></tr></thead>
             <tbody>
               {pg.rows.map((r, i) => (
                 <tr key={i} className={r.result !== "Succeeded" && r.result !== "Pending" ? "dv-row-bad" : ""}>

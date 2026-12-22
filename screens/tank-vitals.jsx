@@ -302,7 +302,7 @@ function DashTankVitals() {
       <div className="card-head">
         <div className="card-head-l">
           <Icon name="gauge" size={16} color="var(--slate-600)" />
-          <span className="card-title">Tank Vitals &amp; Levels</span>
+          <span className="card-title">Tank vitals &amp; levels</span>
           <span className="caption">Every department and support system · O₂ saturation · tank level · every level sensor</span>
         </div>
       </div>

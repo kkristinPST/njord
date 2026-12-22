@@ -800,7 +800,7 @@ function LocationRow({ node, name, depth, count, active, hasKids, isCol, paths, 
 }
 
 function DataEntryScreen({ tab, onTab }) {
-  if (njNoSite()) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Data Entry"]} head={<window.AnalyticsTabs active={tab} onChange={onTab} />} icon="clipboard-list" what="No measurement locations" body="Manual measurement points are set up per building, department or tank. They appear once the site is commissioned." />;
+  if (njNoSite()) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Data entry"]} head={<window.AnalyticsTabs active={tab} onChange={onTab} />} icon="clipboard-list" what="No measurement locations" body="Manual measurement points are set up per building, department or tank. They appear once the site is commissioned." />;
   const tags = useManualTags();
   const folders = useManualFolders();
   const [q, setQ] = React.useState("");
@@ -853,7 +853,7 @@ function DataEntryScreen({ tab, onTab }) {
   const groupOrder = Object.keys(byPath).sort();
 
   return (
-    <AppShell active="analytics" title="Analytics" crumbs={["Data Entry"]} statusLevel="ok" scope="facility">
+    <AppShell active="analytics" title="Analytics" crumbs={["Data entry"]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
           <div>

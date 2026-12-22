@@ -440,7 +440,7 @@ function TrendRangeBar() {
 }
 
 function AnalyticsTabs({ active, onChange }) {
-  const tabs = ["Trends", "Data Entry", "Biofilter Maturation", "Trial Period"];
+  const tabs = ["Trends", "Data entry", "Biofilter maturation", "Trial period"];
   return <NjTabs variant="page" label="Analytics sections" items={tabs} value={active} onChange={onChange} />;
 }
 
@@ -498,13 +498,13 @@ function TrendsWorkspace({ tab, onTab }) {
         <div className="an-nav-group">
           <button className="an-nav" onClick={() => store.prevWindow()} disabled={focused || store.customRange} title="Earlier window"><Icon name="chevron-left" size={16} /></button>
           <div className="segmented an-range">
-            {ranges.map((r) => <button key={r} className={"seg" + (!focused && !customOn && r === range ? " active" : "")} onClick={() => { setShowCustom(false); store.setRange(r); }}>{r}</button>)}
+            {ranges.map((r) => <button key={r} className={"seg" + (!focused && !customOn && r === range ? " active" : "")} onClick={() => { setShowCustom(false); store.setRange(r); }}>{r.replace(/^(\d+)([a-z]+)$/, "$1 $2")}</button>)}
             {oneRangeCtl && <button className={"seg" + (!focused && customOn ? " active" : "")} onClick={() => setShowCustom((v) => !v)} title="Set an explicit start, end and sample interval">Custom</button>}
           </div>
           <button className="an-nav" onClick={() => store.nextWindow()} disabled={focused || store.customRange || !store.rangeOffset} title="Later window"><Icon name="chevron-right" size={16} /></button>
         </div>
         <div className="an-toolbar-r">
-          <button className="btn btn-secondary" onClick={() => openTrendGroups()} title="Browse and load saved Trend Groups"><Icon name="folder" size={16} /> Groups</button>
+          <button className="btn btn-secondary" onClick={() => openTrendGroups()} title="Browse and load saved trend groups"><Icon name="folder" size={16} /> Groups</button>
           <button className={"btn btn-secondary" + (store.showMarkers ? " btn-active" : "")} onClick={() => store.toggleMarkers()} aria-pressed={!!store.showMarkers}
             title="Marks the alarms these signals raised on the timeline and draws the focused pen's alarm limits as static lines. Limits follow the focus: with several pens on their own scales a limit line has no honest position.">
             <Icon name={store.showMarkers ? "bell-ring" : "bell-off"} size={16} /> Alarms
@@ -527,7 +527,7 @@ function TrendsWorkspace({ tab, onTab }) {
             <div className="an-focus-win">
               <span className="an-focus-win-lbl">Window ±</span>
               <div className="segmented">
-                {FOCUS_WINDOWS.map((m) => <button key={m} className={"seg" + (store.windowMin === m ? " active" : "")} onClick={() => store.setWindowMin(m)}>{m < 60 ? m + "m" : (m / 60) + "h"}</button>)}
+                {FOCUS_WINDOWS.map((m) => <button key={m} className={"seg" + (store.windowMin === m ? " active" : "")} onClick={() => store.setWindowMin(m)}>{m < 60 ? m + " min" : (m / 60) + " h"}</button>)}
               </div>
             </div>
           )}
@@ -541,12 +541,12 @@ function TrendsWorkspace({ tab, onTab }) {
       <div className="an-layout">
         <div className="card an-chart-card">
           <div className="card-head">
-            <div className="card-head-l"><Icon name="activity" size={16} color="var(--slate-600)" /><span className="card-title">{timelineAlarm ? "Event Timeline" : "Trend View"}</span>{!timelineAlarm && <TrendGroupLabel />}</div>
+            <div className="card-head-l"><Icon name="activity" size={16} color="var(--slate-600)" /><span className="card-title">{timelineAlarm ? "Event timeline" : "Trend view"}</span>{!timelineAlarm && <TrendGroupLabel />}</div>
             {!timelineAlarm && (
               <div className="an-chart-head-r">
                 {/* status first: it changes length as you zoom / focus, and on the left it grows
                     into the free space instead of shoving the Y-axis switch sideways */}
-                <span className="an-live">{focused ? <span><Icon name="crosshair" size={12} /> focus · ±{store.windowMin < 60 ? store.windowMin + "m" : (store.windowMin / 60) + "h"}</span> : view.zoomed ? <span><Icon name="zoom-in" size={12} /> zoomed · {visCount} {visCount === 1 ? "signal" : "signals"}</span> : <span><span className="live-dot"></span> live · {visCount} {visCount === 1 ? "signal" : "signals"} · last {range}</span>}</span>
+                <span className="an-live">{focused ? <span><Icon name="crosshair" size={12} /> focus · ±{store.windowMin < 60 ? store.windowMin + " min" : (store.windowMin / 60) + " h"}</span> : view.zoomed ? <span><Icon name="zoom-in" size={12} /> zoomed · {visCount} {visCount === 1 ? "signal" : "signals"}</span> : <span><span className="live-dot"></span> live · {visCount} {visCount === 1 ? "signal" : "signals"} · last {range}</span>}</span>
                 <span className="an-axis-ctl">
                   <span className="an-axis-lbl">Y axis</span>
                   <div className="segmented">
@@ -572,9 +572,9 @@ function TrendsWorkspace({ tab, onTab }) {
                     </React.Fragment>)
                 : (
                   <NjEmpty title="No signals plotted" icon="line-chart"
-                    body="Plot any process parameter and the alarms it raised appear on the same timeline. Investigating an alarm centers the chart on the event. Add a parameter below, or load a saved Trend Group to plot a set you analyse together."
+                    body="Plot any process parameter and the alarms it raised appear on the same timeline. Investigating an alarm centers the chart on the event. Add a parameter below, or load a saved trend group to plot a set you analyse together."
                     action={<button className="btn btn-primary" onClick={() => openTrendSignalPicker()}><Icon name="folder-tree" size={16} /> Browse signals</button>}
-                    secondary={<button className="btn btn-secondary" onClick={() => openTrendGroups()}><Icon name="folder" size={16} /> Trend Groups</button>} />
+                    secondary={<button className="btn btn-secondary" onClick={() => openTrendGroups()}><Icon name="folder" size={16} /> Trend groups</button>} />
                 )}
           </div>
         </div>
@@ -590,7 +590,7 @@ function TrendsWorkspace({ tab, onTab }) {
                 Undo + Clear share an overflow menu: Clear is only safe because Undo is beside it,
                 and inside one menu it still is — while neither is a daily action worth a slot. */}
             <div className="an-pens-head-r">
-              <button className="btn btn-secondary btn-sm" disabled={!pens.length} title="Save the current parameters as a Trend Group"
+              <button className="btn btn-secondary btn-sm" disabled={!pens.length} title="Save the current parameters as a trend group"
                 onClick={() => openTrendGroupEditor(null, pens)}><Icon name="folder-plus" size={14} /> Save group</button>
               <div style={{ position: "relative" }}>
                 <button className={"btn btn-secondary btn-sm btn-icon" + (moreMenu ? " btn-active" : "")} onClick={() => setMoreMenu((m) => !m)}
@@ -612,7 +612,7 @@ function TrendsWorkspace({ tab, onTab }) {
             </div>
           </div>
           <div className="an-pens-body">
-            {pens.length === 0 && <NjEmpty size="compact" icon="git-commit-horizontal" title="No parameters selected" body="Add a signal below, or load a Trend Group." />}
+            {pens.length === 0 && <NjEmpty size="compact" icon="git-commit-horizontal" title="No parameters selected" body="Add a signal below, or load a trend group." />}
             {pens.map((p) => (
               <PenRow key={p.id} pen={p} current={curOf(p.id)} stats={statsOf[p.id]} focused={store.focus === p.id}
                 onFocus={() => store.setFocus(p.id)} onToggle={() => store.toggle(p.id)} onRemove={() => store.remove(p.id)} />
@@ -647,11 +647,11 @@ function TrendsWorkspace({ tab, onTab }) {
 
 function AnalyticsScreen() {
   const [tab, setTab] = React.useState("Trends");
-  if (tab === "Data Entry" && window.DataEntryScreen) return <window.DataEntryScreen tab={tab} onTab={setTab} />;
-  if (tab === "Trial Period" && window.CommissioningScreen) return <window.CommissioningScreen tab={tab} onTab={setTab} />;
-  if (tab === "Biofilter Maturation" && window.MbbrStartupScreen) return <window.MbbrStartupScreen tab={tab} onTab={setTab} />;
+  if (tab === "Data entry" && window.DataEntryScreen) return <window.DataEntryScreen tab={tab} onTab={setTab} />;
+  if (tab === "Trial period" && window.CommissioningScreen) return <window.CommissioningScreen tab={tab} onTab={setTab} />;
+  if (tab === "Biofilter maturation" && window.MbbrStartupScreen) return <window.MbbrStartupScreen tab={tab} onTab={setTab} />;
   // Nothing to trend without catalogued signals: one page state, no actions (they would open empty pickers).
-  if (!(window.TREND_CATALOG && TREND_CATALOG.length)) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Trends"]} head={<AnalyticsTabs active={tab} onChange={setTab} />} icon="line-chart" what="No signals to trend" body="Process signals appear here once the site's tags are connected. Trend Groups are built from those signals." />;
+  if (!(window.TREND_CATALOG && TREND_CATALOG.length)) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Trends"]} head={<AnalyticsTabs active={tab} onChange={setTab} />} icon="line-chart" what="No signals to trend" body="Process signals appear here once the site's tags are connected. Trend groups are built from those signals." />;
   return <TrendsWorkspace tab={tab} onTab={setTab} />;
 }
 

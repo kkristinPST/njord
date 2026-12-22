@@ -361,7 +361,7 @@ function RatnReportDialog({ stats, review, changes }) {
   const [scope, setScope] = React.useState("all");
   return (
     <Dialog width={560}>
-      <DlgHeader icon="file-text" name="Master Alarm Report" onClose={closeDialog} />
+      <DlgHeader icon="file-text" name="Master alarm report" onClose={closeDialog} />
       <div className="dlg-body ratn-rep">
         <p className="ratn-bed-intro">The controlled snapshot of the master alarm database: every configured alarm with its seven rationalization parameters, its review date, and the attributed change record behind it. Issued for signature by PSTech and the customer.</p>
         <div className="ratn-rep-facts">

@@ -101,7 +101,7 @@ function WfRegistrationsCard({ onOpen, onNew, limit }) {
   return (
     <div className="card">
       <div className="card-head">
-        <div className="card-head-l"><Icon name="clipboard-list" size={16} color="var(--slate-600)" /><span className="card-title">Welfare Registrations</span></div>
+        <div className="card-head-l"><Icon name="clipboard-list" size={16} color="var(--slate-600)" /><span className="card-title">Welfare registrations</span></div>
         <div className="segmented">
           {["All", "Ongoing", "Completed"].map((s) => <button key={s} className={"seg" + (s === scope ? " active" : "")} onClick={() => setScope(s)}>{s}</button>)}
         </div>
@@ -166,7 +166,7 @@ function WfDistributionCard({ reg }) {
   return (
     <div className="card">
       <div className="card-head">
-        <div className="card-head-l"><Icon name="bar-chart-2" size={16} color="var(--slate-600)" /><span className="card-title">Score Distribution</span></div>
+        <div className="card-head-l"><Icon name="bar-chart-2" size={16} color="var(--slate-600)" /><span className="card-title">Score distribution</span></div>
         <span className="caption">{reg.loc} · {reg.period} · {n} fish scored</span>
       </div>
       <div className="wf-distlist">
@@ -214,7 +214,7 @@ function WfSetup({ onStart, onCancel, onDirty }) {
   return (
     <div className="card">
       <div className="card-head">
-        <div className="card-head-l"><Icon name="clipboard-check" size={16} color="var(--slate-600)" /><span className="card-title">New Welfare Registration</span></div>
+        <div className="card-head-l"><Icon name="clipboard-check" size={16} color="var(--slate-600)" /><span className="card-title">New welfare registration</span></div>
         <span className="caption">Operator E. Sørensen · Mar 2026</span>
       </div>
 
@@ -531,7 +531,7 @@ function WfReport({ onBack }) {
       <button className="bio-back" onClick={onBack}><Icon name="arrow-left" size={16} /> Back to Welfare</button>
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <div className="card-head-l"><Icon name="file-bar-chart" size={16} color="var(--slate-600)" /><span className="card-title">Welfare Report</span></div>
+          <div className="card-head-l"><Icon name="file-bar-chart" size={16} color="var(--slate-600)" /><span className="card-title">Welfare report</span></div>
           <ExportMenu name="welfare report" />
         </div>
         <div className="filterbar">

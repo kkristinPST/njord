@@ -65,9 +65,9 @@ function ManeuverHistoryScreen() {
       </div>
 
       <div className="kpi-row" style={{ marginBottom: 20 }}>
-        <KpiCard label="Maneuvers · 24h"   value="128" delta="last 24 hours" deltaDir="flat" icon="history" />
-        <KpiCard label="Systems Touched"   value="11"  delta="of 24 in operation"         deltaDir="flat" icon="building-2" />
-        <KpiCard label="Users · Today" value="4"   delta="E. Sørensen on shift"       deltaDir="flat" icon="users" />
+        <KpiCard label="Maneuvers · 24 h"   value="128" delta="last 24 hours" deltaDir="flat" icon="history" />
+        <KpiCard label="Systems touched"   value="11"  delta="of 24 in operation"         deltaDir="flat" icon="building-2" />
+        <KpiCard label="Users · today" value="4"   delta="E. Sørensen on shift"       deltaDir="flat" icon="users" />
       </div>
 
       <div className="card">
@@ -78,11 +78,11 @@ function ManeuverHistoryScreen() {
           </div>
           <span className="fbar-div" />
           <span className="fbar-group">
-            <span className="lbl"><Icon name="calendar" size={16} color="var(--slate-500)" /> Time Period</span>
+            <span className="lbl"><Icon name="calendar" size={16} color="var(--slate-500)" /> Time period</span>
             <NjRange from={range[0]} to={range[1]} onChange={(a, b) => setRange([a, b])} />
           </span>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
-            <ExportMenu name="maneuver history" data={() => ({ cols: ["Date / Time", "Area", "Tag", "Maneuver", "From", "To", "Comment", "User"], rows: rows.map((r) => [r.t, r.area, r.tag, r.sig, r.from, r.to, r.cm || "", r.op]) })} />
+            <ExportMenu name="maneuver history" data={() => ({ cols: ["Date / time", "Area", "Tag", "Maneuver", "From", "To", "Comment", "User"], rows: rows.map((r) => [r.t, r.area, r.tag, r.sig, r.from, r.to, r.cm || "", r.op]) })} />
           </div>
         </div>
 
@@ -90,7 +90,7 @@ function ManeuverHistoryScreen() {
         <table className="tbl tbl-striped mvr-tbl">
           <thead>
             <tr>
-              <MvrTh>Date / Time</MvrTh><MvrTh>Area</MvrTh><MvrTh>Tag</MvrTh>
+              <MvrTh>Date / time</MvrTh><MvrTh>Area</MvrTh><MvrTh>Tag</MvrTh>
               <MvrTh>Maneuver</MvrTh><MvrTh>Change</MvrTh><MvrTh>Comment</MvrTh><MvrTh>User</MvrTh>
             </tr>
           </thead>

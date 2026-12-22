@@ -93,7 +93,7 @@ const TREND_ACCUM = [
   { k: "lh", label: "l/h" }, { k: "lmin", label: "l/min" },
 ];
 const TREND_AGG = [
-  { k: "last", label: "Last Value" }, { k: "avg", label: "Average" },
+  { k: "last", label: "Last value" }, { k: "avg", label: "Average" },
   { k: "min", label: "Minimum" }, { k: "max", label: "Maximum" },
 ];
 const TREND_COLORS = [
@@ -747,7 +747,7 @@ function useAlarmHighlight() {
 }
 function njGoAlarm(alarm) {
   const active = window.isActiveAlarm && window.isActiveAlarm(alarm);
-  const tab = active ? "Active" : (alarm.supp === "blocked" || alarm.supp === "oos") ? "Deactivated" : "All Alarms";
+  const tab = active ? "Active" : (alarm.supp === "blocked" || alarm.supp === "oos") ? "Deactivated" : "All alarms";
   alarmHighlight.setMany([alarm.id]);
   if (window.__njGoAlarms) window.__njGoAlarms(tab, null);
 }
@@ -757,7 +757,7 @@ function njGoAlarmRows(alarms) {
   if (!list.length) { if (window.__njGoAlarms) window.__njGoAlarms("Active", null); return; }
   const anyActive = list.some((a) => window.isActiveAlarm && window.isActiveAlarm(a));
   const anyDeact = list.some((a) => a.supp === "blocked" || a.supp === "oos");
-  const tab = anyActive ? "Active" : anyDeact ? "Deactivated" : "All Alarms";
+  const tab = anyActive ? "Active" : anyDeact ? "Deactivated" : "All alarms";
   alarmHighlight.setMany(list.map((a) => a.id));
   if (window.__njGoAlarms) window.__njGoAlarms(tab, null);
 }

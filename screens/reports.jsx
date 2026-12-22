@@ -393,7 +393,7 @@ function ReportWindow() {
       <header className="rwin-bar" onPointerDown={startDrag}>
         <span className="rwin-title"><Icon name="file-text" size={16} /> {report} Report</span>
         <div className="rwin-bar-r">
-          {!win.min && <button className="twin-ic" title="Print / Save PDF" onClick={doPrint}><Icon name="printer" size={16} /></button>}
+          {!win.min && <button className="twin-ic" title="Print / save PDF" onClick={doPrint}><Icon name="printer" size={16} /></button>}
           <button className="twin-ic" title={win.min ? "Expand" : "Minimize"} onClick={() => win.toggleMin()}><Icon name={win.min ? "chevron-up" : "minus"} size={16} /></button>
           <button className="twin-ic" title="Close" onClick={() => win.close()}><Icon name="x" size={16} /></button>
         </div>
@@ -403,7 +403,7 @@ function ReportWindow() {
           <div className="rwin-toolbar">
             <span className="rwin-scope"><Icon name="calendar" size={14} color="var(--slate-400)" /> {repPeriodLabel()} · {repScopeLabel(win.scope)}</span>
             <div className="rwin-toolbar-r">
-              <button className="btn btn-secondary btn-sm" onClick={doPrint}><Icon name="printer" size={14} /> Print / Save PDF</button>
+              <button className="btn btn-secondary btn-sm" onClick={doPrint}><Icon name="printer" size={14} /> Print / save PDF</button>
               <ExportMenu name={report + " report"} />
             </div>
           </div>

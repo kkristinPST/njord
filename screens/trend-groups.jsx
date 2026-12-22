@@ -1,4 +1,4 @@
-// trend-groups.jsx — Trend Groups: saved collections of parameters analysed together.
+// trend-groups.jsx — Trend groups: saved collections of parameters analysed together.
 // Two dialogs pushed onto the shared dlgStore:
 //   • TrendGroupsLibrary — browse / search / load / edit / duplicate / delete
 //   • TrendGroupEditor   — name, visibility, add/remove parameters
@@ -60,13 +60,13 @@ function TrendGroupEditor({ group, seedPens }) {
     if (!njGate("Analytics", "Create & Save Trend Views", "save trend groups")) return;
     const pens = [...sel].map((t) => universe.get(t)).filter(Boolean);
     if (group) { trendGroupStore.update(group.id, { name, visibility, pens }); njToast(`“${name.trim()}” updated · ${pens.length} parameter${pens.length !== 1 ? "s" : ""}.`); }
-    else { trendGroupStore.create({ name, visibility, pens }); njToast(`“${name.trim()}” saved as a ${visibility} Trend Group.`); }
+    else { trendGroupStore.create({ name, visibility, pens }); njToast(`“${name.trim()}” saved as a ${visibility} trend group.`); }
     closeDialog();
   };
 
   return (
     <Dialog width={620}>
-      <DlgHeader icon={group ? "pencil" : "folder-plus"} name={group ? "Edit Trend Group" : "New Trend Group"} onClose={closeDialog} />
+      <DlgHeader icon={group ? "pencil" : "folder-plus"} name={group ? "Edit trend group" : "New trend group"} onClose={closeDialog} />
       <div className="dlg-body tg-editor">
         <div className="tg-ed-row">
           <label className="tg-field">
@@ -238,7 +238,7 @@ function TrendGroupsLibrary() {
 
   return (
     <Dialog width={640}>
-      <DlgHeader icon="folder" name="Trend Groups" onClose={closeDialog} />
+      <DlgHeader icon="folder" name="Trend groups" onClose={closeDialog} />
       <div className="tg-lib-toolbar">
         <div className="tg-search tg-search-lg">
           <Icon name="search" size={16} color="var(--slate-400)" />
@@ -258,7 +258,7 @@ function TrendGroupsLibrary() {
       <div className="dlg-body tg-lib-body">
         {filtered.length === 0 ? (
           gs.groups.length === 0 ? (
-            <NjEmpty size="card" icon="folder-open" title="No Trend Groups yet"
+            <NjEmpty size="card" icon="folder-open" title="No trend groups yet"
               body="Plot the parameters you analyse together, then save them as a group to reopen in one click."
               action={<button className="btn btn-primary btn-sm" onClick={() => tgGate("create trend groups") && openDialog(<TrendGroupEditor seedPens={pens} />)}>
                 <Icon name="plus" size={14} /> New group{pens.length ? ` from current ${pens.length} signals` : ""}</button>} />

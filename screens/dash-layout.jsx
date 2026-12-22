@@ -21,7 +21,7 @@ const DASH_WIDGETS = [
   { id: "vitals-kpi", name: "Water chemistry",      icon: "droplet",     size: "full",
     cards: [{ id: "o2", name: "Min O₂ Sat" }, { id: "tanks", name: "Tanks in Operation" }, { id: "tan", name: "Max TAN" }, { id: "turb", name: "Max Turbidity" }] },
   { id: "ops-kpi",    name: "Operations",           icon: "gauge",       size: "full",
-    cards: [{ id: "alarms", name: "Active Alarms" }, { id: "overcap", name: "Over Capacity" }, { id: "mortality", name: "Mortality 7d" }, { id: "deact", name: "Deactivated" }] },
+    cards: [{ id: "alarms", name: "Active alarms" }, { id: "overcap", name: "Over capacity" }, { id: "mortality", name: "Mortality · 7 d" }, { id: "deact", name: "Deactivated" }] },
   { id: "alarms",     name: "Active alarms",        icon: "bell-ring",   size: "half", locked: true },
   { id: "facility",   name: "Facility status",      icon: "map",         size: "half" },
   { id: "deact",      name: "Recently deactivated", icon: "bell-off",    size: "half", locked: true },
@@ -280,7 +280,7 @@ function DashOnCall() {
               <div className="doc-meta">{window.ocPrio ? ocPrio(g.minPriority).covers : ""}</div>
             </div>
           );
-        }) : <NjEmpty size="row" reason="empty" tone="neutral" icon="phone-off" title="No on-call groups set up." />}
+        }) : <NjEmpty size="row" reason="empty" tone="neutral" icon="phone-off" title="No paging groups set up." />}
       </div>
       <div className="tbl-foot" style={{ justifyContent: "space-between" }}>
         <span className="caption">First-level recipients · alarms escalate as set in On-call</span>

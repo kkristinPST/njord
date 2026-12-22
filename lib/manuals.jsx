@@ -93,7 +93,7 @@ function ManualDialog({ manual }) {
 
 // ── SCADA manual content ──────────────────────────────────────────────────────
 const SCADA_MANUAL = {
-  key: "scada", icon: "book-open", title: "SCADA Manual", rev: "2.3", resId: "njScadaPdf",
+  key: "scada", icon: "book-open", title: "SCADA manual", rev: "2.3", resId: "njScadaPdf",
   pdf: "assets/manuals/Njord_SCADA_userguide_EN.pdf",
   subtitle: "Operating the NJORD SCADA console, navigation, process objects, trends, reports, maneuver history and alarms.",
   sections: [
@@ -112,7 +112,7 @@ const SCADA_MANUAL = {
     ]},
     { id: "prefs", title: "Preferences", blocks: [
       { t: "p", x: "Preferences are per operator and per device: theme (Light, Dark or Legacy), table density, text size (Normal / Large / Extra large), Quick trending, default screen and units. Quick trending (on by default) keeps a trend icon beside every value on the process screens; turned off, the icon is gone and Trend is a button in the sensor dialog. They are reachable from the user menu at the bottom of the sidebar and in the Preferences dialog itself, both write the same preference." },
-      { t: "note", x: "Settings holds the facility's record, users, roles, on-call groups, project configuration and alarm performance targets, one shared truth for everyone. Preferences only change what you see." },
+      { t: "note", x: "Settings holds the facility's record, users, roles, paging groups, project configuration and alarm performance targets, one shared truth for everyone. Preferences only change what you see." },
     ]},
     { id: "sensor", title: "Sensor dialog", blocks: [
       { t: "p", x: "Click a value on any process screen to open its sensor: the measured value, its alarm limits, the last 1, 8 or 24 hours with Min, Max and Average, and Trend. Tabs: Alarms, Notes, Log (every configuration change, who and when) and Admin." },
@@ -120,11 +120,11 @@ const SCADA_MANUAL = {
       { t: "note", x: "Admin needs the Configure Sensors permission (Supervisor by default). Editing a limit from the Overview needs Change Alarm Limits. Both are set in Settings · Roles." },
     ]},
     { id: "dashboard", title: "Dashboard", blocks: [
-      { t: "p", x: "The Dashboard is the facility overview: KPIs, the annunciator, and the Tank Vitals card with every department's tanks in one rail." },
+      { t: "p", x: "The Dashboard is the facility overview: KPIs, the annunciator, and the Tank vitals card with every department's tanks in one rail." },
       { t: "p", x: "Click a department's name in the rail to open its process sheet directly beneath: one symbol per process stage in the order water travels, the key reading with its setpoint, run-state dots per unit (green running, amber in service but stopped, gray out of service), a Manual mark on any stage not in Auto, and the last maneuver in that department. Click a stage to open its full process diagram." },
     ]},
     { id: "nav", title: "Site Plan", blocks: [
-      { t: "p", x: "The status chips above the plan (Nominal, Warning, Critical) carry counts and filter the plan: matching systems stay, the rest dim." },
+      { t: "p", x: "The status chips above the plan (Nominal, High, Critical) carry counts and filter the plan: matching systems stay, the rest dim." },
       { t: "p", x: "The Site Plan screen is a top-down view of the facility: buildings are footprints, departments are zones, and each system is a node showing only its name and status. Click a system node to open its process mimic." },
       { t: "p", x: "Every pipe on a mimic is tinted by the fluid it carries, process water, raw water, drain, sludge, glycol loop, brine loop, lye dosing, and gas lines (oxygen, air and CO₂ off-gas) are dashed. The legend strip under each mimic lists only the fluids that screen carries. Equipment status keeps its own colours (green running, gray stopped, red alarm), which always read louder than the pipework." },
       { t: "p", x: "A department with many systems shows the first few and folds the rest behind Show n more, which is remembered per department. A system in alarm is always visible, the fold can never hide one." },
@@ -144,9 +144,9 @@ const SCADA_MANUAL = {
     ]},
     { id: "trends", title: "Trends", blocks: [
       { t: "p", x: "Trending gives access to all logged data. Preconfigured trends live in the right-side dock of a process page and in equipment popups. The custom Trends workspace lets you plot any signals together." },
-      { t: "p", x: "Send any readout to Trends with its line-chart button, it opens as a floating, movable Trends window so you can keep adding pens while a popup stays open. Choose a range (1h / 6h / 24h / 7d), toggle alarm markers, hide/show pens, and open the full Analytics workspace for a larger view." },
+      { t: "p", x: "Send any readout to Trends with its line-chart button, it opens as a floating, movable Trends window so you can keep adding pens while a popup stays open. Choose a range (1 h / 6 h / 24 h / 7 d), toggle alarm markers, hide/show pens, and open the full Analytics workspace for a larger view." },
       { t: "p", x: "The Analytics screen adds a pen catalog, per-pen focus on the Y-axis, statistics, live updates and total-flow calculations, plus CSV / Excel export of the plotted data." },
-      { t: "sub", x: "Trend Groups" },
+      { t: "sub", x: "Trend groups" },
       { t: "p", x: "A trend group is a saved collection of parameters you analyse together. Save the current pens as a group from the Pens panel, then reopen it later from the Groups library, where groups can be searched, loaded, duplicated, edited or deleted. A group is private to you or shared with the whole plant, and the creator is shown on every shared group." },
       { t: "sub", x: "Reading and scaling a pen" },
       { t: "p", x: "Each pen in the Signals panel carries Min / Max / Avg for the window currently in view, recomputed as you pan or change the range, so an outlier can be judged without opening a second screen. The scale button on a pen reads Auto or its fixed range: set an explicit Range min / max for that pen, keep dynamic auto-scaling, or move it to its own axis when the Y axis is set to Separate." },
@@ -165,14 +165,14 @@ const SCADA_MANUAL = {
       { t: "p", x: "Every report declares its level, and the level drives the toolbar: a department report locks the tank selector to All tanks, a facility report locks both. Pick a start and end date, review the daily rows with an expandable Sum / Average / Min / Max section, Download the data as CSV or Excel, or open it in the report viewer, a movable, printable document window that stays open while you navigate." },
       { t: "note", x: "Pinned tabs and recent reports are stored per operator, per device, the pinned set is a personal working view and never changes what other users see." },
     ]},
-    { id: "dataentry", title: "Data Entry", blocks: [
-      { t: "p", x: "Not every value comes from an instrument. Data Entry holds the measurements an operator reads by hand, water samples, gauge readings, observations such as filter condition, organised by location in the left rail." },
+    { id: "dataentry", title: "Data entry", blocks: [
+      { t: "p", x: "Not every value comes from an instrument. Data entry holds the measurements an operator reads by hand, water samples, gauge readings, observations such as filter condition, organised by location in the left rail." },
       { t: "p", x: "Add value on a measurement opens one dialog: the new reading, an optional comment, the expected range and the last three readings for comparison. A value outside its expected range is marked on the row and in the list header count. Numeric measurements can be sent to Trends straight from the confirmation." },
       { t: "p", x: "The overflow menu on a measurement edits its details, shows the full value history, duplicates, moves it to another folder or deletes it. The menu on a location creates a measurement or sublocation there, renames, duplicates or deletes the location and everything inside it." },
       { t: "note", x: "The phone records against the same measurement list, a reading taken at the tank is the reading the control room sees. The phone shows a keypad for it; the desktop does not." },
     ]},
     { id: "commissioning", title: "Trial period and biofilter maturation", blocks: [
-      { t: "p", x: "Trial Period logs the daily water-quality round of a department's trial period as a spreadsheet: one row per day with the batch in the department, one column per parameter and sampling point. Each sampling point is measured by a sensor, a probe on the spot or a lab sample. Sensor columns are shaded and fill themselves; probe and lab values are typed directly into the grid. Log water quality takes the whole round in one pass, and is where a new sampling point or a new parameter is added; it joins the sheet when the round is saved. Plant tags can be shown beside the readings, and calculated columns derive values from them (sensor deviation, CO₂ rise over a tank) with a formula you can read and check. A row can be added for a missed day or to prepare tomorrow's round. Pick one department, several or all: the table then lists each department's rounds with their batch." },
+      { t: "p", x: "Trial period logs the daily water-quality round of a department's trial period as a spreadsheet: one row per day with the batch in the department, one column per parameter and sampling point. Each sampling point is measured by a sensor, a probe on the spot or a lab sample. Sensor columns are shaded and fill themselves; probe and lab values are typed directly into the grid. Log water quality takes the whole round in one pass, and is where a new sampling point or a new parameter is added; it joins the sheet when the round is saved. Plant tags can be shown beside the readings, and calculated columns derive values from them (sensor deviation, CO₂ rise over a tank) with a formula you can read and check. A row can be added for a missed day or to prepare tomorrow's round. Pick one department, several or all: the table then lists each department's rounds with their batch." },
       { t: "p", x: "The chart plots each parameter against its design basis. A sensor is drawn as a solid line, a probe or lab reading as dots on a dotted line. With one department each sampling point is a line; with several, pick a sampling point and each department is a line. Points outside the band are ringed and open that round." },
       { t: "p", x: "Biofilter maturation covers the period before a department is stocked: log the measured nitrogen species and what was actually dosed. The estimate is stoichiometric, computed from the measured change, the reactor volume and the reagent purity, so it can be checked against the sack, and the round list flags doses the model expected but nobody recorded." },
     ]},
@@ -194,7 +194,7 @@ const SCADA_MANUAL = {
       { t: "sub", x: "Alarm rationalization" },
       { t: "p", x: "Alarms start out not-configured and must be rationalized before they annunciate, setting alarm text, priority, limits, delays, consequence and operator response. The Rationalization tab holds the master register: filter by status and priority, edit inline, bulk-edit selections and import/export, and re-evaluate or de-rationalize any alarm at any time (authorized users)." },
       { t: "sub", x: "Alarm list" },
-      { t: "p", x: "Tabs switch between Active, Deactivated, All Alarms, Historical, Statistics and Rationalization. By default the Active list is grouped by state (Unacknowledged, Acknowledged, Returned to normal), then by priority, newest first, so a fresh unacknowledged alarm is never pushed below older acknowledged ones. Clicking a column header sorts by it (ascending, descending, back to default). Select one or more rows (or the whole page) to Acknowledge, Block or set Out of service, and open an object popup for a pre-filtered, area-level view. Deactivated splits into Blocked (by operator, optionally with an auto-reactivate timer, or logic-controlled) and Out of service." },
+      { t: "p", x: "Tabs switch between Active, Deactivated, All alarms, Historical, Statistics and Rationalization. By default the Active list is grouped by state (Unacknowledged, Acknowledged, Returned to normal), then by priority, newest first, so a fresh unacknowledged alarm is never pushed below older acknowledged ones. Clicking a column header sorts by it (ascending, descending, back to default). Select one or more rows (or the whole page) to Acknowledge, Block or set Out of service, and open an object popup for a pre-filtered, area-level view. Deactivated splits into Blocked (by operator, optionally with an auto-reactivate timer, or logic-controlled) and Out of service." },
       { t: "sub", x: "Deactivating an alarm" },
       { t: "p", x: "Blocking (shelving in ISA-18.2) is governed by the master record: a Critical alarm can never be blocked, and neither can an alarm whose record forbids blocking. Where the rule refuses, the product says so and offers Take out of service instead, which is the maintenance route and is logged as such. The Deactivated tab has its own search and a Blocked / Out of service filter; bulk Return to active only ever picks up rows that can actually be restored, a logic-controlled block is read-only." },
       { t: "sub", x: "Master record, change history and review" },
@@ -239,14 +239,14 @@ const SCADA_MANUAL = {
         "Orientation: the control-room process diagram for a system, pinch to zoom. It is read-only on the phone, every control it carries is on the system screen.",
         "A QR scanner for jumping straight to the equipment in front of you.",
       ]},
-      { t: "note", x: "Some things stay in the control room on purpose: process diagrams are not editable on a phone, the welfare bubble chart and timeline need a wide screen, reverting a change in an alarm's history is a control-room action, and on-call groups, tiers, channels and paging windows are configured at the desk. The phone changes today's roster, never the usual week." },
+      { t: "note", x: "Some things stay in the control room on purpose: process diagrams are not editable on a phone, the welfare bubble chart and timeline need a wide screen, reverting a change in an alarm's history is a control-room action, and paging groups, tiers, channels and paging windows are configured at the desk. The phone changes today's roster, never the usual week." },
     ]},
   ],
 };
 
 // ── Fish Feeding manual content ───────────────────────────────────────────────
 const FEEDING_MANUAL = {
-  key: "feeding", icon: "utensils", title: "Fish Feeding Manual", rev: "1.1", resId: "njFeedingPdf",
+  key: "feeding", icon: "utensils", title: "Fish feeding manual", rev: "1.1", resId: "njFeedingPdf",
   pdf: "assets/manuals/Njord_FishFeeding_userguide_EN.pdf",
   subtitle: "Controlling feed dosing to fish tanks, feed tables, feeders, distribution curves, profiles and calibration.",
   sections: [

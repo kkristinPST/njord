@@ -11,7 +11,7 @@ const PLAN_RANK = ["critical", "high", "medium", "low", "ok"];
 function planSev(s) { return s === "critical" ? "critical" : s === "warning" ? "high" : s === "medium" ? "medium" : s === "low" ? "low" : "ok"; }
 function planLive(dId, s) { return window.njLiveSystemStatus ? window.njLiveSystemStatus(dId, s.label, s.status) : s.status; }
 function planWorse(a, b) { return PLAN_RANK.indexOf(a) < PLAN_RANK.indexOf(b) ? a : b; }
-function planLabel(sev) { return sev === "ok" ? "Nominal" : sev === "high" ? "Warning" : sev === "medium" ? "Medium" : sev === "low" ? "Low" : "Critical"; }
+function planLabel(sev) { return sev === "ok" ? "Nominal" : sev === "high" ? "High" : sev === "medium" ? "Medium" : sev === "low" ? "Low" : "Critical"; }
 function planWorst(systems, dId) {
   let w = "ok";
   for (const s of systems) w = planWorse(planSev(dId ? planLive(dId, s) : s.status), w);
@@ -202,7 +202,7 @@ function FacilitySitePlan() {
   // stops at Warning cannot explain a blue rail, and rolling them into Warning is the amber
   // misuse this pass removed. They appear only when the facility actually has one.
   const sevCounts = { ok: totals.systems - totals.warn - totals.crit - totals.med - totals.low, high: totals.warn, critical: totals.crit, medium: totals.med, low: totals.low };
-  const SEV_CHIPS = [["ok", "Nominal"], ["low", "Low"], ["medium", "Medium"], ["high", "Warning"], ["critical", "Critical"]].filter(([l]) => l === "ok" || l === "high" || l === "critical" || sevCounts[l] > 0);
+  const SEV_CHIPS = [["ok", "Nominal"], ["low", "Low"], ["medium", "Medium"], ["high", "High"], ["critical", "Critical"]].filter(([l]) => l === "ok" || l === "high" || l === "critical" || sevCounts[l] > 0);
 
   return (
     <AppShell active="navigation" title="Site Plan" crumbs={["Facility layout"]} statusLevel={facilityWorst} scope="facility">

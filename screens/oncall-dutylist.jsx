@@ -1,4 +1,4 @@
-// oncall-dutylist.jsx — the DUTY LIST (vaktliste): every on-call group as one editable table,
+// oncall-dutylist.jsx — the DUTY LIST (vaktliste): every paging group as one editable table,
 // in a floating window like the report viewer, so it stays open while you work.
 //
 // It is a VIEW over oncallStore, never a second model. It is the ONLY place names are edited
@@ -157,8 +157,8 @@ function OcDutyList({ find = "", flash, page }) {
             );
           })}
           {!groups.length && <tr><td colSpan={7}>{page && window.NjEmpty
-            ? <NjEmpty size="card" icon="phone-off" title="No on-call groups yet" body="A group sets which alarms are sent, when, and to whom in what order." action={<button className="btn btn-primary btn-sm" onClick={() => window.openOnCallEditor(null)}><Icon name="plus" size={14} /> New group</button>} />
-            : <span className="ocr-empty">No on-call groups yet. Create one with New group under Settings · On-call.</span>}</td></tr>}
+            ? <NjEmpty size="card" icon="phone-off" title="No paging groups yet" body="A group sets which alarms are sent, when, and to whom in what order." action={<button className="btn btn-primary btn-sm" onClick={() => window.openOnCallEditor(null)}><Icon name="plus" size={14} /> New group</button>} />
+            : <span className="ocr-empty">No paging groups yet. Create one with New group under Settings · On-call.</span>}</td></tr>}
           {fq && groups.length > 0 && !nHit && <tr><td colSpan={7}><span className="ocr-empty">No one matching “{find.trim()}” is in a paging group.</span></td></tr>}
         </tbody>
       </table>

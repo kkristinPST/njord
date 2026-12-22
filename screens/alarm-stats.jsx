@@ -57,7 +57,7 @@ const AS_REG = [
 ];
 njBlank(AS_REG); // empty-site demo (lib/empty-site.js)
 
-const AS_PERIODS = { week: { key: "week", days: 7, label: "Last Week" }, month: { key: "month", days: 28, label: "Last Month" } };
+const AS_PERIODS = { week: { key: "week", days: 7, label: "Last week" }, month: { key: "month", days: 28, label: "Last month" } };
 
 // deterministic distribution of a total across n days (with optional spike days)
 function asRand(seed) { let s = (seed || 1) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -201,7 +201,7 @@ function PerformanceCard({ data }) {
       <div className="card-head">
         <div className="card-head-l">
           <Icon name="activity" size={16} color="var(--slate-600)" />
-          <span className="card-title">Operator Load &amp; Performance</span>
+          <span className="card-title">Operator load &amp; performance</span>
         </div>
         <span className="caption">Flood threshold {p.thr} alarms / 10 min</span>
       </div>
@@ -269,7 +269,7 @@ function CategoryCard({ data, caption }) {
       <div className="card-head">
         <div className="card-head-l">
           <Icon name="chart-pie" size={16} color="var(--slate-600)" />
-          <span className="card-title">Alarms by Category</span>
+          <span className="card-title">Alarms by category</span>
         </div>
         <span className="caption">{caption}</span>
       </div>
@@ -462,7 +462,7 @@ function TopAlarmsTable({ data, q, onClear, limit }) {
   );
 }
 
-const AS_OV_VIEWS = ["Alarms per Location", "Top Alarms", "Alarm Register"];
+const AS_OV_VIEWS = ["Alarms per location", "Top alarms", "Alarm register"];
 
 function AlarmOverview({ data }) {
   const [view, setView] = React.useState(AS_OV_VIEWS[0]);
@@ -473,13 +473,13 @@ function AlarmOverview({ data }) {
       <div className="card-head">
         <div className="card-head-l">
           <Icon name="layers" size={16} color="var(--slate-600)" />
-          <span className="card-title">Alarm Overview</span>
+          <span className="card-title">Alarm overview</span>
         </div>
         <div className="segmented">
           {AS_OV_VIEWS.map((v) => <button key={v} className={"seg" + (v === view ? " active" : "")} onClick={() => setView(v)}>{v}</button>)}
         </div>
       </div>
-      {view === "Alarm Register" && (
+      {view === "Alarm register" && (
         <div className="as-note">
           <Icon name="info" size={14} color="var(--slate-400)" />
           <span>Every configured alarm ranked by how often it activates: use it to find bad actors. Individual events are in <button className="linkbtn" onClick={() => window.__njAlarmTab("Historical")}>Historical</button>.</span>
@@ -488,15 +488,15 @@ function AlarmOverview({ data }) {
       <div className="filterbar">
         <div className="field" style={{ minWidth: 280 }}>
           <Icon name="search" size={16} color="var(--slate-400)" />
-          <input placeholder={view === "Alarms per Location" ? "Filter location…" : "Filter alarm, tag, location…"} value={q} onChange={(e) => setQ(e.target.value)} />
+          <input placeholder={view === "Alarms per location" ? "Filter location…" : "Filter alarm, tag, location…"} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div style={{ marginLeft: "auto" }}>
           <ExportMenu name={view} />
         </div>
       </div>
-      {view === "Alarms per Location" && <LocationTable data={data} q={q} onClear={() => setQ("")} />}
-      {view === "Top Alarms" && <TopAlarmsTable data={data} q={q} limit={10} onClear={() => setQ("")} />}
-      {view === "Alarm Register" && <AsRegister data={data} q={q} onClear={() => setQ("")} />}
+      {view === "Alarms per location" && <LocationTable data={data} q={q} onClear={() => setQ("")} />}
+      {view === "Top alarms" && <TopAlarmsTable data={data} q={q} limit={10} onClear={() => setQ("")} />}
+      {view === "Alarm register" && <AsRegister data={data} q={q} onClear={() => setQ("")} />}
     </div>
   );
 }
@@ -509,9 +509,9 @@ const AS_COLS = [
   { k: "loc",   label: "Location" },
   { k: "level", label: "Priority" },
   { k: "ev",    label: "Last Event" },
-  { k: "last",  label: "Last Activation" },
+  { k: "last",  label: "Last activation" },
   { k: "n",     label: "In Range", num: true },
-  { k: "total", label: "Total Activations", num: true },
+  { k: "total", label: "Total activations", num: true },
 ];
 const AS_EV_ICON = { "Returned": "corner-down-left", "Acknowledged": "check", "Returned To Service": "rotate-ccw" };
 
@@ -610,7 +610,7 @@ function AsSummary({ data, prev }) {
   const diff = prev == null ? null : data.total - prev;
   return (
     <div className="kpi-row" style={{ marginBottom: 16 }}>
-      <KpiCard label="Total Activations" value={data.total.toLocaleString("nb-NO")}
+      <KpiCard label="Total activations" value={data.total.toLocaleString("nb-NO")}
         delta={diff == null ? "selected range" : `${diff >= 0 ? "+" : "−"}${Math.abs(diff)} vs previous period`}
         deltaDir="flat" icon="bell-ring" />
       <KpiCard label="Critical" value={String(critN)} delta={((critN / (data.total || 1)) * 100).toFixed(1) + " % of total"} deltaDir="flat" icon="alert-octagon" />
@@ -806,7 +806,7 @@ function AlarmTabPlaceholder({ tab }) {
       </div>
       <div className="card">
         <NjEmpty icon="bell-off" title={tab + " view is queued for redesign"}
-          body="Switch to Historical, All Alarms or Statistics from the tabs above." />
+          body="Switch to Historical, All alarms or Statistics from the tabs above." />
       </div>
     </AppShell>
   );
@@ -824,7 +824,7 @@ function AlarmsView() {
   if (tab === "Active") return <ActiveAlarmsScreen filter={filter} />;
   if (tab === "Deactivated" || tab === "Suppressed") return <DeactivatedAlarmsScreen />;
   if (tab === "Historical") return <AlarmHistoricalScreen />;
-  if (tab === "All Alarms") return <AllAlarmsScreen />;
+  if (tab === "All alarms") return <AllAlarmsScreen />;
   // the Rationalization register is an engineering tool: a viewer never sees it
   if (tab === "Rationalization" && window.njViewing && njViewing()) return <ActiveAlarmsScreen filter={filter} />;
   if (tab === "Rationalization" && window.AlarmRationalizationScreen) return <window.AlarmRationalizationScreen />;
