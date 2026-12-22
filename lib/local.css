@@ -1241,3 +1241,7 @@ html[data-theme="dark"] :is(.cm-todaytag, .cm-newtag, .dnote-new, .dv-kind.test,
 .dock-tabstrip.nj-tabs .nj-tab { font-size: 13px; padding: 9px 8px 8px; }
 .as-ov-tabs { padding: 4px 20px 0; }
 .card-head:has(+ .as-ov-tabs) { border-bottom: 0; padding-bottom: 4px; }
+.tstat-chip.closed { color: var(--slate-600); }
+html[data-theme="dark"] .tstat-chip.closed { color: var(--fg); }
+/* a tag is one code: it never breaks across lines (DPT1-SMP0-QT4 read as three tags) */
+.tbl td > .tag { white-space: nowrap; }

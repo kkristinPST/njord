@@ -546,7 +546,7 @@ function TrendsWorkspace({ tab, onTab }) {
               <div className="an-chart-head-r">
                 {/* status first: it changes length as you zoom / focus, and on the left it grows
                     into the free space instead of shoving the Y-axis switch sideways */}
-                <span className="an-live">{focused ? <span><Icon name="crosshair" size={12} /> focus · ±{store.windowMin < 60 ? store.windowMin + " min" : (store.windowMin / 60) + " h"}</span> : view.zoomed ? <span><Icon name="zoom-in" size={12} /> zoomed · {visCount} {visCount === 1 ? "signal" : "signals"}</span> : <span><span className="live-dot"></span> live · {visCount} {visCount === 1 ? "signal" : "signals"} · last {range}</span>}</span>
+                <span className="an-live">{focused ? <span><Icon name="crosshair" size={12} /> focus · ±{store.windowMin < 60 ? store.windowMin + " min" : (store.windowMin / 60) + " h"}</span> : view.zoomed ? <span><Icon name="zoom-in" size={12} /> zoomed · {visCount} {visCount === 1 ? "signal" : "signals"}</span> : <span><span className="live-dot"></span> live · {visCount} {visCount === 1 ? "signal" : "signals"} · last {String(range).replace(/^(\d+)([a-z]+)$/, "$1 $2")}</span>}</span>
                 <span className="an-axis-ctl">
                   <span className="an-axis-lbl">Y axis</span>
                   <div className="segmented">
