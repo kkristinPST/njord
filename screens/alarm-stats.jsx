@@ -475,10 +475,12 @@ function AlarmOverview({ data }) {
           <Icon name="layers" size={16} color="var(--slate-600)" />
           <span className="card-title">Alarm overview</span>
         </div>
-        <div className="segmented">
-          {AS_OV_VIEWS.map((v) => <button key={v} className={"seg" + (v === view ? " active" : "")} onClick={() => setView(v)}>{v}</button>)}
-        </div>
       </div>
+      {/* tabs, not a segmented control: each one swaps the card's table (and its filter + note) */}
+      <div className="as-ov-tabs">
+        <NjTabs label="Alarm overview views" items={AS_OV_VIEWS} value={view} onChange={setView} panelId="nj-as-ov-panel" />
+      </div>
+      <div {...njTabPanelProps("nj-as-ov-panel", AS_OV_VIEWS, view)}>
       {view === "Alarm register" && (
         <div className="as-note">
           <Icon name="info" size={14} color="var(--slate-400)" />
@@ -497,6 +499,7 @@ function AlarmOverview({ data }) {
       {view === "Alarms per location" && <LocationTable data={data} q={q} onClear={() => setQ("")} />}
       {view === "Top alarms" && <TopAlarmsTable data={data} q={q} limit={10} onClear={() => setQ("")} />}
       {view === "Alarm register" && <AsRegister data={data} q={q} onClear={() => setQ("")} />}
+      </div>
     </div>
   );
 }

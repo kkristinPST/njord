@@ -1234,3 +1234,10 @@ html[data-theme="legacy"] { --sev-low: #8A929C; --sev-low-ink: #0F182B; --sev-di
 .oc-sw-dt.bad { border-color: var(--critical); color: var(--critical-text); }
 /* the slate scale is inverted in dark: neutral chip text uses the body colour there */
 html[data-theme="dark"] :is(.cm-todaytag, .cm-newtag, .dnote-new, .dv-kind.test, .hf-badge, .ocr-badge.built, .tg-vis.shared, .dl-pend, .ff-curve-tag.on, .dash-al-count.w-low, .dash-al-count.w-diagnostic, .dash-al-count.w-none) { color: var(--fg); }
+/* Parameter docks + the Alarm Overview card: TABS (they swap the content below), not a segmented
+   control. Dock strip: compact type so RAS's four sections fit a 412 px drawer; what does not fit
+   folds into "N more" (NjTabs). */
+.dock-tabs:has(> .dock-tabstrip) { padding: 4px 12px 0; }
+.dock-tabstrip.nj-tabs .nj-tab { font-size: 13px; padding: 9px 8px 8px; }
+.as-ov-tabs { padding: 4px 20px 0; }
+.card-head:has(+ .as-ov-tabs) { border-bottom: 0; padding-bottom: 4px; }

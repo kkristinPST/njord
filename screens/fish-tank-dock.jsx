@@ -243,13 +243,11 @@ function FishTankDock({ tank, tanks, onSwitch }) {
 
         {m.tabs && (
           <div className="dock-tabs">
-            <div className="segmented param-seg">
-              {m.tabs.map((t) => <button key={t} className={"seg" + (t === tab ? " active" : "")} onClick={() => setTab(t)}>{t}</button>)}
-            </div>
+            <NjTabs fill className="dock-tabstrip" label={m.title + " sections"} items={m.tabs} value={tab} onChange={setTab} panelId="nj-ftd-panel" />
           </div>
         )}
 
-        <div className="dock-body">
+        <div className="dock-body" {...(m.tabs ? njTabPanelProps("nj-ftd-panel", m.tabs, tab) : null)}>
           {mode === "params" && tab === "Control" && <FtdControl tank={tank} key={"c" + tank.n} />}
           {mode === "params" && tab === "Fish" && <FtdFish tank={tank} key={"f" + tank.n} />}
           {mode === "params" && tab === "Feeding" && <FtdFeeding tank={tank} key={"fe" + tank.n} />}

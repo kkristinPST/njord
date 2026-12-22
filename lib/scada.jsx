@@ -201,20 +201,19 @@ function ParamTabs({ tabs, params, title = "Parameters", tags, dock = false }) {
   const [tab, setTab] = React.useState(tabs[0]);
   React.useEffect(() => { if (!tabs.includes(tab)) setTab(tabs[0]); }, [tabs.join("|")]);
   const rows = params[tab] || [];
-  const seg = (
-    <div className="segmented param-seg">
-      {tabs.map((t) => <button key={t} className={"seg" + (t === tab ? " active" : "")} onClick={() => setTab(t)}>{t}</button>)}
-    </div>
-  );
+  // tabs, not a segmented control: each tab swaps the whole parameter list below
+  const pid = "nj-param-" + React.useId().replace(/:/g, "");
+  const seg = <NjTabs fill className="dock-tabstrip" label={title + " sections"} items={tabs} value={tab} onChange={setTab} panelId={pid} />;
   const head = <div className="card-head-l"><Icon name="sliders-horizontal" size={16} color="var(--slate-600)" /><span className="card-title">{title}</span></div>;
   const body = <ParamList rows={rows} tag={tags ? tags[tab] : undefined} key={tab} />;
+  const panel = njTabPanelProps(pid, tabs, tab);
   if (dock) {
     return (
       <div className="card dock">
         <div className="dock-main">
           <div className="card-head dock-head">{head}</div>
           <div className="dock-tabs">{seg}</div>
-          <div className="dock-body">{body}</div>
+          <div className="dock-body" {...panel}>{body}</div>
         </div>
       </div>
     );
@@ -222,8 +221,8 @@ function ParamTabs({ tabs, params, title = "Parameters", tags, dock = false }) {
   return (
     <div className="card">
       <div className="card-head">{head}</div>
-      <div style={{ padding: "10px 12px 0" }}>{seg}</div>
-      <div style={{ paddingTop: 8 }}>{body}</div>
+      <div className="dock-tabs">{seg}</div>
+      <div style={{ paddingTop: 8 }} {...panel}>{body}</div>
     </div>
   );
 }

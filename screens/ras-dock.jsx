@@ -274,11 +274,9 @@ function RasDock() {
           <div className="card-head-l"><Icon name={m.icon} size={16} color="var(--slate-600)" /><span className="card-title">{m.title}</span></div>
         </div>
         <div className="dock-tabs">
-          <div className="segmented param-seg">
-            {m.tabs.map((t) => <button key={t} className={"seg" + (t === tab ? " active" : "")} onClick={() => setTab(t)}>{t}</button>)}
-          </div>
+          <NjTabs fill className="dock-tabstrip" label={m.title + " sections"} items={m.tabs} value={tab} onChange={setTab} panelId="nj-ras-dock-panel" />
         </div>
-        <div className="dock-body">
+        <div className="dock-body" {...njTabPanelProps("nj-ras-dock-panel", m.tabs, tab)}>
           {mode === "params" && (tab === "Pump Sump" ? <PumpSumpTable /> : <ParamList rows={RAS_PARAMS[tab]} tag={RAS_PARAM_TAGS[tab]} key={tab} />)}
           {mode === "limits" && (
             <div className="lim-list">

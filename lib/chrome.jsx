@@ -171,7 +171,17 @@ function njFillCols(n) { return n <= 3 ? Math.max(1, n) : n === 4 ? 2 : 3; }
 
 // Tabs that never overflow: whatever does not fit the width moves into a "More" menu at the
 // end (the selected tab always stays visible). Measured from a hidden copy of the strip.
-function NjTabs({ items, value, onChange, label, variant, fill, className, after }) {
+// panelId: the id of the ONE panel the tabs control. Each live tab then gets an id and the selected
+// one aria-controls the panel; give the panel njTabPanelProps(panelId, items, value) so it is a
+// role="tabpanel" named by its tab.
+function njTabId(panelId, items, id) {
+  const i = items.findIndex((t) => (typeof t === "string" ? t : t.id) === id);
+  return i < 0 ? undefined : panelId + "-tab-" + i;
+}
+function njTabPanelProps(panelId, items, value) {
+  return { role: "tabpanel", id: panelId, "aria-labelledby": njTabId(panelId, items, value) };
+}
+function NjTabs({ items, value, onChange, label, variant, fill, className, after, panelId }) {
   const list = items.map((it) => (typeof it === "string" ? { id: it, label: it } : it));
   const ref = React.useRef(null), meas = React.useRef(null), moreRef = React.useRef(null);
   const [fit, setFit] = React.useState(list.length);          // how many tabs fit
@@ -229,6 +239,7 @@ function NjTabs({ items, value, onChange, label, variant, fill, className, after
     const on = t.id === value;
     return (
       <button key={t.id} type="button" role={live ? "tab" : undefined} className="nj-tab" aria-selected={live ? on : undefined} data-on={on ? "1" : undefined}
+        id={live && panelId ? njTabId(panelId, list, t.id) : undefined} aria-controls={live && panelId && on ? panelId : undefined}
         data-id={t.id} tabIndex={live ? (on ? 0 : -1) : -1} title={t.title}
         onClick={live ? () => onChange(t.id) : undefined} onKeyDown={live ? (e) => key(e, t.id) : undefined}>
         {t.icon && <Icon name={t.icon} size={15} />}<span className="nj-tab-l" data-label={t.label}><span className="nj-tab-t">{t.label}</span></span>
@@ -1178,4 +1189,4 @@ function njActivate(fn) {
   };
 }
 
-Object.assign(window, { useDragToggle, NjTabs, njFlag, NJ_FLAG_DEFAULTS, njActivate, njCheckable, SEV, Dot, Badge, Check, KpiCard, Card, Sidebar, TopBar, AppShell, AlarmAnnunciator, NjClock, njFmtTs, njClockNow, NAV, FACILITY, FACILITY_OTHER, useCtx, setCtx, ctxStore, njPickContext, njDeptSystemFallback, njDeptHasSystem, njResolveArea, njDeptOffers, njGoArea, njGoSystem, AreaLink, njSev, njSystemStatus, themeStore, useTheme, njSetTheme, densityStore, useDensity, collapseStore, useCollapsed, useNarrow, useMobile, usePaged, useFitRows, NJ_FIT_ROWS, NjPager, RowsSelect, PageFoot });
+Object.assign(window, { useDragToggle, NjTabs, njTabId, njTabPanelProps, njFlag, NJ_FLAG_DEFAULTS, njActivate, njCheckable, SEV, Dot, Badge, Check, KpiCard, Card, Sidebar, TopBar, AppShell, AlarmAnnunciator, NjClock, njFmtTs, njClockNow, NAV, FACILITY, FACILITY_OTHER, useCtx, setCtx, ctxStore, njPickContext, njDeptSystemFallback, njDeptHasSystem, njResolveArea, njDeptOffers, njGoArea, njGoSystem, AreaLink, njSev, njSystemStatus, themeStore, useTheme, njSetTheme, densityStore, useDensity, collapseStore, useCollapsed, useNarrow, useMobile, usePaged, useFitRows, NJ_FIT_ROWS, NjPager, RowsSelect, PageFoot });
