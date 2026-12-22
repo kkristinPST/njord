@@ -170,14 +170,14 @@ function OcGroupDrawerBody({ group }) {
       <div className="ocd-foot">
         {editing && (
           <div className="ocd-foot-l">
-            <button className="icon-btn" title="Send a test alarm to this group" aria-label="Send test alarm" onClick={() => window.njOpenTestDispatch && window.njOpenTestDispatch(saved.id)}><Icon name="send" size={16} /></button>
-            <button className="icon-btn" title="Duplicate group" aria-label="Duplicate group" onClick={dup}><Icon name="copy" size={16} /></button>
-            <button className="icon-btn ocd-del" title="Delete group" aria-label="Delete group" onClick={del}><Icon name="trash-2" size={16} /></button>
+            <button className="icon-btn" title="Send a test alarm to this group" aria-label="Send test alarm" onClick={() => window.njOpenTestDispatch && window.njOpenTestDispatch(saved.id)} {...njGateAttrs("NJORD", "Manage Test Alarms", "send a test alarm")}><Icon name="send" size={16} /></button>
+            <button className="icon-btn" title="Duplicate group" aria-label="Duplicate group" onClick={dup} {...njGateAttrs("On-call", "Edit Paging Groups", "duplicate this paging group")}><Icon name="copy" size={16} /></button>
+            <button className="icon-btn ocd-del" title="Delete group" aria-label="Delete group" onClick={del} {...njGateAttrs("On-call", "Edit Paging Groups", "delete this paging group")}><Icon name="trash-2" size={16} /></button>
           </div>
         )}
         <div className="ocd-foot-r">
           <button className="btn btn-secondary" onClick={ask}>Cancel</button>
-          <button className="btn btn-primary" disabled={!canSave} onClick={save}><Icon name="check" size={16} /> {editing ? "Save changes" : "Create group"}</button>
+          <button className="btn btn-primary" disabled={!canSave} onClick={save} {...njGateAttrs("On-call", "Edit Paging Groups", editing ? "change this paging group" : "create a paging group", !canSave)}><Icon name="check" size={16} /> {editing ? "Save changes" : "Create group"}</button>
         </div>
       </div>
     </React.Fragment>
@@ -216,7 +216,7 @@ function OcSettingsDrawerBody({ tab0 }) {
       <div className="ad-body" hidden={tab !== "dispatch"}><OcDispatchBody /></div>
       <div className="ocd-foot">
         {tab === "settings"
-          ? <div className="ocd-foot-r"><button className="btn btn-secondary" onClick={() => ocDDrawer.requestClose()}>Cancel</button><button className="btn btn-primary" disabled={f.bad} onClick={f.save}><Icon name="check" size={16} /> Save changes</button></div>
+          ? <div className="ocd-foot-r"><button className="btn btn-secondary" onClick={() => ocDDrawer.requestClose()}>Cancel</button><button className="btn btn-primary" disabled={f.bad} onClick={f.save} {...njGateAttrs("On-call", "Manage Alarm Sender", "change the on-call settings", f.bad)}><Icon name="check" size={16} /> Save changes</button></div>
           : <React.Fragment>{f.dirty && <button className="btn btn-secondary" onClick={() => setTab("settings")} title="Settings has unsaved changes"><Icon name="pencil" size={14} /> Unsaved settings</button>}<span className="ocd-foot-note">A test pages the real recipients. You pick the group before it is sent.</span><div className="ocd-foot-r"><button className="btn btn-secondary" onClick={() => ocDDrawer.close()}>Close</button><button className="btn btn-primary" onClick={() => window.njOpenTestDispatch && window.njOpenTestDispatch(null)}><Icon name="send" size={16} /> Send test alarm</button></div></React.Fragment>}
       </div>
     </React.Fragment>
@@ -329,7 +329,7 @@ function OnCallTab() {
         )}
         <div className="oc-toolbar-r">
           <OcDispatchBtn />
-          <button className="btn btn-secondary" onClick={() => openOnCallEditor(null)}><Icon name="plus" size={16} /> New group</button>
+          <button className="btn btn-secondary" onClick={() => openOnCallEditor(null)} {...njGateAttrs("On-call", "Edit Paging Groups", "create a paging group")}><Icon name="plus" size={16} /> New group</button>
           <button className="btn btn-secondary" onClick={openOcSettings} title="Escalation, duty phones, UHF, personal shifts and dispatch"><Icon name="settings" size={16} /> Settings</button>
         </div>
       </div>
@@ -343,7 +343,7 @@ function OnCallTab() {
               <span className="oncall-legend-l">When each person is reachable</span>
               <span className="oncall-legend-cols">Paging groups say who is paged and in what order · a shift says when that person can be reached · an alarm is sent only when both allow it</span>
               <div className="ocr-head-acts">
-              <button className="btn btn-secondary btn-sm ocr-rot-btn" onClick={() => window.openShiftRotation && window.openShiftRotation()} title="Repeat the duty on a cycle of days from a start date">
+              <button className="btn btn-secondary btn-sm ocr-rot-btn" onClick={() => window.openShiftRotation && window.openShiftRotation()} title="Repeat the duty on a cycle of days from a start date" {...njGateAttrs("On-call", "Edit Paging Groups", "change the rotation")}>
                 <Icon name="repeat" size={14} /> Rotation{window.shiftStore && window.shiftStore.cycN ? " · " + window.shiftStore.cycN + " days" : ""}</button>
               <div className="segmented ocr-layout" role="group" aria-label="Layout">
                 {[["table", "table-2", "Table: every person and every day"], ["cards", "layout-grid", "Cards: one day, a column per shift"]].map(([id, ic, t]) => (

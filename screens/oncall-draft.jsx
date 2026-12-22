@@ -192,7 +192,7 @@ function OcLevelList({ g, tier, dense, row }) {
         <span key={x.id} className={"oc-pc plan " + x.op} title={(x.op === "add" ? "Joins " : "Leaves ") + njOcFmtAt(x.at)}>
           <Icon name="calendar-clock" size={14} />
           <span className="oc-pc-b"><span className="oc-pc-n">{ocMember(x.mid).name}</span><span className="oc-pc-when">{x.op === "add" ? "from " : "leaves "}{njOcFmtAt(x.at)}</span></span>
-          {editable && <button className="oc-chip-x" title="Cancel planned change" onClick={() => window.oclCancel && window.oclCancel(x.id)}><Icon name="x" size={14} /></button>}
+          {editable && <button className="oc-chip-x" title="Cancel planned change" onClick={() => window.oclCancel && window.oclCancel(x.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "cancel a planned change")}><Icon name="x" size={14} /></button>}
         </span>
       ))}
       {!ids.length && !removed.length && !pend.length && <span className={"oc-tier-empty" + (req ? " req" : "")}>{req ? "Min " + ocMinRec(g, tier) + " · no one" : dense ? "—" : "No one assigned"}</span>}
@@ -244,7 +244,7 @@ function OcSaveBar({ className }) {
       <div className="oc-sb-r">
         {planOn && <OcSaveWhen w={w} setW={setW} />}
         <button className="btn btn-secondary btn-sm" onClick={discard}>Discard</button>
-        <button className="btn btn-primary btn-sm" disabled={probs.length > 0 || bad} title={probs.length ? "A level is below its minimum" : undefined} onClick={save}><Icon name={at ? "calendar-clock" : "check"} size={14} /> {at ? "Plan" : "Save"}</button>
+        <button className="btn btn-primary btn-sm" disabled={probs.length > 0 || bad} title={probs.length ? "A level is below its minimum" : undefined} onClick={save} {...njGateAttrs("On-call", "Edit Paging Groups", "save paging group changes", probs.length > 0 || bad)}><Icon name={at ? "calendar-clock" : "check"} size={14} /> {at ? "Plan" : "Save"}</button>
       </div>
       {listEl && window.OclPop && (
         <window.OclPop anchor={listEl} onClose={() => setListEl(null)} width={360}>
@@ -393,7 +393,7 @@ function OcSiteDialog() {
       <div className="dlg-body">{f.body}</div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className="btn btn-primary" disabled={f.bad} onClick={f.save}><Icon name="check" size={16} /> Save</button>
+        <button className="btn btn-primary" disabled={f.bad} onClick={f.save} {...njGateAttrs("On-call", "Manage Alarm Sender", "change the on-call settings", f.bad)}><Icon name="check" size={16} /> Save</button>
       </div>
     </Dialog>
   );

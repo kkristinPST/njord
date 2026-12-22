@@ -292,7 +292,7 @@ function DeliveryLogDialog({ initial }) {
       <div className="dlg-foot dlg-foot-split">
         <span className="dlg-foot-meta"><Icon name="info" size={14} /> A failure here means the message never left on that path · the alarm itself is unaffected</span>
         <div className="dlg-foot-btns">
-          <button className="btn btn-secondary" onClick={() => { closeDialog(); njOpenTestDispatch(null); }}><Icon name="send" size={16} /> Send test</button>
+          <button className="btn btn-secondary" onClick={() => { closeDialog(); njOpenTestDispatch(null); }} {...njGateAttrs("NJORD", "Manage Test Alarms", "send a test alarm")}><Icon name="send" size={16} /> Send test</button>
           <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
         </div>
       </div>
@@ -317,7 +317,7 @@ function DeliveryVerificationCard() {
           <span className="caption">Prove the alarm actually reaches a phone, before it has to</span>
         </div>
         <div className="dv-head-act">
-          <button className="btn btn-secondary btn-sm" onClick={() => njOpenTestDispatch(null)}><Icon name="send" size={14} /> Send test alarm</button>
+          <button className="btn btn-secondary btn-sm" onClick={() => njOpenTestDispatch(null)} {...njGateAttrs("NJORD", "Manage Test Alarms", "send a test alarm")}><Icon name="send" size={14} /> Send test alarm</button>
           <button className="linkbtn" onClick={() => njOpenDeliveryLog()}>Delivery log <Icon name="chevron-right" size={14} /></button>
         </div>
       </div>
@@ -333,7 +333,7 @@ function DeliveryVerificationCard() {
             <span className="dv-stat-v data">{fails}</span>
             <span className="dv-stat-s">{fails ? "review the affected path" : "every path got through"}</span>
           </button>
-          <button className="dv-stat" onClick={() => njOpenTestDispatch(null)} title="Send a new test alarm">
+          <button className="dv-stat" onClick={() => njOpenTestDispatch(null)} title="Send a new test alarm" {...njGateAttrs("NJORD", "Manage Test Alarms", "send a test alarm")}>
             <span className="dv-stat-l">Last test</span>
             <span className="dv-stat-v data">{last ? dlAgo(last.ts) : "never"}</span>
             <span className="dv-stat-s">{last ? dlFmt(last.ts).split(" · ")[0] + " · " + (last.result === "Succeeded" ? "delivered" : last.result.toLowerCase()) : "no test on record"}</span>
@@ -355,15 +355,15 @@ function DeliveryVerificationCard() {
                   <span className="dv-hb-c">{dlPathLabel()}</span>
                   <span className="dv-hb-msg" title="Message text">“{hbMsg(h)}”</span>
                   <div className="dv-hb-act">
-                    <button className="icon-btn" title="Edit this scheduled test" onClick={() => njGate("On-call", "Manage Alarm Sender", "edit a scheduled test") && openDialog(<HeartbeatDialog hb={h} />)}><Icon name="pencil" size={16} /></button>
-                    <button className="icon-btn" title="Remove this scheduled test" onClick={() => njGate("On-call", "Manage Alarm Sender", "remove a scheduled test") && openDialog(<ConfirmDialog title="Remove scheduled test" message={"Stop the " + hbDayLabel(h.days).toLowerCase() + " test message at " + h.time + "?"} detail="Nothing will verify the dispatch path between real alarms." confirmLabel="Remove" tone="danger" onConfirm={() => { njHeartbeat.remove(h.id); njToast("Scheduled test removed."); }} />)}><Icon name="trash-2" size={16} /></button>
+                    <button className="icon-btn" title="Edit this scheduled test" onClick={() => njGate("On-call", "Manage Alarm Sender", "edit a scheduled test") && openDialog(<HeartbeatDialog hb={h} />)} {...njGateAttrs("On-call", "Manage Alarm Sender", "edit a scheduled test")}><Icon name="pencil" size={16} /></button>
+                    <button className="icon-btn" title="Remove this scheduled test" onClick={() => njGate("On-call", "Manage Alarm Sender", "remove a scheduled test") && openDialog(<ConfirmDialog title="Remove scheduled test" message={"Stop the " + hbDayLabel(h.days).toLowerCase() + " test message at " + h.time + "?"} detail="Nothing will verify the dispatch path between real alarms." confirmLabel="Remove" tone="danger" onConfirm={() => { njHeartbeat.remove(h.id); njToast("Scheduled test removed."); }} />)} {...njGateAttrs("On-call", "Manage Alarm Sender", "remove a scheduled test")}><Icon name="trash-2" size={16} /></button>
                   </div>
                 </div>
               );
             })}
             {!hb.list.length && <NjInline align="left">No scheduled test. The paths are only exercised by real alarms.</NjInline>}
           </div>
-          <button className="member-add" onClick={() => njGate("On-call", "Manage Alarm Sender", "schedule a test message") && openDialog(<HeartbeatDialog hb={null} />)}><Icon name="plus" size={14} /> Add scheduled test</button>
+          <button className="member-add" onClick={() => njGate("On-call", "Manage Alarm Sender", "schedule a test message") && openDialog(<HeartbeatDialog hb={null} />)} {...njGateAttrs("On-call", "Manage Alarm Sender", "schedule a test message")}><Icon name="plus" size={14} /> Add scheduled test</button>
         </div>
       </div>
     </div>

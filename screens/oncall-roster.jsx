@@ -489,8 +489,8 @@ function OcrCards({ store, dated, days, cols, di, setDi, today, fl, flCell, clea
       <span key={m.id} className={"ocr-person" + (sid ? "" : " off") + (chg ? " chg" : "") + (dated && flCell && flCell(m.id, c) ? " flash" : "")} onPointerDown={clearFl}>
         <Icon name={m.kind === "phone" ? "smartphone" : "user"} size={14} color="var(--slate-400)" />
         <span className="ocr-person-n">{m.name}</span>
-        {chg && !past && <button className="oc-chip-x" title={"Changed for this date · put back as in " + asW} aria-label={"Reset " + m.name} onClick={() => store.resetOne(k, m.id)}><Icon name="rotate-ccw" size={13} /></button>}
-        {sid && !past && <button className="oc-chip-x" title="Off on this day" aria-label={"Set " + m.name + " off"} onClick={() => put(m.id, null)}><Icon name="x" size={14} /></button>}
+        {chg && !past && <button className="oc-chip-x" title={"Changed for this date · put back as in " + asW} aria-label={"Reset " + m.name} onClick={() => store.resetOne(k, m.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "change a shift")}><Icon name="rotate-ccw" size={13} /></button>}
+        {sid && !past && <button className="oc-chip-x" title="Off on this day" aria-label={"Set " + m.name + " off"} onClick={() => put(m.id, null)} {...njGateAttrs("On-call", "Edit Paging Groups", "change a shift")}><Icon name="x" size={14} /></button>}
       </span>
     );
   };
@@ -522,13 +522,13 @@ function OcrCards({ store, dated, days, cols, di, setDi, today, fl, flCell, clea
               <p className="ocr-col-d data">{shTimeL(s)}</p>
               <div className="ocr-col-body">{ids.map((m) => chip(m, s.id))}{!ids.length && <span className="ocr-empty">No one on this shift.</span>}</div>
               {!past && <div className="oc-add-wrap">
-                <button className="member-add" onClick={() => setOpen(open === s.id ? null : s.id)}><Icon name="plus" size={14} /> Assign</button>
+                <button className="member-add" onClick={() => setOpen(open === s.id ? null : s.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "change a shift")}><Icon name="plus" size={14} /> Assign</button>
                 {open === s.id && <OcrPick used={ids.map((m) => m.id)} onPick={(mid) => { put(mid, s.id); setOpen(null); }} onClose={() => setOpen(null)} />}
               </div>}
             </div>
           );
         })}
-        <button className="ocr-col ocr-col-new" onClick={() => openShiftEditor(null)}><Icon name="calendar-plus" size={16} /> New shift</button>
+        <button className="ocr-col ocr-col-new" onClick={() => openShiftEditor(null)} {...njGateAttrs("On-call", "Edit Paging Groups", "save this shift")}><Icon name="calendar-plus" size={16} /> New shift</button>
       </div>
     </React.Fragment>
   );
@@ -604,8 +604,8 @@ function OcRosterBoard({ layout }) {
                     const val = dated ? (chg ? sid || "off" : "") : sid || "off";
                     return (
                       <td key={d} className={"ocr-g-cell" + (s ? " on" : "") + (chg ? " chg" : "") + (dated && flCell(m.id, d) ? " flash" : "")}>
-                        <select className="ocr-g-sel" value={val} disabled={past} aria-label={m.name + " · " + (dated ? shDayLong(k) : store.colLabel(d))} onFocus={() => fl && setFl(null)}
-                          title={s ? s.name + " " + shTimeL(s) + (chg ? " · changed for this date" : "") : chg ? "Off · changed for this date" : "Off"}
+                        <select className="ocr-g-sel" value={val} disabled={past || njDenied("On-call", "Edit Paging Groups")} aria-label={m.name + " · " + (dated ? shDayLong(k) : store.colLabel(d))} onFocus={() => fl && setFl(null)}
+                          title={(s ? s.name + " " + shTimeL(s) + (chg ? " · changed for this date" : "") : chg ? "Off · changed for this date" : "Off") + (njDenied("On-call", "Edit Paging Groups") ? " · " + njDeniedTitle("Edit Paging Groups") : "")}
                           onChange={(e) => {
                             // applies at once, so it offers Undo back to what the cell held before
                             const v = e.target.value, prev = val;
@@ -635,7 +635,7 @@ function OcRosterBoard({ layout }) {
             <span className="ocr-shift-n">{s.name}</span><span className="data">{shTimeL(s)}</span><Icon name="pencil" size={12} />
           </button>
         ))}
-        <button className="member-add" onClick={() => openShiftEditor(null)}><Icon name="plus" size={14} /> New shift</button>
+        <button className="member-add" onClick={() => openShiftEditor(null)} {...njGateAttrs("On-call", "Edit Paging Groups", "save this shift")}><Icon name="plus" size={14} /> New shift</button>
       </div>
       </React.Fragment>}
     </React.Fragment>
@@ -710,7 +710,7 @@ function ShiftRotationDialog() {
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className="btn btn-primary" disabled={lenBad || startBad} onClick={save}><Icon name="check" size={16} /> Save</button>
+        <button className="btn btn-primary" disabled={lenBad || startBad} onClick={save} {...njGateAttrs("On-call", "Edit Paging Groups", "change the rotation", lenBad || startBad)}><Icon name="check" size={16} /> Save</button>
       </div>
     </Dialog>
   );
@@ -775,10 +775,10 @@ function ShiftEditorDialog({ shift }) {
         {dup && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>A shift called “{s.name.trim()}” already exists.</div>}
       </div>
       <div className="dlg-foot dlg-foot-split">
-        <div>{editing && !s.builtin && <button className="icon-btn ocd-del" title="Delete shift" aria-label="Delete shift" onClick={() => { closeDialog(); ocrDeleteShift(shift); }}><Icon name="trash-2" size={16} /></button>}</div>
+        <div>{editing && !s.builtin && <button className="icon-btn ocd-del" title="Delete shift" aria-label="Delete shift" onClick={() => { closeDialog(); ocrDeleteShift(shift); }} {...njGateAttrs("On-call", "Edit Paging Groups", "delete this shift")}><Icon name="trash-2" size={16} /></button>}</div>
         <div className="dlg-foot-btns">
           <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-          <button className="btn btn-primary" disabled={!canSave} onClick={save}><Icon name="check" size={16} /> {editing ? "Save" : "Create"}</button>
+          <button className="btn btn-primary" disabled={!canSave} onClick={save} {...njGateAttrs("On-call", "Edit Paging Groups", "save this shift", !canSave)}><Icon name="check" size={16} /> {editing ? "Save" : "Create"}</button>
         </div>
       </div>
     </Dialog>
@@ -792,7 +792,7 @@ function OcShiftList() {
     <div className="card">
       <div className="card-head">
         <div className="card-head-l"><Icon name="calendar-clock" size={16} color="var(--slate-600)" /><span className="card-title">Shifts</span></div>
-        <button className="btn btn-secondary btn-sm" onClick={() => openShiftEditor(null)}><Icon name="calendar-plus" size={14} /> New shift</button>
+        <button className="btn btn-secondary btn-sm" onClick={() => openShiftEditor(null)} {...njGateAttrs("On-call", "Edit Paging Groups", "save this shift")}><Icon name="calendar-plus" size={14} /> New shift</button>
       </div>
       <table className="tbl">
         <thead><tr><th>NAME</th><th>DESCRIPTION</th><th>HOURS</th><th>ON SHIFT</th><th></th></tr></thead>
@@ -805,12 +805,12 @@ function OcShiftList() {
               <td><span className="data">{store.members(s.id).length}</span></td>
               <td className="ocr-td-a">
                 <button className="icon-btn" title="Edit shift" onClick={() => openShiftEditor(s)}><Icon name="pencil" size={16} /></button>
-                <button className="icon-btn" title="Duplicate" onClick={() => shiftStore.duplicate(s.id)}><Icon name="copy" size={16} /></button>
+                <button className="icon-btn" title="Duplicate" onClick={() => shiftStore.duplicate(s.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "duplicate this shift")}><Icon name="copy" size={16} /></button>
                 <button className="icon-btn" title="Delete" disabled={s.builtin} onClick={() => openDialog(
                   <ConfirmDialog title="Delete shift" message={"Delete “" + s.name + "”?"} danger
                     detail={store.members(s.id).length ? store.members(s.id).length + " rostered on it move to Off duty and are paged by nothing." : "No one is rostered on it."}
                     confirmLabel="Delete" onConfirm={() => { shiftStore.remove(s.id); njToast("Shift deleted."); }} />
-                )}><Icon name="trash-2" size={16} /></button>
+                )} {...njGateAttrs("On-call", "Edit Paging Groups", "delete this shift", s.builtin)}><Icon name="trash-2" size={16} /></button>
               </td>
             </tr>
           ))}

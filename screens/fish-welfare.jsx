@@ -280,7 +280,7 @@ function WfSetup({ onStart, onCancel, onDirty }) {
         <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
         <button className="btn btn-primary" disabled={!ok}
           onClick={() => njGate("Fish Biology", "Register Welfare Scoring", "start a welfare registration") && onStart({ id: "R-new", batch: f.batch, loc: deptName(f.dept) + " · " + f.tank, dept: deptName(f.dept), deptId: f.dept, tank: f.tank,
-            period: "Mar 2026", user: window.njSessionUser ? njSessionUser() : "E. Sørensen", done: 1, fish: Number(f.fish), state: "ongoing", inds: [...sel] })}>
+            period: "Mar 2026", user: window.njSessionUser ? njSessionUser() : "E. Sørensen", done: 1, fish: Number(f.fish), state: "ongoing", inds: [...sel] })} {...njGateAttrs("Fish Biology", "Register Welfare Scoring", "start a welfare registration", !ok)}>
           <Icon name="play" size={16} /> Start registration
         </button>
       </div>
@@ -348,9 +348,9 @@ function WfScoring({ reg, onDone }) {
           <Icon name="message-square" size={16} color="var(--slate-400)" />
           <input maxLength={NJ_MAX.reason} placeholder="Note for this fish…" readOnly={view} onMouseDown={view ? (e) => { e.preventDefault(); njAskSignIn("score fish"); } : undefined} />
         </div>
-        <button className="btn btn-ghost" onClick={() => wfGate("save welfare scores") && onDone()}>Save &amp; close</button>
-        <button className="btn btn-secondary" onClick={() => wfGate("save welfare scores") && go(-1)}>Save &amp; previous</button>
-        <button className="btn btn-primary" onClick={() => wfGate("save welfare scores") && go(1)}>Save &amp; next <Icon name="arrow-right" size={16} /></button>
+        <button className="btn btn-ghost" onClick={() => wfGate("save welfare scores") && onDone()} {...njGateAttrs("Fish Biology", "Register Welfare Scoring", "save welfare scores")}>Save &amp; close</button>
+        <button className="btn btn-secondary" onClick={() => wfGate("save welfare scores") && go(-1)} {...njGateAttrs("Fish Biology", "Register Welfare Scoring", "save welfare scores")}>Save &amp; previous</button>
+        <button className="btn btn-primary" onClick={() => wfGate("save welfare scores") && go(1)} {...njGateAttrs("Fish Biology", "Register Welfare Scoring", "save welfare scores")}>Save &amp; next <Icon name="arrow-right" size={16} /></button>
       </div>
     </div>
   );
@@ -583,7 +583,7 @@ function WfReport({ onBack }) {
             <span className="card-title">{view === "By location" ? indicator + " · by location" : view === "Bubble chart" ? indicator + " · by location and month" : view === "Timeline" ? "Registration timeline" : "Score distribution by indicator"}</span>
           </div>
           {view === "Bubble chart"
-            ? <button className="linkbtn" onClick={() => njGate("Fish Biology", "Generate Welfare Reports", "download welfare charts") && njToast("Download started: " + indicator + " bubble chart (" + regs.length + " registrations) will download as PNG.")}><Icon name="download" size={12} /> Download chart</button>
+            ? <button className="linkbtn" onClick={() => njGate("Fish Biology", "Generate Welfare Reports", "download welfare charts") && njToast("Download started: " + indicator + " bubble chart (" + regs.length + " registrations) will download as PNG.")} {...njGateAttrs("Fish Biology", "Generate Welfare Reports", "download welfare charts")}><Icon name="download" size={12} /> Download chart</button>
             : <span className="caption">{regs.length ? "registered scores only" : "no data in scope"}</span>}
         </div>
         <div className="card-body">
@@ -628,7 +628,7 @@ function WelfareSection() {
         </div>
         <div className="bio-actions">
           <button className="btn btn-secondary" onClick={() => setView("report")}><Icon name="file-bar-chart" size={16} /> Welfare report</button>
-          <button className="btn btn-primary" onClick={() => njGate("Fish Biology", "Register Welfare Scoring", "start a welfare registration") && setView("new")}><Icon name="plus" size={16} /> New registration</button>
+          <button className="btn btn-primary" onClick={() => njGate("Fish Biology", "Register Welfare Scoring", "start a welfare registration") && setView("new")} {...njGateAttrs("Fish Biology", "Register Welfare Scoring", "start a welfare registration")}><Icon name="plus" size={16} /> New registration</button>
         </div>
       </div>
       <div style={{ marginBottom: 16 }}>

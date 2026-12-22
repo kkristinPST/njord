@@ -21,7 +21,7 @@ function DockToggleRow({ label, on, onLabel, offLabel, onConfirm, tank, gate }) 
   return (
     <div className="param-row">
       <span className="pl">{label}</span>
-      <button className={"ftd-toggle " + (on ? "on" : "off")} onClick={click}>
+      <button className={"ftd-toggle " + (on ? "on" : "off")} onClick={click} {...(gate ? njGateAttrs(gate[0], gate[1], gate[2]) : {})}>
         <span className={"st-mark" + (on ? " on" : "")} aria-hidden="true" /> {on ? onLabel : offLabel}
       </button>
     </div>
@@ -104,8 +104,8 @@ function FtdFish({ tank }) {
       <FtdRecentMortality tank={tank} recs={mort.recs} />
       <div className="ftd-note"><Icon name="info" size={14} /> Register counts as they occur; totals roll into the daily maneuver log.</div>
       <div className="ftd-actions">
-        <button className="btn btn-secondary btn-sm" onClick={() => window.njOpenDeadfishRegistration && window.njOpenDeadfishRegistration(tank)}><Icon name="clipboard-list" size={14} /> Register mortality</button>
-        <button className="btn btn-secondary btn-sm" onClick={resetTank}><Icon name="rotate-ccw" size={14} /> Reset tank</button>
+        <button className="btn btn-secondary btn-sm" onClick={() => window.njOpenDeadfishRegistration && window.njOpenDeadfishRegistration(tank)} {...njGateAttrs("Fish Biology", "Register Mortality", "register mortality")}><Icon name="clipboard-list" size={14} /> Register mortality</button>
+        <button className="btn btn-secondary btn-sm" onClick={resetTank} {...njGateAttrs("Fish Biology", "Manage Batches", "reset Tank " + tank.n)}><Icon name="rotate-ccw" size={14} /> Reset tank</button>
       </div>
     </React.Fragment>
   );
@@ -184,7 +184,7 @@ function FtdFeeding({ tank }) {
               {[1, 2, 5, 10, 15].map((n) => <option key={n} value={n}>{n} min</option>)}
             </select>
           </span>
-          <button className="btn btn-secondary btn-sm" onClick={startBoost} disabled={paused} title={paused ? "Feeding is paused on Tank " + tank.n + ": resume it first" : undefined}><Icon name="zap" size={14} /> Start</button>
+          <button className="btn btn-secondary btn-sm" onClick={startBoost} disabled={paused} title={paused ? "Feeding is paused on Tank " + tank.n + ": resume it first" : undefined} {...njGateAttrs("Fish Feeding", "Adjust Feed Rate", "boost feed", paused)}><Icon name="zap" size={14} /> Start</button>
         </span>
       </div>
       <div className="param-row">

@@ -4058,3 +4058,17 @@ button.ratn-kpi.on { background: var(--warning-bg); }
 .ocr-layout{padding:2px}
 .ocr-layout .seg{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px}
 .ocr-days-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+
+/* gated cell editors: a role without the permission sees the value, not an editor (title says why) */
+.ratn-cellbtn:disabled { cursor: default; color: inherit; }
+.ratn-cellbtn:disabled:hover { border-color: transparent; background: transparent; }
+.ratn-cellbtn:disabled svg { display: none; }
+.cm-cellbtn:disabled { cursor: default; color: inherit; }
+.cm-cellbtn:disabled:hover { border-color: transparent; background: transparent; }
+.cm-cellbtn:disabled > .njicon { opacity: 0; }
+.de-menu-item:disabled { opacity: .5; cursor: not-allowed; }
+.de-menu-item:disabled:hover { background: none; color: var(--fg-muted); }
+.ftd-toggle:disabled { cursor: not-allowed; }
+.ftd-toggle:disabled:hover { filter: none; }
+.dv-stat:disabled { cursor: default; color: inherit; }
+.perm-toggle button:disabled { cursor: not-allowed; }

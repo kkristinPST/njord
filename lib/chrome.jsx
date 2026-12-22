@@ -1005,7 +1005,7 @@ function AlarmAnnunciator() {
         </span>
       </button>
       <div className="annun-actions">
-        <button className="annun-ack" onClick={(e) => { e.stopPropagation(); ackAlarms(top.id); }} title="Acknowledge this alarm"><Icon name="check" size={16} /> Acknowledge</button>
+        <button className="annun-ack" title="Acknowledge this alarm" {...njGateProps("NJORD", "Acknowledge Alarms", "acknowledge alarms", (e) => { e.stopPropagation(); ackAlarms(top.id); })}><Icon name="check" size={16} /> Acknowledge</button>
         <button className="annun-more" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Active", null)} title="View all active alarms">
           {rest > 0 ? "+" + rest + " more unacknowledged" : "View active"} <Icon name="chevron-right" size={14} />
         </button>

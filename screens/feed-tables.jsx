@@ -227,6 +227,8 @@ function FeedTablesView({ onBack }) {
   // every change to a feed table needs Edit Feed Settings; a viewer reads the grid only
   const ftGate = (what) => njGate("Fish Feeding", "Edit Feed Settings", what);
   const ftView = njViewing();
+  const ftDenied = njDenied("Fish Feeding", "Edit Feed Settings");   // signed in without it: the grid is read-only
+  const ftAttrs = (what, own) => njGateAttrs("Fish Feeding", "Edit Feed Settings", what, own);
   const discard = () => setDraft(mkDraft(table));
 
   const save = () => ftGate("save the feed table") && openDialog(<ConfirmDialog title={"Save changes to " + table.name + "?"}
@@ -263,11 +265,12 @@ function FeedTablesView({ onBack }) {
   const onKey = (e, r, c) => {
     if (ftView && (e.key.length === 1 || e.key === "Backspace" || e.key === "Delete")) { e.preventDefault(); njAskSignIn("edit feed tables"); return; }
     if (e.key === "Enter") { e.preventDefault(); focusCell(r + (e.shiftKey ? -1 : 1), c); }
-    else if (e.key === "Escape") { setCell(r, c, String(table.sgr[r][c])); }
+    else if (e.key === "Escape") { if (!ftDenied) setCell(r, c, String(table.sgr[r][c])); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); focusCell(r + (e.key === "ArrowDown" ? 1 : -1), c); }
   };
   const onPaste = (e, r, c) => {
     if (ftView) { e.preventDefault(); njAskSignIn("edit feed tables"); return; }
+    if (ftDenied) { e.preventDefault(); return; }
     const txt = e.clipboardData && e.clipboardData.getData("text");
     if (!txt || !/[\t\n]/.test(txt.trim())) return;   // a single value pastes normally
     e.preventDefault();
@@ -299,7 +302,7 @@ function FeedTablesView({ onBack }) {
     <React.Fragment>
       <button className="bio-back" onClick={onBack}><Icon name="arrow-left" size={16} /> Back to Feeding</button>
       <NjEmpty size="region" icon="table-2" title="No feed tables" body="Import a table, or download the template and fill it in Excel first."
-        action={<button className="btn btn-primary" onClick={() => ftGate("import a feed table") && fileRef.current && fileRef.current.click()}><Icon name="upload" size={16} /> Import table</button>} />
+        action={<button className="btn btn-primary" onClick={() => ftGate("import a feed table") && fileRef.current && fileRef.current.click()} {...ftAttrs("import a feed table")}><Icon name="upload" size={16} /> Import table</button>} />
       <input ref={fileRef} type="file" accept=".csv,.txt,text/csv" hidden onChange={onImportFile} />
     </React.Fragment>
   );
@@ -315,7 +318,7 @@ function FeedTablesView({ onBack }) {
         <div className="bio-actions">
           <button className="btn btn-secondary" onClick={() => ftDownload("feed-table-template.csv", ftCsv(FT_TEMPLATE_WEIGHTS, FT_TEMPS_0_20, null))} title="An empty table in the import format: fill it in Excel, then import it">
             <Icon name="file-down" size={16} /> Download template</button>
-          <button className="btn btn-secondary" onClick={() => ftGate("import a feed table") && fileRef.current && fileRef.current.click()}><Icon name="upload" size={16} /> Import table</button>
+          <button className="btn btn-secondary" onClick={() => ftGate("import a feed table") && fileRef.current && fileRef.current.click()} {...ftAttrs("import a feed table")}><Icon name="upload" size={16} /> Import table</button>
           <input ref={fileRef} type="file" accept=".csv,.txt,text/csv,.xlsx,.xls" hidden onChange={onImportFile} />
         </div>
       </div>
@@ -331,8 +334,8 @@ function FeedTablesView({ onBack }) {
           <span className="ftbl-dim caption">{table.weights.length} weights · {table.weights[0]}–{table.weights[table.weights.length - 1]} g · {table.temps[0]}–{table.temps[table.temps.length - 1]} °C</span>
           <div className="ftbl-head-r">
             <button className="btn btn-secondary btn-sm" onClick={() => ftDownload(ftFileName(table.name) + ".csv", ftCsv(table.weights, table.temps, table.sgr))} title="This table as CSV, in the import format"><Icon name="download" size={14} /> Export</button>
-            <button className="btn btn-secondary btn-sm" onClick={() => saveAsNew(false)} disabled={dirty} title={dirty ? "Save or discard your changes first, or use Save as new table" : "Copy this table to edit it separately"}><Icon name="copy" size={14} /> Duplicate</button>
-            <button className="btn btn-secondary btn-sm ftbl-del" onClick={del} disabled={dirty} title={dirty ? "Save or discard your changes first" : "Delete this table (Undo is offered)"}><Icon name="trash-2" size={14} /> Delete</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => saveAsNew(false)} disabled={dirty} title={dirty ? "Save or discard your changes first, or use Save as new table" : "Copy this table to edit it separately"} {...ftAttrs("duplicate the feed table", dirty)}><Icon name="copy" size={14} /> Duplicate</button>
+            <button className="btn btn-secondary btn-sm ftbl-del" onClick={del} disabled={dirty} title={dirty ? "Save or discard your changes first" : "Delete this table (Undo is offered)"} {...ftAttrs("delete the feed table", dirty)}><Icon name="trash-2" size={14} /> Delete</button>
           </div>
         </div>
 
@@ -341,8 +344,8 @@ function FeedTablesView({ onBack }) {
             <Icon name="pencil" size={16} />
             <span className="ftbl-savebar-t"><strong>{changed.length}</strong> changed cell{changed.length === 1 ? "" : "s"}{invalid.length ? <span className="ftbl-bad-n"> · {invalid.length} not a number</span> : null} · not saved</span>
             <button className="btn btn-ghost btn-sm" onClick={discard}>Discard</button>
-            <button className="btn btn-secondary btn-sm" disabled={invalid.length > 0 || !changed.length} onClick={() => saveAsNew(true)}><Icon name="copy" size={14} /> Save as new table</button>
-            <button className="btn btn-primary btn-sm" disabled={invalid.length > 0 || !changed.length} title={invalid.length ? "Fix the cells marked red first" : undefined} onClick={save}><Icon name="check" size={14} /> Save</button>
+            <button className="btn btn-secondary btn-sm" disabled={invalid.length > 0 || !changed.length} onClick={() => saveAsNew(true)} {...ftAttrs("save a new feed table", invalid.length > 0 || !changed.length)}><Icon name="copy" size={14} /> Save as new table</button>
+            <button className="btn btn-primary btn-sm" disabled={invalid.length > 0 || !changed.length} title={invalid.length ? "Fix the cells marked red first" : undefined} onClick={save} {...ftAttrs("save the feed table", invalid.length > 0 || !changed.length)}><Icon name="check" size={14} /> Save</button>
           </div>
         )}
 
@@ -363,8 +366,8 @@ function FeedTablesView({ onBack }) {
                     const bad = !ftCellOk(s), ch = !bad && isChanged(r, c);
                     return (
                       <td key={t} className={"ftbl-cell" + (ftNum(s) === 0 ? " zero" : "") + (ch ? " changed" : "") + (bad ? " bad" : "") + (hlSet.has(r + ":" + c) ? " hl" : "")}>
-                        <input className="ftbl-in data" data-r={r} data-c={c} inputMode="decimal" value={s} readOnly={ftView} aria-label={"SGR at " + w + " g, " + t + " °C"}
-                          title={ch ? "Saved value " + table.sgr[r][c] + " · Esc restores it" : undefined}
+                        <input className="ftbl-in data" data-r={r} data-c={c} inputMode="decimal" value={s} readOnly={ftView || ftDenied} aria-label={"SGR at " + w + " g, " + t + " °C"}
+                          title={ftDenied ? njDeniedTitle("Edit Feed Settings") : ch ? "Saved value " + table.sgr[r][c] + " · Esc restores it" : undefined}
                           onChange={(e) => setCell(r, c, e.target.value)} onKeyDown={(e) => onKey(e, r, c)} onPaste={(e) => onPaste(e, r, c)} onFocus={(e) => e.target.select()} />
                       </td>
                     );

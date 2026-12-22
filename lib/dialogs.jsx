@@ -284,11 +284,28 @@ function njGate(module, perm, what) {
 // title. Viewing: the button stays enabled and a click asks to sign in (title "Sign in to …").
 // Signed in without the permission: disabled, title "Needs the X permission". Allowed: onClick
 // as given, and no title, so the button keeps its own.
-function njGateProps(module, perm, what, onClick) {
+// NO PERMISSION LOOKS THE SAME EVERYWHERE: a write the role may not make is a disabled control
+// with the reason as its tooltip, never an enabled one that refuses after the click (the
+// njNotPermitted dialog is left for actions that cannot be checked beforehand). Chrome shows the
+// title of a disabled button. Permission changes re-render the page (App uses usePerms).
+// `own` = the button's own reason to be disabled (nothing selected, nothing changed…): it wins,
+// and the button keeps its own title.
+function njGateProps(module, perm, what, onClick, own) {
+  if (own) return { onClick, disabled: true };
   if (njViewing()) return { onClick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); njAskSignIn(what); }, disabled: false, title: "Sign in to " + (what || "make changes") };
   if (njPermitted(module, perm)) return { onClick };
-  return { onClick, disabled: true, title: "Needs the " + perm + " permission" };
+  return { onClick, disabled: true, title: njDeniedTitle(perm) };
 }
+// the same, spread AFTER a button's own onClick / disabled / title (it keeps its onClick when
+// allowed): {...njGateAttrs(module, perm, what, own)}
+function njGateAttrs(module, perm, what, own) {
+  const g = njGateProps(module, perm, what, undefined, own);
+  if (g.onClick === undefined) delete g.onClick;
+  return g;
+}
+function njDeniedTitle(perm) { return "Needs the " + perm + " permission"; }
+// signed in and the role lacks the permission (viewing is not "denied": a click asks to sign in)
+function njDenied(module, perm) { return !njViewing() && !njPermitted(module, perm); }
 function WriteConfirmDialog({ title, tag, rows, onConfirm, note }) {
   const [cm, setCm] = React.useState("");
   const fmt = (v) => (v == null || v === "" ? "Off" : String(v));

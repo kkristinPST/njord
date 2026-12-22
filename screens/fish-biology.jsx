@@ -455,6 +455,8 @@ function RegistrationsCard({ action, limit = 8 }) {
             const can = dfCanChange(d);
             const edited = (d.history || []).length > 0;
             const lockT = (what) => (can.ok ? what : what + " · " + can.why);
+            // signed in and not allowed: disabled, the reason on hover (a viewer's click asks to sign in)
+            const off = !can.ok && !njViewing();
             return (
               <tr key={d.id} className={d.fresh ? "dfr-fresh" : undefined}>
                 <td><span className="data td-strong">{d.t}</span></td>
@@ -467,10 +469,10 @@ function RegistrationsCard({ action, limit = 8 }) {
                 </td>
                 <td className="num" style={{ textAlign: "right" }}><span className="data td-strong">{dfSum(d.lines).toLocaleString("nb-NO")}</span></td>
                 <td className="dfr-act">
-                  {/* not `disabled`: a locked button still says why, on hover and on click */}
-                  <button className={"dfr-ic" + (can.ok ? "" : " locked")} aria-disabled={!can.ok || undefined} title={lockT("Edit registration")}
+                  {/* no permission looks the same everywhere: disabled, the reason as its tooltip */}
+                  <button className={"dfr-ic" + (can.ok ? "" : " locked")} disabled={off} title={lockT("Edit registration")}
                     aria-label={`Edit registration ${d.loc}, ${d.t}` + (can.ok ? "" : ". " + can.why)} onClick={() => dfOpenEdit(d)}><Icon name={can.ok ? "pencil" : "lock"} size={16} /></button>
-                  <button className={"dfr-ic dfr-del" + (can.ok ? "" : " locked")} aria-disabled={!can.ok || undefined} title={lockT("Delete registration")}
+                  <button className={"dfr-ic dfr-del" + (can.ok ? "" : " locked")} disabled={off} title={lockT("Delete registration")}
                     aria-label={`Delete registration ${d.loc}, ${d.t}` + (can.ok ? "" : ". " + can.why)} onClick={() => dfOpenDelete(d)}><Icon name="trash-2" size={16} /></button>
                 </td>
               </tr>
@@ -1134,7 +1136,7 @@ function DeadfishForm({ onBack }) {
         </div>
         <div className="dfx-foot-r">
           <button className="btn btn-secondary" onClick={leave}>Cancel</button>
-          <button className="btn btn-primary" disabled={future} title={future ? "The registration time is in the future" : undefined} onClick={register}><Icon name="check" size={16} /> Register</button>
+          <button className="btn btn-primary" disabled={future} title={future ? "The registration time is in the future" : undefined} onClick={register} {...njGateAttrs("Fish Biology", "Register Mortality", "register mortality", future)}><Icon name="check" size={16} /> Register</button>
         </div>
       </div>
     </React.Fragment>
@@ -1234,7 +1236,7 @@ function DeadfishRegisterDialog({ tank, record }) {
         </span>
         <span style={{ display: "flex", gap: 10 }}>
           <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-          <button className="btn btn-primary" onClick={register}><Icon name="check" size={16} /> Register</button>
+          <button className="btn btn-primary" onClick={register} {...njGateAttrs("Fish Biology", "Register Mortality", "register mortality")}><Icon name="check" size={16} /> Register</button>
         </span>
       </div>
     </Dialog>
@@ -1262,12 +1264,12 @@ function MortalitySection() {
         </div>
         <div className="bio-actions">
           <button className="btn btn-secondary" onClick={() => setView("report")}><Icon name="bar-chart-2" size={16} /> Mortality report</button>
-          <button className="btn btn-primary" onClick={openNew}><Icon name="plus" size={16} /> New registration</button>
+          <button className="btn btn-primary" onClick={openNew} {...njGateAttrs("Fish Biology", "Register Mortality", "register mortality")}><Icon name="plus" size={16} /> New registration</button>
         </div>
       </div>
       <div className="bio-grid2">
         <CauseCard action={<button className="linkbtn" onClick={() => setView("report")}>Full report <Icon name="chevron-right" size={14} /></button>} />
-        <RegistrationsCard action={<button className="linkbtn" onClick={openNew}><Icon name="plus" size={14} /> Register</button>} />
+        <RegistrationsCard action={<button className="linkbtn" onClick={openNew} {...njGateAttrs("Fish Biology", "Register Mortality", "register mortality")}><Icon name="plus" size={14} /> Register</button>} />
       </div>
     </React.Fragment>
   );

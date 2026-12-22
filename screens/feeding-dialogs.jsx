@@ -108,12 +108,13 @@ function FfManualDialog({ n, s, running }) {
 }
 
 function FfControl({ n, s, ft }) {
-  // a viewer sees the controls a signed-in operator would; any click asks to sign in
-  const can = ffCanManual() || njViewing();
+  // every session sees the Auto / Manual control: a viewer's click asks to sign in, a role
+  // without Manual Feeder Control sees the buttons disabled with the reason (it used to be hidden,
+  // so the control could not be found at all: the permission is off for every role by default)
   const manGate = () => njGate("Fish Feeding", "Manual Feeder Control", "control the feeder by hand");
+  const manAttrs = () => njGateAttrs("Fish Feeding", "Manual Feeder Control", "control the feeder by hand");
   const m = ffMode(n, s);
   const running = ffRunning(ft, s);
-  if (!can && !m) return null;
   const toggleRun = () => manGate() && openDialog(<ConfirmDialog
     title={(m.run ? "Stop" : "Start") + " FDR" + s + "?"}
     message={m.run ? "The screw stops until you start it or it returns to Auto." : "The screw runs continuously until you stop it or it returns to Auto. Feed delivered is not planned for."}
@@ -126,7 +127,7 @@ function FfControl({ n, s, ft }) {
   if (!m) return (
     <div className="ffc ffc-auto">
       <div className="ffc-txt"><span className="ffc-mode">Auto</span><span className="caption">The feed calculation starts and stops this screw.</span></div>
-      <button className="btn btn-secondary btn-sm" onClick={() => manGate() && openDialog(<FfManualDialog n={n} s={s} running={running} />)}>Switch to Manual</button>
+      <button className="btn btn-secondary btn-sm" onClick={() => manGate() && openDialog(<FfManualDialog n={n} s={s} running={running} />)} {...manAttrs()}>Switch to Manual</button>
     </div>
   );
   return (
@@ -135,10 +136,10 @@ function FfControl({ n, s, ft }) {
         <span className="ffc-mode"><Icon name="hand" size={14} /> Manual · {m.run ? "running" : "stopped"}</span>
         <span className="caption">{m.reason} · returns to Auto at <span className="data">{ffClock(m.until)}</span>. Not following the feed calculation.</span>
       </div>
-      {can && <div className="ffc-acts">
-        <button className="btn btn-secondary btn-sm" onClick={toggleRun}><Icon name={m.run ? "square" : "play"} size={14} /> {m.run ? "Stop" : "Start"}</button>
-        <button className="btn btn-secondary btn-sm" onClick={toAuto}>Return to Auto</button>
-      </div>}
+      <div className="ffc-acts">
+        <button className="btn btn-secondary btn-sm" onClick={toggleRun} {...manAttrs()}><Icon name={m.run ? "square" : "play"} size={14} /> {m.run ? "Stop" : "Start"}</button>
+        <button className="btn btn-secondary btn-sm" onClick={toAuto} {...manAttrs()}>Return to Auto</button>
+      </div>
     </div>
   );
 }
@@ -279,7 +280,7 @@ function FeederDialog({ n, s = 1, hyflow }) {
         <span className={"dlg-foot-meta" + (fdErr ? " sn-err" : "")}>{chg.length > 0 && <React.Fragment><Icon name={fdErr ? "alert-triangle" : "pencil"} size={14} /> {fdErr || chg.length + " unsaved " + (chg.length === 1 ? "change" : "changes")}</React.Fragment>}</span>
         <div className="sn-foot-r">
           <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-          <button className="btn btn-primary" disabled={!chg.length || !!fdErr} title={!chg.length ? "No changes to save" : undefined} onClick={fdSave}>Save</button>
+          <button className="btn btn-primary" disabled={!chg.length || !!fdErr} title={!chg.length ? "No changes to save" : undefined} onClick={fdSave} {...njGateAttrs("Fish Feeding", "Edit Feed Settings", "change feeder settings", !chg.length || !!fdErr)}>Save</button>
         </div>
       </div>
     </Dialog>
@@ -495,9 +496,9 @@ function FeedDistributionDialog({ n, todayTarget }) {
               )}
             </div>
             <div className="fdist-curve-actions">
-              <button className="btn btn-secondary btn-sm" onClick={newCurve}><Icon name="plus" size={14} /> New</button>
-              <button className="btn btn-secondary btn-sm" disabled={!sel} onClick={overwrite}>Overwrite</button>
-              <button className="btn btn-secondary btn-sm" disabled={!sel} onClick={del}><Icon name="trash-2" size={14} /> Delete</button>
+              <button className="btn btn-secondary btn-sm" onClick={newCurve} {...njGateAttrs("Fish Feeding", "Edit Feed Curves", "save a feed curve")}><Icon name="plus" size={14} /> New</button>
+              <button className="btn btn-secondary btn-sm" disabled={!sel} onClick={overwrite} {...njGateAttrs("Fish Feeding", "Edit Feed Curves", "overwrite a feed curve", !sel)}>Overwrite</button>
+              <button className="btn btn-secondary btn-sm" disabled={!sel} onClick={del} {...njGateAttrs("Fish Feeding", "Edit Feed Curves", "delete a feed curve", !sel)}><Icon name="trash-2" size={14} /> Delete</button>
             </div>
           </div>
         </div>
@@ -549,7 +550,7 @@ function FeedDistributionDialog({ n, todayTarget }) {
         <span className="dlg-foot-meta"><Icon name="info" size={14} /> {custom ? "Custom curve: normalised to 100 % across 24 h" : "Even distribution, 4.17 % per hour"}</span>
         <div className="sn-foot-r">
           <button className="btn btn-secondary" onClick={requestCloseDialog}>{dirty ? "Cancel" : "Close"}</button>
-          <button className="btn btn-primary" onClick={commit} disabled={!dirty} title={dirty ? undefined : "Nothing changed yet"}><Icon name="check" size={16} /> Commit</button>
+          <button className="btn btn-primary" onClick={commit} disabled={!dirty} title={dirty ? undefined : "Nothing changed yet"} {...njGateAttrs("Fish Feeding", "Edit Feed Curves", "commit the feed distribution", !dirty)}><Icon name="check" size={16} /> Commit</button>
         </div>
       </div>
     </Dialog>

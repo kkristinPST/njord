@@ -581,7 +581,7 @@ function CmDayDialog({ deptId, deptLabel, date }) {
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
-        <button className="btn btn-primary" onClick={() => { if (!cmGate("edit rounds")) return; closeDialog(); openDialog(<CmLogDialog depts={[{ id: deptId, label: deptLabel }]} deptId={deptId} entry={row} />); }}><Icon name="pencil" size={16} /> Edit round</button>
+        <button className="btn btn-primary" onClick={() => { if (!cmGate("edit rounds")) return; closeDialog(); openDialog(<CmLogDialog depts={[{ id: deptId, label: deptLabel }]} deptId={deptId} entry={row} />); }} {...njGateAttrs("Analytics", "Enter Manual Data", "edit rounds")}><Icon name="pencil" size={16} /> Edit round</button>
       </div>
     </Dialog>
   );
@@ -615,7 +615,7 @@ function CmCell({ value, dec, oor, editing, text, onStart, onCommit, onNav, labe
   }
   return (
     <button type="button" className={"cm-cellbtn" + (text ? " cm-cellbtn-t" : "") + (oor ? " cm-oor" : "")} onClick={onStart} aria-label={label + ": " + (text ? (value || "empty") : (value == null ? "empty" : Number(value).toFixed(dec)))} title="Click to edit"
-      onKeyDown={(e) => { if (e.key.length === 1 && /[\d.,\-a-zA-Z]/.test(e.key)) onStart(); }}>
+      onKeyDown={(e) => { if (e.key.length === 1 && /[\d.,\-a-zA-Z]/.test(e.key)) onStart(); }} {...njGateAttrs("Analytics", "Enter Manual Data", "edit the log")}>
       <span className="cm-cellv">
         {text
           ? (value ? <span className="cm-celltext">{value}</span> : <span className="cm-cellempty">—</span>)
@@ -1030,7 +1030,7 @@ const CmRow = React.memo(function CmRow({ r, k, editCol, flash, valCols, multi, 
       {autoCols.map((a) => <td key={a.id} className="cm-td-auto data">{r.ghost ? <span className="cm-cellempty">—</span> : cmAutoVal(a, r.day, seed).toFixed(a.dec)}</td>)}
       {calcOn.map((c) => { const v = cmCalcVal(c, r, seed); return <td key={c.id} className="cm-td-auto cm-td-calc data">{v == null ? <span className="cm-cellempty">—</span> : v.toFixed(c.dec)}</td>; })}
       <td className="cm-td-open">
-        <button className="cm-openbtn" title="Edit round" aria-label={`Edit the round for ${cmFmt(r.date)}`} onClick={() => api.open(r)}><Icon name="pencil" size={16} /></button>
+        <button className="cm-openbtn" title="Edit round" aria-label={`Edit the round for ${cmFmt(r.date)}`} onClick={() => api.open(r)} {...njGateAttrs("Analytics", "Enter Manual Data", "edit rounds")}><Icon name="pencil" size={16} /></button>
       </td>
     </tr>
   );
@@ -1207,9 +1207,9 @@ function CommissioningScreen({ tab, onTab }) {
               ))}
           </div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
-            <button className="btn btn-secondary" disabled={!depts.length} onClick={() => cmGate("add a row") && openDialog(<CmAddRowDialog depts={depts} deptId={depts[0].id} length={length} onAdded={(dept, d) => { if (cmDayOf(d) <= CM_ELAPSED - range && range !== 0) setRange(0); setFlash((s) => new Set(s).add(dept + "|" + d)); setGotoKey(dept + "|" + d); setEdit({ key: dept + "|" + d, col: navCols[0] }); }} />)}><Icon name="calendar-plus" size={16} /> Add row</button>
+            <button className="btn btn-secondary" disabled={!depts.length} onClick={() => cmGate("add a row") && openDialog(<CmAddRowDialog depts={depts} deptId={depts[0].id} length={length} onAdded={(dept, d) => { if (cmDayOf(d) <= CM_ELAPSED - range && range !== 0) setRange(0); setFlash((s) => new Set(s).add(dept + "|" + d)); setGotoKey(dept + "|" + d); setEdit({ key: dept + "|" + d, col: navCols[0] }); }} />)} {...njGateAttrs("Analytics", "Enter Manual Data", "add a row", !depts.length)}><Icon name="calendar-plus" size={16} /> Add row</button>
             <ExportMenu name={"trial period log " + deptLabel} />
-            <button className="btn btn-primary" disabled={!depts.length} onClick={() => cmGate() && openDialog(<CmLogDialog depts={depts} deptId={depts[0].id} />)}><Icon name="plus" size={16} /> Log water quality</button>
+            <button className="btn btn-primary" disabled={!depts.length} onClick={() => cmGate() && openDialog(<CmLogDialog depts={depts} deptId={depts[0].id} />)} {...njGateAttrs("Analytics", "Enter Manual Data", "log water quality", !depts.length)}><Icon name="plus" size={16} /> Log water quality</button>
           </div>
         </div>
 

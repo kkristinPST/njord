@@ -98,7 +98,7 @@ function EqMaintTab({ equip }) {
           <div className="mnt-sum-cell"><span className="mnt-sum-l">Last service</span><span className="mnt-sum-v">{rows[0] ? rows[0].date : "—"}</span></div>
           <div className="mnt-sum-cell"><span className="mnt-sum-l">Next due</span><span className="mnt-sum-v">{seed.nextDue}</span></div>
           <div className="mnt-sum-cell"><span className="mnt-sum-l">Entries</span><span className="mnt-sum-v data">{rows.length}</span></div>
-          <button className="btn btn-primary btn-sm mnt-add" disabled={adding} aria-pressed={adding} title={adding ? "Save or cancel the entry below first" : undefined} onClick={() => njGate("NJORD", "Log Maintenance", "log maintenance") && setAdding(true)}><Icon name="plus" size={14} /> Log maintenance</button>
+          <button className="btn btn-primary btn-sm mnt-add" disabled={adding} aria-pressed={adding} title={adding ? "Save or cancel the entry below first" : undefined} onClick={() => njGate("NJORD", "Log Maintenance", "log maintenance") && setAdding(true)} {...njGateAttrs("NJORD", "Log Maintenance", "log maintenance", adding)}><Icon name="plus" size={14} /> Log maintenance</button>
         </div>
 
         {adding && (
@@ -119,7 +119,7 @@ function EqMaintTab({ equip }) {
             </label>
             <div className="mnt-form-foot">
               <button className="btn btn-secondary btn-sm" onClick={() => setAdding(false)}>Cancel</button>
-              <button className="btn btn-primary btn-sm" disabled={!valid} onClick={save}><Icon name="check" size={14} /> Save</button>
+              <button className="btn btn-primary btn-sm" disabled={!valid} onClick={save} {...njGateAttrs("NJORD", "Log Maintenance", "log maintenance", !valid)}><Icon name="check" size={14} /> Save</button>
             </div>
           </div>
         )}
@@ -300,7 +300,7 @@ function EqAdminTab({ equip }) {
         <div className="eqx-admin-row"><span className="eqx-admin-l">Error code</span><span className="eqx-admin-v eqx-muted">Not supported</span></div>
       </div>
       <div className="eqx-h eqx-h2"><Icon name="settings-2" size={14} /> Other functions</div>
-      <button className="btn btn-secondary eqx-maint" onClick={resetRuntime}><Icon name="rotate-ccw" size={16} /> Reset total runtime</button>
+      <button className="btn btn-secondary eqx-maint" onClick={resetRuntime} {...njGateAttrs("NJORD", "Configure Sensors", "reset the total runtime")}><Icon name="rotate-ccw" size={16} /> Reset total runtime</button>
     </div>
   );
 }

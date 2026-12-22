@@ -124,7 +124,7 @@ function TrendGroupEditor({ group, seedPens }) {
         <span className="dlg-foot-meta">{sel.size} parameter{sel.size !== 1 ? "s" : ""} selected</span>
         <div style={{ display: "flex", gap: 10 }}>
           <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-          <button className="btn btn-primary" disabled={!canSave} onClick={onSave}>
+          <button className="btn btn-primary" disabled={!canSave} onClick={onSave} {...njGateAttrs("Analytics", "Create & Save Trend Views", "save trend groups", !canSave)}>
             <Icon name="check" size={16} /> {group ? "Save" : "Create"}
           </button>
         </div>
@@ -170,9 +170,9 @@ function TrendGroupCard({ g, onLoad, onEdit, onDuplicate, onDelete }) {
         <div className="tg-card-actions">
           <button className="btn btn-secondary btn-sm" onClick={() => onLoad(g)}><Icon name="line-chart" size={14} /> Load</button>
           <span className="tg-card-actions-r">
-            {owner && <button className="tg-icnbtn" title="Edit group" onClick={() => onEdit(g)}><Icon name="pencil" size={16} /></button>}
-            <button className="tg-icnbtn" title="Duplicate as a starting point" onClick={() => onDuplicate(g)}><Icon name="copy" size={16} /></button>
-            {owner && <button className="tg-icnbtn tg-icnbtn-del" title="Delete group" onClick={() => setConfirmDel(true)}><Icon name="trash-2" size={16} /></button>}
+            {owner && <button className="tg-icnbtn" title="Edit group" onClick={() => onEdit(g)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "edit trend groups")}><Icon name="pencil" size={16} /></button>}
+            <button className="tg-icnbtn" title="Duplicate as a starting point" onClick={() => onDuplicate(g)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "duplicate trend groups")}><Icon name="copy" size={16} /></button>
+            {owner && <button className="tg-icnbtn tg-icnbtn-del" title="Delete group" onClick={() => setConfirmDel(true)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "delete trend groups")}><Icon name="trash-2" size={16} /></button>}
           </span>
         </div>
       )}
@@ -203,9 +203,9 @@ function TrendGroupRow({ g, onLoad, onEdit, onDuplicate, onDelete }) {
       ) : (
         <span className="tg-row-actions">
           <button className="btn btn-secondary btn-sm" onClick={() => onLoad(g)}><Icon name="line-chart" size={14} /> Load</button>
-          {owner && <button className="tg-icnbtn" title="Edit group" onClick={() => onEdit(g)}><Icon name="pencil" size={16} /></button>}
-          <button className="tg-icnbtn" title="Duplicate as a starting point" onClick={() => onDuplicate(g)}><Icon name="copy" size={16} /></button>
-          {owner && <button className="tg-icnbtn tg-icnbtn-del" title="Delete group" onClick={() => setConfirmDel(true)}><Icon name="trash-2" size={16} /></button>}
+          {owner && <button className="tg-icnbtn" title="Edit group" onClick={() => onEdit(g)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "edit trend groups")}><Icon name="pencil" size={16} /></button>}
+          <button className="tg-icnbtn" title="Duplicate as a starting point" onClick={() => onDuplicate(g)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "duplicate trend groups")}><Icon name="copy" size={16} /></button>
+          {owner && <button className="tg-icnbtn tg-icnbtn-del" title="Delete group" onClick={() => setConfirmDel(true)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "delete trend groups")}><Icon name="trash-2" size={16} /></button>}
         </span>
       )}
     </div>
@@ -251,7 +251,7 @@ function TrendGroupsLibrary() {
           <button className={"tg-vt" + (view === "list" ? " on" : "")} title="List view" aria-pressed={view === "list"} onClick={() => setViewP("list")}><Icon name="list" size={16} /></button>
           <button className={"tg-vt" + (view === "cards" ? " on" : "")} title="Card view" aria-pressed={view === "cards"} onClick={() => setViewP("cards")}><Icon name="layout-grid" size={16} /></button>
         </div>
-        <button className="btn btn-primary btn-sm tg-new" onClick={() => tgGate("create trend groups") && openDialog(<TrendGroupEditor seedPens={pens} />)}>
+        <button className="btn btn-primary btn-sm tg-new" onClick={() => tgGate("create trend groups") && openDialog(<TrendGroupEditor seedPens={pens} />)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "create trend groups")}>
           <Icon name="plus" size={14} /> New group
         </button>
       </div>
@@ -260,7 +260,7 @@ function TrendGroupsLibrary() {
           gs.groups.length === 0 ? (
             <NjEmpty size="card" icon="folder-open" title="No trend groups yet"
               body="Plot the parameters you analyse together, then save them as a group to reopen in one click."
-              action={<button className="btn btn-primary btn-sm" onClick={() => tgGate("create trend groups") && openDialog(<TrendGroupEditor seedPens={pens} />)}>
+              action={<button className="btn btn-primary btn-sm" onClick={() => tgGate("create trend groups") && openDialog(<TrendGroupEditor seedPens={pens} />)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "create trend groups")}>
                 <Icon name="plus" size={14} /> New group{pens.length ? ` from current ${pens.length} signals` : ""}</button>} />
           ) : (
             <NjEmpty size="card" reason="search" title="No groups match your search"

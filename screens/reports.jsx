@@ -484,7 +484,7 @@ function ReportBrowser({ current, onOpen, onBuild }) {
           {canCreate && r.owner === rbdMe() && <button className="rb-pin" title={"Edit " + r.name} aria-label={"Edit " + r.name} onClick={() => { closeDialog(); onBuild(rc.byName(r.name)); }}><Icon name="pencil" size={15} /></button>}
           {canCreate && <button className="rb-pin" title={"Duplicate " + r.name} aria-label={"Duplicate " + r.name} onClick={() => { closeDialog(); onBuild(rbdDraftFrom(r, r.name + " (copy)")); }}><Icon name="copy" size={15} /></button>}
           <button className="rb-pin" title="Change history" aria-label={"Change history of " + r.name} onClick={() => openRbdHistory(r.name)}><Icon name="history" size={15} /></button>
-          {canCreate && r.owner === rbdMe() && <button className="rb-pin" title={"Delete " + r.name} aria-label={"Delete " + r.name} onClick={() => rbdConfirmDelete(r.name)}><Icon name="trash-2" size={15} /></button>}
+          {canCreate && r.owner === rbdMe() && <button className="rb-pin" title={"Delete " + r.name} aria-label={"Delete " + r.name} onClick={() => rbdConfirmDelete(r.name)} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "delete custom reports")}><Icon name="trash-2" size={15} /></button>}
         </span>
       )}
       <button className={"rb-pin" + (pins.has(r.name) ? " on" : "")} onClick={() => pins.toggle(r.name)}
@@ -814,9 +814,9 @@ function ReportsScreen() {
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
             {def.custom && <button className="btn btn-secondary" onClick={() => openRbdHistory(report)}><Icon name="history" size={16} /> History</button>}
             {def.custom && canCreate && (mine
-              ? <button className="btn btn-secondary" onClick={() => setBuilding(repCustom.byName(report))}><Icon name="pencil" size={16} /> Edit</button>
-              : <button className="btn btn-secondary" onClick={() => setBuilding(rbdDraftFrom(def, report + " (copy)"))}><Icon name="copy" size={16} /> Duplicate</button>)}
-            {def.custom && canCreate && mine && <button className="icon-btn" title="Delete report" aria-label="Delete report" onClick={() => rbdConfirmDelete(report, null, (n) => setReportRaw(n))}><Icon name="trash-2" size={16} /></button>}
+              ? <button className="btn btn-secondary" onClick={() => setBuilding(repCustom.byName(report))} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "build custom reports")}><Icon name="pencil" size={16} /> Edit</button>
+              : <button className="btn btn-secondary" onClick={() => setBuilding(rbdDraftFrom(def, report + " (copy)"))} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "build custom reports")}><Icon name="copy" size={16} /> Duplicate</button>)}
+            {def.custom && canCreate && mine && <button className="icon-btn" title="Delete report" aria-label="Delete report" onClick={() => rbdConfirmDelete(report, null, (n) => setReportRaw(n))} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "delete custom reports")}><Icon name="trash-2" size={16} /></button>}
             <ExportMenu name={report + " " + repScopeLabel(eff)} />
             <button className="an-cardic" onClick={() => openReportViewer(report, eff)} aria-label="Open in the floating report viewer" title="Open this report in the floating report viewer, so it stays visible while you work on other screens"><Icon name="square-arrow-out-up-right" size={16} /></button>
           </div>

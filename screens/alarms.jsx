@@ -99,12 +99,12 @@ function AlarmDrawer() {
 
             <div className="ad-foot">
               <button className="btn btn-secondary" onClick={() => njInvestigateAlarm(row)}><Icon name="line-chart" size={16} /> Investigate</button>
-              {row.supp === "none" && row.state === "unack" && <button className="btn btn-primary" onClick={() => njAckUndo(row.id)}><Icon name="check" size={16} /> Acknowledge</button>}
+              {row.supp === "none" && row.state === "unack" && <button className="btn btn-primary" {...njGateProps("NJORD", "Acknowledge Alarms", "acknowledge alarms", () => njAckUndo(row.id))}><Icon name="check" size={16} /> Acknowledge</button>}
               {row.supp === "none" && row.state !== "unack" && (() => { const sh = njShelveRule(row); return (
-                <button className="btn btn-secondary" disabled={!sh.ok} title={sh.ok ? "Block this alarm so it stops annunciating" : sh.why} onClick={() => openBlockDialog(row)}><Icon name={sh.ok ? "ban" : "lock"} size={16} /> Block</button>
+                <button className="btn btn-secondary" title={sh.ok ? "Block this alarm so it stops annunciating" : sh.why} {...njGateProps("NJORD", "Block Alarms", "block alarms", () => openBlockDialog(row), !sh.ok)}><Icon name={sh.ok ? "ban" : "lock"} size={16} /> Block</button>
               ); })()}
-              {row.supp === "blocked" && !row.auto && <button className="btn btn-primary" onClick={() => reactivateAlarms(row.id)}><Icon name="bell" size={16} /> Reactivate</button>}
-              {row.supp === "oos" && <button className="btn btn-primary" onClick={() => restoreAlarms(row.id)}><Icon name="bell" size={16} /> Return to service</button>}
+              {row.supp === "blocked" && !row.auto && <button className="btn btn-primary" {...njGateProps("NJORD", "Block Alarms", "reactivate alarms", () => reactivateAlarms(row.id))}><Icon name="bell" size={16} /> Reactivate</button>}
+              {row.supp === "oos" && <button className="btn btn-primary" {...njGateProps("NJORD", "Deactivate Alarms", "return alarms to service", () => restoreAlarms(row.id))}><Icon name="bell" size={16} /> Return to service</button>}
             </div>
           </React.Fragment>
         )}
@@ -301,7 +301,7 @@ function RowActions({ row }) {
       <span className="row-actions">
         {details}
         <InvBtn row={row} />
-        <button className="icnact act-ack" onClick={() => reactivateAlarms(row.id)} title="Unblock this alarm and return it to the active list"><Icon name="bell" size={14} /> Reactivate</button>
+        <button className="icnact act-ack" title="Unblock this alarm and return it to the active list" {...njGateProps("NJORD", "Block Alarms", "reactivate alarms", () => reactivateAlarms(row.id))}><Icon name="bell" size={14} /> Reactivate</button>
       </span>
     );
   }
@@ -310,7 +310,7 @@ function RowActions({ row }) {
       <span className="row-actions">
         {details}
         <InvBtn row={row} />
-        <button className="icnact act-ack" onClick={() => restoreAlarms(row.id)} title="Return alarm to service"><Icon name="bell" size={14} /> Return to service</button>
+        <button className="icnact act-ack" title="Return alarm to service" {...njGateProps("NJORD", "Deactivate Alarms", "return alarms to service", () => restoreAlarms(row.id))}><Icon name="bell" size={14} /> Return to service</button>
       </span>
     );
   }
@@ -318,13 +318,13 @@ function RowActions({ row }) {
     <span className="row-actions">
       {details}
       <InvBtn row={row} />
-      <button className="icnact act-ack" disabled={row.state !== "unack"} onClick={() => njAckUndo(row.id)}
-        title={row.state === "unack" ? "Acknowledge" : "Already acknowledged"}><Icon name="check" size={14} /> Ack</button>
+      <button className="icnact act-ack" title={row.state === "unack" ? "Acknowledge" : "Already acknowledged"}
+        {...njGateProps("NJORD", "Acknowledge Alarms", "acknowledge alarms", () => njAckUndo(row.id), row.state !== "unack")}><Icon name="check" size={14} /> Ack</button>
       {(() => { const sh = njShelveRule(row); return (
-        <button className="icnact" disabled={!sh.ok} onClick={() => openBlockDialog(row)}
-          title={sh.ok ? "Block this alarm so it stops annunciating" : sh.why}><Icon name={sh.ok ? "ban" : "lock"} size={14} /> Block</button>
+        <button className="icnact" title={sh.ok ? "Block this alarm so it stops annunciating" : sh.why}
+          {...njGateProps("NJORD", "Block Alarms", "block alarms", () => openBlockDialog(row), !sh.ok)}><Icon name={sh.ok ? "ban" : "lock"} size={14} /> Block</button>
       ); })()}
-      <button className="icnact act-disable" onClick={() => openOosDialog(row)} title="Take out of service while maintenance work is under way"><Icon name="wrench" size={14} /> Out of service</button>
+      <button className="icnact act-disable" title="Take out of service while maintenance work is under way" {...njGateProps("NJORD", "Deactivate Alarms", "take alarms out of service", () => openOosDialog(row))}><Icon name="wrench" size={14} /> Out of service</button>
     </span>
   );
 }
@@ -358,7 +358,7 @@ function BlockRefusal({ rows, onDone }) {
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className="btn btn-primary" onClick={() => { closeDialog(); setTimeout(() => openOosDialog(rows, onDone), 0); }}><Icon name="wrench" size={16} /> Take out of service</button>
+        <button className="btn btn-primary" {...njGateProps("NJORD", "Deactivate Alarms", "take alarms out of service", () => { closeDialog(); setTimeout(() => openOosDialog(rows, onDone), 0); })}><Icon name="wrench" size={16} /> Take out of service</button>
       </div>
     </Dialog>
   );
@@ -376,7 +376,7 @@ function BlockDialog({ rows, ids, label, onDone, denied }) {
           <div className="shelve-partial">
             <Icon name="shield" size={14} color="var(--warning-text)" />
             <span><b>{denied} of {denied + ids.length}</b> cannot be blocked (critical priority, or Allow blocking = No on the master record) and will stay active.
-              <button className="linkbtn" onClick={() => { closeDialog(); setTimeout(() => openOosDialog(rows.filter((r) => !njShelveRule(r).ok), onDone), 0); }}>Take those out of service</button></span>
+              <button className="linkbtn" {...njGateProps("NJORD", "Deactivate Alarms", "take alarms out of service", () => { closeDialog(); setTimeout(() => openOosDialog(rows.filter((r) => !njShelveRule(r).ok), onDone), 0); })}>Take those out of service</button></span>
           </div>
         )}
         <div>
@@ -462,10 +462,10 @@ function AlarmBulkActions({ rows, sel, selVisible }) {
   const doBulk = (fn, ids) => { fn(ids); sel.clear(); };
   return (
     <BulkBar count={selVisible.length} onClear={sel.clear}>
-      <button className="bb-btn" disabled={!selUnack.length} onClick={() => doBulk(njAckUndo, selUnack)}><Icon name="check" size={14} /> Acknowledge{selUnack.length ? ` (${selUnack.length})` : ""}</button>
-      <button className="bb-btn" onClick={() => openBlockDialog(selRows, sel.clear)}
-        title={blockable === selRows.length ? "Block the selected alarms" : `${selRows.length - blockable} of ${selRows.length} may not be blocked`}><Icon name="ban" size={14} /> Block{blockable !== selRows.length ? ` (${blockable})` : ""}</button>
-      <button className="bb-btn" onClick={() => openOosDialog(selRows, sel.clear)}><Icon name="wrench" size={14} /> Out of service</button>
+      <button className="bb-btn" {...njGateProps("NJORD", "Acknowledge Alarms", "acknowledge alarms", () => doBulk(njAckUndo, selUnack), !selUnack.length)}><Icon name="check" size={14} /> Acknowledge{selUnack.length ? ` (${selUnack.length})` : ""}</button>
+      <button className="bb-btn" title={blockable === selRows.length ? "Block the selected alarms" : `${selRows.length - blockable} of ${selRows.length} may not be blocked`}
+        {...njGateProps("NJORD", "Block Alarms", "block alarms", () => openBlockDialog(selRows, sel.clear))}><Icon name="ban" size={14} /> Block{blockable !== selRows.length ? ` (${blockable})` : ""}</button>
+      <button className="bb-btn" {...njGateProps("NJORD", "Deactivate Alarms", "take alarms out of service", () => openOosDialog(selRows, sel.clear))}><Icon name="wrench" size={14} /> Out of service</button>
     </BulkBar>
   );
 }
@@ -625,8 +625,8 @@ function ActiveAlarmsScreen({ filter = null }) {
             );
           })()}
           <div style={{ marginLeft: "auto" }}>
-            <button className="btn btn-secondary" disabled={!rows.some((r) => r.state === "unack")}
-              onClick={() => {
+            <button className="btn btn-secondary"
+              {...njGateProps("NJORD", "Acknowledge Alarms", "acknowledge alarms", () => {
                 if (!njGate("NJORD", "Acknowledge Alarms", "acknowledge alarms")) return;
                 const ids = rows.filter((r) => r.state === "unack").map((r) => r.id);
                 openDialog(<ConfirmDialog title={"Acknowledge all " + ids.length + " alarms?"}
@@ -634,7 +634,7 @@ function ActiveAlarmsScreen({ filter = null }) {
                   message={"This accepts every standing unacknowledged alarm at once."}
                   detail="Alarms whose condition has not returned to normal stay active in the list. Undo is offered for a few seconds afterwards."
                   confirmLabel={"Acknowledge " + ids.length} onConfirm={() => njAckUndo(ids)} />);
-              }}>
+              }, !rows.some((r) => r.state === "unack"))}>
               <Icon name="check-check" size={16} /> Acknowledge all
             </button>
           </div>
@@ -851,7 +851,7 @@ function DeactivatedAlarmsScreen() {
           )}
         </div>
         <BulkBar count={selVisible.length} onClear={sel.clear}>
-          <button className="bb-btn" onClick={() => doBulk(restoreAlarms, selVisible)}><Icon name="bell" size={14} /> Return to active</button>
+          <button className="bb-btn" {...njGateProps("NJORD", "Deactivate Alarms", "return alarms to service", () => doBulk(restoreAlarms, selVisible))}><Icon name="bell" size={14} /> Return to active</button>
         </BulkBar>
         <div className="tbl-scroll">
         <table className="tbl tbl-striped">

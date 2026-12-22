@@ -366,7 +366,7 @@ function TrendCost({ spanMs, cap, pens, interval }) {
     <div className="an-rb-cost">
       <Icon name="alert-triangle" size={14} color="var(--warning-text)" />
       <span>This range asks the historian for about <b className="data">{total.toLocaleString("nb-NO")}</b> points across {vis} {vis === 1 ? "pen" : "pens"}. It will be slow, and the chart draws at most {cap.toLocaleString("nb-NO")} per pen. Widen the interval, or take the raw data instead.</span>
-      <button className="linkbtn" onClick={() => openTrendExport()}><Icon name="download" size={14} /> Download without plotting</button>
+      <button className="linkbtn" {...njGateProps("Analytics", "Export Trend Data", "download trend data", () => openTrendExport())}><Icon name="download" size={14} /> Download without plotting</button>
     </div>
   );
 }
@@ -509,7 +509,7 @@ function TrendsWorkspace({ tab, onTab }) {
             title="Marks the alarms these signals raised on the timeline and draws the focused pen's alarm limits as static lines. Limits follow the focus: with several pens on their own scales a limit line has no honest position.">
             <Icon name={store.showMarkers ? "bell-ring" : "bell-off"} size={16} /> Alarms
           </button>
-          <button className="btn btn-secondary" onClick={() => openTrendExport()} title="Download the plotted data as CSV / Excel"><Icon name="download" size={16} /> Download</button>
+          <button className="btn btn-secondary" title="Download the plotted data as CSV / Excel" {...njGateProps("Analytics", "Export Trend Data", "download trend data", () => openTrendExport())}><Icon name="download" size={16} /> Download</button>
         </div>
       </div>
 
@@ -591,7 +591,7 @@ function TrendsWorkspace({ tab, onTab }) {
                 and inside one menu it still is — while neither is a daily action worth a slot. */}
             <div className="an-pens-head-r">
               <button className="btn btn-secondary btn-sm" disabled={!pens.length} title="Save the current parameters as a trend group"
-                onClick={() => openTrendGroupEditor(null, pens)}><Icon name="folder-plus" size={14} /> Save group</button>
+                onClick={() => openTrendGroupEditor(null, pens)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "create trend groups", !pens.length)}><Icon name="folder-plus" size={14} /> Save group</button>
               <div style={{ position: "relative" }}>
                 <button className={"btn btn-secondary btn-sm btn-icon" + (moreMenu ? " btn-active" : "")} onClick={() => setMoreMenu((m) => !m)}
                   disabled={!pens.length && !store.hist.length} title="More actions on this signal set" aria-label="More actions on this signal set">

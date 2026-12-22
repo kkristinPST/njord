@@ -236,8 +236,8 @@ function DeadFishScreen() {
       <div className="tank-toolbar">
         <div className="tb-cmds" role="group" aria-label="Process commands">
           <span className="tb-cmds-l">Commands</span>
-          <button className="btn btn-secondary" onClick={emptyCyclone}><Icon name="arrow-down-to-line" size={16} /> Empty cyclone</button>
-          <button className="btn btn-secondary" onClick={startGrinding}><Icon name="cog" size={16} /> Start grinding</button>
+          <button className="btn btn-secondary" onClick={emptyCyclone} {...njGateAttrs("NJORD", "Control Equipment", "empty the cyclone")}><Icon name="arrow-down-to-line" size={16} /> Empty cyclone</button>
+          <button className="btn btn-secondary" onClick={startGrinding} {...njGateAttrs("NJORD", "Control Equipment", "start the grinder")}><Icon name="cog" size={16} /> Start grinding</button>
         </div>
         <button className={"btn btn-secondary" + (dock ? " btn-active" : "")} onClick={() => setDock((d) => !d)}><Icon name="sliders-horizontal" size={16} /> Parameters</button>
         <button className="btn btn-secondary" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={16} /> Trends</button>

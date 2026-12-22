@@ -216,10 +216,10 @@ function HfTankCard({ L }) {
         )}
       </div>
       <div className="hf-actions">
-        <button className={"btn " + (run ? "btn-secondary btn-stop" : "btn-primary")} onClick={toggleRun}>
+        <button className={"btn " + (run ? "btn-secondary btn-stop" : "btn-primary")} onClick={toggleRun} {...njGateAttrs("Fish Feeding", "Pause / Resume Feeding", (run ? "stop" : "start") + " HyFlow feeding")}>
           <Icon name={run ? "square" : "play"} size={14} /> {run ? "Stop feeding" : "Start feeding"}
         </button>
-        <button className="btn btn-secondary" onClick={manualFlush}><Icon name="waves" size={14} /> Manual flush</button>
+        <button className="btn btn-secondary" onClick={manualFlush} {...njGateAttrs("NJORD", "Control Equipment", "flush the HyFlow line")}><Icon name="waves" size={14} /> Manual flush</button>
       </div>
     </div>
   );

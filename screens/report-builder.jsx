@@ -433,7 +433,7 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
           <div className="pagehead-right rbd-actions">
             {why && <span className="rbd-why">{why}</span>}
             <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
-            <button className="btn btn-primary" disabled={!!why} onClick={save} title={why || undefined}><Icon name="check" size={16} /> {editing ? "Save report" : "Create report"}</button>
+            <button className="btn btn-primary" disabled={!!why} onClick={save} title={why || undefined} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "save custom reports", !!why)}><Icon name="check" size={16} /> {editing ? "Save report" : "Create report"}</button>
           </div>
         </div>
       </div>

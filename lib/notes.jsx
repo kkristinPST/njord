@@ -73,8 +73,8 @@ function NoteCard({ n, onArchive, onRestore, showEquip }) {
           <p className="note-card-text">{n.text}</p>
         </div>
         {n.archived
-          ? <button className="btn btn-ghost btn-sm note-act" onClick={onRestore}><Icon name="rotate-ccw" size={12} /> Restore</button>
-          : <button className="btn btn-ghost btn-sm note-act" onClick={onArchive}><Icon name="archive" size={12} /> Archive</button>}
+          ? <button className="btn btn-ghost btn-sm note-act" {...njGateProps("NJORD", "Create & Edit Notes", "restore a note", onRestore)}><Icon name="rotate-ccw" size={12} /> Restore</button>
+          : <button className="btn btn-ghost btn-sm note-act" {...njGateProps("NJORD", "Create & Edit Notes", "archive a note", onArchive)}><Icon name="archive" size={12} /> Archive</button>}
       </div>
       <div className="note-card-foot">
         {showEquip && n.tag
@@ -152,7 +152,7 @@ function NoteComposer({ fixedEquip, onSaved }) {
         <textarea maxLength={NJ_MAX.text} className="oos-input note-ta" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Describe the deviation or information…" /><NjCount value={text} max={NJ_MAX.text} />
       </label>
       <div className="note-form-foot">
-        <button className="btn btn-primary" disabled={!canSave} onClick={save}><Icon name="plus" size={16} /> Save note</button>
+        <button className="btn btn-primary" {...njGateProps("NJORD", "Create & Edit Notes", "add a note", save, !canSave)}><Icon name="plus" size={16} /> Save note</button>
       </div>
     </div>
   );
@@ -199,8 +199,8 @@ function NoteDetail({ n, onBack }) {
       </div>
       <div className="note-detail-actions">
         {n.archived
-          ? <button className="btn btn-secondary btn-sm" onClick={() => { if (store.setArchived(n.id, false)) onBack(); }}><Icon name="rotate-ccw" size={14} /> Restore</button>
-          : <button className="btn btn-secondary btn-sm" onClick={() => { if (store.setArchived(n.id, true)) onBack(); }}><Icon name="archive" size={14} /> Archive</button>}
+          ? <button className="btn btn-secondary btn-sm" {...njGateProps("NJORD", "Create & Edit Notes", "restore a note", () => { if (store.setArchived(n.id, false)) onBack(); })}><Icon name="rotate-ccw" size={14} /> Restore</button>
+          : <button className="btn btn-secondary btn-sm" {...njGateProps("NJORD", "Create & Edit Notes", "archive a note", () => { if (store.setArchived(n.id, true)) onBack(); })}><Icon name="archive" size={14} /> Archive</button>}
       </div>
     </div>
   );

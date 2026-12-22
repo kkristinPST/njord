@@ -157,7 +157,7 @@ function OcDutyList({ find = "", flash, page }) {
             );
           })}
           {!groups.length && <tr><td colSpan={7}>{page && window.NjEmpty
-            ? <NjEmpty size="card" icon="phone-off" title="No paging groups yet" body="A group sets which alarms are sent, when, and to whom in what order." action={<button className="btn btn-primary btn-sm" onClick={() => window.openOnCallEditor(null)}><Icon name="plus" size={14} /> New group</button>} />
+            ? <NjEmpty size="card" icon="phone-off" title="No paging groups yet" body="A group sets which alarms are sent, when, and to whom in what order." action={<button className="btn btn-primary btn-sm" onClick={() => window.openOnCallEditor(null)} {...njGateAttrs("On-call", "Edit Paging Groups", "create a paging group")}><Icon name="plus" size={14} /> New group</button>} />
             : <span className="ocr-empty">No paging groups yet. Create one with New group under Settings · On-call.</span>}</td></tr>}
           {fq && groups.length > 0 && !nHit && <tr><td colSpan={7}><span className="ocr-empty">No one matching “{find.trim()}” is in a paging group.</span></td></tr>}
         </tbody>
@@ -180,7 +180,7 @@ function OclPendingPop({ anchor, onClose }) {
           <div className="dl-pend-row" key={c.id}>
             <span className="dl-pend-at data">{njOcFmtAt(c.at)}</span>
             <span className="dl-pend-w"><b>{c.op === "add" ? "Add" : "Remove"}</b> {ocMember(c.mid).name}<span className="dl-sub">{gname(c.gid)} · {ocTierLabel(c.tier)}</span></span>
-            {ocCanEdit(c.tier) ? <button className="oc-chip-x" title="Cancel" onClick={() => oclCancel(c.id)}><Icon name="x" size={14} /></button> : <span className="oc-chip-lock" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={13} /></span>}
+            {ocCanEdit(c.tier) ? <button className="oc-chip-x" title="Cancel" onClick={() => oclCancel(c.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "cancel a planned change")}><Icon name="x" size={14} /></button> : <span className="oc-chip-lock" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={13} /></span>}
           </div>
         ))}
         {!list.length && <div className="dl-pend-none">Nothing planned yet.</div>}

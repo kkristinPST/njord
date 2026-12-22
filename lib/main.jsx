@@ -39,6 +39,8 @@ function ComingSoon({ id }) {
 }
 
 function App() {
+  // role permissions changed (Settings · Roles, session role): gated buttons on the page re-render
+  if (window.usePerms) usePerms();
   // after a restart (njRestart) come back to the screen it was started from, not the Dashboard
   const [active, setActive] = React.useState(() => { try { const r = sessionStorage.getItem("nj_restart_route"); sessionStorage.removeItem("nj_restart_route"); return r && SCREENS[r] ? r : "start"; } catch (e) { return "start"; } });
   // __njRoute mirrors the live route so shared code (njPickContext) can tell which top-level

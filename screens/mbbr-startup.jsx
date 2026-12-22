@@ -715,7 +715,7 @@ function MbbrStartupScreen({ tab, onTab }) {
 
       <div className="card">
         <div className="cm-chartsel">
-          <button className="btn btn-secondary btn-sm mb-logbtn" onClick={() => mbGate() && openDialog(<MbLogDialog deptId={deptId} deptLabel={deptLabel} strat={strat} />)}><Icon name="plus" size={14} /> Log round</button>
+          <button className="btn btn-secondary btn-sm mb-logbtn" onClick={() => mbGate() && openDialog(<MbLogDialog deptId={deptId} deptLabel={deptLabel} strat={strat} />)} {...njGateAttrs("Analytics", "Enter Manual Data", "log a round")}><Icon name="plus" size={14} /> Log round</button>
         </div>
 
         <div className="cm-gridhint">
@@ -814,7 +814,7 @@ function MbbrStartupScreen({ tab, onTab }) {
                     {fW > 0 && <td className="cm-td-fill" />}
                     <td className="cm-td-open">
                       <button className="cm-openbtn" title="Edit round" aria-label={`Edit the round for ${cmFmt(r.date)}`}
-                        onClick={() => mbGate("edit rounds") && openDialog(<MbLogDialog deptId={deptId} deptLabel={deptLabel} strat={strat} entry={mbStore.row(deptId, r.date) || mbStore.blank(r.date)} />)}>
+                        onClick={() => mbGate("edit rounds") && openDialog(<MbLogDialog deptId={deptId} deptLabel={deptLabel} strat={strat} entry={mbStore.row(deptId, r.date) || mbStore.blank(r.date)} />)} {...njGateAttrs("Analytics", "Enter Manual Data", "edit rounds")}>
                         <Icon name="pencil" size={16} />
                       </button>
                     </td>

@@ -819,7 +819,8 @@ function ExportMenu({ label = "Download", icon = "download", primary, disabled, 
   };
   return (
     <div className="exp-menu" ref={wrapRef}>
-      <button className={cls} disabled={disabled} onClick={() => (open || !window.njGate || njGate("Analytics", "Export Trend Data", "download data")) && setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}>
+      <button className={cls} disabled={disabled} onClick={() => (open || !window.njGate || njGate("Analytics", "Export Trend Data", "download data")) && setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}
+        {...(window.njGateProps && !open ? njGateProps("Analytics", "Export Trend Data", "download data", () => (!window.njGate || njGate("Analytics", "Export Trend Data", "download data")) && setOpen(true), disabled) : {})}>
         <Icon name={icon} size={btnClass ? 14 : 16} /> {label} <Icon name="chevron-down" size={14} />
       </button>
       {open && (

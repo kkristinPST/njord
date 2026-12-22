@@ -148,6 +148,8 @@ const deStore = {
 // The write dialogs open through deOpen, so a viewer is asked to sign in before typing anything.
 function deGate(what) { return njGate("Analytics", "Enter Manual Data", what || "enter manual data"); }
 function deOpen(node) { if (deGate()) openDialog(node); }
+// the same rule on a button: disabled with the reason when the role lacks Enter Manual Data
+function deGateAttrs(what, own) { return njGateAttrs("Analytics", "Enter Manual Data", what || "enter manual data", own); }
 function useManualTags() { return React.useSyncExternalStore(deStore.subscribe, deStore.tagsSnap); }
 function useManualFolders() { return React.useSyncExternalStore(deStore.subscribe, deStore.foldersSnap); }
 
@@ -447,6 +449,7 @@ function DeMatrix({ rows, showPath, onDone }) {
                 <td className="de-mx-v">
                   <span className={"de-mx-inw" + (oorOf(t) ? " oor" : "")}>
                     <input maxLength={NJ_MAX.value} className="de-input data" inputMode={deIsNumeric(t) ? "decimal" : "text"} placeholder="—"
+                      disabled={njDenied("Analytics", "Enter Manual Data")} title={njDenied("Analytics", "Enter Manual Data") ? njDeniedTitle("Enter Manual Data") : undefined}
                       ref={(el) => { cellRef.current[t.id] = el; }} onKeyDown={(e) => onKey(e, i)}
                       aria-label={"New value for " + t.name} value={vals[t.id] || ""} onChange={(e) => set(t.id, e.target.value)} />
                     {t.unit && <span className="de-mx-u">{t.unit}</span>}
@@ -469,7 +472,7 @@ function DeMatrix({ rows, showPath, onDone }) {
           : "Type the readings you have · blank rows are left alone"}</span>
         <div className="de-mxbar-b">
           <button className="btn btn-secondary" disabled={!entries.length} onClick={() => { setVals({}); setNotes({}); }}>Clear</button>
-          <button className="btn btn-primary" disabled={!entries.length} onClick={save}><Icon name="check" size={16} /> Save {entries.length || ""} reading{entries.length === 1 ? "" : "s"}</button>
+          <button className="btn btn-primary" disabled={!entries.length} onClick={save} {...deGateAttrs("save readings", !entries.length)}><Icon name="check" size={16} /> Save {entries.length || ""} reading{entries.length === 1 ? "" : "s"}</button>
         </div>
       </div>
     </div>
@@ -495,8 +498,8 @@ function TagDetailDialog({ tagId, existingPaths }) {
           </div>
           <div className="de-detail-actions">
             {numeric && <TrendBtn id={"MAN-" + tag.id} manual={tag.id} tag={tag.name} name={tag.name} unit={tag.unit} value={deNum(tag)} group="Manual" title="Send to Trends" />}
-            <button className="btn btn-secondary btn-sm" onClick={() => deOpen(<TagDialog tag={tag} existingPaths={existingPaths} />)}><Icon name="pencil" size={14} /> Edit</button>
-            <button className="btn btn-primary btn-sm" onClick={() => deOpen(<RecordValueDialog tag={tag} />)}><Icon name="plus" size={14} /> Add</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => deOpen(<TagDialog tag={tag} existingPaths={existingPaths} />)} {...deGateAttrs()}><Icon name="pencil" size={14} /> Edit</button>
+            <button className="btn btn-primary btn-sm" onClick={() => deOpen(<RecordValueDialog tag={tag} />)} {...deGateAttrs()}><Icon name="plus" size={14} /> Add</button>
           </div>
         </div>
         <div className="de-detail-grid">
@@ -720,7 +723,7 @@ function OverflowMenu({ items, onClose }) {
     <div className="de-menu" role="menu" ref={ref} style={{ position: "fixed", top: pos ? pos.top : -9999, left: pos ? pos.left : -9999, right: "auto", zIndex: 2700 }}>
       {items.map((it, i) => it.sep
         ? <div className="de-menu-sep" key={i} />
-        : <button key={i} className={"de-menu-item" + (it.danger ? " danger" : "")} role="menuitem" onClick={() => { onClose(); it.onClick(); }}>
+        : <button key={i} className={"de-menu-item" + (it.danger ? " danger" : "")} role="menuitem" onClick={() => { onClose(); it.onClick(); }} {...(it.gate ? deGateAttrs() : {})}>
             <Icon name={it.icon} size={16} /> <span>{it.label}</span>
           </button>)}
     </div>, document.body)}</>;
@@ -734,13 +737,13 @@ function MeasurementRow({ tag, paths, onEnter, showPath }) {
   const st = deState(tag);
   const last = (tag.history || [])[0];
   const items = [
-    { icon: "pencil", label: "Edit tag details", onClick: () => deOpen(<TagDialog tag={tag} existingPaths={paths} />) },
+    { icon: "pencil", label: "Edit tag details", gate: true, onClick: () => deOpen(<TagDialog tag={tag} existingPaths={paths} />) },
     { icon: "history", label: "View value history", onClick: () => openDialog(<TagDetailDialog tagId={tag.id} existingPaths={paths} />) },
     ...(numeric ? [{ icon: "line-chart", label: "Send to Trends", onClick: () => njSendToTrend("MAN-" + tag.id, { manual: tag.id, name: tag.name, unit: tag.unit, value: deNum(tag), group: "Manual" }) }] : []),
     { sep: true },
-    { icon: "copy", label: "Duplicate", onClick: () => { if (!deGate()) return; deStore.duplicateTag(tag.id); njToast(`"${tag.name}" duplicated.`); } },
-    { icon: "folder-input", label: "Move to folder…", onClick: () => deOpen(<MoveTagDialog tag={tag} existingPaths={paths} />) },
-    { icon: "trash-2", label: "Delete tag", danger: true, onClick: () => deOpen(<DeleteTagConfirm tag={tag} />) },
+    { icon: "copy", label: "Duplicate", gate: true, onClick: () => { if (!deGate()) return; deStore.duplicateTag(tag.id); njToast(`"${tag.name}" duplicated.`); } },
+    { icon: "folder-input", label: "Move to folder…", gate: true, onClick: () => deOpen(<MoveTagDialog tag={tag} existingPaths={paths} />) },
+    { icon: "trash-2", label: "Delete tag", danger: true, gate: true, onClick: () => deOpen(<DeleteTagConfirm tag={tag} />) },
   ];
   return (
     <div className={"de-meas" + (st && st.kind !== "ok" ? " de-meas-oor" : "")}>
@@ -761,7 +764,7 @@ function MeasurementRow({ tag, paths, onEnter, showPath }) {
                 <Icon name="alert-triangle" size={12} /> {st.label}</span>
           : deHasRange(tag) ? <span className="de-meas-range data">{deFmtRange(tag)}</span> : null}
       </div>
-      <button className="btn btn-secondary btn-sm de-enter-btn" onClick={() => onEnter(tag)}><Icon name="plus" size={14} /> Add value</button>
+      <button className="btn btn-secondary btn-sm de-enter-btn" onClick={() => onEnter(tag)} {...deGateAttrs()}><Icon name="plus" size={14} /> Add value</button>
       <div className="de-meas-morewrap">
         <button className={"de-more" + (menu ? " open" : "")} aria-label="More actions" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}><Icon name="more-vertical" size={20} /></button>
         {menu && <OverflowMenu items={items} onClose={() => setMenu(false)} />}
@@ -774,12 +777,12 @@ function MeasurementRow({ tag, paths, onEnter, showPath }) {
 function LocationRow({ node, name, depth, count, active, hasKids, isCol, paths, onSelect, onToggle }) {
   const [menu, setMenu] = React.useState(false);
   const items = [
-    { icon: "plus", label: "New measurement here", onClick: () => deOpen(<TagDialog existingPaths={paths} seedPath={node} />) },
-    { icon: "folder-plus", label: "New subfolder", onClick: () => deOpen(<FolderDialog existingPaths={paths} seedParent={node} />) },
+    { icon: "plus", label: "New measurement here", gate: true, onClick: () => deOpen(<TagDialog existingPaths={paths} seedPath={node} />) },
+    { icon: "folder-plus", label: "New subfolder", gate: true, onClick: () => deOpen(<FolderDialog existingPaths={paths} seedParent={node} />) },
     { sep: true },
-    { icon: "pencil", label: "Rename", onClick: () => deOpen(<RenameFolderDialog src={node} existingPaths={paths} />) },
-    { icon: "copy", label: "Duplicate folder", onClick: () => deOpen(<DuplicateFolderDialog src={node} existingPaths={paths} />) },
-    { icon: "trash-2", label: "Delete folder", danger: true, onClick: () => deOpen(<DeleteFolderConfirm path={node} tagCount={count} subCount={0} />) },
+    { icon: "pencil", label: "Rename", gate: true, onClick: () => deOpen(<RenameFolderDialog src={node} existingPaths={paths} />) },
+    { icon: "copy", label: "Duplicate folder", gate: true, onClick: () => deOpen(<DuplicateFolderDialog src={node} existingPaths={paths} />) },
+    { icon: "trash-2", label: "Delete folder", danger: true, gate: true, onClick: () => deOpen(<DeleteFolderConfirm path={node} tagCount={count} subCount={0} />) },
   ];
   return (
     <div className={"de-loc" + (active ? " active" : "")} style={{ paddingLeft: 8 + depth * 16 }}>
@@ -867,7 +870,7 @@ function DataEntryScreen({ tab, onTab }) {
         <aside className="de-rail" aria-label="Locations">
           <div className="de-rail-head">
             <span className="eyebrow">Locations</span>
-            <button className="de-rail-add" title="New folder" onClick={() => deOpen(<FolderDialog existingPaths={paths} />)}><Icon name="folder-plus" size={16} /></button>
+            <button className="de-rail-add" title="New folder" onClick={() => deOpen(<FolderDialog existingPaths={paths} />)} {...deGateAttrs()}><Icon name="folder-plus" size={16} /></button>
           </div>
           <div className="de-rail-scroll">
             <button className={"de-loc de-loc-all" + (active === "" && !query ? " active" : "")} onClick={() => { setActive(""); setQ(""); }}>
@@ -893,7 +896,7 @@ function DataEntryScreen({ tab, onTab }) {
                     onClick={() => setView(v.k)}><Icon name={v.icon} size={14} /> {v.label}</button>
                 ))}
               </div>
-              <button className={"btn " + (view === "table" ? "btn-secondary" : "btn-primary")} onClick={() => deOpen(<TagDialog existingPaths={paths} seedPath={active || ""} />)}><Icon name="plus" size={16} /> New tag</button>
+              <button className={"btn " + (view === "table" ? "btn-secondary" : "btn-primary")} onClick={() => deOpen(<TagDialog existingPaths={paths} seedPath={active || ""} />)} {...deGateAttrs()}><Icon name="plus" size={16} /> New tag</button>
             </div>
           </div>
 
@@ -912,7 +915,7 @@ function DataEntryScreen({ tab, onTab }) {
                 : <NjEmpty size="card" icon="clipboard-list"
                     title={subfolders.length ? "Nothing measured at this level" : "No measurements in this location yet"}
                     body={subfolders.length ? "Open a subfolder above to reach its measurement points." : "Create the first tag for this location to start logging readings against it."}
-                    action={!subfolders.length ? <button className="btn btn-primary" onClick={() => deOpen(<TagDialog existingPaths={paths} seedPath={active || ""} />)}><Icon name="plus" size={16} /> New tag</button> : null} />
+                    action={!subfolders.length ? <button className="btn btn-primary" onClick={() => deOpen(<TagDialog existingPaths={paths} seedPath={active || ""} />)} {...deGateAttrs()}><Icon name="plus" size={16} /> New tag</button> : null} />
             )}
             {visible.length > 0 && (view === "table"
               ? <DeMatrix rows={visible} showPath={showPath} />

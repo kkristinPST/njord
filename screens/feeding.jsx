@@ -310,7 +310,7 @@ function FfRow({ f, t, n }) {
   if (f.key === "boost") return (
     <div className="ff-row ff-row-act"><span className="ff-row-l">Boost feed</span><button className="btn btn-secondary btn-sm" onClick={() => njGate("Fish Feeding", "Adjust Feed Rate", "boost feed") && openDialog(<ConfirmDialog title={"Start a feed boost on Tank " + n + "?"} icon="utensils"
       message="The feed screw runs one extra minute of feed now, on top of the plan." detail="Logged to Maneuver History." confirmLabel="Start boost"
-      onConfirm={() => njToast("Feed boost started on Tank " + n + " · 1 min.", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"))} />)}>Start</button></div>
+      onConfirm={() => njToast("Feed boost started on Tank " + n + " · 1 min.", "Maneuver History", () => window.__njNavigate && window.__njNavigate("maneuver"))} />)} {...njGateAttrs("Fish Feeding", "Adjust Feed Rate", "boost feed")}>Start</button></div>
   );
   return (
     <div className="ff-row"><span className="ff-row-l">{f.label}</span><span className="data ff-row-v">{f.get(t)}</span><span className="ff-row-u">{f.unit || ""}</span></div>
