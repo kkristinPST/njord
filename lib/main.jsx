@@ -29,7 +29,7 @@ function ComingSoon({ id }) {
       </div>
       <div className="card" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: "72px 24px", textAlign: "center" }}>
         <span style={{ width: 56, height: 56, borderRadius: "var(--r-lg)", background: "var(--slate-100)", color: "var(--slate-400)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-          <Icon name={item.icon} size={26} />
+          <Icon name={item.icon} size={28} />
         </span>
         <div className="body-strong">{item.label} is queued for redesign</div>
         <p className="body" style={{ maxWidth: 360, margin: 0 }}>Pick this page from the sidebar list to design it next.</p>
@@ -88,6 +88,21 @@ function App() {
 const SignInC = window.SignInScreen, IdleGuardC = window.IdleGuard;
 const NJ_VIEW_ONLY = !!(window.njViewOnly && njViewOnly());
 if (NJ_VIEW_ONLY) window.NJ_SESSION_ROLES = ["Viewer"];
+// Signed in: the session has the roles of the account that signed in (Settings · Users), so
+// signing in as an Operator-only user gives Operator rights. Read live, so a role edit applies at
+// once. undefined falls through njSessionRoles (screens/settings.jsx) to its old rules: the demo
+// "Use for my session" role when one is set, and the first account for a name not on the roster
+// (the built-in E. Sørensen account).
+else {
+  try {
+    Object.defineProperty(window, "NJ_SESSION_ROLES", { configurable: true, get() {
+      if (typeof njPerms !== "undefined" && njPerms.session) return undefined;
+      if (typeof USERS === "undefined") return undefined;
+      const me = njSessionUser(), u = USERS.find((x) => x.first + " " + x.last === me);
+      return u && u.roles && u.roles.length ? u.roles.slice() : undefined;
+    } });
+  } catch (e) {}
+}
 function Root() {
   const [signin, setSignin] = React.useState(() => !!(window.njSession && njSession.review));
   React.useEffect(() => {

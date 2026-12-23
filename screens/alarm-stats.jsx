@@ -184,9 +184,8 @@ function PerfTile({ label, value, unit, note, target, grade, onSetTarget }) {
       <span className="as-perf-l">{label}</span>
       <span className="as-perf-v data">{value}{unit ? <span className="u"> {unit}</span> : null}</span>
       <span className="as-perf-n">{note}</span>
-      {target == null
-        ? <button className="as-perf-t none" onClick={onSetTarget} title="Set a target for this metric in Settings · General">No target set</button>
-        : <span className={"as-perf-t " + (grade || "")}>{grade === "pass" ? "Within" : "Over"} target {target}</span>}
+      {/* no target: nothing here; the card's footer says ungraded metrics are reported, with Set targets */}
+      {target != null && <span className={"as-perf-t " + (grade || "")}>{grade === "pass" ? "Within" : "Over"} target {target}</span>}
     </div>
   );
 }
@@ -312,7 +311,7 @@ function PerDayCard({ data }) {
       <div className="card-head">
         <div className="card-head-l">
           <Icon name="bar-chart-2" size={16} color="var(--slate-600)" />
-          <span className="card-title">Alarms per {data.bucket}</span>
+          <span className="card-title">Alarms per {data.bucket.toLowerCase()}</span>
         </div>
         <span className="caption">activations · by priority</span>
       </div>
@@ -513,7 +512,7 @@ const AS_COLS = [
   { k: "level", label: "Priority" },
   { k: "ev",    label: "Last Event" },
   { k: "last",  label: "Last activation" },
-  { k: "n",     label: "In Range", num: true },
+  { k: "n",     label: "In range", num: true },
   { k: "total", label: "Total activations", num: true },
 ];
 const AS_EV_ICON = { "Returned": "corner-down-left", "Acknowledged": "check", "Returned to service": "rotate-ccw" };
@@ -618,7 +617,7 @@ function AsSummary({ data, prev }) {
         deltaDir="flat" icon="bell-ring" />
       <KpiCard label="Critical" value={String(critN)} delta={((critN / (data.total || 1)) * 100).toFixed(1) + " % of total"} deltaDir="flat" icon="alert-octagon" />
       <KpiCard label="High" value={String(highN)} delta={((highN / (data.total || 1)) * 100).toFixed(1) + " % of total"} deltaDir="flat" icon="alert-triangle" />
-      <KpiCard label={"Busiest " + data.bucket} value={data.busiest ? data.busiest.day : "—"} delta={busiestTot + " activations"} deltaDir="flat" icon="calendar" />
+      <KpiCard label={"Busiest " + data.bucket.toLowerCase()} value={data.busiest ? data.busiest.day : "—"} delta={busiestTot + " activations"} deltaDir="flat" icon="calendar" />
     </div>
   );
 }

@@ -30,7 +30,7 @@ const WF_CAT = [
 // (FACILITY_TANKS) — the register must not display a registration its own setup cannot produce.
 // deptId is the identity: two departments are named DPT2.
 const WF_REGS = [
-  { id: "R-2603", batch: "21-2-21-0-26-26", loc: "DPT2 · Tank 6", deptId: "b1-d2", dept: "DPT2", tank: "Tank 6", period: "Mar 2026", created: "05/03/2026", modified: "05/03/2026", user: "E. Sørensen", done: 7,   fish: 200, state: "ongoing" },
+  { id: "R-2603", batch: "21-2-21-0-26-26", loc: "DPT2 · Tank 6", deptId: "b1-d2", dept: "DPT2", tank: "Tank 6", period: "Mar 2026", created: "04/03/2026", modified: "04/03/2026", user: "E. Sørensen", done: 7,   fish: 200, state: "ongoing" },
   { id: "R-2602", batch: "21-2-21-0-26-26", loc: "DPT2 · Tank 7", deptId: "b1-d2", dept: "DPT2", tank: "Tank 7", period: "Mar 2026", created: "02/03/2026", modified: "03/03/2026", user: "S. King",     done: 180, fish: 200, state: "ongoing" },
   { id: "R-2601", batch: "21-2-11-0-26-26", loc: "DPT1 · Tank 1", deptId: "b1-d1", dept: "DPT1", tank: "Tank 1", period: "Feb 2026", created: "27/02/2026", modified: "27/02/2026", user: "M. Haugen",   done: 200, fish: 200, state: "complete" },
   { id: "R-2600", batch: "21-2-11-0-26-26", loc: "DPT1 · Tank 3", deptId: "b1-d1", dept: "DPT1", tank: "Tank 3", period: "Feb 2026", created: "24/02/2026", modified: "24/02/2026", user: "E. Sørensen", done: 150, fish: 150, state: "complete" },
@@ -102,8 +102,8 @@ function WfRegistrationsCard({ onOpen, onNew, limit }) {
     <div className="card">
       <div className="card-head">
         <div className="card-head-l"><Icon name="clipboard-list" size={16} color="var(--slate-600)" /><span className="card-title">Welfare registrations</span></div>
-        <div className="segmented">
-          {["All", "Ongoing", "Completed"].map((s) => <button key={s} className={"seg" + (s === scope ? " active" : "")} onClick={() => setScope(s)}>{s}</button>)}
+        <div className="segmented" role="group" aria-label="Registration state">
+          {["All", "Ongoing", "Completed"].map((s) => <button key={s} className={"seg" + (s === scope ? " active" : "")} aria-pressed={s === scope} onClick={() => setScope(s)}>{s}</button>)}
         </div>
       </div>
       <div className="filterbar">
@@ -243,10 +243,10 @@ function WfSetup({ onStart, onCancel, onDirty }) {
         </div>
       </div>
 
-      <div className="wf-sec-h">Indicators to score <span className="caption">{sel.size} of {WF_INDICATORS.length} selected</span>
+      <div className="wf-sec-h">Indicators to score <span className="caption">{sel.size + meas.size} of {WF_INDICATORS.length + WF_MEASURES.length} selected</span>
         <span className="wf-sec-act">
-          <button className="linkbtn" onClick={() => setSel(new Set(WF_INDICATORS))}>Select all</button>
-          <button className="linkbtn" onClick={() => setSel(new Set())}>Clear</button>
+          <button className="linkbtn" onClick={() => { setSel(new Set(WF_INDICATORS)); setMeas(new Set(WF_MEASURES)); }}>Select all</button>
+          <button className="linkbtn" onClick={() => { setSel(new Set()); setMeas(new Set()); }}>Clear</button>
         </span>
       </div>
       <div className="wf-checkgrid" data-dt-list="">
@@ -289,9 +289,9 @@ function WfSetup({ onStart, onCancel, onDirty }) {
 }
 
 // ───────────────────────── per-fish scoring ─────────────────────────
-function WfScoreSelect({ value, onChange }) {
+function WfScoreSelect({ value, onChange, label }) {
   return (
-    <span className="score-sel">
+    <span className="score-sel" role="group" aria-label={label}>
       {[0, 1, 2, 3].map((n) => (
         <button key={n} className={"score-cell" + (value === n ? " sel" + n : "")} aria-pressed={value === n} onClick={() => onChange(n)}>{n}</button>
       ))}
@@ -303,22 +303,33 @@ function wfSeedScores(reg, fish, inds) {
   inds.forEach((ind, i) => { const h = (wfHash(reg.id + ind) + fish * 7 + i * 13) % 13; o[ind] = h === 0 ? 2 : h < 3 ? 1 : 0; });
   return o;
 }
+// Only fish that were already scored before this session carry scores (the stored record). The
+// fish being scored now, and every fish after it, start blank: nothing is saved that nobody entered.
+function wfStoredScores(reg, fish, inds) {
+  const scored = reg.state === "complete" ? fish <= reg.fish : fish < reg.done;
+  return scored ? wfSeedScores(reg, fish, inds) : {};
+}
 function WfScoring({ reg, onDone }) {
   const inds = reg.inds && reg.inds.length ? reg.inds : WF_INDICATORS;
   const groups = WF_GROUPS.map((g) => ({ group: g.group, items: g.items.filter((i) => inds.includes(i)) })).filter((g) => g.items.length);
   const [fish, setFish] = React.useState(Math.max(1, reg.done));
-  const [scores, setScores] = React.useState(() => wfSeedScores(reg, Math.max(1, reg.done), inds));
-  // Every move between fish SAVES the current fish first: the chevrons and Previous used to
-  // re-seed the scores and silently throw away what had just been entered.
+  const [scores, setScores] = React.useState(() => wfStoredScores(reg, Math.max(1, reg.done), inds));
+  // Every move between fish keeps the current fish's entries first: the chevrons and Previous
+  // used to re-seed the scores and silently throw away what had just been entered.
   const saved = React.useRef({});
   // a viewer may page through the fish; scoring and saving need Register Welfare Scoring
   const view = njViewing();
   const wfGate = (what) => njGate("Fish Biology", "Register Welfare Scoring", what);
+  const missing = inds.filter((i) => scores[i] == null).length;
+  const touched = missing < inds.length;
+  // Save needs a score for every selected indicator; Save & close may also leave a fish untouched
+  const needAll = missing > 0 ? "Score every indicator first (" + missing + " left)" : "";
   const go = (d) => {
     const n = Math.min(reg.fish, Math.max(1, fish + d));
-    if (!view) saved.current[fish] = scores;
-    setFish(n); setScores(saved.current[n] || wfSeedScores(reg, n, inds));
+    if (!view && touched) saved.current[fish] = scores;
+    setFish(n); setScores(saved.current[n] || wfStoredScores(reg, n, inds));
   };
+  const zeroRest = () => setScores((s) => { const o = { ...s }; inds.forEach((i) => { if (o[i] == null) o[i] = 0; }); return o; });
   return (
     <div className="card">
       <div className="bio-scorehead">
@@ -338,7 +349,7 @@ function WfScoring({ reg, onDone }) {
                 <button className="wf-guide-btn" onClick={() => openDialog(<WfScoreGuide indicator={ind} />)}
                   title={"How to score " + ind + " · reference photos"} aria-label={"Scoring guide for " + ind}><Icon name="info" size={14} /></button>
               </span>
-              <WfScoreSelect value={scores[ind]} onChange={(n) => view ? njAskSignIn("score fish") : setScores((s) => ({ ...s, [ind]: n }))} />
+              <WfScoreSelect label={"Score for " + ind} value={scores[ind]} onChange={(n) => view ? njAskSignIn("score fish") : setScores((s) => ({ ...s, [ind]: n }))} />
             </div>
           ))}
         </React.Fragment>
@@ -348,9 +359,11 @@ function WfScoring({ reg, onDone }) {
           <Icon name="message-square" size={16} color="var(--slate-400)" />
           <input maxLength={NJ_MAX.reason} placeholder="Note for this fish…" readOnly={view} onMouseDown={view ? (e) => { e.preventDefault(); njAskSignIn("score fish"); } : undefined} />
         </div>
-        <button className="btn btn-ghost" onClick={() => wfGate("save welfare scores") && onDone()} {...njGateAttrs("Fish Biology", "Register Welfare Scoring", "save welfare scores")}>Save &amp; close</button>
-        <button className="btn btn-secondary" onClick={() => wfGate("save welfare scores") && go(-1)} {...njGateAttrs("Fish Biology", "Register Welfare Scoring", "save welfare scores")}>Save &amp; previous</button>
-        <button className="btn btn-primary" onClick={() => wfGate("save welfare scores") && go(1)} {...njGateAttrs("Fish Biology", "Register Welfare Scoring", "save welfare scores")}>Save &amp; next <Icon name="arrow-right" size={16} /></button>
+        {!view && missing > 0 && <span className="caption" role="status">{missing} of {inds.length} not scored</span>}
+        {!view && missing > 0 && <button className="linkbtn" onClick={zeroRest}>Score the rest 0</button>}
+        <button className="btn btn-ghost" title={touched && missing ? needAll : undefined} onClick={() => wfGate("save welfare scores") && onDone()} {...njGateAttrs("Fish Biology", "Register Welfare Scoring", "save welfare scores", !view && touched && missing > 0)}>Save &amp; close</button>
+        <button className="btn btn-secondary" title={missing ? needAll : undefined} onClick={() => wfGate("save welfare scores") && go(-1)} {...njGateAttrs("Fish Biology", "Register Welfare Scoring", "save welfare scores", !view && missing > 0)}>Save &amp; previous</button>
+        <button className="btn btn-primary" title={missing ? needAll : undefined} onClick={() => wfGate("save welfare scores") && go(1)} {...njGateAttrs("Fish Biology", "Register Welfare Scoring", "save welfare scores", !view && missing > 0)}>Save &amp; next <Icon name="arrow-right" size={16} /></button>
       </div>
     </div>
   );
@@ -537,8 +550,8 @@ function WfReport({ onBack }) {
         <div className="filterbar">
           <span className="fbar-group">
             <span className="lbl"><Icon name="layers" size={16} color="var(--slate-500)" /> Group by</span>
-            <div className="segmented">
-              {["Department", "Tank"].map((g) => <button key={g} className={"seg" + (g === group ? " active" : "")} onClick={() => setGroup(g)}>{g}</button>)}
+            <div className="segmented" role="group" aria-label="Group by">
+              {["Department", "Tank"].map((g) => <button key={g} className={"seg" + (g === group ? " active" : "")} aria-pressed={g === group} onClick={() => setGroup(g)}>{g}</button>)}
             </div>
           </span>
           <span className="fbar-div" />
@@ -549,8 +562,8 @@ function WfReport({ onBack }) {
           <span className="fbar-div" />
           <span className="fbar-group">
             <span className="lbl"><Icon name="sliders-horizontal" size={16} color="var(--slate-500)" /> View</span>
-            <div className="segmented">
-              {["By category", "By location", "Bubble chart", "Timeline"].map((v) => <button key={v} className={"seg" + (v === view ? " active" : "")} onClick={() => setView(v)}>{v}</button>)}
+            <div className="segmented" role="group" aria-label="View">
+              {["By category", "By location", "Bubble chart", "Timeline"].map((v) => <button key={v} className={"seg" + (v === view ? " active" : "")} aria-pressed={v === view} onClick={() => setView(v)}>{v}</button>)}
             </div>
           </span>
         </div>

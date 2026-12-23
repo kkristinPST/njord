@@ -458,8 +458,8 @@ function OcrPick({ used, onPick, onClose }) {
   const ql = q.trim().toLowerCase();
   const avail = ocRoster().filter((m) => !used.includes(m.id) && (!ql || m.name.toLowerCase().includes(ql)));
   return (
-    <div className="oc-menu" ref={ref}>
-      <div className="oc-menu-search"><Icon name="search" size={16} color="var(--slate-400)" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search recipients…" /></div>
+    <div className="oc-menu" ref={ref} onKeyDown={(e) => window.ocMenuKeys && ocMenuKeys(e)}>
+      <div className="oc-menu-search"><Icon name="search" size={16} color="var(--slate-400)" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search recipients…" aria-label="Search recipients" /></div>
       <div className="oc-menu-list">
         {avail.map((m) => (
           <button key={m.id} className="oc-menu-item" onClick={() => onPick(m.id)}>
@@ -489,7 +489,7 @@ function OcrCards({ store, dated, days, cols, di, setDi, today, fl, flCell, clea
       <span key={m.id} className={"ocr-person" + (sid ? "" : " off") + (chg ? " chg" : "") + (dated && flCell && flCell(m.id, c) ? " flash" : "")} onPointerDown={clearFl}>
         <Icon name={m.kind === "phone" ? "smartphone" : "user"} size={14} color="var(--slate-400)" />
         <span className="ocr-person-n">{m.name}</span>
-        {chg && !past && <button className="oc-chip-x" title={"Changed for this date · put back as in " + asW} aria-label={"Reset " + m.name} onClick={() => store.resetOne(k, m.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "change a shift")}><Icon name="rotate-ccw" size={13} /></button>}
+        {chg && !past && <button className="oc-chip-x" title={"Changed for this date · put back as in " + asW} aria-label={"Reset " + m.name} onClick={() => store.resetOne(k, m.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "change a shift")}><Icon name="rotate-ccw" size={14} /></button>}
         {sid && !past && <button className="oc-chip-x" title="Off on this day" aria-label={"Set " + m.name + " off"} onClick={() => put(m.id, null)} {...njGateAttrs("On-call", "Edit Paging Groups", "change a shift")}><Icon name="x" size={14} /></button>}
       </span>
     );
@@ -675,7 +675,7 @@ function ShiftRotationDialog() {
         <p className="oc-mininfo">For duty that changes over on a fixed cycle of any length, from any start date. Single dates can still be changed on the board.</p>
         <div className="oc-ed-sec">
           <span className="oc-field-l">Repeats</span>
-          <div className="segmented">
+          <div className="segmented" role="group" aria-label="Repeats">
             <button type="button" className={"seg" + (!on ? " active" : "")} aria-pressed={!on} onClick={() => setOn(false)}>Every week</button>
             <button type="button" className={"seg" + (on ? " active" : "")} aria-pressed={on} onClick={() => setOn(true)}>Cycle of days</button>
           </div>
@@ -689,7 +689,7 @@ function ShiftRotationDialog() {
               <label className="oc-field"><span className="oc-field-l">Day 1 is</span>
                 <input className="de-input" type="date" value={start} onChange={(e) => setStart(e.target.value)} aria-label="Date of Day 1" /></label>
             </div>
-            {lenBad && <p className="oc-chan-rule"><Icon name="alert-triangle" size={14} color="var(--warning-text)" /> A cycle is 2–366 days.</p>}
+            {lenBad && <p className="oc-chan-rule" role="alert"><Icon name="alert-triangle" size={14} color="var(--critical-text)" /> A cycle is 2–366 days.</p>}
             {!lenBad && c0 && (
               <div className="oc-ed-sec">
                 <span className="oc-field-l">The current cycle</span>
@@ -765,14 +765,13 @@ function ShiftEditorDialog({ shift }) {
     <Dialog width={520}>
       <DlgHeader icon={editing ? "pencil" : "calendar-plus"} name={editing ? "Edit shift" : "New shift"} onClose={closeDialog} />
       <div className="dlg-body oc-editor">
-        <DeField label="Name"><input maxLength={NJ_MAX.name} className="de-input" autoFocus value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder="Day 07–15" /></DeField>
+        <DeField label="Name" error={dup ? "A shift called “" + s.name.trim() + "” already exists." : null}><input maxLength={NJ_MAX.name} className="de-input" autoFocus value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder="Day 07–15" /></DeField>
         <div className="de-form-2col">
           <DeField label="From"><input type="time" className={"de-input data" + (fOk ? "" : " de-bad")} value={s.f} onChange={(e) => set({ f: e.target.value })} /></DeField>
           <DeField label="To"><input type="time" className={"de-input data" + (tOk ? "" : " de-bad")} value={s.t === "24:00" ? "00:00" : s.t} onChange={(e) => set({ t: e.target.value === "00:00" ? "24:00" : e.target.value })} /></DeField>
         </div>
         <p className="oc-mininfo">{hint} The days are set on the roster, per person.</p>
         <DeField label="Description (optional)"><input maxLength={NJ_MAX.desc} className="de-input" value={s.desc || ""} onChange={(e) => set({ desc: e.target.value })} placeholder="Working hours" /></DeField>
-        {dup && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>A shift called “{s.name.trim()}” already exists.</div>}
       </div>
       <div className="dlg-foot dlg-foot-split">
         <div>{editing && !s.builtin && <button className="icon-btn ocd-del" title="Delete shift" aria-label="Delete shift" onClick={() => { closeDialog(); ocrDeleteShift(shift); }} {...njGateAttrs("On-call", "Edit Paging Groups", "delete this shift")}><Icon name="trash-2" size={16} /></button>}</div>

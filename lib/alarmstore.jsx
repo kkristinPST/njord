@@ -242,8 +242,14 @@ const shelfRemaining = blockRemaining; // alias
 function fmtRemaining(ms) {
   const total = Math.round(ms / 1000);
   const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
-  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+  if (h > 0) return `${h} h ${String(m).padStart(2, "0")} min`;
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+// how long an alarm has stood (hours in, spaced text out): "3 min" under an hour, else "5 h"
+function njFmtAge(h) {
+  if (h == null || isNaN(h)) return "—";
+  if (h < 1) return Math.max(1, Math.round(h * 60)) + " min";
+  return Math.round(h) + " h";
 }
 
 const ALARM_STATE_META = {
@@ -271,7 +277,7 @@ function SuppTag({ supp }) {
 Object.assign(window, {
   NJ_NOW, alarmTs, alarmIsAnalog, alarmMeasTag, alarmEquip, THR_LABEL,
   alarmHub, useAlarmHub, isActiveAlarm, isStale, isDeactivated, alarmCounts,
-  ackAlarms, unackAlarms, blockAlarms, reactivateAlarms, outOfServiceAlarms, restoreAlarms,
+  ackAlarms, unackAlarms, njFmtAge, blockAlarms, reactivateAlarms, outOfServiceAlarms, restoreAlarms,
   shelveAlarms, unshelveAlarms, disableAlarms, enableAlarms,
   blockRemaining, shelfRemaining, fmtRemaining, BLOCK_DURATIONS, BLOCK_REASONS, SHELF_DURATIONS, SHELF_REASONS,
   ALARM_STATE_META, ALARM_SUPP_META, StateTag, SuppTag, alarmRationale,

@@ -405,3 +405,6 @@ designed further at the moment. These open questions are parked until mobile is 
 - **View without signing in (desktop, 2026-12-18):** signed out, the desktop opens read-only with the
   built-in Viewer role. The phone still shows its sign-in screen. Should the phone get the same view-only
   mode, or is a personal device always signed in?
+- **Acknowledge all wording (2026-12-23):** mobile/screens-core.jsx still says "This accepts every standing
+  unacknowledged alarm at once." The desktop copy was made direct in the text audit; bring the phone in
+  line when mobile is picked up again.

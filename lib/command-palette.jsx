@@ -78,6 +78,17 @@ function CommandPalette() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+  // modal: remember what had focus before it opened (layout effect: before the input takes focus)
+  // and give it back on close, unless the chosen command already moved focus somewhere
+  const opener = React.useRef(null), wasOpen = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (open) { const a = document.activeElement; opener.current = a && a !== document.body ? a : null; }
+    else if (wasOpen.current) {
+      const el = opener.current; opener.current = null;
+      setTimeout(() => { const a = document.activeElement; if ((!a || a === document.body || !a.isConnected) && el && el.isConnected && el.focus) el.focus(); }, 0);
+    }
+    wasOpen.current = open;
+  }, [open]);
   React.useEffect(() => { if (open && inputRef.current) inputRef.current.focus(); }, [open]);
 
   const ql = q.trim().toLowerCase();
@@ -91,7 +102,8 @@ function CommandPalette() {
   }, [index, ql, open]);
   React.useEffect(() => { setSel(0); }, [ql]);
 
-  const run = (it) => { setOpen(false); it && it.run && it.run(); };
+  // focus goes back to the opener BEFORE the command runs, so a dialog it opens returns there too
+  const run = (it) => { const el = opener.current; if (el && el.isConnected && el.focus) el.focus(); setOpen(false); it && it.run && it.run(); };
   const onKeyDown = (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(results.length - 1, s + 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
@@ -99,6 +111,9 @@ function CommandPalette() {
     // handled HERE (the input sees it first) and marked handled, so a dialog under the palette
     // does not also close on the same Esc
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setOpen(false); }
+    // the results are reached with the arrows (aria-activedescendant), so Tab stays in the box
+    // instead of walking into the page behind the scrim
+    else if (e.key === "Tab") { e.preventDefault(); }
   };
   React.useEffect(() => {
     if (!listRef.current) return;
@@ -119,7 +134,7 @@ function CommandPalette() {
             aria-activedescendant={results[sel] ? "cmdk-opt-" + sel : undefined} />
           <span className="cmdk-esc">esc</span>
         </div>
-        <div className="cmdk-list" ref={listRef} id="cmdk-list" role="listbox" aria-label="Results">
+        <div className="cmdk-list" ref={listRef} onMouseDown={(e) => e.preventDefault()} id="cmdk-list" role="listbox" aria-label="Results">
           {results.length === 0 && <NjInline icon="search-x">No matches for “{q}”</NjInline>}
           {results.map((it, i) => {
             const head = it.kind !== lastKind ? it.kind : null; lastKind = it.kind;

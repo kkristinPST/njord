@@ -251,7 +251,7 @@ const FEEDING_MANUAL = {
   subtitle: "Controlling feed dosing to fish tanks, feed tables, feeders, distribution curves, profiles and calibration.",
   sections: [
     { id: "general", title: "General description", blocks: [
-      { t: "p", x: "NJORD Fish Feeding controls feed dosing to fish tanks. It combines a feed table with live tank data and per-feeder calibration to calculate and control the amount of feed dosed to each tank per day." },
+      { t: "p", x: "Fish feeding in NJORD controls feed dosing to fish tanks. It combines a feed table with live tank data and per-feeder calibration to calculate and control the amount of feed dosed to each tank per day." },
       { t: "p", x: "Feed can be dosed evenly over 24 hours or shaped with a custom distribution and feed profiles. Distribution, profiles and feed types are set individually per tank. Calibration data is stored per feed type, so switching feed types is easy once feeders are calibrated." },
       { t: "note", x: "Best results depend on operators keeping the feed factor and activity factor in each tank up to date to avoid inefficient feeding." },
     ]},
@@ -342,10 +342,10 @@ const NJ_RELEASES = [
       "General performance: faster responsiveness and loading",
       "Trend tool now supports live updates and total-flow calculations",
     ] },
-  { module: "Fish Feeding", version: "2.0", changes: [
+  { module: "Fish feeding", version: "2.0", changes: [
       "Feed-table import now works directly with Excel files",
     ] },
-  { module: "Fish Biology", version: "2.0", changes: [
+  { module: "Fish biology", version: "2.0", changes: [
       "Categorization updated to conform with current standards",
       "Dead-fish module released",
     ] },

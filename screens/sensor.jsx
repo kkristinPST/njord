@@ -169,7 +169,7 @@ function SensorOverview({ s, cfg, draft, setDraft, alarm, supp, canLim }) {
         <div className="sn-card">
           <div className="sn-card-h">
             <span className="eyebrow">Last {hours} h</span>
-            <div className="segmented sn-per">{SN_PERIODS.map(([id, l]) => <button key={id} className={"seg" + (id === per ? " active" : "")} onClick={() => setPer(id)}>{l}</button>)}</div>
+            <div className="segmented sn-per" role="group" aria-label="Period">{SN_PERIODS.map(([id, l]) => <button key={id} className={"seg" + (id === per ? " active" : "")} aria-pressed={id === per} onClick={() => setPer(id)}>{l}</button>)}</div>
           </div>
           <SnChart data={data} unit={cfg.unit} limits={lines} hours={hours} d={d} />
           <div className="sn-stats">
@@ -236,7 +236,7 @@ function SensorAdminTab({ s, draft, setDraft, can }) {
             <tr key={k}>
               <td className="td-strong"><span className={"sn-lim-k " + (k === "hihi" || k === "lolo" ? "crit" : "warn")}>{sh}</span> {name}</td>
               <td><NjNumIn value={l.v} unit={u} w={88} allowEmpty disabled={!can} viewAsk="configure sensors" label={name + " limit"} onChange={(v) => setL(k, { v })} /></td>
-              <td><div className="segmented sn-acc">{SN_ACCESS.map(([id, lb]) => <button key={id} className={"seg" + (l.access === id ? " active" : "")} {...njGateProps("NJORD", "Configure Sensors", "configure sensors", () => setL(k, { access: id }))}>{lb}</button>)}</div></td>
+              <td><div className="segmented sn-acc" role="group" aria-label={"Operator access, " + name}>{SN_ACCESS.map(([id, lb]) => <button key={id} className={"seg" + (l.access === id ? " active" : "")} aria-pressed={l.access === id} {...njGateProps("NJORD", "Configure Sensors", "configure sensors", () => setL(k, { access: id }))}>{lb}</button>)}</div></td>
               <td><NjNumIn value={l.on} unit="s" w={64} disabled={!can || l.v == null} viewAsk={l.v == null ? null : "configure sensors"} label={name + " on delay"} onChange={(v) => setL(k, { on: Math.max(0, Math.round(v)) })} /></td>
               <td><NjNumIn value={l.off} unit="s" w={64} disabled={!can || l.v == null} viewAsk={l.v == null ? null : "configure sensors"} label={name + " off delay"} onChange={(v) => setL(k, { off: Math.max(0, Math.round(v)) })} /></td>
             </tr>);
@@ -287,8 +287,10 @@ function SensorDialog({ s }) {
   };
   React.useEffect(() => { if (window.njDialogDirty) njDialogDirty(dirty); }, [dirty]);
   const rangeCh = draft.min !== cfg.min || draft.max !== cfg.max;
-  // fixed per dialog: anything this user may edit → Cancel + Save; nothing → Close
-  const editable = can || (canLim && SN_KINDS.some(([k]) => cfg.limits[k].access === "edit" && cfg.limits[k].v != null));
+  // Cancel + Save only where this user can edit something on the open tab (Overview: limits open
+  // to operators; Admin: sensor configuration), or while changes are pending; otherwise Close
+  const limEdit = canLim && SN_KINDS.some(([k]) => cfg.limits[k].access === "edit" && cfg.limits[k].v != null);
+  const editable = dirty || (tab === "Admin" ? can : tab === "Overview" ? limEdit : false);
   return (
     <Dialog width={680}>
       <DlgHeader icon="gauge" name={s.name || s.tag} tag={s.tag} status={live.length ? njWorstLevel(live) : "ok"} onClose={closeDialog} />

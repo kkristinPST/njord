@@ -31,12 +31,12 @@ function EditBox({ tank, field, label, value, unit, min, max, step, options, gro
   const num = typeof value === "number";
   const disp = options ? value : (num ? value.toFixed(dec) : value);
   return (
-    <button className={"pv box pv-edit" + (wide ? " pv-wide" : "")} title="Edit value"
+    <button className={"pv box pv-edit" + (wide ? " pv-wide" : "")} title="Edit value" aria-label={"Edit Tank " + tank + " " + label + ", currently " + disp + (unit && !options ? " " + unit : "")}
       onClick={() => njEditParam({
         tag: "DPT1-FTA" + tank + "-FDR" + fdr, label: "Tank " + tank + " · " + label, value, unit,
         min, max, step, options, group: group || ("Feeder " + fdr),
         onApply: (nv) => feedSet(tank, field, nv),
-      })}>
+      })} {...njParamGateAttrs(group || ("Feeder " + fdr), "Tank " + tank + " " + label)}>
       <span className="pv-box-v">{disp}{unit && !options ? <span className="ffu"> {unit}</span> : null}</span>
       <Icon name="pencil" size={12} />
     </button>
@@ -435,7 +435,7 @@ function FeedDistributionDialog({ n, todayTarget }) {
   const newCurve = () => curveGate("save a feed curve") && openDialog(<CurveSaveAsDialog onSave={(name) => { const id = feedCurveAdd(name, vals); setSelId(id); if (window.njToast) window.njToast("Curve \u201c" + name + "\u201d saved"); }} />);
   const overwrite = () => {
     if (!sel || !curveGate("overwrite a feed curve")) return;
-    openDialog(<ConfirmDialog title="Overwrite curve" message={"Replace \u201c" + sel.name + "\u201d with the current distribution?"} confirmLabel="Overwrite"
+    openDialog(<ConfirmDialog danger title="Overwrite curve?" message={"Replace \u201c" + sel.name + "\u201d with the current distribution?"} confirmLabel="Overwrite"
       onConfirm={() => { feedCurveUpdate(sel.id, { vals }); if (window.njToast) window.njToast("Curve \u201c" + sel.name + "\u201d updated"); }} />);
   };
   const del = () => {

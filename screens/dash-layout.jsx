@@ -284,7 +284,7 @@ function DashOnCall() {
       </div>
       <div className="tbl-foot" style={{ justifyContent: "space-between" }}>
         <span className="caption">First-level recipients · alarms escalate as set in On-call</span>
-        {window.openDutyList && <button className="linkbtn" onClick={() => openDutyList()}>Duty list <Icon name="chevron-right" size={14} /></button>}
+        {window.openDutyList && <button className="linkbtn" onClick={() => openDutyList()}>Paging groups <Icon name="chevron-right" size={14} /></button>}
       </div>
     </div>
   );
@@ -296,7 +296,7 @@ function DashEditBar({ onDone }) {
   return (
     <div className="card dash-edit" role="region" aria-label="Customize dashboard">
       <div className="dash-edit-h">
-        <Icon name="layout-dashboard" size={18} color="var(--primary)" />
+        <Icon name="layout-dashboard" size={20} color="var(--primary)" />
         <div className="dash-edit-t">
           <span className="card-title">Customize dashboard</span>
           <span className="caption">Drag a block by its bar, or a card by its grip, or use the arrows. Pick the blocks you want below. Saved for {njSessionUser()}.</span>
@@ -443,11 +443,11 @@ function DashGrid({ edit, content }) {
                 <DashSizePick value={size} onChange={(v) => L.resize(id, v)} name={w.name} />
                 {/* blocks flow left to right, then down: a block narrower than the row moves sideways first, so
                     its arrows point left / right; a full-width block moves up / down */}
-                <button className="dw-ic" disabled={i === 0} onClick={() => L.step(id, -1)} title="Move earlier" aria-label={"Move " + w.name + " earlier"}><Icon name={size === "full" ? "arrow-up" : "arrow-left"} size={15} /></button>
-                <button className="dw-ic" disabled={i === ids.length - 1} onClick={() => L.step(id, 1)} title="Move later" aria-label={"Move " + w.name + " later"}><Icon name={size === "full" ? "arrow-down" : "arrow-right"} size={15} /></button>
+                <button className="dw-ic" disabled={i === 0} onClick={() => L.step(id, -1)} title="Move earlier" aria-label={"Move " + w.name + " earlier"}><Icon name={size === "full" ? "arrow-up" : "arrow-left"} size={16} /></button>
+                <button className="dw-ic" disabled={i === ids.length - 1} onClick={() => L.step(id, 1)} title="Move later" aria-label={"Move " + w.name + " later"}><Icon name={size === "full" ? "arrow-down" : "arrow-right"} size={16} /></button>
                 {w.locked
                   ? <span className="dw-ic dw-lock" title={DASH_LOCK_WHY} role="img" aria-label={DASH_LOCK_WHY}><Icon name="lock" size={14} /></span>
-                  : <button className="dw-ic" onClick={() => L.toggle(id)} title={"Hide " + w.name} aria-label={"Hide " + w.name}><Icon name="eye-off" size={15} /></button>}
+                  : <button className="dw-ic" onClick={() => L.toggle(id)} title={"Hide " + w.name} aria-label={"Hide " + w.name}><Icon name="eye-off" size={16} /></button>}
               </div>
             )}
             {cards

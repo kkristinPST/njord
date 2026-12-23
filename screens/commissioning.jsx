@@ -460,7 +460,7 @@ function CmLogDialog({ depts, deptId: dept0, entry }) {
       if (Object.keys(o).length) clean[k] = o;
     });
     cmStore.save(deptId, { date, day: cmDayOf(date), time, by: CM_USER, note: note.trim(), vals: clean });
-    njToast(`${editing ? "Round updated" : "Round logged"} · ${cmFmt(date)} ${time} · ${dl.label}${staged ? " · " + staged + " added to the sheet" : ""}`, "clipboard-check");
+    njToast(`${editing ? "Round updated" : "Round logged"} · ${cmFmt(date)} ${time} · ${dl.label}${staged ? " · " + staged + " added to the sheet" : ""}`);
     closeDialog();
   };
   return (
@@ -810,7 +810,7 @@ function CmAddRowDialog({ depts, deptId: dept0, length, onAdded }) {
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className="btn btn-primary" disabled={!ok} onClick={() => { cmStore.setField(deptId, date, "by", CM_USER); onAdded(deptId, date); njToast(`Row added · ${cmFmt(date)} · day ${day} · ${dl.label}`, "calendar-plus"); closeDialog(); }}><Icon name="plus" size={16} /> Add row</button>
+        <button className="btn btn-primary" disabled={!ok} onClick={() => { cmStore.setField(deptId, date, "by", CM_USER); onAdded(deptId, date); njToast(`Row added · ${cmFmt(date)} · day ${day} · ${dl.label}`); closeDialog(); }}><Icon name="plus" size={16} /> Add row</button>
       </div>
     </Dialog>
   );

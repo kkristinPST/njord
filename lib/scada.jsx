@@ -6,7 +6,7 @@ function MNode({ x, y, w, h, title, sub, value, unit, status = "ok", accent, emp
   const dot = (SEV[status] || SEV.ok).dot;
   return (
     <g className={onClick ? "mimic-hit" : undefined} onClick={onClick} role={onClick ? "button" : undefined} {...(onClick ? njActivate(onClick) : null)}>
-      <rect x={x} y={y} width={w} height={h} rx="10" fill="#fff" stroke={emphasis ? "var(--slate-300)" : "var(--slate-200)"} strokeWidth="1.5" />
+      <rect x={x} y={y} width={w} height={h} rx="10" fill="var(--surface)" stroke={emphasis ? "var(--slate-300)" : "var(--slate-200)"} strokeWidth="1.5" />
       <circle cx={x + w - 13} cy={y + 13} r="4.5" fill={dot} />
       <text className="nb-title" x={x + 13} y={y + 21}>{title}</text>
       {sub && <text className="nb-sub" x={x + 13} y={y + 35}>{sub}</text>}
@@ -32,7 +32,7 @@ function MPump({ x, y, label, on = true, glyph = "P", onClick }) {
 function VTag({ cx, y, text, w = 50 }) {
   return (
     <g>
-      <rect x={cx - w / 2} y={y} width={w} height={18} rx="5" fill="#fff" stroke="var(--slate-200)" strokeWidth="1" />
+      <rect x={cx - w / 2} y={y} width={w} height={18} rx="5" fill="var(--surface)" stroke="var(--slate-200)" strokeWidth="1" />
       <text className="vtag-txt" x={cx} y={y + 13} textAnchor="middle">{text}</text>
     </g>
   );
@@ -56,7 +56,7 @@ function SensorBox({ x, y, w, title, sub, rows }) {
   const h = headH + rows.length * rowH + 6;
   return (
     <g>
-      <rect x={x} y={y} width={w} height={h} rx="12" fill="#fff" stroke="var(--slate-300)" strokeWidth="1.5" />
+      <rect x={x} y={y} width={w} height={h} rx="12" fill="var(--surface)" stroke="var(--slate-300)" strokeWidth="1.5" />
       <circle cx={x + w - 14} cy={y + 16} r="4.5" fill={SEV.ok.dot} />
       <text className="sump-title" x={x + 14} y={y + 20}>{title}</text>
       {sub && <text className="nb-sub" x={x + 14} y={y + 35}>{sub}</text>}
@@ -163,9 +163,7 @@ function ParamRow({ r, tag, group, override, onApply }) {
         <span className="pl">{r.l}</span>
         <span className="param-row-r">
           {trend}
-          {njCanDo("Change Parameters") || njViewing()
-            ? <button className="pv box pv-edit" onClick={edit} title="Edit value" aria-label={"Edit " + r.l + ", currently " + disp}>{disp}<Icon name="pencil" size={12} /></button>
-            : <span className="pv box" title="Needs the Change Parameters permission">{disp} <Icon name="lock" size={12} /></span>}
+          <button className="pv box pv-edit" onClick={edit} title="Edit value" aria-label={"Edit " + r.l + ", currently " + disp} {...njParamGateAttrs(group, r.l)}>{disp}<Icon name="pencil" size={12} /></button>
         </span>
       </div>
     );
@@ -276,6 +274,18 @@ function ScadaLegend({ note = "Tap a value's trend icon → send to Trends", flu
 
 // Esc belongs to the topmost layer: a dialog (.dlg) open above the drawer / full view handles it.
 function njTopLayerIsDialog() { return !!document.querySelector(".dlg"); }
+// Tab and Shift+Tab stay inside a modal layer (drawer, full view) while it is the top layer
+function njTrapTab(e, box) {
+  if (e.key !== "Tab" || !box || njTopLayerIsDialog()) return;
+  const list = [...box.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter((el) => !el.disabled && el.offsetParent !== null);
+  if (!list.length) return;
+  const first = list[0], last = list[list.length - 1], a = document.activeElement;
+  // floating windows (Trends, Report viewer) and toasts sit above it and keep their own Tab order
+  if (a && a.closest && a.closest(".twin, .rwin, .cmdk, .nj-toast-host")) return;
+  if (!box.contains(a)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+}
 
 // ── the parameter drawer every process screen uses ──
 // Was copied into seven screens: no Esc, still in the tab order when closed (hidden only by a
@@ -286,14 +296,14 @@ function ParamDrawer({ open, onClose, children, label = "Parameters" }) {
     if (!open) return;
     back.current = document.activeElement;
     const t = setTimeout(() => { const x = ref.current && ref.current.querySelector(".dock-drawer-x"); x && x.focus(); }, 60);
-    const onKey = (e) => { if (e.key === "Escape" && !njTopLayerIsDialog()) { e.stopPropagation(); onClose(); } };
+    const onKey = (e) => { if (e.key === "Escape" && !njTopLayerIsDialog()) { e.stopPropagation(); onClose(); } else njTrapTab(e, ref.current); };
     document.addEventListener("keydown", onKey);
     return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); const b = back.current; if (b && b.focus && document.contains(b)) b.focus(); };
   }, [open]);
   return (
     <React.Fragment>
       {open && <div className="dock-drawer-scrim" onClick={onClose} />}
-      <div ref={ref} className={"dock-drawer" + (open ? " open" : "")} role="dialog" aria-label={label} aria-hidden={!open} {...(open ? {} : { inert: "" })}>
+      <div ref={ref} className={"dock-drawer" + (open ? " open" : "")} role="dialog" aria-modal={open ? "true" : undefined} aria-label={label} aria-hidden={!open} {...(open ? {} : { inert: "" })}>
         <button className="dock-drawer-x" title="Close (Esc)" aria-label="Close parameters" onClick={onClose}><Icon name="x" size={20} /></button>
         {children}
       </div>
@@ -303,15 +313,19 @@ function ParamDrawer({ open, onClose, children, label = "Parameters" }) {
 
 // ── the full-screen SCADA view: one bar, Trends, Esc, and zoom / pan on every screen ──
 function ScadaFull({ open, onClose, icon = "git-merge", title, children }) {
+  const ref = React.useRef(null);
+  // covers the page: focus moves in (the close button), stays in, and goes back on close
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e) => { if (e.key === "Escape" && !njTopLayerIsDialog()) onClose(); };
+    const back = document.activeElement;
+    const t = setTimeout(() => { const x = ref.current && ref.current.querySelector(".rasm-full-x"); x && x.focus(); }, 0);
+    const onKey = (e) => { if (e.key === "Escape" && !njTopLayerIsDialog()) onClose(); else njTrapTab(e, ref.current); };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); if (back && back.focus && back.isConnected) back.focus(); };
   }, [open]);
   if (!open) return null;
   return (
-    <div className="rasm-full" role="dialog" aria-label={title + " · SCADA view"}>
+    <div ref={ref} className="rasm-full" role="dialog" aria-modal="true" aria-label={title + " · SCADA view"}>
       <div className="rasm-full-bar">
         <span className="rasm-full-title"><Icon name={icon} size={16} /> {title} · SCADA view</span>
         <div className="rasm-full-bar-r">

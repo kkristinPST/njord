@@ -46,6 +46,8 @@
      reserved for alarm state only. Warm (red→amber) = act now; medium blue = informational. */
   --medium:      #2563EB;  --medium-bg:    #E8EEFC;  --medium-text:  #1D4ED8;
   --primary-bg:  #E6F7FE;  --primary-text: #00719B;
+  /* keyboard focus ring: >= 3:1 on white and slate-50/100 (the cyan is ~2.4:1 there) */
+  --focus-ring: #00719B;  --focus-ring-chrome: var(--primary);
   --info-bg:     #EFF2F5;  --info-text:    #5C646F;
 
   /* elevation */
@@ -69,6 +71,7 @@
      text tokens, so all three skins follow with no extra maintenance. */
   --sev-crit-text: var(--critical-text); --sev-high-text: var(--warning-text);
   --sev-med-text:  var(--medium-text);   --sev-low-text:  var(--slate-600);
+  --sev-med-bg:    var(--medium-bg);
   --sev-diag-text: var(--slate-600);     --sev-ok-text:   var(--success-text);
 
   /* radii */
@@ -192,6 +195,7 @@
   --critical-solid: #D8302B;
   --medium:      #5B8DEF;  --medium-bg:    #16233F;  --medium-text:  #93B7FF;
   --primary-bg:  #0C2333;  --primary-text: #41C4F5;
+  --focus-ring: var(--primary);  --focus-ring-chrome: var(--primary);
   --info-bg:     #1C2B45;  --info-text:    #97A5BC;
 
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.45);
@@ -292,6 +296,7 @@
   --critical-solid: #C0392E;
   --medium:      #2F5AAE;  --medium-bg:    #DEE7F5;  --medium-text:  #234B92;
   --primary-bg:  #DEE9F4;  --primary-text: #2C5E99;
+  --focus-ring: #1B3D66;  --focus-ring-chrome: #1B3D66;
   --info-bg:     #E4E7EA;  --info-text:    #4B5563;
 
   /* classic HMI relies on borders, not shadows */

@@ -15,7 +15,7 @@
 
 const DWIN_LS = "nj_dutywin_v1";
 const dutyWin = {
-  open: false, min: false, pos: null, size: { w: 1120, h: 640 }, subs: new Set(),
+  open: false, min: false, pos: null, size: { w: Math.min(1280, Math.max(900, (window.innerWidth || 1280) - 80)), h: 640 }, subs: new Set(),
   init() { try { const s = JSON.parse(localStorage.getItem(DWIN_LS)) || {}; if (s.pos) this.pos = s.pos; if (s.size) this.size = s.size; } catch (e) {} },
   sub(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
   emit() { this.subs.forEach((f) => f()); },
@@ -68,6 +68,18 @@ function OclAlso({ mid, g, tier }) {
 }
 
 // ── portalled popover ──
+// Keyboard for the on-call pickers and menus: Up / Down (and Home / End) move between the search
+// box and the enabled items; Enter in the search box picks the first match.
+function ocMenuItems(box) { return Array.from(box.querySelectorAll("input, button:not([disabled])")); }
+function ocMenuKeys(e) {
+  const box = e.currentTarget, items = ocMenuItems(box), i = items.indexOf(document.activeElement);
+  const to = (j) => { const el = items[Math.max(0, Math.min(items.length - 1, j))]; if (el) { e.preventDefault(); el.focus(); } };
+  if (e.key === "ArrowDown") to(i + 1);
+  else if (e.key === "ArrowUp") to(i - 1);
+  else if (e.key === "Home") to(0);
+  else if (e.key === "End") to(items.length - 1);
+  else if (e.key === "Enter" && e.target.tagName === "INPUT") { const first = items.find((x) => x.tagName === "BUTTON"); if (first) { e.preventDefault(); first.click(); } }
+}
 function OclPop({ anchor, onClose, width = 280, children }) {
   const ref = React.useRef(null);
   const [st, setSt] = React.useState({ left: -9999, top: -9999 });
@@ -86,11 +98,14 @@ function OclPop({ anchor, onClose, width = 280, children }) {
   }, [anchor]);
   React.useEffect(() => {
     const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target) && !(anchor && anchor.contains(e.target))) onClose(); };
-    const onKey = (e) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
+    // Esc closes and gives focus back to the button that opened it
+    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); if (anchor && anchor.focus) anchor.focus(); } };
+    // keyboard: focus moves into the popover (its search box, or the first item)
+    if (ref.current && !ref.current.contains(document.activeElement)) { const f = ocMenuItems(ref.current)[0]; if (f) f.focus(); }
+    document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey, true);
+    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey, true); };
   }, []);
-  return ReactDOM.createPortal(<div className="dl-pop" ref={ref} style={{ left: st.left, top: st.top, width }}>{children}</div>, document.body);
+  return ReactDOM.createPortal(<div className="dl-pop" ref={ref} style={{ left: st.left, top: st.top, width }} onKeyDown={ocMenuKeys}>{children}</div>, document.body);
 }
 
 // one cell = one level of one group, drawn from the DRAFT view (screens/oncall-draft.jsx):
@@ -149,7 +164,7 @@ function OcDutyList({ find = "", flash, page }) {
             const cls = [g.enabled ? "" : "dl-row-off", st.kind === "idle" || st.kind === "none" ? "dl-row-idle" : "", fq && !hit(g) ? "dl-row-miss" : "", flash && flash.indexOf(g.id) >= 0 ? "dl-row-flash" : ""].filter(Boolean).join(" ");
             return (
             <tr key={g.id} data-oc-id={g.id} className={cls}>
-              <td><div className="dl-duty-row"><button className={"oc-switch dl-sw" + (g.enabled ? " on" : "")} role="switch" aria-checked={g.enabled} aria-label={"Paging " + g.name} disabled={!ocCanPause() && !njViewing()} title={njViewing() ? "Sign in to pause or resume a group" : !ocCanPause() ? "Pausing a group needs the Pause & Resume Groups permission" : g.enabled ? "Paging · click to pause" : "Paused · click to resume"} onClick={() => window.ocTogglePause ? window.ocTogglePause(g.id) : store.toggle(g.id)}><span className="oc-switch-knob" /></button><button className="dl-duty dl-duty-btn" title={(g.desc ? g.desc + " · " : "") + "Open group settings"} onClick={() => open(g)}><span>{g.name}</span><Icon name="chevron-right" size={14} /></button></div>{window.OcWinBadge && <window.OcWinBadge st={st} />}</td>
+              <td><div className="dl-duty-row"><NjSwitch className="dl-sw" on={g.enabled} label={<span className="sr-only">Paging {g.name}</span>} disabled={!ocCanPause() && !njViewing()} title={njViewing() ? "Sign in to pause or resume a group" : !ocCanPause() ? "Pausing a group needs the Pause & Resume Groups permission" : g.enabled ? "Paging · click to pause" : "Paused · click to resume"} onChange={() => window.ocTogglePause ? window.ocTogglePause(g.id) : store.toggle(g.id)} /><button className="dl-duty dl-duty-btn" title={(g.desc ? g.desc + " · " : "") + "Open group settings"} onClick={() => open(g)}><span>{g.name}</span><Icon name="chevron-right" size={14} /></button></div>{window.OcWinBadge && <window.OcWinBadge st={st} />}</td>
               <td><div className="dl-ag"><span className="oc-cover-dot" style={{ background: ocPrioColor(g.minPriority) }} /> {ocPrio(g.minPriority).covers}</div>{(g.areas || []).length > 0 && <div className="dl-sub" title={(g.areas || []).map((id) => (window.OC_AREAS.find((a) => a.id === id) || {}).label).filter(Boolean).join("\n")}>{ocAreaSummary(g)}</div>}</td>
               <td>{ocSchedLines(g).map((l, i) => <div key={i} className="dl-win-l">{l}</div>)}</td>
               {OCL_TIERS.map((t) => <OclCell key={t} g={g} tier={t} />)}
@@ -180,7 +195,7 @@ function OclPendingPop({ anchor, onClose }) {
           <div className="dl-pend-row" key={c.id}>
             <span className="dl-pend-at data">{njOcFmtAt(c.at)}</span>
             <span className="dl-pend-w"><b>{c.op === "add" ? "Add" : "Remove"}</b> {ocMember(c.mid).name}<span className="dl-sub">{gname(c.gid)} · {ocTierLabel(c.tier)}</span></span>
-            {ocCanEdit(c.tier) ? <button className="oc-chip-x" title="Cancel" onClick={() => oclCancel(c.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "cancel a planned change")}><Icon name="x" size={14} /></button> : <span className="oc-chip-lock" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={13} /></span>}
+            {ocCanEdit(c.tier) ? <button className="oc-chip-x" title="Cancel" onClick={() => oclCancel(c.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "cancel a planned change")}><Icon name="x" size={14} /></button> : <span className="oc-chip-lock" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={14} /></span>}
           </div>
         ))}
         {!list.length && <div className="dl-pend-none">Nothing planned.</div>}
@@ -265,7 +280,7 @@ function OcDutyListWindow() {
   };
 
   return (
-    <div className={"rwin dl-win" + (win.min ? " min" : "")} style={{ left: pos.x, top: pos.y, width: size.w, height: win.min ? "auto" : size.h }} role="dialog" aria-label="Paging groups">
+    <div className={"rwin dl-win" + (win.min ? " min" : "")} style={{ left: pos.x, top: Math.max(pos.y, window.njFloatTop ? njFloatTop() : 8), width: size.w, height: win.min ? "auto" : size.h }} role="dialog" aria-label="Paging groups">
       <header className="rwin-bar" onPointerDown={startDrag}>
         <span className="rwin-title"><Icon name="table-2" size={16} /> Paging groups</span>
         <div className="rwin-bar-r">
@@ -298,4 +313,4 @@ function OcDutyListTab({ find, flash }) {
   );
 }
 
-Object.assign(window, { OcDutyListWindow, OcDutyListTab, openDutyList, dutyWin, OclPop, oclPlanOn, oclAt, oclAtBad, oclNextMonday, oclCancel, oclDutyNow });
+Object.assign(window, { OcDutyListWindow, OcDutyListTab, openDutyList, dutyWin, OclPop, ocMenuKeys, oclPlanOn, oclAt, oclAtBad, oclNextMonday, oclCancel, oclDutyNow });

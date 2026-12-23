@@ -117,9 +117,9 @@ function EnergyConsumptionScreen() {
       </div>
 
       <div className="ec-cards">
-        <EcDeptCard name="DPT1: Start Feeding" mode="GROWTH" power="53.9" today="560.4" yesterday="1,246.9" total="2,528,476" />
-        <EcDeptCard name="DPT2: Growth" mode="GROWTH" power="85.9" today="956.7" yesterday="2,220.1" total="7,923,047" />
-        <EcDeptCard name="DPT3: Growth" mode="GROWTH" power="203.8" today="2,154.0" yesterday="4,788.0" total="9,023,381" />
+        <EcDeptCard name="DPT1: Start Feeding" mode="GROWTH" power="53.9" today="560.4" yesterday={"1\u00A0246.9"} total={"2\u00A0528\u00A0476"} />
+        <EcDeptCard name="DPT2: Growth" mode="GROWTH" power="85.9" today="956.7" yesterday={"2\u00A0220.1"} total={"7\u00A0923\u00A0047"} />
+        <EcDeptCard name="DPT3: Growth" mode="GROWTH" power="203.8" today={"2\u00A0154.0"} yesterday={"4\u00A0788.0"} total={"9\u00A0023\u00A0381"} />
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>

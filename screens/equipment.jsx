@@ -11,6 +11,13 @@ const EQ_KIND = {
   sensor:     { icon: "gauge",      word: "Instrument" },
 };
 
+// demo "last change" time: always earlier than the facility clock (it was a fixed 13:48, later
+// than the 13:02 clock)
+function eqLastChange() {
+  const d = new Date((window.njClockNow ? njClockNow() : Date.now()) - 47 * 60000);
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+
 function EqModeToggle({ mode, onChange }) {
   return (
     <div className="segmented eq-mode">
@@ -208,7 +215,7 @@ function EquipmentDialog({ equip: equip0 }) {
       <div className="dlg-foot dlg-foot-split">
         <span className={"dlg-foot-meta" + (err ? " sn-err" : "")}>{dirty
           ? <React.Fragment><Icon name={err ? "alert-triangle" : "pencil"} size={14} /> {err || (nSp + nLim) + " unsaved " + (nSp + nLim === 1 ? "change" : "changes")}</React.Fragment>
-          : <React.Fragment><Icon name="user" size={14} /> Last change · E. Sørensen · 13:48</React.Fragment>}</span>
+          : <React.Fragment><Icon name="user" size={14} /> Last change · E. Sørensen · {eqLastChange()}</React.Fragment>}</span>
         {/* the footer is fixed per dialog, never per state: a unit with something to edit always
             shows Cancel + Save (Save disabled until a change); one with nothing to edit shows Close */}
         {editable ? (
@@ -294,7 +301,7 @@ const EQUIP = {
       { key: "cone", l: "Cone pressure setpoint", v: 2.0, u: "bar", step: 0.1, min: 0, max: 4 },
       { key: "valvemax", l: "Max valve opening to tank", v: 75, u: "%", step: 1, min: 10, max: 100 },
     ],
-    trend: { label: "O₂ saturation", base: 88, amp: 4, seed: 1.9, unit: "%", color: "var(--success)", hi: 105, lo: 80 },
+    trend: { label: "O₂ saturation", base: 88, amp: 4, seed: 1.9, unit: "%", color: "var(--chart-1)", hi: 105, lo: 80 },
     limits: [
       { l: "O₂ saturation · QT1", v: "87.9", u: "%", hi: 105, lo: 80, step: 0.5 },
       { l: "Cone pressure · PT1", v: "2.0", u: "bar", hi: 3.5, lo: 0.5, step: 0.1 },

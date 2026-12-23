@@ -10,7 +10,9 @@
 const TREND_PALETTE = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => "var(--chart-" + i + ")"); // tokens.css, per theme
 // pens saved before the palette became tokens keep their slot: old hex -> the token at the same index
 const TREND_OLD_HEX = ["#00AEEE", "#7C5CFC", "#00C483", "#E0529C", "#0E7490", "#F2A900", "#EF6C4D", "#5C646F"];
-function njPenColor(c) { const i = TREND_OLD_HEX.indexOf(String(c || "").toUpperCase()); return i >= 0 ? TREND_PALETTE[i] : c; }
+// colours picked in the old pen-details picker (hex, some of them status hues) → nearest chart token
+const TREND_PICK_HEX = { "#1E3A8A": "var(--chart-7)", "#FBA100": "var(--chart-5)", "#F53E39": "var(--chart-3)", "#8B5CF6": "var(--chart-2)" };
+function njPenColor(c) { const u = String(c || "").toUpperCase(); const i = TREND_OLD_HEX.indexOf(u); return i >= 0 ? TREND_PALETTE[i] : TREND_PICK_HEX[u] || c; }
 
 // owner of the seeded Trend Groups. Ownership of anything created is the SESSION user
 // (tgMe), so a viewer ("Viewer") owns nothing and the next person to sign in owns their own.
@@ -96,10 +98,11 @@ const TREND_AGG = [
   { k: "last", label: "Last value" }, { k: "avg", label: "Average" },
   { k: "min", label: "Minimum" }, { k: "max", label: "Maximum" },
 ];
+// the pen colour picker offers the chart palette only (tokens, so pens follow the theme)
 const TREND_COLORS = [
-  { k: "#1E3A8A", label: "Dark blue" }, { k: "#00AEEE", label: "Light blue" }, { k: "#00C483", label: "Green" },
-  { k: "#FBA100", label: "Amber" }, { k: "#F53E39", label: "Red" }, { k: "#8B5CF6", label: "Violet" },
-  { k: "#0E7490", label: "Teal" }, { k: "#5C646F", label: "Grey" },
+  { k: "var(--chart-1)", label: "Blue" }, { k: "var(--chart-2)", label: "Violet" }, { k: "var(--chart-3)", label: "Magenta" },
+  { k: "var(--chart-4)", label: "Teal" }, { k: "var(--chart-5)", label: "Brown" }, { k: "var(--chart-6)", label: "Grey" },
+  { k: "var(--chart-7)", label: "Indigo" }, { k: "var(--chart-8)", label: "Purple" },
 ];
 // focus-window presets (minutes each side of the alarm timestamp)
 const FOCUS_WINDOWS = [15, 30, 60, 180];
@@ -715,8 +718,9 @@ function njInvestigateAlarm(alarm) {
     pen = trendStore.pens.find((p) => p.id === a.meas.tag);
   }
   trendStore.centerOn(a);
-  if (window.trendWin && window.trendWin.open) { window.trendWin.show(); return; }
+  // From an alarm the operator wants the trend now, not a "sent to Trends" toast: open the window.
   if (window.__njRoute === "analytics") return;
+  if (window.trendWin) { window.trendWin.show(); return; }
   njTrendToast(pen || { name: a.alarm || a.tag || "Alarm", color: "var(--slate-400)" }, fresh);
 }
 
@@ -804,6 +808,19 @@ function ExportMenu({ label = "Download", icon = "download", primary, disabled, 
   const wrapRef = React.useRef(null);
   const [open, setOpen] = React.useState(false);
   const cls = btnClass || ("btn " + (primary ? "btn-primary" : "btn-secondary"));
+  React.useEffect(() => {
+    if (!open) return;
+    const wrap = wrapRef.current;
+    const first = wrap && wrap.querySelector(".exp-item");
+    if (first) first.focus();
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation(); setOpen(false);
+      const b = wrap && wrap.querySelector("button"); if (b) b.focus();
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [open]);
   const pick = (fmt) => {
     setOpen(false);
     let table = data ? data() : null;

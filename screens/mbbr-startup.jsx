@@ -259,7 +259,7 @@ function MbLogDialog({ deptId, deptLabel, entry, strat = "nahco3" }) {
   const save = () => {
     if (!mbGate()) return;
     mbStore.save(deptId, { date, day: mbDayOf(date), week: mbWeek(mbDayOf(date)), time, by: CM_USER, note: note.trim(), meas: num(meas), dosed: num(dosed) });
-    njToast(`${editing ? "Round updated" : "Round logged"} · ${cmFmt(date)} ${time} · ${deptLabel}`, "clipboard-check");
+    njToast(`${editing ? "Round updated" : "Round logged"} · ${cmFmt(date)} ${time} · ${deptLabel}`);
     closeDialog();
   };
   return (
@@ -358,7 +358,7 @@ function MbDoseSheet({ deptId, deptLabel, strat, circ, circVol }) {
     ready.forEach((c) => { const v = doseOf(c); if (!isNaN(v) && v > 0) dosed[c.id] = +v.toFixed(2); });
     mbStore.save(deptId, { date, day: dayNo, week: mbWeek(dayNo), time, by: CM_USER, note: note.trim(),
       meas: nm.vol == null && circVol != null ? { ...nm, vol: circVol } : nm, dosed });
-    njToast(`Day logged · ${cmFmt(date)} · ${Object.keys(dosed).length} chemical additions recorded`, "clipboard-check");
+    njToast(`Day logged · ${cmFmt(date)} · ${Object.keys(dosed).length} chemical additions recorded`);
     setTouched(new Set());
   };
   return (

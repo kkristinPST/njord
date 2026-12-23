@@ -13,7 +13,7 @@ const NJ_PACKAGE = {
 
 const NJ_MODULES = [
   {
-    id: "feeding", icon: "utensils", name: "Fish Feeding", manual: "feeding",
+    id: "feeding", icon: "utensils", name: "Fish feeding", manual: "feeding",
     tagline: "Dose feed to every tank from the control room.",
     caps: ["Feeding"],
     lead: "Feed control for the whole facility: feed tables, distribution curves, feeder calibration and per-feedscrew dosing, run from the same console as the process.",
@@ -30,7 +30,7 @@ const NJ_MODULES = [
     ],
   },
   {
-    id: "biology", icon: "fish", name: "Fish Biology",
+    id: "biology", icon: "fish", name: "Fish biology",
     tagline: "Register mortality and score welfare where the fish are.",
     caps: ["Overview", "Mortality", "Welfare"],
     lead: "The biological record of the facility: what died and why, and how the stock scores against the welfare protocol, registered at the tank, reported to the authority.",
@@ -75,7 +75,7 @@ function DiscoverModuleView({ mod, onBack }) {
   return (
     <React.Fragment>
       <div className="dlg-body dsc-mod-body">
-        <button className="dsc-back" onClick={onBack}><Icon name="chevron-left" size={15} /> All modules</button>
+        <button className="dsc-back" onClick={onBack}><Icon name="chevron-left" size={16} /> All modules</button>
         <div className="man-lead">
           <div className="man-lead-t">{mod.name}</div>
           <p className="man-lead-s">{mod.lead}</p>
@@ -147,7 +147,7 @@ function DiscoverDialog({ start }) {
           <p className="dsc-grp-s">Capabilities that can be added to this installation.</p>
           {NJ_MODULES.map((m) => (
             <button className="dsc-mod" key={m.id} onClick={() => setView(m.id)}>
-              <span className="dsc-mod-icn"><Icon name={m.icon} size={18} /></span>
+              <span className="dsc-mod-icn"><Icon name={m.icon} size={20} /></span>
               <span className="dsc-mod-txt">
                 <span className="dsc-mod-n">{m.name}</span>
                 <span className="dsc-mod-c">{m.caps.join(" · ")}</span>

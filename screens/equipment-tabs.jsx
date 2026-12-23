@@ -263,7 +263,7 @@ function EqNotesTab({ equip }) {
   const mine = store.rows.filter((n) => n.tag === equip.tag);
   const active = mine.filter((n) => !n.archived);
   const archived = mine.filter((n) => n.archived);
-  const subs = [{ id: "active", label: "Active", icon: "sticky-note", n: active.length }, { id: "archived", label: "Archived", icon: "archive", n: archived.length }, { id: "new", label: "New note", icon: "pencil" }];
+  const subs = [{ id: "active", label: "Active", icon: "sticky-note", n: active.length }, { id: "archived", label: "Archived", icon: "archive", n: archived.length }, { id: "new", label: "New note", icon: "plus" }];
   const list = sub === "archived" ? archived : active;
   return (
     <div className="eqx-tab">

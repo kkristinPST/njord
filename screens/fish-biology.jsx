@@ -75,7 +75,8 @@ function mrCauses(tanks, from, to, list) {
 }
 
 // Cause of death donut: the four biggest causes and the rest as "Other"
-const MR_CAUSE_COLORS = ["var(--primary)", "#7DD3FC", "var(--warning)", "#8B5CF6"];
+// chart palette tokens (adapt to dark and legacy; no status hues: amber is an alarm colour)
+const MR_CAUSE_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
 function mrCauseSlices(c) {
   const top = c.items.slice(0, 4).map((x, i) => ({ label: x.cause, n: x.n, color: MR_CAUSE_COLORS[i] }));
   const rest = mrSum(c.items.slice(4).map((x) => x.n));
@@ -497,7 +498,7 @@ function RegistrationsCard({ action, limit = 8 }) {
 // · Lines: "Total" or one line per building / department / tank, one level below the scope
 //   ("By area" never said which areas). Hidden for a single tank.
 // The previous period of the same length is drawn dashed, and every figure says if it went up or down.
-const MR_LINE_COLORS = ["var(--primary)", "#8B5CF6", "#FBA100", "#00C483", "#F472B6", "#14B8A6"];
+const MR_LINE_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-7)", "var(--chart-8)", "var(--chart-6)"];
 const MR_PRESETS = [{ k: "14d", label: "14 days", short: "14 d", days: 14, step: 1 }, { k: "30d", label: "30 days", short: "30 d", days: 30, step: 1 }, { k: "8w", label: "8 weeks", short: "8 wk", days: 56, step: 7 }];
 const MR_MAX_DAILY = 92;                                    // more daily points than that is a smear
 const MR_HIST_DAYS = 365;
@@ -542,7 +543,7 @@ function mrBuild(sc, range, step, split, list) {
     unitLbl: step === 7 ? n + " week" + (n === 1 ? "" : "s") : days + " day" + (days === 1 ? "" : "s"),
     labels: Array.from({ length: n }, (_, i) => { const d = mrAddDays(from, i * step); return step === 1 && d === today ? "Today" : mrFmt(d); }),
     range: mrRange(from, to), prevRange: mrRange(prevFrom, prevTo),
-    series: groups.map((g, gi) => ({ name: g.name, color: groups.length === 1 ? "var(--primary)" : MR_LINE_COLORS[gi % MR_LINE_COLORS.length], cur: bucket(add(cur, g.tanks)), prev: bucket(add(prev, g.tanks)) })),
+    series: groups.map((g, gi) => ({ name: g.name, color: groups.length === 1 ? "var(--chart-1)" : MR_LINE_COLORS[gi % MR_LINE_COLORS.length], cur: bucket(add(cur, g.tanks)), prev: bucket(add(prev, g.tanks)) })),
     peakOf: (i) => mrAddDays(from, i * step),
     includesToday: to >= today,
   };
@@ -836,7 +837,7 @@ function DfCausePicker({ row, line, onPick, invalid }) {
                 <div className="dfx-cp-cause dfx-cp-qh" role="presentation">{recent.length ? "Recently & most used" : "Most used"}<span className="dfx-cp-n">{quick.length}</span></div>
                 {quick.map((c) => (
                   <button type="button" role="option" aria-selected={row.cause === c.cause && row.sub === c.sub} key={"q" + c.cause + c.sub} className={"dfx-cp-sub" + (row.cause === c.cause && row.sub === c.sub ? " on" : "")} onClick={() => pick(c.cause, c.sub)}>
-                    {c.sub || c.cause}{c.sub && <span className="dfx-cp-qc"> · {c.cause}</span>}
+                    {c.sub || c.cause}{c.sub && <span className="dfx-cp-qc">· {c.cause}</span>}
                   </button>
                 ))}
               </div>
@@ -1094,7 +1095,7 @@ function DeadfishForm({ onBack }) {
     if (!njGate("Fish Biology", "Register Mortality", "register mortality")) return;
     const gs = f.payload();
     gs.forEach((g) => dfSave({ ...g, t: dfShortTs(isNaN(atMs) ? nowMs : atMs) }));
-    njToast(`Registered ${f.total} mortalities across ${gs.length} tank${gs.length === 1 ? "" : "s"} · ${f.lineCount} cause line${f.lineCount === 1 ? "" : "s"} · ${atLabel}.`, "Mortality", onBack);
+    njToast(`Registered ${f.total} mortalities across ${gs.length} tank${gs.length === 1 ? "" : "s"} · ${f.lineCount} cause line${f.lineCount === 1 ? "" : "s"} · ${atLabel}.`);
     onBack && onBack();
   };
 
@@ -1178,7 +1179,7 @@ function DeadfishRegisterDialog({ tank, record }) {
         <DlgHeader icon="clipboard-list" name="Mortality registration" tag={name} onClose={closeDialog} />
         <div className="dlg-body dfd">
           <div className="dfd-head">
-            <span className="dfd-ok"><Icon name="check" size={18} /></span>
+            <span className="dfd-ok"><Icon name="check" size={20} /></span>
             <div>
               <div className="dfd-ttl">Registered {addedN.toLocaleString("nb-NO")} mortalit{addedN === 1 ? "y" : "ies"}</div>
               <div className="caption">{loc} · batch <span className="data">{rec.batch}</span> · {rec.t}</div>
@@ -1202,7 +1203,7 @@ function DeadfishRegisterDialog({ tank, record }) {
           </table>
         </div>
         <div className="dlg-foot dlg-foot-split">
-          <button className="btn btn-secondary" onClick={closeDialog}>Done</button>
+          <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
           <button className="btn btn-primary" onClick={another}><Icon name="plus" size={16} /> Register another cause for {name}</button>
         </div>
       </Dialog>
@@ -1269,7 +1270,7 @@ function MortalitySection() {
       </div>
       <div className="bio-grid2">
         <CauseCard action={<button className="linkbtn" onClick={() => setView("report")}>Full report <Icon name="chevron-right" size={14} /></button>} />
-        <RegistrationsCard action={<button className="linkbtn" onClick={openNew} {...njGateAttrs("Fish Biology", "Register Mortality", "register mortality")}><Icon name="plus" size={14} /> Register</button>} />
+        <RegistrationsCard />
       </div>
     </React.Fragment>
   );

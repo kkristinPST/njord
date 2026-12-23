@@ -7,23 +7,18 @@
 
 const SEV_ORDER = { critical: 0, high: 1, medium: 2, low: 3, diagnostic: 4 };
 
-function dashAgo(h) {
-  if (h == null) return "—";
-  if (h < 1) return Math.max(1, Math.round(h * 60)) + "m";
-  return Math.round(h) + "h";
-}
+function dashAgo(h) { return njFmtAge(h); }
 
-// FACILITY status (ok/warning/critical) → severity level for dots/rails
-function facSev(s) { return s === "critical" ? "critical" : s === "warning" ? "high" : "ok"; }
-function deptWorst(dept) {
-  let w = "ok";
-  dept.systems.forEach((s) => { const v = facSev(s.status); if (v === "critical") w = "critical"; else if (v === "high" && w !== "critical") w = "high"; });
-  return w;
-}
-function bldWorst(b) {
-  let w = "ok";
-  b.depts.forEach((d) => { const v = deptWorst(d); if (v === "critical") w = "critical"; else if (v === "high" && w !== "critical") w = "high"; });
-  return w;
+// Building and department status: the SAME roll-up as the Site plan (planWorst in
+// screens/site-plan.jsx: live alarms per system, worst first), so the two views never disagree.
+function deptWorst(dept) { return window.planWorst ? planWorst(dept.systems, dept.id) : "ok"; }
+function bldWorst(b) { return b.depts.reduce((w, d) => (window.planWorse ? planWorse(deptWorst(d), w) : w), "ok"); }
+function dashSevLabel(l) { return window.planLabel ? planLabel(l) : l; }
+// a department's state: dot when nominal; otherwise the priority SHAPE plus the word for screen
+// readers, so the state is never carried by colour alone
+function DashDeptState({ level }) {
+  if (level === "ok") return <React.Fragment><Dot level="ok" size={6} /><span className="sr-only">Nominal:</span></React.Fragment>;
+  return <React.Fragment><NjPrioMark level={level} size={12} /><span className="sr-only">{dashSevLabel(level)}:</span></React.Fragment>;
 }
 
 // ---- active-alarm feed row (whole row → Active list; area → process screen) ----
@@ -38,7 +33,7 @@ function DashAlarmRow({ a }) {
         <div className="dash-al-top">
           <span className="dash-al-lvl" data-lvl={a.level}>{a.level}</span>
           <AreaLink area={a.area} tag={a.tag} strong />
-          {isStale(a) && <span className="dash-al-stale" title={`Standing ${Math.round(a.since)}h`}><Icon name="clock" size={12} /> stale</span>}
+          {isStale(a) && <span className="dash-al-stale" title={`Standing ${njFmtAge(a.since)}`}><Icon name="clock" size={12} /> stale</span>}
           <span className="dash-al-time data">{dashAgo(a.since)}</span>
         </div>
         <button type="button" className="dash-al-txt dash-al-open" onClick={(e) => { e.stopPropagation(); njGoAlarm(a); }}>{a.alarm} <span className="tag">· {a.tag}</span></button>
@@ -60,11 +55,11 @@ function DashBuilding({ b }) {
       role="button" {...njActivate(openBld)} title={"Open " + b.name + " on the site plan"}>
       <div className="dash-bld-top">
         <span className="dash-bld-name"><Icon name="building-2" size={16} color="var(--slate-500)" /> {b.name}</span>
-        <span className="dash-bld-st" data-st={worst}><Dot level={worst} size={7} /> {worst === "ok" ? "Nominal" : worst === "high" ? "High" : "Critical"}</span>
+        <span className="dash-bld-st" data-st={worst}><Dot level={worst} size={7} /> {dashSevLabel(worst)}</span>
       </div>
       <div className="dash-bld-depts">
         {b.depts.map((d) => (
-          <span key={d.id} className="dash-dept"><Dot level={deptWorst(d)} size={6} /> {d.name}</span>
+          <span key={d.id} className="dash-dept" title={d.name + ": " + dashSevLabel(deptWorst(d))}><DashDeptState level={deptWorst(d)} /> {d.name}</span>
         ))}
         <span className="dash-bld-n data">{sys} systems</span>
       </div>
@@ -72,14 +67,11 @@ function DashBuilding({ b }) {
   );
 }
 
-const MANEUVERS = [
-  { t: "04 Mar 2026 · 13:52", area: "DPT1 Fish Tank 2", sig: "O₂ saturation setpoint", from: "92.0 %", to: "94.0 %", type: "setpoint", op: "E. Sørensen" },
-  { t: "04 Mar 2026 · 13:48", area: "DPT1 Fish Tank 2", sig: "Control valve mode", from: "Auto", to: "Manual", type: "mode", op: "E. Sørensen" },
-  { t: "04 Mar 2026 · 13:42", area: "DPT2 MBBR", sig: "Biofilter recirculation pump", from: "Stopped", to: "Running", type: "state", op: "A. Birkeland" },
-  { t: "04 Mar 2026 · 13:30", area: "DPT1 Drum filter", sig: "Backwash interval", from: "18 min", to: "12 min", type: "setpoint", op: "M. Haugen" },
-  { t: "04 Mar 2026 · 13:23", area: "DPT2 CO₂-stripper", sig: "Stripper fan 2 override", from: "Auto 60 %", to: "Manual 85 %", type: "override", op: "M. Haugen" },
-  { t: "04 Mar 2026 · 13:05", area: "DPT1 Fish Tank 3", sig: "Water level setpoint", from: "204 cm", to: "210 cm", type: "setpoint", op: "E. Sørensen" },
-];
+// recent maneuvers: the newest rows of the Maneuver history log itself (screens/maneuver.jsx),
+// so the card and the page can never show different entries or times
+function dashManeuvers() {
+  return (window.MVR_LOG || []).slice(0, 6).map((m) => Object.assign({}, m, { t: String(m.t).replace(/(\d\d:\d\d):\d\d$/, "$1") }));
+}
 
 function StartScreen() {
   if (njNoSite()) return <NjNoSitePage active="start" title="Dashboard" icon="layout-dashboard" what="No buildings yet" body="Facility status, tank vitals, alarms and recent maneuvers appear here once the site is commissioned." />;
@@ -100,13 +92,18 @@ function StartScreen() {
   const worstO2 = outBand.length ? outBand.reduce((m, t) => (t.o2 < m.o2 ? t : m)) : null;
   const overCap = activeTanks.filter((t) => t.maxBiomass && t.biomass > t.maxBiomass);
   const worstCap = overCap.length ? overCap.reduce((m, t) => (t.biomass / t.maxBiomass > m.biomass / m.maxBiomass ? t : m)) : null;
-  const goFishTank = () => { setCtx("b1", "b1-d1"); if (window.__njDeptTab) window.__njDeptTab("Fish Tank"); else if (window.__njNavigate) window.__njNavigate("navigation"); };
+  // KPI tiles open what they name, from any page (njGoSystem sets the sub-route before
+  // navigating, so it works when the Site plan is not mounted); a named tank is brought into view
+  const goFishTank = (n) => { window.__njFocusTank = n || null; njGoSystem("b1", "b1-d1", "Fish Tank"); };
 
   // ── facility water-chemistry vitals (worst-case, from real tank data + the alarm register) ──
   const o2MinTank = activeTanks.length ? activeTanks.reduce((m, t) => (t.o2 < m.o2 ? t : m)) : null;
-  const measByName = (kw) => { const rows = window.alarmHub ? window.alarmHub.rows : []; const r = rows.find((x) => x.meas && new RegExp(kw, "i").test(x.meas.name)); return r ? r.meas : null; };
-  const tan = measByName("TAN");
-  const turb = measByName("turbid");
+  const rowByMeas = (kw) => { const rows = window.alarmHub ? window.alarmHub.rows : []; return rows.find((x) => x.meas && new RegExp(kw, "i").test(x.meas.name)) || null; };
+  const tanRow = rowByMeas("TAN"), turbRow = rowByMeas("turbid");
+  const tan = tanRow && tanRow.meas;
+  const turb = turbRow && turbRow.meas;
+  // open the screen that draws the measuring point (the alarm's tag decides, as in the alarm list)
+  const goMeas = (row, fallback) => { if (!(row && njGoArea(row.area, row.tag))) njGoSystem("b1", "b1-d1", fallback); };
   const o2St = o2s && o2MinTank ? o2s(o2MinTank.o2, o2MinTank) : "ok";
 
   // ── notes: recent active notes + "new since last login" ──
@@ -156,20 +153,20 @@ function StartScreen() {
           cards: {
             o2: <KpiCard label="Min O₂ sat" value={o2MinTank ? o2MinTank.o2.toFixed(1) : "—"} unit="%"
                 delta={o2MinTank ? `Tank ${o2MinTank.n} · emergency O₂ limit ${o2MinTank.emgLimit} %` : "no active tanks"}
-                deltaDir={o2St === "critical" ? "alarm" : o2St === "high" ? "warn" : "flat"} icon="droplet" onClick={goFishTank} />,
+                deltaDir={o2St === "critical" ? "alarm" : o2St === "high" ? "warn" : "flat"} icon="droplet" onClick={() => goFishTank(o2MinTank && o2MinTank.n)} />,
             // Facility-scoped page: the TOTAL comes from the tank REGISTER (26 tanks across five
             // departments), never from TANK_PANELS — that is the DPT1 instrumented fixture, and
             // reading it here reported "3 of 4" on a page headed Facility overview. Deactivation is
             // only known for instrumented tanks, so it is subtracted from the register total.
             tanks: <KpiCard label="Tanks in operation" value={String(regTanks - deactTanks)} unit={"of " + regTanks}
                 delta={deactTanks ? deactTanks + " deactivated" : "all tanks active"}
-                deltaDir="flat" icon="waves" onClick={goFishTank} />,
+                deltaDir="flat" icon="waves" onClick={() => goFishTank()} />,
             tan: <KpiCard label="Max TAN" value={tan ? tan.base.toFixed(2) : "0.62"} unit="mg/L"
                 delta={`Biofilter · alarm limit ${tan ? tan.thr.value.toFixed(2) : "1.50"} mg/L`}
-                deltaDir={tan && tan.base > tan.thr.value ? "alarm" : "flat"} icon="flask-conical" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("RAS") : window.__njNavigate && window.__njNavigate("navigation"); }} />,
+                deltaDir={tan && tan.base > tan.thr.value ? "alarm" : "flat"} icon="flask-conical" onClick={() => goMeas(tanRow, "RAS")} />,
             turb: <KpiCard label="Max turbidity" value={turb ? turb.base.toFixed(2) : "0.45"} unit="NTU"
                 delta={`Drum filter out · alarm limit ${turb ? turb.thr.value.toFixed(1) : "1.0"} NTU`}
-                deltaDir={turb && turb.base > turb.thr.value ? "alarm" : "flat"} icon="waves" onClick={() => { setCtx("b1", "b1-d1"); window.__njDeptTab ? window.__njDeptTab("Water Treatment") : window.__njNavigate && window.__njNavigate("navigation"); }} />,
+                deltaDir={turb && turb.base > turb.thr.value ? "alarm" : "flat"} icon="waves" onClick={() => goMeas(turbRow, "RAS")} />,
           },
         },
         "ops-kpi": {
@@ -184,7 +181,7 @@ function StartScreen() {
             alarms: <KpiCard label="Active alarms" value={String(ac.total)} delta={`${ac.critical} critical · ${ac.high} high · ${newActive} new ${since.chip}`} deltaDir={ac.critical ? "alarm" : ac.high ? "warn" : "flat"} icon="bell-ring" onClick={() => window.__njGoAlarms ? window.__njGoAlarms("Active", null) : window.__njNavigate && window.__njNavigate("alarms")} />,
             overcap: <KpiCard label="Over capacity" value={String(overCap.length)}
                 delta={overCap.length ? `Tank ${worstCap.n} · ${Math.round(worstCap.biomass / worstCap.maxBiomass * 100)} % of max` : "all within limits"}
-                deltaDir={overCap.length ? "warn" : "flat"} icon="gauge" onClick={goFishTank} />,
+                deltaDir={overCap.length ? "warn" : "flat"} icon="gauge" onClick={() => goFishTank(worstCap && worstCap.n)} />,
             mortality: <KpiCard label="Mortality · 7 d" value="5.0" unit="k" delta="1.9 % of stock · ↓ vs prev week" deltaDir="flat" icon="fish" onClick={() => window.__njNavigate && window.__njNavigate("biology")} />,
             deact: <KpiCard label="Deactivated" value={String(ac.deactivated)}
                 delta={`${recentDeact} new ${since.chip} · ${ac.blocked} blocked · ${ac.oos} out of service`}
@@ -266,7 +263,7 @@ function StartScreen() {
                 <tr><th>Date / time</th><th>Area</th><th>Maneuver</th><th>Change</th><th>User</th></tr>
               </thead>
               <tbody>
-                {MANEUVERS.map((m, i) => (
+                {dashManeuvers().map((m, i) => (
                   <tr key={i}>
                     <td><span className="data td-strong">{m.t}</span></td>
                     <td>{m.area}</td>

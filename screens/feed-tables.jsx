@@ -184,7 +184,7 @@ function FtImportErrors({ file, errors }) {
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={() => ftDownload("feed-table-template.csv", ftCsv(FT_TEMPLATE_WEIGHTS, FT_TEMPS_0_20, null))}><Icon name="download" size={16} /> Download template</button>
-        <button className="btn btn-primary" onClick={closeDialog}>Close</button>
+        <button className="btn btn-secondary" onClick={closeDialog}>Close</button>
       </div>
     </Dialog>
   );
@@ -333,7 +333,7 @@ function FeedTablesView({ onBack }) {
           </label>
           <span className="ftbl-dim caption">{table.weights.length} weights · {table.weights[0]}–{table.weights[table.weights.length - 1]} g · {table.temps[0]}–{table.temps[table.temps.length - 1]} °C</span>
           <div className="ftbl-head-r">
-            <button className="btn btn-secondary btn-sm" onClick={() => ftDownload(ftFileName(table.name) + ".csv", ftCsv(table.weights, table.temps, table.sgr))} title="This table as CSV, in the import format"><Icon name="download" size={14} /> Export</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => ftDownload(ftFileName(table.name) + ".csv", ftCsv(table.weights, table.temps, table.sgr))} title="This table as CSV, in the import format"><Icon name="download" size={14} /> Download</button>
             <button className="btn btn-secondary btn-sm" onClick={() => saveAsNew(false)} disabled={dirty} title={dirty ? "Save or discard your changes first, or use Save as new table" : "Copy this table to edit it separately"} {...ftAttrs("duplicate the feed table", dirty)}><Icon name="copy" size={14} /> Duplicate</button>
             <button className="btn btn-secondary btn-sm ftbl-del" onClick={del} disabled={dirty} title={dirty ? "Save or discard your changes first" : "Delete this table (Undo is offered)"} {...ftAttrs("delete the feed table", dirty)}><Icon name="trash-2" size={14} /> Delete</button>
           </div>
@@ -377,7 +377,7 @@ function FeedTablesView({ onBack }) {
             </tbody>
           </table>
         </div>
-        <div className="ftbl-hint caption"><Icon name="info" size={13} /> Enter moves down · Esc restores a cell · paste a block copied from Excel into any cell</div>
+        <div className="ftbl-hint caption"><Icon name="info" size={14} /> Enter moves down · Esc restores a cell · paste a block copied from Excel into any cell</div>
       </div>
 
       <div className="card ftc-card">

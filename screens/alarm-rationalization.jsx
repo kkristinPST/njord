@@ -204,7 +204,7 @@ function RatnCell({ row, col, onCommit }) {
   // boolean toggle (e.g. Allow shelving) — single-click, no two-step editor
   if (col.type === "bool") {
     return (
-      <button className="ratn-cellbtn ratn-boolcell" role="checkbox" aria-checked={!!raw} title="Click to toggle" {...ratnGateProps(null, () => ratnGate() && onCommit(col.key, !raw))}>
+      <button className="ratn-cellbtn ratn-boolcell" role="checkbox" aria-checked={!!raw} aria-label={col.label + ", " + row.tag} title="Click to toggle" {...ratnGateProps(null, () => ratnGate() && onCommit(col.key, !raw))}>
         <span className={"ratn-bool" + (raw ? " on" : "")}>{raw ? <Icon name="check" size={12} color="#fff" /> : null}</span>
         <span className="ratn-bool-lbl">{raw ? "Allowed" : "Blocked"}</span>
       </button>
@@ -228,7 +228,8 @@ function RatnCell({ row, col, onCommit }) {
       : <span className="ratn-empty ratn-add">+ add</span>;
     else display = raw ? <span className="ratn-enumv">{raw}</span> : <span className="ratn-empty ratn-add">+ set</span>;
     return (
-      <button className={"ratn-cellbtn" + (col.type === "longtext" ? " ltcell" : "")} title="Click to edit" {...ratnGateProps(null, () => ratnGate() && setEditing(true))}>
+      <button className={"ratn-cellbtn" + (col.type === "longtext" ? " ltcell" : "")} title="Click to edit"
+        aria-label={raw === null || raw === "" || raw === undefined ? (col.type === "num" ? "Edit " + col.label + " for " + row.tag + ", empty" : (col.type === "text" || col.type === "longtext" ? "Add " : "Set ") + col.label + " for " + row.tag) : undefined} {...ratnGateProps(null, () => ratnGate() && setEditing(true))}>
         {display}<Icon name="pencil" size={12} />
       </button>
     );
@@ -373,10 +374,10 @@ function RatnReportDialog({ stats, review, changes }) {
           <div className="ratn-rep-f"><span className="ratn-rep-l">Recorded changes</span><span className="ratn-rep-v data">{changes.toLocaleString("nb-NO")}</span></div>
         </div>
         <span className="oc-field-l">Include</span>
-        <div className="segmented ratn-rep-seg">
-          <button className={"seg" + (scope === "all" ? " active" : "")} onClick={() => setScope("all")}>Whole register</button>
-          <button className={"seg" + (scope === "changed" ? " active" : "")} onClick={() => setScope("changed")}>Changed since last issue</button>
-          <button className={"seg" + (scope === "risk" ? " active" : "")} onClick={() => setScope("risk")}>Critical &amp; High only</button>
+        <div className="segmented ratn-rep-seg" role="group" aria-label="Scope">
+          <button className={"seg" + (scope === "all" ? " active" : "")} aria-pressed={scope === "all"} onClick={() => setScope("all")}>Whole register</button>
+          <button className={"seg" + (scope === "changed" ? " active" : "")} aria-pressed={scope === "changed"} onClick={() => setScope("changed")}>Changed since last issue</button>
+          <button className={"seg" + (scope === "risk" ? " active" : "")} aria-pressed={scope === "risk"} onClick={() => setScope("risk")}>Critical &amp; High only</button>
         </div>
         <div className="ratn-rep-sign">
           <span className="eyebrow">Signature block</span>
@@ -565,6 +566,21 @@ function AlarmRationalizationScreen() {
   const pageSize = pageSel === "fit" ? ratnFit : pageSel;
   const [cols, setCols] = React.useState(() => new Set(RATN_COLUMNS.filter((c) => !c.off).map((c) => c.key)));
   const [colMenu, setColMenu] = React.useState(false);
+  // Columns popover: focus moves to the first column on open; Esc (from the button or the list)
+  // closes it and puts focus back on the Columns button; tabbing out of it closes it too.
+  const colBtn = React.useRef(null), colPop = React.useRef(null);
+  React.useEffect(() => {
+    if (!colMenu) return;
+    const first = colPop.current && colPop.current.querySelector("[tabindex]:not([tabindex='-1']), button, input");
+    if (first) first.focus();
+    const key = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setColMenu(false); if (colBtn.current) colBtn.current.focus(); }
+    };
+    const out = (e) => { if (colPop.current && !colPop.current.contains(e.target) && e.target !== colBtn.current) setColMenu(false); };
+    document.addEventListener("keydown", key, true);
+    document.addEventListener("focusin", out);
+    return () => { document.removeEventListener("keydown", key, true); document.removeEventListener("focusin", out); };
+  }, [colMenu]);
   const [showOverview, setShowOverview] = React.useState(true);
 
   // rows just changed by an edit — briefly flash the temporary blue highlight, then fade.
@@ -816,9 +832,9 @@ function AlarmRationalizationScreen() {
           <span className="fbar-div" />
           <span className="fbar-group">
             <span className="lbl">Status</span>
-            <span className="ratn-statusseg">
+            <span className="ratn-statusseg" role="group" aria-label="Status">
               {[["all", "All"], ...RATN_STATUS_ORDER.map((k) => [k, RATN_STATUS[k].label])].map(([v, l]) => (
-                <button key={v} className={"ratn-sf" + (statusF === v ? " on" : "")} onClick={() => setStatusF(v)}>
+                <button key={v} className={"ratn-sf" + (statusF === v ? " on" : "")} aria-pressed={statusF === v} onClick={() => setStatusF(v)}>
                   {v !== "all" && <span className="ratn-sf-dot" style={{ background: RATN_STATUS[v].dot }} />}{l}
                 </button>
               ))}
@@ -833,20 +849,20 @@ function AlarmRationalizationScreen() {
           <span className="fbar-div" />
           <span className="fbar-group">
             <span className="lbl"><Icon name="calendar-clock" size={16} color="var(--slate-500)" /> Annual review</span>
-            <span className="ratn-statusseg">
+            <span className="ratn-statusseg" role="group" aria-label="Annual review">
               {[["all", "All"], ["due", "Overdue"], ["indate", "In date"]].map(([v, l]) => (
-                <button key={v} className={"ratn-sf" + (revF === v ? " on" : "")} onClick={() => setRevF(v)}
+                <button key={v} className={"ratn-sf" + (revF === v ? " on" : "")} aria-pressed={revF === v} onClick={() => setRevF(v)}
                   title={v === "all" ? "No review filter" : "Critical and High alarms only · no other priority has a stated cadence"}>{l}</button>
               ))}
             </span>
           </span>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10, position: "relative" }}>
             <button className="btn btn-secondary" onClick={() => setShowOverview((s) => !s)}><Icon name={showOverview ? "eye-off" : "eye"} size={16} /> {showOverview ? "Hide" : "Show"} overview</button>
-            <button className="btn btn-secondary" onClick={() => setColMenu((m) => !m)} aria-haspopup="true" aria-expanded={colMenu}><Icon name="columns-3" size={16} /> Columns</button>
+            <button ref={colBtn} className="btn btn-secondary" onClick={() => setColMenu((m) => !m)} aria-haspopup="true" aria-expanded={colMenu}><Icon name="columns-3" size={16} /> Columns</button>
             {colMenu && (
               <React.Fragment>
                 <div className="ratn-bm-scrim" onClick={() => setColMenu(false)} />
-                <div className="ratn-col-pop" role="group" aria-label="Visible columns" onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); setColMenu(false); } }}>
+                <div ref={colPop} className="ratn-col-pop" role="group" aria-label="Visible columns">
                   <div className="ratn-col-pop-h">Visible columns</div>
                   {RATN_COLUMNS.map((c) => (
                     <label key={c.key} className={"ratn-col-item" + (c.always ? " locked" : "")}
@@ -861,7 +877,7 @@ function AlarmRationalizationScreen() {
             <button className="btn btn-secondary" title="Master Alarm Report · the signed snapshot of the register (ch. 7)" {...ratnGateProps("generate the Master Alarm Report", () => ratnGate("generate the Master Alarm Report") && openDialog(<RatnReportDialog stats={stats} review={stats.reviewDue} changes={njRatnHistory.total()} />))}><Icon name="file-text" size={16} /> Report</button>
             <input ref={fileRef} type="file" accept=".csv,.txt,text/csv,.xlsx,.xls" hidden onChange={importFile} />
             <button className="btn btn-secondary" title="Merge a CSV of the register (same columns as Download › CSV)" {...ratnGateProps("import alarm properties", () => ratnGate("import alarm properties") && fileRef.current && fileRef.current.click())}><Icon name="upload" size={16} /> Import</button>
-            <ExportMenu primary name="alarm rationalization register" data={() => exportRows(filtered)} />
+            <ExportMenu name="alarm rationalization register" data={() => exportRows(filtered)} />
           </div>
         </div>
 

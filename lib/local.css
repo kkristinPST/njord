@@ -1267,3 +1267,61 @@ html[data-theme="dark"] :is(.statetag.st-rtn, .statetag.sup-blocked, .evt.acked,
 /* off switch: an outlined track with a grey knob (the filled light-grey track was 1.4 : 1 on white) */
 .oc-switch:not(.on) { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--slate-500); }
 .oc-switch:not(.on) .oc-switch-knob { top: 5px; left: 5px; width: 12px; height: 12px; background: var(--slate-500); box-shadow: none; }
+
+/* fixes 2026-12-23 process */
+.ad-tl-t { white-space: nowrap; }
+.tv-tname .nj-prio { vertical-align: -1px; margin-right: 3px; }
+.tank-panel:focus { outline: 2px solid var(--focus-ring, var(--primary)); outline-offset: 2px; }
+.dash-dept .nj-prio { flex-shrink: 0; }
+
+/* fixes 2026-12-23 shell */
+/* focus ring: --focus-ring (tokens.css) is >= 3:1 on every surface of its theme; inputs get a 2px ring, not a 1px border + pale halo */
+.ftbl-in:focus { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
+.nj-fchip:focus-visible { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
+.fdist-vin:focus-visible { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
+.exp-chev-btn:focus-visible, th.sortable:focus-visible { outline-color: var(--focus-ring); }
+.oos-input:focus-visible, .pe-input:focus-visible { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
+.ro-openbtn:focus-visible { outline-color: var(--focus-ring); }
+.an-pen-focusbtn:focus-visible, .twin-chip-name:focus-visible, .rep-calc-row:focus-visible { outline-color: var(--focus-ring); }
+.dfx-cp [role=option]:focus-visible { outline-color: var(--focus-ring); }
+.nj-tab:focus-visible { outline-color: var(--focus-ring); }
+.note-attach:focus-visible { outline-color: var(--focus-ring); }
+.dash-al-open:focus-visible { outline-color: var(--focus-ring); }
+.dw-sz:focus-visible { outline-color: var(--focus-ring); }
+.dw-grip:focus-visible { outline-color: var(--focus-ring); }
+.rpk-btn:focus-visible { outline-color: var(--focus-ring); }
+.rpk-open:focus-visible { outline-color: var(--focus-ring); }
+.mt-axpop2-row:focus-visible { outline-color: var(--focus-ring); }
+.tank-alfoot-top:focus-visible, .tank-alfoot-more:focus-visible { outline-color: var(--focus-ring); }
+.mtrend:focus-visible { outline-color: var(--focus-ring); }
+.dfx-stepper:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
+.pe-input-wrap .pe-step:focus-visible { outline-color: var(--focus-ring); }
+.si-input:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
+.si-eye:focus-visible { outline-color: var(--focus-ring); }
+.dfr-ic:focus-visible { outline-color: var(--focus-ring); }
+aside.sidebar :focus-visible { outline-color: var(--focus-ring-chrome); }
+[data-theme="legacy"] .sb-user-menu :focus-visible { outline-color: #fff; }
+/* menus and popovers: one shadow token, so legacy and dark follow */
+.mt-axpop2, .nj-select-fit::picker(select), .mt-mkpop { box-shadow: var(--shadow-lg); }
+
+/* fixes 2026-12-23 forms */
+/* DeField: the label wraps only name + control; hint, error and warning sit beside it */
+.de-field-lw { display: contents; }
+.de-field-err { font-size: 12px; color: var(--critical-text); }
+.de-field-warn { font-size: 12px; color: var(--warning-text); }
+/* validation colours: "required" is neutral, blocking errors red, amber only for warnings that don't block */
+.req { color: var(--slate-500); }
+.dfl-warn, .dfx-foot-warn, .dfl-note.warn { color: var(--critical-text); }
+.dfe.warn { background: color-mix(in srgb, var(--critical) 4%, transparent); }
+.dfl-row.warn { background: color-mix(in srgb, var(--critical) 5%, transparent); }
+/* cause picker: the "· cause" after a sub-cause keeps its space inside the flex button */
+.dfx-cp-qc { margin-left: .35em; }
+/* NjSwitch in the role header keeps the header's small type */
+.nj-switch.role-sess { font-size: 12px; color: var(--slate-600); }
+/* report builder: summary rows are checkboxes, not solid toggle buttons */
+.rbd-sumchk { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 2px; font-size: 13px; color: var(--fg); cursor: pointer; border-radius: var(--r-sm); }
+.rbd-sumchk:hover { background: var(--slate-50); }
+/* report scope chips are categories, not states: neutral (green means running) */
+.rb-lvl, .rb-lvl.lvl-facility, .rb-lvl.lvl-dept { background: var(--slate-100); color: var(--slate-600); }
+/* Paging groups: a recipient's name wraps instead of being cut to "Duty pho…" */
+.dl-tbl .oc-pc-n { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }

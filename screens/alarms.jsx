@@ -30,7 +30,7 @@ function alarmDrawerEvents(row) {
   if (row.state === "ack") seq.push({ t: "+2 min", s: "Acknowledged · E. Sørensen", k: "info" });
   if (row.supp === "blocked") seq.push({ t: row.blockedAt || "+5 min", s: (row.auto ? "Blocked by logic" : "Blocked · " + (row.blockedBy || "operator")) + (row.blockReason ? " (" + row.blockReason + ")" : ""), k: "warn" });
   if (row.supp === "oos") seq.push({ t: row.oosAt || "+5 min", s: "Out of service · " + (row.oosBy || "operator") + (row.oosReason ? " (" + row.oosReason + ")" : ""), k: "warn" });
-  seq.push({ t: "now", s: row.state === "returned" ? "Returned to normal" : "Standing " + (row.since ? Math.round(row.since) + "h" : "—"), k: "info" });
+  seq.push({ t: "now", s: row.state === "returned" ? "Returned to normal" : "Standing " + (row.since ? njFmtAge(row.since) : "—"), k: "info" });
   return seq;
 }
 
@@ -68,10 +68,10 @@ function AlarmDrawer() {
             <div className="ad-body">
               <div className="ad-facts">
                 <div className="ad-fact"><span className="ad-fact-l">First seen</span><span className="ad-fact-v data">{row.t}</span></div>
-                <div className="ad-fact"><span className="ad-fact-l">Standing</span><span className="ad-fact-v data">{row.since ? Math.round(row.since) + " h" : "—"}{isStale(row) ? " · stale" : ""}</span></div>
+                <div className="ad-fact"><span className="ad-fact-l">Standing</span><span className="ad-fact-v data">{row.since ? njFmtAge(row.since) : "—"}{isStale(row) ? " · stale" : ""}</span></div>
                 <div className="ad-fact"><span className="ad-fact-l">Priority</span><span className="ad-fact-v">{(SEV[row.level] || {}).label || row.level}</span></div>
                 <div className="ad-fact"><span className="ad-fact-l">State</span><span className="ad-fact-v">{row.state}</span></div>
-                {analog && row.meas && <div className="ad-fact"><span className="ad-fact-l">Measured</span><span className="ad-fact-v data">{row.meas.name} ({row.meas.tag})</span></div>}
+                {analog && row.meas && <div className="ad-fact"><span className="ad-fact-l">Measured</span><span className="ad-fact-v data">{row.meas.base} {row.meas.unit} <span className="tag">{row.meas.name} · {row.meas.tag}</span></span></div>}
                 {row.supp === "blocked" && <div className="ad-fact"><span className="ad-fact-l">Blocked</span><span className="ad-fact-v">{row.auto ? "by logic" : (row.blockedBy || "operator")}{row.blockReason ? " (" + row.blockReason + ")" : ""}</span></div>}
                 {row.supp === "oos" && <div className="ad-fact"><span className="ad-fact-l">Out of service</span><span className="ad-fact-v">{(row.oosBy || "operator")}{row.oosReason ? " (" + row.oosReason + ")" : ""}</span></div>}
               </div>
@@ -122,7 +122,7 @@ function AlarmTabs({ active }) {
 
 // Renders the event it is GIVEN — the old two-way branch printed "Returned" for anything that
 // was not "Activated", which silently mislabelled acknowledgements.
-const NJ_EVT_DOT = { Activated: null, Acknowledged: "var(--warning)", Returned: "var(--slate-400)" };
+const NJ_EVT_DOT = { Activated: null, Acknowledged: "var(--slate-400)", Returned: "var(--slate-400)" };
 function EventPill({ event, level }) {
   if (event === "Activated") {
     const s = SEV[level] || SEV.high;
@@ -286,7 +286,7 @@ function AlarmCell({ row }) {
 // per-row "investigate" button → opens the trend centered on the alarm event
 function InvBtn({ row }) {
   return (
-    <button className="icnact act-inv icnact-icon" aria-label="Trend" title="Open the trend at the moment this alarm went off"
+    <button className="icnact act-inv icnact-icon" aria-label={"Trend " + row.tag} title="Open the trend at the moment this alarm went off"
       onClick={(e) => { e.stopPropagation(); njInvestigateAlarm(row); }}><Icon name="line-chart" size={14} /></button>
   );
 }
@@ -294,14 +294,14 @@ function InvBtn({ row }) {
 // per-row action buttons. variant: "active" (Ack/Block/OOS) | "blocked" | "oos"
 function RowActions({ row }) {
   const supp = row.supp;
-  const details = <button className="icnact act-details" title="Alarm details" aria-label="Alarm details" onClick={(e) => { e.stopPropagation(); openAlarmDrawer(row.id); }}><Icon name="panel-right-open" size={14} /></button>;
+  const details = <button className="icnact act-details" title="Alarm details" aria-label={"Alarm details " + row.tag} onClick={(e) => { e.stopPropagation(); openAlarmDrawer(row.id); }}><Icon name="panel-right-open" size={14} /></button>;
   if (supp === "blocked") {
     if (row.auto) return <span className="row-actions">{details}<InvBtn row={row} /><span className="caption">Logic-controlled</span></span>;
     return (
       <span className="row-actions">
         {details}
         <InvBtn row={row} />
-        <button className="icnact act-ack" title="Unblock this alarm and return it to the active list" {...njGateProps("NJORD", "Block Alarms", "reactivate alarms", () => reactivateAlarms(row.id))}><Icon name="bell" size={14} /> Reactivate</button>
+        <button className="icnact act-ack" title="Unblock this alarm and return it to the active list" aria-label={"Reactivate " + row.tag} {...njGateProps("NJORD", "Block Alarms", "reactivate alarms", () => reactivateAlarms(row.id))}><Icon name="bell" size={14} /> Reactivate</button>
       </span>
     );
   }
@@ -310,7 +310,7 @@ function RowActions({ row }) {
       <span className="row-actions">
         {details}
         <InvBtn row={row} />
-        <button className="icnact act-ack" title="Return alarm to service" {...njGateProps("NJORD", "Deactivate Alarms", "return alarms to service", () => restoreAlarms(row.id))}><Icon name="bell" size={14} /> Return to service</button>
+        <button className="icnact act-ack" title="Return alarm to service" aria-label={"Return to service " + row.tag} {...njGateProps("NJORD", "Deactivate Alarms", "return alarms to service", () => restoreAlarms(row.id))}><Icon name="bell" size={14} /> Return to service</button>
       </span>
     );
   }
@@ -318,13 +318,13 @@ function RowActions({ row }) {
     <span className="row-actions">
       {details}
       <InvBtn row={row} />
-      <button className="icnact act-ack" title={row.state === "unack" ? "Acknowledge" : "Already acknowledged"}
+      <button className="icnact act-ack" title={row.state === "unack" ? "Acknowledge" : "Already acknowledged"} aria-label={"Ack " + row.tag}
         {...njGateProps("NJORD", "Acknowledge Alarms", "acknowledge alarms", () => njAckUndo(row.id), row.state !== "unack")}><Icon name="check" size={14} /> Ack</button>
       {(() => { const sh = njShelveRule(row); return (
-        <button className="icnact" title={sh.ok ? "Block this alarm so it stops annunciating" : sh.why}
+        <button className="icnact" title={sh.ok ? "Block this alarm so it stops annunciating" : sh.why} aria-label={"Block " + row.tag}
           {...njGateProps("NJORD", "Block Alarms", "block alarms", () => openBlockDialog(row), !sh.ok)}><Icon name={sh.ok ? "ban" : "lock"} size={14} /> Block</button>
       ); })()}
-      <button className="icnact act-disable" aria-label="OOS, out of service" title="Take out of service during maintenance" {...njGateProps("NJORD", "Deactivate Alarms", "take alarms out of service", () => openOosDialog(row))}><Icon name="wrench" size={14} /> OOS</button>
+      <button className="icnact act-disable" aria-label={"OOS " + row.tag + ", out of service"} title="Take out of service during maintenance" {...njGateProps("NJORD", "Deactivate Alarms", "take alarms out of service", () => openOosDialog(row))}><Icon name="wrench" size={14} /> OOS</button>
     </span>
   );
 }
@@ -424,14 +424,15 @@ function OosDialog({ ids, label, onDone }) {
       <div className="shelve-body">
         <div className="shelve-target"><Icon name="wrench" size={16} color="var(--slate-500)" /> <span className="alarm-txt">{label}</span></div>
         <div>
-          <span className="shelve-field-lbl">Reason / work order</span>
-          <input maxLength={NJ_MAX.reason} className="oos-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Sensor swap: work order WO-4471" autoFocus />
+          <label className="shelve-field-lbl" htmlFor="oos-rsn">Reason / work order <span className="req">required</span></label>
+          <input id="oos-rsn" aria-required="true" maxLength={NJ_MAX.reason} className="oos-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Sensor swap: work order WO-4471" autoFocus />
         </div>
         <div className="shelve-note"><Icon name="alert-triangle" size={14} color="var(--warning)" /> <span>Stays deactivated until manually returned: there is no automatic timeout. Manage via management of change.</span></div>
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className="btn btn-danger" onClick={() => { outOfServiceAlarms(ids, reason || "Maintenance"); onDone && onDone(); closeDialog(); }}>Take out of service</button>
+        <button className="btn btn-danger" disabled={!reason.trim()} title={reason.trim() ? undefined : "Enter a reason or work order"}
+          onClick={() => { njOosUndo(ids, reason.trim()); onDone && onDone(); closeDialog(); }}>Take out of service</button>
       </div>
     </Dialog>
   );
@@ -455,6 +456,15 @@ function njAckUndo(ids) {
     "Undo", () => unackAlarms(done));
 }
 
+// Out of service reports what it did and offers Undo, like acknowledge (the row leaves the list).
+function njOosUndo(ids, reason) {
+  const list = [].concat(ids).filter((id) => { const r = alarmHub.rows.find((x) => x.id === id); return r && r.supp === "none"; });
+  outOfServiceAlarms(list, reason);
+  const done = list.filter((id) => { const r = alarmHub.rows.find((x) => x.id === id); return r && r.supp === "oos"; });
+  if (!done.length) return;
+  njToast((done.length === 1 ? "1 alarm" : done.length + " alarms") + " taken out of service. Listed under Deactivated.", "Undo", () => restoreAlarms(done));
+}
+
 function AlarmBulkActions({ rows, sel, selVisible }) {
   const selUnack = rows.filter((r) => sel.has(r.id) && r.state === "unack").map((r) => r.id);
   const selRows = rows.filter((r) => sel.has(r.id));
@@ -464,7 +474,7 @@ function AlarmBulkActions({ rows, sel, selVisible }) {
     <BulkBar count={selVisible.length} onClear={sel.clear}>
       <button className="bb-btn" {...njGateProps("NJORD", "Acknowledge Alarms", "acknowledge alarms", () => doBulk(njAckUndo, selUnack), !selUnack.length)}><Icon name="check" size={14} /> Acknowledge{selUnack.length ? ` (${selUnack.length})` : ""}</button>
       <button className="bb-btn" title={blockable === selRows.length ? "Block the selected alarms" : `${selRows.length - blockable} of ${selRows.length} may not be blocked`}
-        {...njGateProps("NJORD", "Block Alarms", "block alarms", () => openBlockDialog(selRows, sel.clear))}><Icon name="ban" size={14} /> Block{blockable !== selRows.length ? ` (${blockable})` : ""}</button>
+        {...njGateProps("NJORD", "Block Alarms", "block alarms", () => openBlockDialog(selRows, sel.clear), !blockable)}><Icon name="ban" size={14} /> Block{blockable !== selRows.length ? ` (${blockable})` : ""}</button>
       <button className="bb-btn" {...njGateProps("NJORD", "Deactivate Alarms", "take alarms out of service", () => openOosDialog(selRows, sel.clear))}><Icon name="wrench" size={14} /> Out of service</button>
     </BulkBar>
   );
@@ -518,7 +528,8 @@ const ALM_COL_LBL = { t: "Date / time", area: "Area", tag: "Tag", alarm: "Alarm"
 function SortTh({ k, sort, onSort, children }) {
   const on = sort && sort.k === k;
   return (
-    <th className="sortable" onClick={() => onSort(k)} aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
+    <th className="sortable" onClick={() => onSort(k)} tabIndex={0}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSort(k); } }} aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
       title={on ? (sort.dir === 1 ? "Sorted ascending · click for descending" : "Sorted descending · click for default order") : "Sort by " + ALM_COL_LBL[k]}>
       <span className="th-in">{children} <Icon name={on ? (sort.dir === 1 ? "chevron-up" : "chevron-down") : "chevrons-up-down"} size={12} color={on ? "var(--primary)" : "var(--slate-400)"} /></span>
     </th>
@@ -631,8 +642,7 @@ function ActiveAlarmsScreen({ filter = null }) {
                 const ids = rows.filter((r) => r.state === "unack").map((r) => r.id);
                 openDialog(<ConfirmDialog title={"Acknowledge all " + ids.length + " alarms?"}
                   danger
-                  message={"Alarms still in alarm condition stay in the active list."}
-                  detail="Undo is offered for a few seconds afterwards."
+                  message="Alarms still in alarm condition stay in the active list. Undo is offered for a few seconds afterwards."
                   confirmLabel={"Acknowledge " + ids.length} onConfirm={() => njAckUndo(ids)} />);
               }, !rows.some((r) => r.state === "unack"))}>
               <Icon name="check-check" size={16} /> Acknowledge all
@@ -661,7 +671,7 @@ function ActiveAlarmsScreen({ filter = null }) {
               ) : null; })()}
               <tr {...njAlmRow(r.state, r.level)} className={(sel.has(r.id) ? "row-sel " : "") + (hl.includes(r.id) ? "row-hl " : "") + (r.state === "unack" && r.level === "critical" ? "row-crit" : r.state === "unack" && r.level === "high" ? "row-warn" : "")}>
                 <td><Check on={sel.has(r.id)} onClick={() => sel.toggle(r.id)} label={"Select alarm " + r.tag} /></td>
-                <td><span className="data td-strong">{r.t}</span>{isStale(r) && <span className="stale-pill" title={`Standing ${Math.round(r.since)}h: exceeds 24 h`}><Icon name="clock" size={12} /> STALE</span>}</td>
+                <td><span className="data td-strong">{r.t}</span>{isStale(r) && <span className="stale-pill" title={`Standing ${njFmtAge(r.since)}: exceeds 24 h`}><Icon name="clock" size={12} /> STALE</span>}</td>
                 <td><AreaLink area={r.area} tag={r.tag} strong /></td>
                 <td><span className="tag">{r.tag}</span></td>
                 <td><AlarmCell row={r} /></td>
@@ -895,8 +905,9 @@ function DeactivatedAlarmsScreen() {
 // legacy alias
 const SuppressedAlarmsScreen = DeactivatedAlarmsScreen;
 
+// plain header: these columns do not sort, so they carry no sort icon
 function Th({ children }) {
-  return <th className="sortable"><span className="th-in">{children} <Icon name="chevrons-up-down" size={12} color="var(--slate-400)" /></span></th>;
+  return <th>{children}</th>;
 }
 
 Object.assign(window, { PriorityChips, njPrioList, njPrioLabel, AlarmHistoricalScreen, AllAlarmsScreen, ActiveAlarmsScreen, DeactivatedAlarmsScreen, SuppressedAlarmsScreen,

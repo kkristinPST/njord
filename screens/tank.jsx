@@ -36,7 +36,7 @@ function tankO2Equip(t) {
       { l: "Dosing setpoint", v: t.o2sp.toFixed(1), u: "%" },
       { l: "Emergency O₂ open today", v: t.openToday.toFixed(2), u: "%" },
     ],
-    trend: { label: "O₂ saturation", base: t.o2, amp: 4, seed: t.n + 0.5, unit: "%", color: "var(--success)", hi: 120, lo: 77 },
+    trend: { label: "O₂ saturation", base: t.o2, amp: 4, seed: t.n + 0.5, unit: "%", color: "var(--chart-1)", hi: 120, lo: 77 },
     limits: [{ l: "O₂ saturation · QT1", v: t.o2.toFixed(1), u: "%", hi: 120, lo: 77, step: 0.5 }],
   };
 }
@@ -146,8 +146,11 @@ function TankPanel({ t, onParams, rowHasAlarms = true }) {
   if (window.useMimicAlarms) useMimicAlarms();
   const o2col = o2Color(t.o2, t);
   const eqAl = njTankEqAlarms(t);
+  // a standing feed-screw FAULT pauses feeding for the tank (the alarm text says so), so the
+  // card must not say "On" next to it
+  const feedFault = eqAl.find((a) => /-TB\d+$/.test(a.tag) && /fault|trip/i.test(a.alarm));
   return (
-    <div className="card tank-panel">
+    <div className="card tank-panel" id={"tank-panel-" + t.n} tabIndex={-1} role="group" aria-label={"Tank " + t.n}>
       <div className="tank-head">
         <div className="tank-id">
           <span className="tank-title">Tank {t.n}</span>
@@ -178,7 +181,9 @@ function TankPanel({ t, onParams, rowHasAlarms = true }) {
           <span className={"tstat-chip " + (t.emgO2 ? "open" : "closed")}>{t.emgO2 ? "Open" : "Closed"}</span>
         </TankStat>
         <TankStat label="Feeding">
-          <span className={"tstat-chip " + (t.feeding ? "on" : "idle")}><span className={"st-mark" + (t.feeding ? " on" : "")} aria-hidden="true" /> {t.feeding ? "On" : "Idle"}</span>
+          {feedFault
+            ? <span className="tstat-chip idle" title={feedFault.alarm + " · " + feedFault.tag}><span className="st-mark" aria-hidden="true" /> Paused</span>
+            : <span className={"tstat-chip " + (t.feeding ? "on" : "idle")}><span className={"st-mark" + (t.feeding ? " on" : "")} aria-hidden="true" /> {t.feeding ? "On" : "Idle"}</span>}
         </TankStat>
       </div>
 
@@ -265,6 +270,13 @@ function TankScreen() {
   const rowHasAlarms = TANK_PANELS.some((t) => njTankEqAlarms(t).length > 0);
   const tank = TANK_PANELS.find((t) => t.n === dockTank);
   const Dock = window.FishTankDock;
+  // arriving from a Dashboard tile that names a tank: bring that tank's card into view and focus it
+  React.useEffect(() => {
+    const n = window.__njFocusTank; window.__njFocusTank = null;
+    if (!n) return;
+    const id = setTimeout(() => { const el = document.getElementById("tank-panel-" + n); if (el) { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); } }, 60);
+    return () => clearTimeout(id);
+  }, []);
   React.useEffect(() => {
     if (dockTank == null) return;
     const onKey = (e) => { if (e.key === "Escape") setDockTank(null); };

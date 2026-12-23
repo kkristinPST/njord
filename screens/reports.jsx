@@ -61,26 +61,28 @@ const fmt = {
   f1: (v) => v.toFixed(1),
   f2: (v) => v.toFixed(2),
 };
+// add: false = a level, average or concentration (biomass, density, pH…): adding days up means
+// nothing, so its Sum row shows "—". Flows and counts (feed, dead fish, energy…) are summed.
 // One column definition per data key. A report is a NAME + SCOPE LEVEL + a list of keys —
 // which is why 500 customer reports stay manageable: they are combinations of the same
 // measured columns, not 500 hand-built screens.
 const COL = {
-  biomass: { h: "Biomass (kg)", k: "biomass", f: fmt.int },
-  density: { h: "Density (kg/m³)", k: "density", f: fmt.f1 },
-  avgW: { h: "Avg. weight (g)", k: "avgW", f: fmt.f2 },
-  pop: { h: "Population", k: "pop", f: fmt.int },
-  dead: { h: "Dead Fish", k: "dead", f: fmt.int },
-  vol: { h: "Volume (m³)", k: "vol", f: fmt.int },
+  biomass: { h: "Biomass (kg)", k: "biomass", f: fmt.int, add: false },
+  density: { h: "Density (kg/m³)", k: "density", f: fmt.f1, add: false },
+  avgW: { h: "Avg. weight (g)", k: "avgW", f: fmt.f2, add: false },
+  pop: { h: "Population", k: "pop", f: fmt.int, add: false },
+  dead: { h: "Dead fish", k: "dead", f: fmt.int },
+  vol: { h: "Volume (m³)", k: "vol", f: fmt.int, add: false },
   feeding: { h: "Feeding (kg)", k: "feeding", f: fmt.f1 },
-  temp: { h: "Temperature (°C)", k: "temp", f: fmt.f1 },
-  ph: { h: "pH", k: "ph", f: fmt.f2 },
-  co2: { h: "CO₂ (mg/L)", k: "co2", f: fmt.f1 },
-  makeup: { h: "Make-up Water (m³)", k: "makeup", f: fmt.int },
-  o2: { h: "O₂ sat. (%)", k: "o2", f: fmt.f1 },
-  nh4: { h: "TAN (mg/L)", k: "nh4", f: fmt.f2 },
-  no2: { h: "NO₂-N (mg/L)", k: "no2", f: fmt.f2 },
-  turb: { h: "Turbidity (NTU)", k: "turb", f: fmt.f2 },
-  alk: { h: "Alkalinity (mg/L)", k: "alk", f: fmt.int },
+  temp: { h: "Temperature (°C)", k: "temp", f: fmt.f1, add: false },
+  ph: { h: "pH", k: "ph", f: fmt.f2, add: false },
+  co2: { h: "CO₂ (mg/L)", k: "co2", f: fmt.f1, add: false },
+  makeup: { h: "Make-up water (m³)", k: "makeup", f: fmt.int },
+  o2: { h: "O₂ sat. (%)", k: "o2", f: fmt.f1, add: false },
+  nh4: { h: "TAN (mg/L)", k: "nh4", f: fmt.f2, add: false },
+  no2: { h: "NO₂-N (mg/L)", k: "no2", f: fmt.f2, add: false },
+  turb: { h: "Turbidity (NTU)", k: "turb", f: fmt.f2, add: false },
+  alk: { h: "Alkalinity (mg/L)", k: "alk", f: fmt.int, add: false },
   kwh: { h: "Energy (kWh)", k: "kwh", f: fmt.int },
   water: { h: "Water intake (m³)", k: "water", f: fmt.int },
   o2use: { h: "O₂ used (kg)", k: "o2use", f: fmt.int },
@@ -180,7 +182,7 @@ function calcStats(cols, rows) {
   });
   const sum = (a) => a.reduce((s, v) => s + v, 0);
   return {
-    Sum: stat((a) => sum(a)),
+    Sum: stat((a) => sum(a)).map((v, i) => (cols[i] && cols[i].add === false ? "—" : v)),
     Average: stat((a) => sum(a) / a.length),
     Minimum: stat((a) => Math.min(...a)),
     Maximum: stat((a) => Math.max(...a)),
@@ -256,7 +258,7 @@ function ReportTable({ report, def: defProp, showCalc, rows }) {
       <thead>
         <tr>
           <th>Date</th>
-          {def.cols.map((c) => <th key={c.k} className="num" style={{ textAlign: "right" }}>{c.letter && <span className="rbd-th-l">{c.letter}</span>}{c.h}</th>)}
+          {def.cols.map((c) => <th key={c.k} className="num" style={{ textAlign: "right" }}>{c.letter && <span className="rbd-th-l" title={"Column " + c.letter + ": use this letter in a calculated column"}>{c.letter}</span>}{c.h}</th>)}
         </tr>
       </thead>
       <tbody>
@@ -394,7 +396,7 @@ function ReportWindow() {
   };
 
   return (
-    <div className={"rwin" + (win.min ? " min" : "")} style={{ left: pos.x, top: pos.y, width: size.w, height: win.min ? "auto" : size.h }} role="dialog" aria-label="Report viewer">
+    <div className={"rwin" + (win.min ? " min" : "")} style={{ left: pos.x, top: Math.max(pos.y, window.njFloatTop ? njFloatTop() : 8), width: size.w, height: win.min ? "auto" : size.h }} role="dialog" aria-label="Report viewer">
       <header className="rwin-bar" onPointerDown={startDrag}>
         <span className="rwin-title"><Icon name="file-text" size={16} /> {report} Report</span>
         <div className="rwin-bar-r">
@@ -440,7 +442,7 @@ function RepTabMore({ items, current, onPick }) {
             <div className="exp-pop-h">More starred reports</div>
             {items.map((n) => (
               <button key={n} className={"exp-item" + (n === current ? " on" : "")} aria-current={n === current ? "page" : undefined} onClick={() => { setOpen(false); onPick(n); }}>
-                <Icon name="star" size={15} color="var(--warning)" />
+                <Icon name="star" size={16} color="var(--warning)" />
                 <span className="exp-item-t">{n}{REPORTS[n] && REPORTS[n].sub ? <span className="exp-item-s">{REPORTS[n].sub}</span> : null}</span>
               </button>
             ))}
@@ -475,26 +477,26 @@ function ReportBrowser({ current, onOpen, onBuild }) {
   const Row = ({ r }) => (
     <div className={"rb-row" + (r.name === current ? " on" : "")}>
       <button className="rb-row-main" onClick={() => pick(r.name)}>
-        <Icon name="file-text" size={15} color="var(--slate-400)" />
+        <Icon name="file-text" size={16} color="var(--slate-400)" />
         <span className="rb-row-txt">
           <span className="rb-row-name">{r.name}</span>
           <span className="rb-row-sub">{r.sub}</span>
         </span>
-        <span className={"rb-lvl lvl-" + r.level}><Icon name={REP_LEVELS[r.level].icon} size={11} /> {REP_LEVELS[r.level].lbl}</span>
+        <span className={"rb-lvl lvl-" + r.level}><Icon name={REP_LEVELS[r.level].icon} size={12} /> {REP_LEVELS[r.level].lbl}</span>
         {r.custom && <span className="rb-own" title={"Custom report by " + r.owner}><Icon name="user" size={12} /> {r.owner === rbdMe() ? "You" : r.owner}</span>}
         {r.name === current && <span className="rb-open-chip">open</span>}
       </button>
       {r.custom && (
         <span className="rb-acts">
-          {canCreate && r.owner === rbdMe() && <button className="rb-pin" title={"Edit " + r.name} aria-label={"Edit " + r.name} onClick={() => { closeDialog(); onBuild(rc.byName(r.name)); }}><Icon name="pencil" size={15} /></button>}
-          {canCreate && <button className="rb-pin" title={"Duplicate " + r.name} aria-label={"Duplicate " + r.name} onClick={() => { closeDialog(); onBuild(rbdDraftFrom(r, r.name + " (copy)")); }}><Icon name="copy" size={15} /></button>}
-          <button className="rb-pin" title="Change history" aria-label={"Change history of " + r.name} onClick={() => openRbdHistory(r.name)}><Icon name="history" size={15} /></button>
-          {canCreate && r.owner === rbdMe() && <button className="rb-pin" title={"Delete " + r.name} aria-label={"Delete " + r.name} onClick={() => rbdConfirmDelete(r.name)} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "delete custom reports")}><Icon name="trash-2" size={15} /></button>}
+          {canCreate && r.owner === rbdMe() && <button className="rb-pin" title={"Edit " + r.name} aria-label={"Edit " + r.name} onClick={() => { closeDialog(); onBuild(rc.byName(r.name)); }}><Icon name="pencil" size={16} /></button>}
+          {canCreate && <button className="rb-pin" title={"Duplicate " + r.name} aria-label={"Duplicate " + r.name} onClick={() => { closeDialog(); onBuild(rbdDraftFrom(r, r.name + " (copy)")); }}><Icon name="copy" size={16} /></button>}
+          <button className="rb-pin" title="Change history" aria-label={"Change history of " + r.name} onClick={() => openRbdHistory(r.name)}><Icon name="history" size={16} /></button>
+          {canCreate && r.owner === rbdMe() && <button className="rb-pin" title={"Delete " + r.name} aria-label={"Delete " + r.name} onClick={() => rbdConfirmDelete(r.name)} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "delete custom reports")}><Icon name="trash-2" size={16} /></button>}
         </span>
       )}
       <button className={"rb-pin" + (pins.has(r.name) ? " on" : "")} onClick={() => pins.toggle(r.name)}
         aria-pressed={pins.has(r.name)} title={njFlag("reports_picker") ? (pins.has(r.name) ? "Remove from Starred" : "Add to Starred") : (pins.has(r.name) ? "Unpin " + r.name + " from the report tabs" : "Pin " + r.name + " to the report tabs")}>
-        <Icon name="star" size={15} />
+        <Icon name="star" size={16} />
       </button>
     </div>
   );
@@ -506,22 +508,22 @@ function ReportBrowser({ current, onOpen, onBuild }) {
           <Icon name="search" size={16} color="var(--slate-400)" />
           <input autoFocus placeholder="Search report name, category or subject…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <div className="segmented rb-lvlseg">
+        <div className="segmented rb-lvlseg" role="group" aria-label="Report level">
           {[["all", "All"], ["facility", "Facility"], ["dept", "Department"], ["tank", "Tank"]].map(([v, l]) => (
-            <button key={v} className={"seg" + (lvl === v ? " active" : "")} onClick={() => setLvl(v)}>{l}</button>
+            <button key={v} className={"seg" + (lvl === v ? " active" : "")} aria-pressed={lvl === v} onClick={() => setLvl(v)}>{l}</button>
           ))}
         </div>
         {rc && (
           <div className="segmented rb-mine" role="group" aria-label="Whose reports">
             <button className={"seg" + (!mineOnly ? " active" : "")} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>All reports</button>
-            <button className={"seg" + (mineOnly ? " active" : "")} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}><Icon name="user" size={13} /> Mine</button>
+            <button className={"seg" + (mineOnly ? " active" : "")} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}><Icon name="user" size={14} /> Mine</button>
           </div>
         )}
       </div>
       <div className="rb-list">
         {!term && lvl === "all" && !mineOnly && recents.length > 0 && (
           <div className="rb-group">
-            <div className="rb-cat rb-cat-static"><Icon name="history" size={13} color="var(--slate-500)" /><span className="rb-cat-lbl">Recently opened</span></div>
+            <div className="rb-cat rb-cat-static"><Icon name="history" size={14} color="var(--slate-500)" /><span className="rb-cat-lbl">Recently opened</span></div>
             {recents.map((n) => <Row key={"rec-" + n} r={REPORTS[n]} />)}
           </div>
         )}
@@ -821,7 +823,7 @@ function ReportsScreen() {
             {def.custom && canCreate && (mine
               ? <button className="btn btn-secondary" onClick={() => setBuilding(repCustom.byName(report))} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "build custom reports")}><Icon name="pencil" size={16} /> Edit</button>
               : <button className="btn btn-secondary" onClick={() => setBuilding(rbdDraftFrom(def, report + " (copy)"))} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "build custom reports")}><Icon name="copy" size={16} /> Duplicate</button>)}
-            {def.custom && canCreate && mine && <button className="icon-btn" title="Delete report" aria-label="Delete report" onClick={() => rbdConfirmDelete(report, null, (n) => setReportRaw(n))} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "delete custom reports")}><Icon name="trash-2" size={16} /></button>}
+            {def.custom && canCreate && mine && <button className="btn btn-secondary" onClick={() => rbdConfirmDelete(report, null, (n) => setReportRaw(n))} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "delete custom reports")}><Icon name="trash-2" size={16} /> Delete</button>}
             <ExportMenu name={report + " " + repScopeLabel(eff)} />
             <button className="an-cardic" onClick={() => openReportViewer(report, eff)} aria-label="Open in the floating report viewer" title="Open in a floating window that stays open on other screens"><Icon name="square-arrow-out-up-right" size={16} /></button>
           </div>
@@ -862,10 +864,10 @@ function ReportsScreen() {
           <div className="pagehead-right rep-tabs">
             <button className={"btn btn-secondary btn-sm rep-pinbtn" + (pins.has(report) ? " on" : "")} onClick={onStar}
               aria-pressed={pins.has(report)} title={pins.has(report) ? "Unpin " + report + " from the tabs" : "Pin " + report + " to the tabs"}>
-              <Icon name="star" size={15} />
+              <Icon name="star" size={16} />
             </button>
             <button className="btn btn-secondary btn-sm" onClick={() => openReportBrowser(report, setReport, setBuilding)}>
-              <Icon name="folder-search" size={15} /> Browse
+              <Icon name="folder-search" size={16} /> Browse
               <span className="rep-browse-n data">{REP_CATALOG.length}</span>
             </button>
             {window.RbdNewDialog && <button className="btn btn-primary" disabled={!canCreate} title={canCreate ? "Build your own report" : "Needs the Create & Edit Custom Reports permission (Settings · Roles)"} onClick={newReport}><Icon name="plus" size={16} /> New report</button>}

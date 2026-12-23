@@ -10,9 +10,30 @@ const dlgStore = {
   snapshot() { return dlgStore.state; },
 };
 // a dialog opened now goes on top of a Trends window that was raised above an earlier one
-function openDialog(node) { if (window.trendWin) window.trendWin.lower(); dlgDirty[dlgStore.state.stack.length] = false; dlgStore.set({ stack: [...dlgStore.state.stack, node] }); }
-function closeDialog() { dlgDirty.length = Math.min(dlgDirty.length, dlgStore.state.stack.length - 1); dlgStore.set({ stack: dlgStore.state.stack.slice(0, -1) }); }
-function closeAllDialogs() { dlgDirty.length = 0; dlgStore.set({ stack: [] }); }
+// The opener (the element that had focus) is saved per stack level BEFORE the dialog mounts:
+// a field with autoFocus takes focus during the commit, so reading it later saved the field.
+const dlgOpeners = [];
+function dlgRestoreFocus(el) {
+  setTimeout(() => {
+    if (el && el.isConnected && el.focus) { el.focus(); return; }
+    // the opener is gone (its row closed with the dialog): stay inside the dialog below, if any
+    const hosts = document.querySelectorAll(".modal-host"), top = hosts[hosts.length - 1];
+    if (top) top.focus();
+  }, 0);
+}
+function openDialog(node) {
+  if (window.trendWin) window.trendWin.lower();
+  const i = dlgStore.state.stack.length, a = document.activeElement;
+  dlgOpeners[i] = a && a !== document.body ? a : null;
+  dlgDirty[i] = false; dlgStore.set({ stack: [...dlgStore.state.stack, node] });
+}
+function closeDialog() {
+  const i = dlgStore.state.stack.length - 1; if (i < 0) return;
+  const el = dlgOpeners[i]; dlgOpeners.length = i;
+  dlgDirty.length = Math.min(dlgDirty.length, i); dlgStore.set({ stack: dlgStore.state.stack.slice(0, -1) });
+  dlgRestoreFocus(el);
+}
+function closeAllDialogs() { const el = dlgOpeners[0]; const had = dlgStore.state.stack.length > 0; dlgOpeners.length = 0; dlgDirty.length = 0; dlgStore.set({ stack: [] }); if (had) dlgRestoreFocus(el); }
 
 // ── unsaved-work guard ──
 // A dialog counts as dirty once the user types or changes a value in it (search/filter fields
@@ -42,7 +63,6 @@ function requestCloseDialog() {
 function DialogHost() {
   const s = React.useSyncExternalStore(dlgStore.subscribe, dlgStore.snapshot);
   const hostRef = React.useRef(null);
-  const prevFocus = React.useRef(null);
   const n = s.stack.length;
   const focusables = () => {
     const hosts = hostRef.current && hostRef.current.querySelectorAll(".modal-host");
@@ -64,9 +84,11 @@ function DialogHost() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [n]);
+  const lastN = React.useRef(0);
   React.useEffect(() => {
-    if (n) {
-      if (!prevFocus.current) prevFocus.current = document.activeElement;
+    const grew = n > lastN.current; lastN.current = n;
+    // a nested dialog closing hands focus back to its opener (closeDialog), not to the first field
+    if (n && grew) {
       // name the dialog by its title, and put focus where the work is: the first field of a
       // form, Cancel on a confirmation (the safe default), otherwise the first control that is not
       // the header close button. Focus used to land on the close button in every dialog.
@@ -81,7 +103,7 @@ function DialogHost() {
         first.focus && first.focus();
       }, 30);
       return () => clearTimeout(t);
-    } else if (prevFocus.current) { prevFocus.current.focus && prevFocus.current.focus(); prevFocus.current = null; }
+    }
   }, [n]);
   // Click-away. The backdrop is the scrim AND the .modal-host box around the panel: responsive.css
   // stretches .modal-host to the full width, so a press beside the panel lands on the host, not the
@@ -122,7 +144,7 @@ function DlgHeader({ icon, name, tag, status, onClose }) {
       <div className="dlg-head-l">
         {icon && <span className="dlg-icn"><Icon name={icon} size={20} color="var(--slate-600)" /></span>}
         <div className="dlg-titlewrap">
-          <span className="dlg-title">{name}</span>
+          <h2 className="dlg-title">{name}</h2>
           {tag && <span className="tag dlg-tag">{tag}</span>}
         </div>
       </div>
@@ -374,9 +396,10 @@ function ConfirmDialog({ title, message, detail, confirmLabel = "Confirm", tone 
         <span className={"dlg-confirm-icn" + (danger ? " danger" : "")}>
           <Icon name={glyph} size={24} />
         </span>
-        <div className="dlg-confirm-title">{title}</div>
+        <h2 className="dlg-confirm-title">{title}</h2>
         <p className="dlg-confirm-msg">{message}</p>
-        {detail && <div className="dlg-confirm-detail">{detail}</div>}
+        {/* a tag (no spaces) keeps the mono tag box; a sentence reads as body text */}
+        {detail && <div className={typeof detail === "string" && /\s/.test(detail.trim()) ? "dlg-confirm-note" : "dlg-confirm-detail"}>{detail}</div>}
       </div>
       <div className="dlg-foot">
         {!info && <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>}
@@ -469,13 +492,13 @@ function CreateTicketDialog({ preset }) {
 
         <div className="tkt-grid2">
           <TktField label="Request type" required>
-            <div className="segmented tkt-seg">
-              {["Bug fix", "New feature", "Training", "Other"].map((o) => <button key={o} className={"seg" + (f.reqType === o ? " active" : "")} onClick={() => setF((p) => ({ ...p, reqType: o }))}>{o}</button>)}
+            <div className="segmented tkt-seg" role="group" aria-label="Request type">
+              {["Bug fix", "New feature", "Training", "Other"].map((o) => <button key={o} className={"seg" + (f.reqType === o ? " active" : "")} aria-pressed={f.reqType === o} onClick={() => setF((p) => ({ ...p, reqType: o }))}>{o}</button>)}
             </div>
           </TktField>
           <TktField label="Priority" required>
-            <div className="segmented tkt-seg">
-              {["Low", "Medium", "High"].map((o) => <button key={o} className={"seg" + (f.priority === o ? " active" : "")} onClick={() => setF((p) => ({ ...p, priority: o }))}>{o}</button>)}
+            <div className="segmented tkt-seg" role="group" aria-label="Priority">
+              {["Low", "Medium", "High"].map((o) => <button key={o} className={"seg" + (f.priority === o ? " active" : "")} aria-pressed={f.priority === o} onClick={() => setF((p) => ({ ...p, priority: o }))}>{o}</button>)}
             </div>
           </TktField>
         </div>
@@ -563,7 +586,21 @@ function ParamChangeHistoryDialog({ tag, label, value, unit }) {
 }
 
 /* ── parameter edit dialog (editable dock fields) — numeric or enum ── */
-function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options, group, onApply }) {
+// Every applied change goes into the Maneuver history log (MVR_LOG, screens/maneuver.jsx) with
+// the operator's comment, newest first, stamped with the facility clock and the session user.
+function njLogManeuver(e) {
+  if (typeof MVR_LOG === "undefined") return;
+  const d = new Date(window.njClockNow ? njClockNow() : Date.now()), p = (n) => String(n).padStart(2, "0");
+  const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
+  const t = p(d.getDate()) + " " + mon + " " + d.getFullYear() + " · " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  MVR_LOG.unshift({ t, area: e.area || "", tag: e.tag || "", sig: e.sig || "", from: e.from, to: e.to, op: window.njSessionUser ? njSessionUser() : "", cm: e.cm || "" });
+}
+// the permission a parameter write needs: alarm limits have their own, every other value is Change Parameters
+function njParamPerm(group) { return group === "alarm limit" ? "Change Alarm Limits" : "Change Parameters"; }
+// spread on an "Edit value" button after its own title: disabled with "Needs the X permission"
+// when the role may not write it, "Sign in to …" while viewing (the same rule as every other write)
+function njParamGateAttrs(group, label) { return njGateAttrs("NJORD", njParamPerm(group), "change " + (label || "this value")); }
+function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options, group, area, onApply }) {
   const numeric = !options;
   const dstep = step || (numeric && Number.isInteger(value) ? 1 : 0.1);
   const dec = Math.max(0, (String(dstep).split(".")[1] || "").length);
@@ -595,8 +632,10 @@ function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options
   };
   const openHist = () => openDialog(<ParamChangeHistoryDialog tag={tag} label={label} value={value} unit={unit} />);
   const confirm = () => {
+    if (!canConfirm) return;
     const out = numeric ? +(+num).toFixed(dec) : raw;
-    onApply && onApply(out);
+    onApply && onApply(out, comment.trim());
+    njLogManeuver({ area: area || group, tag, sig: label, from: fmt(value) + u, to: (numeric ? fmt(out) : out) + u, cm: comment.trim() });
     closeDialog();
     if (window.njToast) window.njToast(label + " set to " + (numeric ? fmt(out) : out) + u, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
   };
@@ -633,13 +672,15 @@ function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options
             {numeric ? (
               <div className="pe-input-wrap">
                 <button className="pe-step" onClick={() => bump(-dstep)} aria-label="Decrease"><Icon name="minus" size={16} /></button>
-                <input className="pe-input data" inputMode="decimal" value={raw} onChange={(e) => setRaw(e.target.value)} />
+                <input className="pe-input data" inputMode="decimal" value={raw} aria-label={"New value" + (unit ? " in " + unit : "")}
+                  onFocus={(e) => e.target.select()} onChange={(e) => setRaw(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter" && canConfirm) { e.preventDefault(); confirm(); } }} />
                 {unit && <span className="pe-unit">{unit}</span>}
                 <button className="pe-step" onClick={() => bump(dstep)} aria-label="Increase"><Icon name="plus" size={16} /></button>
               </div>
             ) : (
-              <div className="segmented pe-opts">
-                {options.map((o) => <button key={o} className={"seg" + (o === raw ? " active" : "")} onClick={() => setRaw(o)}>{o}</button>)}
+              <div className="segmented pe-opts" role="group" aria-label={label}>
+                {options.map((o) => <button key={o} className={"seg" + (o === raw ? " active" : "")} aria-pressed={o === raw} onClick={() => setRaw(o)}>{o}</button>)}
               </div>
             )}
           </div>
@@ -656,8 +697,9 @@ function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options
         </div>
         {invalidMsg && <div className="pe-warn"><Icon name="alert-triangle" size={14} /> <span>{invalidMsg}</span></div>}
         <div className="pe-comment">
-          <label className="pe-comment-lbl">Comment</label>
-          <input maxLength={NJ_MAX.reason} className="oos-input" placeholder="Add a note for the audit trail (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
+          <label className="pe-comment-lbl" htmlFor="pe-comment">Comment</label>
+          <input maxLength={NJ_MAX.reason} className="oos-input" id="pe-comment" placeholder="Add a note for the audit trail (optional)" value={comment} onChange={(e) => setComment(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && canConfirm) { e.preventDefault(); confirm(); } }} />
         </div>
       </div>
       <div className="dlg-foot">
@@ -670,7 +712,7 @@ function ParamEditDialog({ tag, label, value, unit = "", min, max, step, options
 // every write through the parameter editor is permission-checked here, whatever screen calls it:
 // alarm limits need Change Alarm Limits, everything else Change Parameters
 function njEditParam(spec) {
-  const perm = spec.group === "alarm limit" ? "Change Alarm Limits" : "Change Parameters";
+  const perm = njParamPerm(spec.group);
   if (!njCanDo(perm)) {
     if (njAskSignIn("change " + (spec.label || "this value"))) return;
     openDialog(<ConfirmDialog title="Not permitted" icon="lock" message={"Changing " + (spec.label || "this value") + " needs the " + perm + " permission."} detail="Ask a supervisor, or see Settings · Roles." confirmLabel="OK" />);
@@ -700,10 +742,10 @@ function ProfileDialog() {
       <DlgHeader icon="user" name="Profile & account" onClose={closeDialog} />
       <div className="dlg-body de-form">
         <div className="prof-id">
-          <span className="prof-avatar">ES</span>
+          <span className="prof-avatar" aria-hidden="true">{njSessionUser().split(/[\s.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span>
           <div>
-            <div className="prof-name">E. Sørensen</div>
-            <div className="prof-sub">Shift Supervisor · username <span className="tag">esorensen</span></div>
+            <div className="prof-name">{njSessionUser()}</div>
+            <div className="prof-sub">{njSessionRoleLabel()} · username <span className="tag">{(window.njLoginFind && (njLoginFind(njSessionUser()) || {}).u) || "esorensen"}</span></div>
           </div>
         </div>
         <div className="prof-sec">Contact</div>
@@ -735,8 +777,8 @@ function PrefSeg({ label, options, value, onChange }) {
   return (
     <div className="pref-row">
       <span className="pref-lbl">{label}</span>
-      <div className="segmented pref-seg">
-        {options.map(([v, l]) => <button key={v} className={"seg" + (v === value ? " active" : "")} onClick={() => onChange(v)}>{l}</button>)}
+      <div className="segmented pref-seg" role="group" aria-label={label}>
+        {options.map(([v, l]) => <button key={v} className={"seg" + (v === value ? " active" : "")} aria-pressed={v === value} onClick={() => onChange(v)}>{l}</button>)}
       </div>
     </div>
   );
@@ -782,7 +824,7 @@ function PreferencesDialog() {
         <PrefSeg label="Weight" options={[["kg", "kg"], ["lb", "lb"]]} value={wt} onChange={setWtU} />
       </div>
       <div className="dlg-foot">
-        <button className="btn btn-primary" onClick={closeDialog}>Done</button>
+        <button className="btn btn-secondary" onClick={closeDialog}>Done</button>
       </div>
     </Dialog>
   );
@@ -794,6 +836,6 @@ Object.assign(window, { NjRange, requestCloseDialog, njDialogDirty, njLeaveGuard
   dlgStore, openDialog, closeDialog, closeAllDialogs, DialogHost,
   Dialog, DlgHeader, TrendChart, genTrend, Stepper, SetpointDialog, ConfirmDialog, HelpDialog, openHelp,
   CreateTicketDialog, openCreateTicket,
-  ParamEditDialog, ParamChangeHistoryDialog, njEditParam,
+  ParamEditDialog, ParamChangeHistoryDialog, njEditParam, njLogManeuver, njParamPerm, njParamGateAttrs,
   ProfileDialog, openProfile, PreferencesDialog, openPreferences, NjNumIn,
 });

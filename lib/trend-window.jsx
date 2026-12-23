@@ -42,12 +42,15 @@ function openTrendWindow() { trendWin.show(); }
 function twinClampPos(p, size) {
   const W = window.innerWidth || 1280, H = window.innerHeight || 800;
   const x = Math.min(Math.max(p.x, 8), W - 200);
-  const y = Math.min(Math.max(p.y, 8), H - 56);
+  const y = Math.min(Math.max(p.y, twinTop()), H - 56);
   return { x, y };
 }
+// the window never covers the alarm banner (ISA-18.2: the annunciator stays visible): its top
+// edge stays below the banner's bottom (njFloatTop, lib/chrome.jsx)
+function twinTop() { return window.njFloatTop ? njFloatTop() : 8; }
 function twinDefaultPos(size) {
   const W = window.innerWidth || 1280;
-  return { x: Math.max(20, W - (size.w + 26)), y: 92 };
+  return { x: Math.max(20, W - (size.w + 26)), y: Math.max(92, twinTop()) };
 }
 
 // ── compact "add parameter" menu (self-contained; mirrors the Analytics picker) ──
@@ -143,19 +146,24 @@ function TrendWindow() {
     if (!win.open) return;
     const fit = () => {
       const W = window.innerWidth || 1280, H = window.innerHeight || 800;
-      if (twinMaxRef.current) { const full = { w: W - 16, h: H - 16 }; twinSizeRef.current = full; setSize(full); setPos({ x: 8, y: 8 }); return; }
+      const T = twinTop();
+      if (twinMaxRef.current) { const full = { w: W - 16, h: Math.max(280, H - T - 8) }; twinSizeRef.current = full; setSize(full); setPos({ x: 8, y: T }); return; }
       const s0 = twinSizeRef.current;
       const w2 = Math.max(300, Math.min(s0.w, W - 16));
-      const h2 = Math.max(280, Math.min(s0.h, H - 16));
+      const h2 = Math.max(280, Math.min(s0.h, H - T - 8));
       if (w2 !== s0.w || h2 !== s0.h) { twinSizeRef.current = { w: w2, h: h2 }; setSize({ w: w2, h: h2 }); }
       setPos((p) => ({
         x: Math.min(Math.max(p.x, 8), Math.max(8, W - w2 - 8)),
-        y: Math.min(Math.max(p.y, 8), Math.max(8, H - h2 - 8)),
+        y: Math.max(T, Math.min(p.y, H - h2 - 8)),
       }));
     };
     fit();
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    // the banner grows when a critical alarm arrives: move the window down with it
+    const ann = document.querySelector(".annun");
+    const ro = ann && window.ResizeObserver ? new ResizeObserver(fit) : null;
+    if (ro) ro.observe(ann);
+    return () => { window.removeEventListener("resize", fit); if (ro) ro.disconnect(); };
   }, [win.open]);
   // the chart takes whatever height the flex layout leaves it — measured, never guessed
   React.useEffect(() => {
@@ -203,7 +211,8 @@ function TrendWindow() {
       restore.current = { pos, size };
       const W = window.innerWidth || 1280, H = window.innerHeight || 800;
       if (win.min) win.toggleMin();
-      setMaxed(true); setSize({ w: W - 16, h: H - 16 }); setPos({ x: 8, y: 8 });
+      const T = twinTop();
+      setMaxed(true); setSize({ w: W - 16, h: Math.max(280, H - T - 8) }); setPos({ x: 8, y: T });
     }
   };
   // Double-click detection lives in startDrag, not in onDoubleClick: preventDefault on pointerdown
@@ -236,7 +245,7 @@ function TrendWindow() {
       if (dir.includes("e")) w = Math.min(Math.max(d0.w + dx, MW), W - d0.x - M);
       if (dir.includes("s")) h = Math.min(Math.max(d0.h + dy, MH), H - d0.y - M);
       if (dir.includes("w")) { const r = d0.x + d0.w; x = Math.min(Math.max(d0.x + dx, M), r - MW); w = r - x; }
-      if (dir.includes("n")) { const btm = d0.y + d0.h; y = Math.min(Math.max(d0.y + dy, M), btm - MH); h = btm - y; }
+      if (dir.includes("n")) { const btm = d0.y + d0.h; y = Math.min(Math.max(d0.y + dy, twinTop()), btm - MH); h = btm - y; }
       last = { pos: { x, y }, size: { w, h } }; setPos(last.pos); setSize(last.size);
     };
     const up = () => {
@@ -278,17 +287,17 @@ function TrendWindow() {
           <div className="twin-tools">
             <div className="twin-navgrp">
               <button className="an-nav" title="Earlier window" disabled={focused || store.customRange} onClick={() => store.prevWindow()}><Icon name="chevron-left" size={16} /></button>
-              <div className="segmented twin-seg">
-                {ranges.map((r) => <button key={r} className={"seg" + (!focused && !customOn && r === range ? " active" : "")} onClick={() => { setShowCustom(false); store.setRange(r); }}>{r.replace(/^(\d+)([a-z]+)$/, "$1 $2")}</button>)}
-                {TrendRangeBar && <button className={"seg" + (!focused && customOn ? " active" : "")} onClick={() => setShowCustom((v) => !v)} title="Set an explicit start, end and sample interval">Custom</button>}
+              <div className="segmented twin-seg" role="group" aria-label="Time range">
+                {ranges.map((r) => <button key={r} className={"seg" + (!focused && !customOn && r === range ? " active" : "")} aria-pressed={!focused && !customOn && r === range} onClick={() => { setShowCustom(false); store.setRange(r); }}>{r.replace(/^(\d+)([a-z]+)$/, "$1 $2")}</button>)}
+                {TrendRangeBar && <button className={"seg" + (!focused && customOn ? " active" : "")} aria-pressed={!focused && customOn} onClick={() => setShowCustom((v) => !v)} title="Set an explicit start, end and sample interval">Custom</button>}
               </div>
               <button className="an-nav" title="Later window" disabled={focused || store.customRange || !store.rangeOffset} onClick={() => store.nextWindow()}><Icon name="chevron-right" size={16} /></button>
             </div>
             <span className="an-axis-ctl">
               <span className="an-axis-lbl">Y axis</span>
-              <div className="segmented twin-seg">
-                <button className={"seg" + (store.axisMode !== "separate" ? " active" : "")} onClick={() => store.setAxisMode("focus")} title="One scale, labelled for the focused signal">Single</button>
-                <button className={"seg" + (store.axisMode === "separate" ? " active" : "")} onClick={() => store.setAxisMode("separate")} title="A separate colour-coded scale per signal">Separate</button>
+              <div className="segmented twin-seg" role="group" aria-label="Y axis">
+                <button className={"seg" + (store.axisMode !== "separate" ? " active" : "")} aria-pressed={store.axisMode !== "separate"} onClick={() => store.setAxisMode("focus")} title="One scale, labelled for the focused signal">Single</button>
+                <button className={"seg" + (store.axisMode === "separate" ? " active" : "")} aria-pressed={store.axisMode === "separate"} onClick={() => store.setAxisMode("separate")} title="A separate colour-coded scale per signal">Separate</button>
               </div>
             </span>
             <div className="twin-tools-r">
@@ -309,8 +318,8 @@ function TrendWindow() {
                 <span>{invAlarm ? invAlarm.tag + " · " : ""}centered {fmtDayClock(store.centerTs)}</span>
               </span>
               {!timelineAlarm && (
-                <div className="segmented twin-seg">
-                  {FOCUS_WINDOWS.map((m) => <button key={m} className={"seg" + (store.windowMin === m ? " active" : "")} onClick={() => store.setWindowMin(m)}>±{winLbl(m)}</button>)}
+                <div className="segmented twin-seg" role="group" aria-label="Window around the focus">
+                  {FOCUS_WINDOWS.map((m) => <button key={m} className={"seg" + (store.windowMin === m ? " active" : "")} aria-pressed={store.windowMin === m} onClick={() => store.setWindowMin(m)}>±{winLbl(m)}</button>)}
                 </div>
               )}
               {invAlarm && <button className="btn btn-secondary btn-sm" onClick={() => njGoAlarm(invAlarm)}><Icon name="external-link" size={14} /> Open alarm</button>}

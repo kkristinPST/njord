@@ -366,6 +366,7 @@ function FeedingScreen() {
   const ffView = useFfView();
   useAlarmHub();
   window.useFeed();
+  if (window.useMimicAlarms) useMimicAlarms();
   const { building, dept } = useCtx();
   // Guard the reverse order of the njPickContext fallback: the operator may already be scoped
   // to a department with no feeding line (Building 3 · Common) and then pick Fish Feeding in
@@ -411,7 +412,7 @@ function FeedingScreen() {
       </div>
 
       <div className="ff-cards">
-        {TANKS.map((t) => <TankCard key={t.n} t={t} vis={ffView.vis} />)}
+        {TANKS.map((t) => { const al = dept.id === "b1-d1" && window.njTankEqAlarms ? njTankEqAlarms({ tag: "DPT1-FTA" + t.n })[0] : null; return <TankCard key={t.n} t={t} vis={ffView.vis} alarmLevel={al ? al.level : null} alarmText={al ? al.alarm : null} />; })}
       </div>
     </AppShell>
   );

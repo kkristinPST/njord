@@ -110,7 +110,7 @@ function OcPChip({ g, tier, mid, st, editable }) {
         ? <button className="oc-chip-x" title="Undo" aria-label={"Undo removing " + m.name} onClick={() => ocDraft.undo(g.id, tier, mid)}><Icon name="undo-2" size={14} /></button>
         : editable
           ? <button className={"oc-pc-lv" + (el ? " on" : "")} title="Move to another level, or remove" aria-label={"Change level for " + m.name} aria-haspopup="menu" onClick={(e) => { const t = e.currentTarget; setEl((x) => (x ? null : t)); }}><Icon name="chevron-down" size={14} /></button>
-          : <span className="oc-chip-lock" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={13} /></span>}
+          : <span className="oc-chip-lock" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={14} /></span>}
       {window.ShiftBadge && <window.ShiftBadge id={mid} />}
       {el && <OcLevelMenu anchor={el} g={g} tier={tier} mid={mid} onClose={() => setEl(null)} />}
     </span>
@@ -163,7 +163,7 @@ function OcPickPop({ anchor, g, tier, onClose }) {
   return (
     <Pop anchor={anchor} onClose={onClose} width={300}>
       <div className="dl-pop-h">Add to {g.name} · {ocTierLabel(tier)}</div>
-      <div className="oc-menu-search"><Icon name="search" size={16} color="var(--slate-400)" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search recipients…" /></div>
+      <div className="oc-menu-search"><Icon name="search" size={16} color="var(--slate-400)" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search recipients…" aria-label="Search recipients" /></div>
       <div className="oc-menu-list dl-pop-list">
         {phones.length > 0 && <div className="oc-menu-grp">Duty phones</div>}
         {phones.map(row)}
@@ -196,7 +196,7 @@ function OcLevelList({ g, tier, dense, row }) {
         </span>
       ))}
       {!ids.length && !removed.length && !pend.length && <span className={"oc-tier-empty" + (req ? " req" : "")}>{req ? "Min " + ocMinRec(g, tier) + " · no one" : dense ? "—" : "No one assigned"}</span>}
-      {editable && <button className="member-add oc-lv-add" onClick={(e) => { const t = e.currentTarget; setEl((x) => (x ? null : t)); }}><Icon name="plus" size={14} /> Add</button>}
+      {editable && <button className="member-add oc-lv-add" aria-label={"Add to " + g.name + " · " + ocTierLabel(tier)} aria-haspopup="true" aria-expanded={!!el} onClick={(e) => { const t = e.currentTarget; setEl((x) => (x ? null : t)); }}><Icon name="plus" size={14} /> Add</button>}
       {el && <OcPickPop anchor={el} g={g} tier={tier} onClose={() => setEl(null)} />}
     </div>
   );
@@ -216,7 +216,7 @@ function OcSaveBar({ className }) {
   if (!n) return (
     <div className={"oc-savebar idle " + (className || "")} role="region" aria-label="On-call changes">
       <div className="oc-sb-l"><span className="oc-sb-n idle"><Icon name="check" size={14} /><span>No unsaved changes</span>{store.data.savedBy && store.data.savedAt ? <span className="oc-sb-meta">Last saved by {store.data.savedBy} at {ocHHMM(store.data.savedAt)}</span> : null}</span></div>
-      <div className="oc-sb-r">{window.njFlag && window.njFlag("oc_plan") && <OcSaveWhen w={{ mode: "now" }} setW={() => {}} disabled />}<button className="btn btn-secondary btn-sm" disabled>Discard</button><button className="btn btn-primary btn-sm" disabled><Icon name="check" size={14} /> Save</button></div>
+      <div className="oc-sb-r">{window.njFlag && window.njFlag("oc_plan") && <OcSaveWhen w={{ mode: "now" }} setW={() => {}} disabled />}<button className="btn btn-secondary btn-sm" disabled title="No unsaved changes">Discard</button><button className="btn btn-primary btn-sm" disabled title="No unsaved changes"><Icon name="check" size={14} /> Save</button></div>
     </div>
   );
   const probs = ocDraftProblems();
@@ -343,7 +343,7 @@ function useOcSettingsForm(onDone) {
             <label className="oc-field"><span className="oc-min-l">Resend every</span><span className="oc-num-w"><input type="number" className="oos-input data oc-num" min="1" max="60" value={pol.resendMin} onChange={(e) => setP("resendMin", e.target.value)} /><span className="u">min</span></span></label>
             <label className="oc-field"><span className="oc-min-l">Upscale priority after</span><span className="oc-num-w"><input type="number" className="oos-input data oc-num" min="1" max="10" value={pol.upscaleAfter} onChange={(e) => setP("upscaleAfter", e.target.value)} /><span className="u">tries</span></span></label>
           </div>
-          {polBad && <p className="oc-chan-rule"><Icon name="alert-triangle" size={14} color="var(--warning-text)" /> Resend is 1–60 min, upscale is 1–10 tries.</p>}
+          {polBad && <p className="oc-chan-rule" role="alert"><Icon name="alert-triangle" size={14} color="var(--critical-text)" /> Resend is 1–60 min, upscale is 1–10 tries.</p>}
         </div>
         <div className="oc-ed-sec">
           <span className="oc-field-l">Duty phones</span>
@@ -355,7 +355,7 @@ function useOcSettingsForm(onDone) {
                 <input maxLength={NJ_MAX.name} className="oos-input" value={p.name} onChange={(e) => setPhone(i, { name: e.target.value })} aria-label="Phone name" />
                 <input maxLength={NJ_MAX.phone} className="oos-input data" value={/@/.test(p.number || "") ? "" : p.number} onChange={(e) => setPhone(i, { number: e.target.value })} placeholder="+47 …" aria-label="Phone number" />
                 <input maxLength={NJ_MAX.email} className="oos-input data" value={p.email != null ? p.email : (/@/.test(p.number || "") ? p.number : "")} onChange={(e) => setPhone(i, { email: e.target.value })} placeholder="Email (optional)" aria-label="Email address" />
-                <button className="icon-btn" title="Remove phone" onClick={() => delPhone(i)}><Icon name="trash-2" size={16} /></button>
+                <button className="icon-btn" title="Remove phone" aria-label={"Remove phone " + (p.name || i + 1)} onClick={() => delPhone(i)}><Icon name="trash-2" size={16} /></button>
                 <div className="oc-site-vias" role="group" aria-label={"Paged on · " + p.name}>
                   {OC_CONTACTS.map((c) => { const on = ocPhoneVias(p).includes(c.id); const miss = on && !ocPhoneContacts(p).some((x) => x.via === c.id); return <label key={c.id} className="oc-leg" title={miss ? (c.id === "email" ? "Add an email address" : "Add a phone number") : undefined} {...njCheckable(() => togVia(i, c.id), { on: on, label: c.label })}><Check on={on} /> {c.label}{miss && <Icon name="alert-triangle" size={14} color="var(--warning-text)" />}</label>; })}
                 </div>

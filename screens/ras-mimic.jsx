@@ -168,14 +168,17 @@ function RD({ x, y, w: wIn, h = 25, value, unit, tag, name, group, accent, mono 
   return (
     <g className={"rasm-rd" + (trendable ? " t" : "") + (alarm ? " abn " + njAlarmTone(alarm) : "") + (supp ? " sup" : "")}>
       <title>{[name || tag || "", alarm ? njAlarmTitle(alarm) : supp ? njSuppTitle(supp) : null].filter(Boolean).join(" · ")}</title>
-      <g className="rasm-rd-hit" onClick={trendable ? open : undefined} role={trendable ? "button" : undefined} {...(trendable ? njActivate(open) : null)}>
+      <g className="rasm-rd-hit" onClick={trendable ? open : undefined} role={trendable ? "button" : undefined} {...(trendable ? njActivate(open) : null)}
+        aria-label={trendable ? [(name || tag) + " " + value + (unit ? " " + unit : ""), alarm ? njAlarmTitle(alarm) : supp ? njSuppTitle(supp) : null].filter(Boolean).join(", ") : undefined}>
         <rect className="rasm-rd-box" x={x} y={y} width={w} height={h} rx="4" />
         <text className={"rasm-rd-v" + (mono ? "" : " s")} x={x + w / 2} y={y + h / 2 + 5} textAnchor="middle" fill={accent}>{value}<tspan className="rasm-rd-u"> {unit}</tspan></text>
       </g>
       {trendable && quick && (
-        <g className={"rasm-rd-tr" + (active ? " on" : "")} transform={`translate(${trX != null ? trX : x + w + 13},${y + h / 2})`} onClick={send} role="button" {...njActivate(send)}>
+        <g className={"rasm-rd-tr" + (active ? " on" : "")} transform={`translate(${trX != null ? trX : x + w + 13},${y + h / 2})`} onClick={send} role="button" {...njActivate(send)}
+          aria-label={(active ? "Remove from Trends: " : "Send to Trends: ") + (name || tag)}>
           <title>{(active ? "In Trends · click to remove · " : "Send to Trends · ") + (name || tag)}</title>
-          <rect className="rasm-rd-trhit" x={-11} y={-11} width={22} height={22} />
+          {/* hit area ≥ 24 CSS px at the mimic's scale; it grows right and down/up, never over the value box */}
+          <rect className="rasm-rd-trhit" x={-11} y={-15.5} width={31} height={31} />
           <rect className="rasm-rd-trbg" x={-9} y={-9} width={18} height={18} rx={4.5} />
           <g className="rasm-rd-trln" transform="translate(-6.3,-5.6) scale(0.7)"><path d={lcPath} /><path d="M6 10 L9 7 L11 9 L15 4" /></g>
         </g>
@@ -231,9 +234,10 @@ function SymTrend({ cx, cy, tag, name, group, running }) {
   const active = useTrendActive(tag + "-RUN");
   const send = (e) => { e.stopPropagation(); e.preventDefault(); rdToggleTrend(tag + "-RUN", { name: name + " · run/stop", unit: "on/off", value: running ? "1" : "0", group }, active); };
   return (
-    <g className={"rasm-symtrend" + (active ? " on" : "")} transform={`translate(${cx},${cy})`} onClick={send} role="button" {...njActivate(send)}>
+    <g className={"rasm-symtrend" + (active ? " on" : "")} transform={`translate(${cx},${cy})`} onClick={send} role="button" {...njActivate(send)}
+      aria-label={(active ? "Remove run/stop from Trends: " : "Send run/stop to Trends: ") + name}>
       <title>{(active ? "In Trends · click to remove · " : "Send run/stop to Trends · ") + name}</title>
-      <rect x={-11} y={-11} width={22} height={22} fill="transparent" />
+      <rect x={-11} y={-15.5} width={31} height={31} fill="transparent" />
       <rect className="rasm-symtrend-bg" x={-9} y={-9} width={18} height={18} rx={4.5} />
       <g className="rasm-symtrend-ln" transform="translate(-6.5,-5) scale(0.72)"><path d="M1 12 H4 V3 H8 V12 H11 V3 H15" /></g>
     </g>

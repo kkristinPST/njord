@@ -77,10 +77,22 @@ function useOcDrawer(d) {
   return d;
 }
 function OcDrawerShell({ d, label, wide, children }) {
+  // on open, focus moves into the drawer (its first control) unless a field already took it
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    if (!d.open) return;
+    const t = setTimeout(() => {
+      const el = ref.current;
+      if (!el || el.contains(document.activeElement)) return;
+      const f = el.querySelector("[role=tab][aria-selected=true], input:not([disabled]), select:not([disabled]), textarea, button:not([disabled])");
+      if (f) f.focus();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [d.open, d.seq]);
   return (
     <React.Fragment>
       {d.open && <div className="ad-scrim ocd-scrim" onClick={() => d.requestClose()} />}
-      <aside className={"ad-drawer ocd-drawer" + (wide ? " wide" : "") + (d.open ? " open" : "")} aria-hidden={!d.open} role="dialog" aria-label={label}>
+      <aside ref={ref} className={"ad-drawer ocd-drawer" + (wide ? " wide" : "") + (d.open ? " open" : "")} aria-hidden={!d.open} role="dialog" aria-label={label}>
         {d.seq > 0 && children}
       </aside>
     </React.Fragment>
@@ -160,7 +172,7 @@ function OcGroupDrawerBody({ group }) {
         {editing && (
           <div className="ocd-pause">
             <div><div className="ocd-pause-t">{enabled ? "Paging" : "Paused"}</div><div className="ocd-pause-d">{enabled ? "Alarms in this group's window are sent to its recipients. Takes effect at once." : "No notifications are sent for this group."}</div></div>
-            <button className={"oc-switch" + (enabled ? " on" : "")} role="switch" aria-checked={enabled} aria-label="Paging" disabled={!ocCanPause() && !njViewing()} title={njViewing() ? "Sign in to pause or resume a group" : !ocCanPause() ? "Pausing a group needs the Pause & Resume Groups permission" : enabled ? "Pause this group" : "Resume this group"} onClick={togglePause}><span className="oc-switch-knob" /></button>
+            <NjSwitch on={enabled} label={<span className="sr-only">Paging</span>} disabled={!ocCanPause() && !njViewing()} title={njViewing() ? "Sign in to pause or resume a group" : !ocCanPause() ? "Pausing a group needs the Pause & Resume Groups permission" : enabled ? "Pause this group" : "Resume this group"} onChange={togglePause} />
           </div>
         )}
         <OcGroupFields g={g} setG={setG} />

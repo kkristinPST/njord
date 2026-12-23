@@ -158,9 +158,9 @@ function PenDetailsDialog({ penId }) {
             <input maxLength={NJ_MAX.name} className="de-input" value={pen.name} onChange={(e) => set({ name: e.target.value })} /></label>
           <label className="de-field"><span className="de-field-l">Colour</span>
             <span className="pd-colw">
-              <span className="pd-sw" style={{ background: pen.color }} />
-              <select className="nj-select" value={pen.color} onChange={(e) => set({ color: e.target.value })} aria-label="Pen colour">
-                {window.TREND_COLORS.some((c) => c.k === pen.color) ? null : <option value={pen.color}>Current</option>}
+              <span className="pd-sw" style={{ background: njPenColor(pen.color) }} />
+              <select className="nj-select" value={njPenColor(pen.color)} onChange={(e) => set({ color: e.target.value })} aria-label="Pen colour">
+                {window.TREND_COLORS.some((c) => c.k === njPenColor(pen.color)) ? null : <option value={njPenColor(pen.color)}>Current</option>}
                 {window.TREND_COLORS.map((c) => <option key={c.k} value={c.k}>{c.label}</option>)}
               </select>
             </span></label>
@@ -264,7 +264,7 @@ function PenRow({ pen, current, stats, focused, onFocus, onToggle, onRemove }) {
         <span className="an-pen-stat"><i>Avg</i><b className="data">{num(stats && stats.avg)}</b></span>
         <button className="an-pen-scalebtn" onClick={() => openDialog(<PenDetailsDialog penId={pen.id} />)}
           title="Pen details: scale, decimals, aggregate, accumulate flow, estimation line">
-          <Icon name="sliders-horizontal" size={13} /> {dyn ? "Auto" : num(pen.rMin) + "–" + num(pen.rMax)}
+          <Icon name="sliders-horizontal" size={12} /> {dyn ? "Auto" : num(pen.rMin) + "–" + num(pen.rMax)}
         </button>
       </div>
     </div>

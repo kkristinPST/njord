@@ -180,7 +180,7 @@ function TankVitalsRail({ buildingId, deptId, onOpen, withLevels }) {
           const worst = so2 === "critical" ? "critical" : (so2 === "high" || sl === "high") ? "high" : so2 === "off" ? "off" : "ok";
           return (
             <div key={t.n} className={"tv-tank tv-w-" + worst} role="button" onClick={() => open(t)} {...njActivate(() => open(t))}
-              aria-label={"Tank " + t.n + ": " + (t.active ? "O₂ " + o2 + " percent, level " + lvl + " centimetres" : "deactivated")}>
+              aria-label={"Tank " + t.n + ": " + (t.active ? (worst === "critical" || worst === "high" ? worst + " alarm, " : "") + "O₂ " + o2 + " percent, level " + lvl + " centimetres" : "deactivated")}>
               <div className="tv-gauges">
                 <div className="tv-g">
                   <TvGauge value={t.active ? o2 : TV_O2.min} scale={TV_O2} state={so2} band={t.emg} sp={t.sp} title={"O₂ " + o2 + " % · setpoint " + t.sp + " % · emergency " + t.emg + " %"} />
@@ -193,7 +193,7 @@ function TankVitalsRail({ buildingId, deptId, onOpen, withLevels }) {
                   <span className="tv-cap">cm</span>
                 </div>
               </div>
-              <span className="tv-tname">Tank {t.n}</span>
+              <span className="tv-tname">{(worst === "critical" || worst === "high") && <NjPrioMark level={worst} size={12} />}Tank {t.n}</span>
               <span className="tv-tstate">{!t.active ? "Deactivated" : t.feeding ? "Feeding" : "Idle"}</span>
             </div>
           );
@@ -373,7 +373,7 @@ function DashTankVitals() {
 // Counts the register only (it is the list the link opens); none standing → nothing rendered.
 const TVA_LEVELS = [["critical", "Critical"], ["high", "High"], ["medium", "Medium"], ["low", "Low"]];
 function TvaShape({ level }) {
-  const f = level === "critical" ? "var(--critical-solid)" : level === "high" ? "var(--warning-mid)" : level === "medium" ? "var(--sev-med)" : "var(--sc-alarm-lo)";
+  const f = level === "critical" ? "var(--critical-solid)" : level === "high" ? "var(--sev-high)" : level === "medium" ? "var(--sev-med)" : "var(--sc-alarm-lo)";
   return (
     <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true">
       {level === "critical" ? <path d="M0 -5.6 L5.8 4.6 L-5.8 4.6 Z" fill={f} />
@@ -417,13 +417,13 @@ function TvSheet({ o, onClose }) {
             title={detailed ? "Open this department's detailed combined diagram" : "Open the " + main + " process screen for " + dept.name}>
             <Icon name="workflow" size={14} /> Full process{main !== "Overview" ? " · " + main : ""} <Icon name="chevron-right" size={14} /></button>
         )}
-        <button className="linkbtn tv-sheet-x tv-sheet-x2" onClick={onClose}><Icon name="x" size={14} /> Close</button>
+        <button className="dlg-x tv-sheet-x tv-sheet-x2" onClick={onClose} title="Close" aria-label="Close process sheet"><Icon name="x" size={20} /></button>
       </div>
       <div className="rasm-body tv-sheet-body"><DeptOverviewMimic building={building} dept={dept} /></div>
       <div className="ras-legend">
         <span className="ci"><span className="statusdot" style={{ background: "var(--success-solid)" }} /> Running</span>
-        <span className="ci"><span className="statusdot" style={{ background: "var(--warning-mid)" }} /> In service, stopped</span>
-        <span className="ci"><span className="statusdot" style={{ background: "var(--sc-stop)" }} /> Out of service</span>
+        <span className="ci"><span className="statusdot" style={{ background: "var(--sc-stop)", boxShadow: "inset 0 0 0 1px var(--sc-edge)" }} /> In service, stopped</span>
+        <span className="ci"><span className="statusdot" style={{ background: "transparent", boxShadow: "inset 0 0 0 1.5px var(--sc-stop)" }} /> Out of service</span>
         <span className="ci"><span className="rasm-leg-chip man">M</span> Manual</span>
         <span className="ras-leg-div" aria-hidden="true" />
         <FluidLegend of={["proc", "drain"]} />

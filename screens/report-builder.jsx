@@ -196,7 +196,7 @@ function rbdCompile(r) {
     summary: r.summary || RBD_SUMS, tags: "custom " + (r.owner || "").toLowerCase(),
     cols: r.cols.map((c, j) => {
       const m = rbdColMeta(c), fig = c.src === "fig" ? rbdCol(c.key) : null;
-      return { h: rbdColLabel(c), k: "c_" + c.id, letter: RBD_LETTERS[j], f: (v) => (v == null || !isFinite(v) ? "—" : fig ? fig.f(v) : v.toFixed(m.dec)) };
+      return { h: rbdColLabel(c), k: "c_" + c.id, letter: RBD_LETTERS[j], add: fig ? fig.add : undefined, f: (v) => (v == null || !isFinite(v) ? "—" : fig ? fig.f(v) : v.toFixed(m.dec)) };
     }),
     rowsFor: (b, d, tank) => rbdRowsFor(r, b, d, tank),
   };
@@ -236,7 +236,7 @@ function RbdNewDialog({ current, onStart }) {
           </select>
           {src && <span className="rbd-hint">Copies its {src.cols ? src.cols.length + " columns" : "columns"} and level ({REP_LEVELS[src.level].lbl.toLowerCase()}). The original is not changed.</span>}</label>
         {!src && <div className="de-field"><span className="de-field-l">Level</span>
-          <div className="segmented rbd-seg">{["tank", "dept", "facility"].map((k) => <button key={k} className={"seg" + (level === k ? " active" : "")} onClick={() => setLevel(k)}>{REP_LEVELS[k].lbl}</button>)}</div>
+          <div className="segmented rbd-seg" role="group" aria-label="Level">{["tank", "dept", "facility"].map((k) => <button key={k} className={"seg" + (level === k ? " active" : "")} aria-pressed={level === k} onClick={() => setLevel(k)}>{REP_LEVELS[k].lbl}</button>)}</div>
           <span className="rbd-hint">Tank: one tank. Department: its tanks combined. Facility: the whole site.</span></div>}
       </div>
       <div className="dlg-foot">
@@ -264,7 +264,7 @@ function RbdAddDialog({ getCols, onAdd, onRemove }) {
   const [cl, setCl] = React.useState({ label: "", expr: "" });
   const [cErr, setCErr] = React.useState(null);
   const term = q.trim().toLowerCase();
-  const items = tab === "fig" ? Object.keys(window.REP_COL || {}).map((k) => ({ key: k, name: REP_COL[k].h, sub: "Daily figure" }))
+  const items = tab === "fig" ? Object.keys(window.REP_COL || {}).map((k) => ({ key: k, name: REP_COL[k].h, sub: "" }))
     : tab === "tag" ? (window.TREND_CATALOG || []).map((t) => ({ key: t.tag, name: t.name, sub: t.tag + " · " + t.group, unit: t.unit }))
     : tab === "manual" ? rbdManualAll().map((t) => ({ key: t.id, name: t.name, sub: (t.path || "").split(" / ").pop() + (t.history && t.history[0] ? " · last reading " + String(t.history[0].ts).slice(0, 10) : " · no readings yet"), unit: t.unit }))
     : [];
@@ -316,7 +316,7 @@ function RbdAddDialog({ getCols, onAdd, onRemove }) {
             {shown.length === 0 && <NjEmpty size="compact" icon="search-x" title="Nothing matches this search" body="Try another name or tag." />}
             {shown.map((x) => (
               <button key={x.key} className={"rbd-additem" + (isIn(x.key) ? " in" : "")} onClick={() => toggle(x)} title={isIn(x.key) ? "Remove from report" : "Add to report"}>
-                <span className="rbd-additem-t"><span className="rbd-additem-n">{x.name}{x.unit ? <span className="u"> {x.unit}</span> : null}</span><span className="rbd-additem-s">{x.sub}</span></span>
+                <span className="rbd-additem-t"><span className="rbd-additem-n">{x.name}{x.unit ? <span className="u"> {x.unit}</span> : null}</span>{x.sub && <span className="rbd-additem-s">{x.sub}</span>}</span>
                 {isIn(x.key) ? <span className="rbd-rm" aria-label="Remove"><Icon name="x" size={16} /></span> : <Icon name="plus" size={16} color="var(--slate-400)" />}
               </button>
             ))}
@@ -455,9 +455,9 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
               <label className="de-field"><span className="de-field-l">Description <span className="note-opt">(optional)</span></span>
                 <input maxLength={NJ_MAX.desc} className="de-input" value={d.sub} onChange={(e) => set({ sub: e.target.value })} placeholder="What this report is for" /><NjCount value={d.sub} max={NJ_MAX.desc} /></label>
               <div className="de-field"><span className="de-field-l">Level</span>
-                <div className="segmented rbd-seg">{["tank", "dept", "facility"].map((k) => <button key={k} className={"seg" + (d.level === k ? " active" : "")} onClick={() => set({ level: k })}>{REP_LEVELS[k].lbl}</button>)}</div></div>
+                <div className="segmented rbd-seg" role="group" aria-label="Level">{["tank", "dept", "facility"].map((k) => <button key={k} className={"seg" + (d.level === k ? " active" : "")} aria-pressed={d.level === k} onClick={() => set({ level: k })}>{REP_LEVELS[k].lbl}</button>)}</div></div>
               <div className="de-field"><span className="de-field-l">Summary rows</span>
-                <div className="rbd-chips">{RBD_SUMS.map((s) => <button key={s} type="button" className={"oc-area" + (d.summary.includes(s) ? " sel" : "")} aria-pressed={d.summary.includes(s)} onClick={() => toggleSum(s)}>{s}</button>)}</div></div>
+                <div className="rbd-chips" role="group" aria-label="Summary rows">{RBD_SUMS.map((s) => <span key={s} className="rbd-sumchk" {...njCheckable(() => toggleSum(s), { on: d.summary.includes(s), label: s })}><Check on={d.summary.includes(s)} /> {s}</span>)}</div></div>
             </div>
           </div>
           <div className="card rbd-card">

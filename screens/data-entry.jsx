@@ -242,13 +242,27 @@ function DeWhen({ date, time, onDate, onTime, label = "Reading taken" }) {
 }
 
 /* ── field primitives ── */
-function DeField({ label, hint, children }) {
+// The label wraps only the name and the control, so the field's accessible name is just its
+// label ("Username"). Hint, error and warning sit outside it and are tied to the control with
+// aria-describedby; an error also sets aria-invalid. error = blocks saving (red), warn = does not
+// (amber); both are announced.
+function DeField({ label, hint, error, warn, children }) {
+  const id = "de-f-" + React.useId().replace(/:/g, "");
+  const root = React.useRef(null);
+  const ids = [hint && id + "-h", error && id + "-e", warn && id + "-w"].filter(Boolean).join(" ");
+  React.useLayoutEffect(() => {
+    const el = root.current && (root.current.querySelector("input, select, textarea") || root.current.querySelector("[role=group], [role=radiogroup]"));
+    if (!el) return;
+    if (ids) el.setAttribute("aria-describedby", ids); else el.removeAttribute("aria-describedby");
+    if (error || el.classList.contains("de-bad")) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid");
+  });
   return (
-    <label className="de-field">
-      <span className="de-field-l">{label}</span>
-      {children}
-      {hint && <span className="de-field-hint">{hint}</span>}
-    </label>
+    <div className="de-field" ref={root}>
+      <label className="de-field-lw"><span className="de-field-l">{label}</span>{children}</label>
+      {hint && <span className="de-field-hint" id={id + "-h"}>{hint}</span>}
+      {error && <span className="de-field-err" id={id + "-e"} role="alert">{error}</span>}
+      {warn && <span className="de-field-warn" id={id + "-w"} role="status">{warn}</span>}
+    </div>
   );
 }
 
@@ -416,7 +430,7 @@ function DeMatrix({ rows, showPath, onDone }) {
     if (!deGate("save readings")) return;
     const dt = deTsParse(date, time);
     deStore.recordMany(entries, dt ? deTsOf(dt) : null);
-    njToast(`${entries.length} reading${entries.length === 1 ? "" : "s"} logged · ${dt ? deTsOf(dt) : deTsNow()}`, "clipboard-check");
+    njToast(`${entries.length} reading${entries.length === 1 ? "" : "s"} logged · ${dt ? deTsOf(dt) : deTsNow()}`);
     setVals({}); setNotes({});
     if (onDone) onDone();
   };
@@ -571,7 +585,7 @@ function DeFolderPicker({ value, onChange, paths, allowNew = true }) {
         <input maxLength={NJ_MAX.name} className="de-input" autoFocus placeholder="New folder name" value={name} onChange={(e) => pickNew(parent, e.target.value)} aria-label="New folder name" />
       </span>
       <span className="de-fpick-foot">
-        {dup ? <span className="de-field-hint" style={{ color: "var(--warning-text)" }}>That folder exists: it will be used.</span>
+        {dup ? <span className="de-field-hint">That folder exists: it will be used.</span>
           : <span className="de-field-hint">Creates <b>{name.trim() ? deJoin(parent, name) : "…"}</b></span>}
         <button type="button" className="linkbtn" onClick={() => { setMode("pick"); onChange(paths.includes(parent) ? parent : ""); }}>Pick an existing folder</button>
       </span>
@@ -591,10 +605,9 @@ function FolderDialog({ existingPaths, seedParent }) {
       <DlgHeader icon="folder-plus" name="New folder" onClose={closeDialog} />
       <div className="dlg-body de-form">
         <DeField label="Inside"><DeParentSelect value={parent} onChange={setParent} paths={existingPaths} label="Parent folder" /></DeField>
-        <DeField label="Name" hint={trimmed ? "Creates " + trimmed : "One folder name; pick where it goes above"}>
+        <DeField label="Name" hint={trimmed ? "Creates " + trimmed : "One folder name; pick where it goes above"} error={exists ? "That folder already exists." : null}>
           <input maxLength={NJ_MAX.name} className="de-input" autoFocus placeholder="e.g. Tank 1" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
-        {exists && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>That folder already exists.</div>}
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -632,11 +645,10 @@ function RenameFolderDialog({ src, existingPaths }) {
     <Dialog width={480}>
       <DlgHeader icon="pencil" name="Rename folder" onClose={closeDialog} />
       <div className="dlg-body de-form">
-        <DeField label="Folder name" hint={parent ? `Inside ${parent.slice(0, -3)}` : "Renames this folder and everything inside it"}>
+        <DeField label="Folder name" hint={parent ? `Inside ${parent.slice(0, -3)}` : "Renames this folder and everything inside it"}
+          error={trimmed.includes("/") ? "Use the folder’s duplicate or drag to move, a name can’t contain “/”." : exists ? "A folder with that name already exists here." : null}>
           <input maxLength={NJ_MAX.name} className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
-        {trimmed.includes("/") && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>Use the folder’s duplicate or drag to move, a name can’t contain “/”.</div>}
-        {exists && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>A folder with that name already exists here.</div>}
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -659,10 +671,9 @@ function DuplicateFolderDialog({ src, existingPaths }) {
       <div className="dlg-body de-form">
         <div className="de-dup-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Copies every tag in <strong>{src}</strong> (and its subfolders) with the same settings and current values.</span></div>
         <DeField label="Inside"><DeParentSelect value={parent} onChange={setParent} paths={existingPaths.filter((p) => p !== src && !p.startsWith(src + " / "))} label="Parent folder" /></DeField>
-        <DeField label="Name" hint={trimmed ? "Copy goes to " + trimmed : "Name of the copy"}>
+        <DeField label="Name" hint={trimmed ? "Copy goes to " + trimmed : "Name of the copy"} error={exists ? "That folder already exists, pick another path." : null}>
           <input maxLength={NJ_MAX.name} className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
-        {exists && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>That folder already exists, pick another path.</div>}
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -715,12 +726,24 @@ function OverflowMenu({ items, onClose }) {
   }, []);
   React.useEffect(() => {
     const h = (e) => { if (ref.current && !ref.current.contains(e.target) && !(anchor.current && anchor.current.parentElement.contains(e.target))) onClose(); };
-    const k = (e) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("mousedown", h); document.addEventListener("keydown", k);
-    return () => { document.removeEventListener("mousedown", h); document.removeEventListener("keydown", k); };
+    // Esc closes and returns focus to the button that opened the menu; Tab leaves and closes it
+    const trigger = () => { const p = anchor.current && anchor.current.parentElement; const b = p && p.querySelector("button[aria-haspopup]"); if (b) b.focus(); };
+    const k = (e) => {
+      if (e.key === "Escape") { e.stopPropagation(); onClose(); trigger(); }
+      else if (e.key === "Tab" && ref.current && ref.current.contains(document.activeElement)) { e.preventDefault(); onClose(); trigger(); }
+    };
+    document.addEventListener("mousedown", h); document.addEventListener("keydown", k, true);
+    return () => { document.removeEventListener("mousedown", h); document.removeEventListener("keydown", k, true); };
   }, [onClose]);
+  // keyboard: focus starts on the first item; Up / Down / Home / End move through the items
+  React.useEffect(() => { const f = ref.current && ref.current.querySelector("[role=menuitem]:not([disabled])"); if (f) f.focus(); }, []);
+  const keys = (e) => {
+    const its = Array.from(ref.current.querySelectorAll("[role=menuitem]:not([disabled])")), i = its.indexOf(document.activeElement);
+    const to = (j) => { e.preventDefault(); const el = its[(j + its.length) % its.length]; if (el) el.focus(); };
+    if (e.key === "ArrowDown") to(i + 1); else if (e.key === "ArrowUp") to(i - 1); else if (e.key === "Home") to(0); else if (e.key === "End") to(its.length - 1);
+  };
   return <><span ref={anchor} hidden></span>{ReactDOM.createPortal(
-    <div className="de-menu" role="menu" ref={ref} style={{ position: "fixed", top: pos ? pos.top : -9999, left: pos ? pos.left : -9999, right: "auto", zIndex: 2700 }}>
+    <div className="de-menu" role="menu" ref={ref} onKeyDown={keys} style={{ position: "fixed", top: pos ? pos.top : -9999, left: pos ? pos.left : -9999, right: "auto", zIndex: 2700 }}>
       {items.map((it, i) => it.sep
         ? <div className="de-menu-sep" key={i} />
         : <button key={i} className={"de-menu-item" + (it.danger ? " danger" : "")} role="menuitem" onClick={() => { onClose(); it.onClick(); }} {...(it.gate ? deGateAttrs() : {})}>
@@ -764,9 +787,9 @@ function MeasurementRow({ tag, paths, onEnter, showPath }) {
                 <Icon name="alert-triangle" size={12} /> {st.label}</span>
           : deHasRange(tag) ? <span className="de-meas-range data">{deFmtRange(tag)}</span> : null}
       </div>
-      <button className="btn btn-secondary btn-sm de-enter-btn" onClick={() => onEnter(tag)} {...deGateAttrs()}><Icon name="plus" size={14} /> Add value</button>
+      <button className="btn btn-secondary btn-sm de-enter-btn" aria-label={"Add value to " + tag.name} onClick={() => onEnter(tag)} {...deGateAttrs()}><Icon name="plus" size={14} /> Add value</button>
       <div className="de-meas-morewrap">
-        <button className={"de-more" + (menu ? " open" : "")} aria-label="More actions" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}><Icon name="more-vertical" size={20} /></button>
+        <button className={"de-more" + (menu ? " open" : "")} aria-label={"More actions for " + tag.name} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}><Icon name="more-vertical" size={20} /></button>
         {menu && <OverflowMenu items={items} onClose={() => setMenu(false)} />}
       </div>
     </div>
@@ -795,7 +818,7 @@ function LocationRow({ node, name, depth, count, active, hasKids, isCol, paths, 
         {count > 0 && <span className="de-loc-count data">{count}</span>}
       </button>
       <div className="de-loc-morewrap">
-        <button className="de-loc-more" aria-label="Folder actions" onClick={() => setMenu((m) => !m)}><Icon name="more-vertical" size={16} /></button>
+        <button className="de-loc-more" aria-label={"Actions for folder " + name} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}><Icon name="more-vertical" size={16} /></button>
         {menu && <OverflowMenu items={items} onClose={() => setMenu(false)} />}
       </div>
     </div>

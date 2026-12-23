@@ -70,10 +70,9 @@ function UserDialog({ user, existing, onSave }) {
           <DeField label="First name"><input maxLength={NJ_MAX.person} className="de-input" autoFocus placeholder="First name" value={f.first} onChange={(e) => set("first", e.target.value)} /></DeField>
           <DeField label="Last name"><input maxLength={NJ_MAX.person} className="de-input" placeholder="Last name" value={f.last} onChange={(e) => set("last", e.target.value)} /></DeField>
         </div>
-        <DeField label="Username" hint={editing ? "Username can't be changed" : "Short login handle, e.g. lmartin"}>
+        <DeField label="Username" hint={editing ? "Username can't be changed" : "Short login handle, e.g. lmartin"} error={dupU ? "That username is already taken." : null}>
           <input maxLength={NJ_MAX.user} className="de-input" placeholder="username" value={f.u} disabled={editing} onChange={(e) => set("u", e.target.value)} />
         </DeField>
-        {dupU && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>That username is already taken.</div>}
         <DeField label="Roles">
           <div className="usr-roles">
             {roleOptions.map((r) => (
@@ -83,19 +82,17 @@ function UserDialog({ user, existing, onSave }) {
             ))}
           </div>
         </DeField>
-        <DeField label="Email" hint="For email alarms and account recovery">
+        <DeField label="Email" hint="For email alarms and account recovery"
+          error={emailTrim && !emailOk ? "Enter a valid email address." : needEmail ? "Add an email address for email alarms." : null}>
           <input maxLength={NJ_MAX.email} className="de-input" type="email" placeholder="name@puresalmontech.com" value={f.email} onChange={(e) => set("email", e.target.value)} />
         </DeField>
-        {emailTrim && !emailOk && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>Enter a valid email address.</div>}
-        <DeField label="Phone"><input maxLength={NJ_MAX.phone} className="de-input" placeholder="47 xxx xxx" value={f.phone} onChange={(e) => set("phone", e.target.value)} /></DeField>
+        <DeField label="Phone" error={needPhone ? "Add a phone number for " + ocContactMeta(f.contact).label.toLowerCase() + "." : null}><input maxLength={NJ_MAX.phone} className="de-input" placeholder="47 xxx xxx" value={f.phone} onChange={(e) => set("phone", e.target.value)} /></DeField>
         <DeField label="On-call contact" hint="How alarms reach this person on every on-call list. Without one they are not listed for on-call.">
-          <div className="segmented">
+          <div className="segmented" role="group" aria-label="On-call contact">
             {OC_CONTACTS.concat([{ id: "", label: "None", icon: "minus" }]).map((c) => <button key={c.id || "none"} type="button" className={"seg" + (f.contact === c.id ? " active" : "")} aria-pressed={f.contact === c.id} onClick={() => set("contact", c.id)}><Icon name={c.icon} size={14} /> {c.label}</button>)}
           </div>
         </DeField>
-        {needPhone && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>Add a phone number for {ocContactMeta(f.contact).label.toLowerCase()}.</div>}
-        {needEmail && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>Add an email address for email alarms.</div>}
-        {dropsOff && <div className="de-field-hint" style={{ color: "var(--warning-text)" }}>On {paged.length} on-call {paged.length === 1 ? "list" : "lists"} ({paged.map((x) => x.g.name).join(", ")}). Without a contact they come off {paged.length === 1 ? "it" : "them"} when you save.</div>}
+        {dropsOff && <div className="de-field-warn" role="status">On {paged.length} on-call {paged.length === 1 ? "list" : "lists"} ({paged.map((x) => x.g.name).join(", ")}). Without a contact they come off {paged.length === 1 ? "it" : "them"} when you save.</div>}
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -177,21 +174,21 @@ function UsersTab() {
                     <span className="usr-oncall">
                       {window.ShiftBadge && <window.ShiftBadge id={u.u} />}
                       <span className="usr-oncall-n" title={paged.map((x) => "P" + x.n + " · " + x.g.name).join("\n")}>{paged.length} {paged.length === 1 ? "group" : "groups"}</span>
-                      {sole.length > 0 && <span className="oc-unreach" title={"Only Priority 1 recipient on: " + sole.map((g) => g.name).join(", ")}><Icon name="alert-triangle" size={11} /> only P1</span>}
+                      {sole.length > 0 && <span className="oc-unreach" title={"Only Priority 1 recipient on: " + sole.map((g) => g.name).join(", ")}><Icon name="alert-triangle" size={12} /> only P1</span>}
                     </span>
                   );
                 })()}
               </td>
               <td>
                 <span className="row-actions">
-                  <button className="icon-btn" title={"Edit " + u.first} onClick={() => openEdit(u)} {...njGateAttrs("NJORD", "Manage Users & Roles", "edit " + u.first + " " + u.last)}><Icon name="pencil" size={16} /></button>
+                  <button className="icon-btn" title={"Edit " + u.first} aria-label={"Edit " + u.first + " " + u.last} onClick={() => openEdit(u)} {...njGateAttrs("NJORD", "Manage Users & Roles", "edit " + u.first + " " + u.last)}><Icon name="pencil" size={16} /></button>
                   {/* Deactivate, not delete, is the normal end of an account: someone who left
                       must stop being paged while their name stays readable in every log that
                       already records it. Delete stays for accounts created in error. */}
                   {u.status === "inactive"
-                    ? <button className="icon-btn" title={"Reactivate " + u.first} onClick={() => canUsers("reactivate " + u.first + " " + u.last) && setActive(u, true)} {...njGateAttrs("NJORD", "Manage Users & Roles", "reactivate " + u.first + " " + u.last)}><Icon name="user-check" size={16} /></button>
-                    : <button className="icon-btn" title={"Deactivate " + u.first} onClick={() => { if (!canUsers("deactivate " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Deactivate user" message={"Deactivate " + u.first + " " + u.last + "?"} detail={"They keep their history but lose access, and are removed from every paging group and the duty roster." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ", which would then page nobody." : "")} confirmLabel="Deactivate" tone="danger" icon="alert-triangle" onConfirm={() => setActive(u, false)} />); }} {...njGateAttrs("NJORD", "Manage Users & Roles", "deactivate " + u.first + " " + u.last)}><Icon name="user-x" size={16} /></button>}
-                  <button className="icon-btn" title={"Remove " + u.first} onClick={() => { if (!canUsers("remove " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Remove user" message={"Remove " + u.first + " " + u.last + "?"} detail={"Their account (" + u.u + ") loses access immediately. This cannot be undone." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ". Removing them leaves " + (sole.length === 1 ? "that group" : "those groups") + " paging nobody." : "")} confirmLabel="Remove" tone="danger" onConfirm={() => removeUser(u)} />); }} {...njGateAttrs("NJORD", "Manage Users & Roles", "remove " + u.first + " " + u.last)}><Icon name="trash-2" size={16} /></button>
+                    ? <button className="icon-btn" title={"Reactivate " + u.first} aria-label={"Reactivate " + u.first + " " + u.last} onClick={() => canUsers("reactivate " + u.first + " " + u.last) && setActive(u, true)} {...njGateAttrs("NJORD", "Manage Users & Roles", "reactivate " + u.first + " " + u.last)}><Icon name="user-check" size={16} /></button>
+                    : <button className="icon-btn" title={"Deactivate " + u.first} aria-label={"Deactivate " + u.first + " " + u.last} onClick={() => { if (!canUsers("deactivate " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Deactivate user" message={"Deactivate " + u.first + " " + u.last + "?"} detail={"They keep their history but lose access, and are removed from every paging group and the duty roster." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ", which would then page nobody." : "")} confirmLabel="Deactivate" tone="danger" icon="alert-triangle" onConfirm={() => setActive(u, false)} />); }} {...njGateAttrs("NJORD", "Manage Users & Roles", "deactivate " + u.first + " " + u.last)}><Icon name="user-x" size={16} /></button>}
+                  <button className="icon-btn" title={"Remove " + u.first} aria-label={"Remove " + u.first + " " + u.last} onClick={() => { if (!canUsers("remove " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Remove user" message={"Remove " + u.first + " " + u.last + "?"} detail={"Their account (" + u.u + ") loses access immediately. This cannot be undone." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ". Removing them leaves " + (sole.length === 1 ? "that group" : "those groups") + " paging nobody." : "")} confirmLabel="Remove" tone="danger" onConfirm={() => removeUser(u)} />); }} {...njGateAttrs("NJORD", "Manage Users & Roles", "remove " + u.first + " " + u.last)}><Icon name="trash-2" size={16} /></button>
                 </span>
               </td>
             </tr>
@@ -288,10 +285,9 @@ function NewRoleDialog({ roleNames, onCreate }) {
     <Dialog width={480}>
       <DlgHeader icon="shield-plus" name="New role" onClose={closeDialog} />
       <div className="dlg-body de-form">
-        <DeField label="Role name" hint="e.g. Biologist, Maintenance">
+        <DeField label="Role name" hint="e.g. Biologist, Maintenance" error={dup ? "A role with that name already exists." : null}>
           <input maxLength={NJ_MAX.name} className="de-input" autoFocus placeholder="Role name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
         </DeField>
-        {dup && <div className="de-field-hint" style={{ color: "var(--critical-text)" }}>A role with that name already exists.</div>}
         <DeField label="Base permissions on" hint="Copy the permission set from an existing role, then adjust">
           <select className="de-input" value={base} onChange={(e) => setBase(e.target.value)}>
             <option value="">Blank: all allowed</option>
@@ -349,7 +345,7 @@ function RolesTab() {
         </div>
         <div>
           {roles.map((r) => (
-            <button key={r.name} className={"role-item" + (r.name === role ? " active" : "")} onClick={() => pickRole(r.name)}>
+            <button key={r.name} className={"role-item" + (r.name === role ? " active" : "")} aria-current={r.name === role ? "true" : undefined} onClick={() => pickRole(r.name)}>
               <span className="role-item-l">
                 <span className="role-name">{r.name}</span>
                 {r.desc && <span className="role-desc">{r.desc}</span>}
@@ -370,10 +366,13 @@ function RolesTab() {
             </div>
           </div>
           <div className="role-head-r">
-            {!isViewer && <span className="role-sess" title="Demo only: act as this role on every screen">
-              <button className={"oc-switch" + (sessOn ? " on" : "")} role="switch" aria-checked={sessOn} aria-label="Use this role for my session" onClick={() => { if (!sessOn && !njGate("NJORD", "Manage Users & Roles", "act as another role")) return; perms.setSession(sessOn ? null : role); njToast(sessOn ? "Session role reset. You act with your own roles." : "You now act as " + role + " on every screen."); }} {...(sessOn ? {} : njGateAttrs("NJORD", "Manage Users & Roles", "act as another role"))}><span className="oc-switch-knob" /></button>
-              Use for my session
-            </span>}
+            {!isViewer && (() => {
+              // NjSwitch: the shared switch (label, disabled state, outlined off state). A viewer's
+              // click asks to sign in; a role without the permission sees it disabled with the reason.
+              const g = sessOn ? {} : njGateAttrs("NJORD", "Manage Users & Roles", "act as another role");
+              return <NjSwitch className="role-sess" on={sessOn} label="Use for my session" disabled={!!g.disabled} title={g.title || "Demo only: act as this role on every screen"}
+                onChange={() => { if (!sessOn && !njGate("NJORD", "Manage Users & Roles", "act as another role")) return; perms.setSession(sessOn ? null : role); njToast(sessOn ? "Session role reset. You act with your own roles." : "You now act as " + role + " on every screen."); }} />;
+            })()}
             {nDraft > 0 && <span className="perm-unsaved" role="status">{nDraft} unsaved</span>}
             {nDraft > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setDraft({})}>Discard</button>}
             <button className="btn btn-primary btn-sm" disabled={!nDraft} title={nDraft ? "Apply " + nDraft + " change" + (nDraft === 1 ? "" : "s") + " to " + role : "No changes to save"} onClick={save} {...njGateAttrs("NJORD", "Manage Users & Roles", "change role permissions", !nDraft)}><Icon name="check" size={16} /> Save</button>
@@ -555,7 +554,7 @@ function ocChan(g, tier) { return (g.chan && g.chan[tier]) || []; }
 function ocPaths(list) { return new Set((list || []).map((c) => (OC_CHANNELS.find((x) => x.id === c) || {}).path).filter(Boolean)); }
 function ocTierOk(g, tier) { return tier !== "p1" || ocPaths(ocChan(g, tier)).size >= 2; }
 const OC_SEED = [
-  { id: "g_all", name: "All Alarms", desc: "Every alarm, around the clock", enabled: true, winPreset: "247", win: ocWin("00:00-24:00"), minPriority: "low", tiers: { p1: ["vt1", "vt2", "lum", "jlo"], p2: ["kgr"], p3: ["elel"] }, minUsers: { p1: 1, p2: 0, p3: 0 }, chan: { p1: ["sms", "uhf"], p2: ["sms"], p3: ["voice"] } },
+  { id: "g_all", name: "All alarms", desc: "Every alarm, around the clock", enabled: true, winPreset: "247", win: ocWin("00:00-24:00"), minPriority: "low", tiers: { p1: ["vt1", "vt2", "lum", "jlo"], p2: ["kgr"], p3: ["elel"] }, minUsers: { p1: 1, p2: 0, p3: 0 }, chan: { p1: ["sms", "uhf"], p2: ["sms"], p3: ["voice"] } },
   { id: "g_crit", name: "Critical alarms", desc: "Critical only, immediate response", enabled: true, winPreset: "247", win: ocWin("00:00-24:00"), minPriority: "critical", tiers: { p1: ["ov"], p2: ["sk"], p3: [] }, minUsers: { p1: 1, p2: 1, p3: 0 }, chan: { p1: ["sms", "voice", "uhf"], p2: ["sms", "uhf"], p3: ["voice"] } },
   { id: "g_night", name: "Night shift", desc: "After-hours coverage, high & critical", enabled: true, winPreset: "daily", win: ocWin("23:00-07:00"), minPriority: "high", tiers: { p1: ["vt1"], p2: ["kgr"], p3: [] }, minUsers: { p1: 1, p2: 0, p3: 0 }, chan: { p1: ["sms", "uhf"], p2: ["voice"], p3: [] } },
 ];
@@ -624,7 +623,7 @@ const oncallStore = {
   get policy() { return this.data.policy; },
   get site() { return this.data.site; },
   // rev / savedBy / savedAt: lets an open draft see that someone else saved the list meanwhile
-  _stamp() { this.data.rev = (this.data.rev || 0) + 1; this.data.savedBy = window.NJ_SESSION_USER || (USERS[0] ? USERS[0].first + " " + USERS[0].last : "Operator"); this.data.savedAt = window.oclNow ? window.oclNow() : Date.now(); },
+  _stamp() { this.data.rev = (this.data.rev || 0) + 1; this.data.savedBy = window.njSessionUser ? njSessionUser() : (USERS[0] ? USERS[0].first + " " + USERS[0].last : "Operator"); this.data.savedAt = window.oclNow ? window.oclNow() : Date.now(); },
   setSite(s) {
     const keep = new Set(s.phones.filter((p) => p.number).map((p) => p.id));
     const gone = this.data.site.phones.filter((p) => !keep.has(p.id)).map((p) => p.id);
@@ -1075,7 +1074,7 @@ function DisplayRow({ label, desc, options, value, onChange }) {
   return (
     <div className="set-row">
       <div className="set-row-l"><span className="set-row-name">{label}</span><span className="set-row-desc">{desc}</span></div>
-      <div className="segmented">
+      <div className="segmented" role="group" aria-label={label}>
         {options.map(([v, l]) => <button key={v} className={"seg" + (v === value ? " active" : "")} aria-pressed={v === value} onClick={() => onChange(v)}>{l}</button>)}
       </div>
     </div>
@@ -1178,7 +1177,7 @@ function AlarmTargetsCard() {
                   tag: "TARGET-" + r.key.toUpperCase(), label: r.name, value: v == null ? (r.key === "flood10" ? 10 : 0) : v,
                   unit: r.unit, min: 0, max: r.max, step: 1, group: "Alarm performance",
                   onApply: (nv) => njAlarmTargets.set({ [r.key]: nv }),
-                })} {...njGateAttrs("NJORD", "Manage Alarm Groups", "change alarm performance targets")}>{v == null ? "Not set" : <React.Fragment><span className="data">{v}</span> <span className="u">{r.unit}</span></React.Fragment>}</button>
+                })} {...njGateAttrs("NJORD", "Manage Alarm Groups", "change alarm performance targets")}>{v == null ? "No target set" : <React.Fragment><span className="data">{v}</span> <span className="u">{r.unit}</span></React.Fragment>}</button>
                 {v != null && r.key !== "flood10" && <button className="linkbtn" onClick={() => njGate("NJORD", "Manage Alarm Groups", "clear an alarm performance target") && njAlarmTargets.set({ [r.key]: null })} {...njGateAttrs("NJORD", "Manage Alarm Groups", "clear an alarm performance target")}>Clear</button>}
               </span>
             </div>

@@ -156,9 +156,9 @@ function FtdFeeding({ tank }) {
   ];
   const maneuver = (msg) => njToast(msg, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
   const startBoost = () => njGate("Fish Feeding", "Adjust Feed Rate", "boost feed") && openDialog(<ConfirmDialog
-    title={"Boost feed on Tank " + tank.n + "?"}
-    message={"Runs the feed screw at boosted rate for " + boost + " minute" + (boost === 1 ? "" : "s") + ", then returns to the automatic schedule."}
-    detail={tank.tag + " · activity factor " + tank.activity + " %"}
+    title={"Start a feed boost on Tank " + tank.n + "?"} icon="utensils"
+    message={"The feed screw runs " + (boost === 1 ? "one extra minute" : boost + " extra minutes") + " of feed now, on top of the plan."}
+    detail={tank.tag + " · logged to Maneuver history."}
     confirmLabel="Start boost"
     onConfirm={() => maneuver("Feed boost started on Tank " + tank.n + " · " + boost + " min.")} />);
   const handFeed = () => window.ffRegisterHand ? window.ffRegisterHand(tank.n, tank.tag) : njEditParam({

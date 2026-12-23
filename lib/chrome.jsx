@@ -7,7 +7,7 @@
 const SEV = {
   critical: { dot: "var(--sev-crit)", bg: "var(--critical-bg)", text: "var(--critical-text)", label: "CRITICAL" },
   high:     { dot: "var(--sev-high)", bg: "var(--warning-bg)",  text: "var(--warning-text)",  label: "HIGH" },
-  medium:   { dot: "var(--sev-med)",  bg: "var(--medium-bg)",   text: "var(--medium-text)",   label: "MEDIUM" },
+  medium:   { dot: "var(--sev-med)",  bg: "var(--sev-med-bg)",  text: "var(--sev-med-text)",  label: "MEDIUM" },
   low:      { dot: "var(--sev-low)",  bg: "var(--info-bg)",     text: "var(--info-text)",     label: "LOW" },
   diagnostic:{ dot: "var(--sev-diag)", bg: "var(--slate-100)",  text: "var(--slate-600)",     label: "DIAGNOSTIC" },
   ok:       { dot: "var(--sev-ok)",   bg: "var(--success-bg)",  text: "var(--success-text)",  label: "OK" },
@@ -21,7 +21,7 @@ function NjPrioMark({ level, size = 14, on = true, inverse }) {
   // Medium is the medium blue the alarm lists use (it was the Low yellow); Low keeps the yellow diamond
   const med = level === "medium";
   const fill = !on ? "var(--slate-400)" : inverse ? "#fff" : crit ? "var(--sc-abnormal)" : med ? "var(--sev-med)" : lo ? "var(--sc-alarm-lo)" : "var(--warning)";
-  const ink = !on ? "#fff" : inverse ? "var(--critical-solid)" : crit ? "#fff" : med ? "var(--sev-med-ink)" : "#3d2c00";
+  const ink = !on ? "#fff" : inverse ? "var(--critical-solid)" : crit ? "#fff" : med ? "var(--sev-med-ink)" : "var(--sev-high-ink)";
   return (
     <svg className="nj-prio" width={size} height={size} viewBox="-10 -10 20 20" aria-hidden="true">
       {crit ? <path d="M0 -8.8 L9.2 7.2 L-9.2 7.2 Z" fill={fill} strokeLinejoin="round" stroke={fill} strokeWidth="1.2" />
@@ -32,9 +32,10 @@ function NjPrioMark({ level, size = 14, on = true, inverse }) {
   );
 }
 
-function Dot({ level, size = 9 }) {
+// label: the state in words for screen readers (a coloured dot alone is colour-only, WCAG 1.4.1)
+function Dot({ level, size = 9, label }) {
   const c = (SEV[level] || SEV.low).dot;
-  return <span className="statusdot" style={{ background: c, width: size, height: size }} />;
+  return <span className="statusdot" style={{ background: c, width: size, height: size }} {...(label ? { role: "img", "aria-label": label, title: label } : {})} />;
 }
 
 // The most important priority gets the loudest, highest-contrast treatment: CRITICAL is a
@@ -223,7 +224,14 @@ function NjTabs({ items, value, onChange, label, variant, fill, className, after
   const hidden = list.filter((t) => !shown.includes(t));
   const pick = (id) => {
     onChange(id);
-    setTimeout(() => { const b = ref.current && [...ref.current.querySelectorAll("[role=tab]")].find((x) => x.dataset.id === String(id)); b && b.focus(); }, 0);
+    // Some pages remount with their tabs when the tab changes, so the ref can be stale: look the
+    // new tab up in the live document by its tablist label, and fall back to the ref.
+    setTimeout(() => {
+      const find = (root) => root && [...root.querySelectorAll("[role=tab]")].find((x) => x.dataset.id === String(id));
+      let b = ref.current && ref.current.isConnected ? find(ref.current) : null;
+      if (!b && label) b = [...document.querySelectorAll("[role=tablist]")].filter((l) => l.getAttribute("aria-label") === label).map(find).find(Boolean);
+      b && b.focus();
+    }, 0);
   };
   const key = (e, id) => {
     const i = list.findIndex((t) => t.id === id);
@@ -242,7 +250,7 @@ function NjTabs({ items, value, onChange, label, variant, fill, className, after
         id={live && panelId ? njTabId(panelId, list, t.id) : undefined} aria-controls={live && panelId && on ? panelId : undefined}
         data-id={t.id} tabIndex={live ? (on ? 0 : -1) : -1} title={t.title}
         onClick={live ? () => onChange(t.id) : undefined} onKeyDown={live ? (e) => key(e, t.id) : undefined}>
-        {t.icon && <Icon name={t.icon} size={15} />}<span className="nj-tab-l" data-label={t.label}><span className="nj-tab-t">{t.label}</span></span>
+        {t.icon && <Icon name={t.icon} size={16} />}<span className="nj-tab-l" data-label={t.label}><span className="nj-tab-t">{t.label}</span></span>
         {t.count != null && <span className="nj-tab-n">{t.count}</span>}
       </button>
     );
@@ -707,6 +715,24 @@ function BreadcrumbScope() {
     document.addEventListener("pointerdown", f, true); document.addEventListener("keydown", k, true);
     return () => { document.removeEventListener("pointerdown", f, true); document.removeEventListener("keydown", k, true); };
   }, [open]);
+  // the list takes focus on open (the current choice, else the first), arrows move through it
+  // and Tab closes it; Esc (above) returns to the crumb
+  React.useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => { const m = ref.current && ref.current.querySelector(".crumb-menu"); const o = m && (m.querySelector("[aria-selected=true]") || m.querySelector("[role=option]")); o && o.focus(); }, 0);
+    return () => clearTimeout(t);
+  }, [open]);
+  const listKey = (e) => {
+    const opts = [...e.currentTarget.querySelectorAll("[role=option]")], i = opts.indexOf(document.activeElement);
+    let j = null;
+    if (e.key === "ArrowDown") j = Math.min(opts.length - 1, i + 1);
+    else if (e.key === "ArrowUp") j = Math.max(0, i - 1);
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = opts.length - 1;
+    else if (e.key === "Tab") { setOpen(null); return; }
+    if (j == null) return;
+    e.preventDefault(); opts[j] && opts[j].focus();
+  };
   const pick = (b, d) => { njPickContext(b, d); setOpen(null); };
   const caret = <Icon name="chevron-down" size={14} color="var(--slate-400)" />;
   return (
@@ -716,7 +742,7 @@ function BreadcrumbScope() {
           <span className="crumb-pick-lbl">{building.name}</span> {caret}
         </button>
         {open === "b" && (
-          <div className="ctx-menu crumb-menu" role="listbox" aria-label="Building" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="ctx-menu crumb-menu" role="listbox" aria-label="Building" onKeyDown={listKey} onPointerDown={(e) => e.stopPropagation()}>
             {FACILITY.map((b) => (
               <button key={b.id} role="option" aria-selected={b.id === building.id} className={"ctx-dept" + (b.id === building.id ? " active" : "")} onClick={() => pick(b.id, b.depts[0].id)}>
                 <span>{b.name}</span>
@@ -733,7 +759,7 @@ function BreadcrumbScope() {
           <span className="crumb-pick-lbl">{dept.name}</span> {caret}
         </button>
         {open === "d" && (
-          <div className="ctx-menu crumb-menu" role="listbox" aria-label="Department" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="ctx-menu crumb-menu" role="listbox" aria-label="Department" onKeyDown={listKey} onPointerDown={(e) => e.stopPropagation()}>
             <div className="ctx-bld" role="presentation">{building.name}</div>
             {building.depts.map((d) => (
               <button key={d.id} role="option" aria-selected={d.id === dept.id} className={"ctx-dept" + (d.id === dept.id ? " active" : "")} onClick={() => pick(building.id, d.id)}>
@@ -760,6 +786,15 @@ const NAV = [
   { id: "settings",   label: "Settings",         icon: "settings" },
 ];
 
+// The signed-in session's role in words: the highest of the account's roles (Settings · Users),
+// or "Acting as X" while the demo "Use for my session" switch puts the session on another role.
+function njSessionRoleLabel() {
+  try {
+    if (typeof njPerms !== "undefined" && njPerms.session) return "Acting as " + njPerms.session;
+    const roles = window.njSessionRoles ? njSessionRoles() : [];
+    return roles.includes("Supervisor") ? "Supervisor" : roles[0] || "Operator";
+  } catch (e) { return "Operator"; }
+}
 function Sidebar({ active }) {
   // No scope label here: the rail holds only facility-wide routes, and the removed context
   // picker is what it used to belong to. Scope lives in the top bar, on scoped screens only.
@@ -783,14 +818,37 @@ function Sidebar({ active }) {
   useAlarmHub();
   const ac = alarmCounts();
   const [uMenu, setUMenu] = React.useState(false);
-  const uRef = React.useRef(null);
+  const uRef = React.useRef(null), uTrig = React.useRef(null), uList = React.useRef(null);
+  // the role line follows the session: the account's own roles, or "Acting as X" when the demo
+  // "Use for my session" switch (Settings · Roles) is on; re-render when either changes
+  const [, uForce] = React.useReducer((x) => x + 1, 0);
+  React.useEffect(() => (typeof njPerms !== "undefined" && njPerms.sub ? njPerms.sub(uForce) : undefined), []);
+  const roleLine = njSessionRoleLabel();
+  // account menu = a real menu from the keyboard: focus moves to the first item on open, arrows /
+  // Home / End move, Tab closes, Esc closes and puts focus back on the account button
+  const umItems = () => (uList.current ? [...uList.current.querySelectorAll("[role=menuitem]")] : []);
   React.useEffect(() => {
     if (!uMenu) return;
+    const t = setTimeout(() => { const f = umItems()[0]; f && f.focus(); }, 0);
     const onDoc = (e) => { if (uRef.current && !uRef.current.contains(e.target)) setUMenu(false); };
-    const onKey = (e) => { if (e.key === "Escape") setUMenu(false); };
+    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); setUMenu(false); uTrig.current && uTrig.current.focus(); } };
     document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
+    return () => { clearTimeout(t); document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
   }, [uMenu]);
+  const umKey = (e) => {
+    const list = umItems(), i = list.indexOf(document.activeElement);
+    let j = null;
+    if (e.key === "ArrowDown") j = (i + 1) % list.length;
+    else if (e.key === "ArrowUp") j = (i - 1 + list.length) % list.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = list.length - 1;
+    else if (e.key === "Tab") { setUMenu(false); return; }
+    if (j == null) return;
+    e.preventDefault(); list[j] && list[j].focus();
+  };
+  // an item closes the menu and hands focus back to the account button first, so the dialog it
+  // opens returns focus there when it closes
+  const umDo = (fn) => () => { setUMenu(false); uTrig.current && uTrig.current.focus(); collapseStore.close(); fn(); };
   const signOut = () => openDialog(<ConfirmDialog title="Sign out" message="Sign out of NJORD?" detail="Unsaved changes in open dialogs are lost. NJORD stays open for viewing and active alarms keep annunciating." confirmLabel="Sign out" onConfirm={() => njSignOut()} />);
   return (
     <aside ref={sbRef} id="nj-sidebar" className={"sidebar" + (collapsed ? " collapsed" : "") + (overlay ? " overlay" : "")}
@@ -837,17 +895,6 @@ function Sidebar({ active }) {
         })}
       </nav>
       <div className="sb-user-wrap" ref={uRef}>
-        {uMenu && (
-          <div className="sb-user-menu" role="menu">
-            <div className="sb-um-head"><span className="sb-avatar sb-avatar-sm">{njSessionUser().split(/[\s.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span><div><div className="sb-user-name">{njSessionUser()}</div><div className="sb-user-role">Shift Supervisor · on shift</div></div></div>
-            <button className="sb-um-item" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openProfile) window.openProfile(); }}><Icon name="user" size={16} /> Profile & account</button>
-            <button className="sb-um-item" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openPreferences) window.openPreferences(); }}><Icon name="sliders-horizontal" size={16} /> Preferences</button>
-            <button className="sb-um-item" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openHelp) window.openHelp(); }}><Icon name="help-circle" size={16} /> Help & manuals</button>
-            <button className="sb-um-item sb-um-narrow" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); if (window.openNotes) window.openNotes(); }}><Icon name="notebook-pen" size={16} /> Notes</button>
-            <div className="sb-um-div" />
-            <button className="sb-um-item sb-um-danger" role="menuitem" onClick={() => { setUMenu(false); collapseStore.close(); signOut(); }}><Icon name="log-out" size={16} /> Sign out</button>
-          </div>
-        )}
         {window.njViewing && njViewing() ? (
           <button className="sb-user sb-signin" onClick={() => { collapseStore.close(); window.njOpenSignIn && njOpenSignIn(); }} title="Viewing only · sign in to make changes">
             <span className="sb-avatar sb-avatar-view"><Icon name="eye" size={16} /></span>
@@ -859,16 +906,28 @@ function Sidebar({ active }) {
             )}
             {!collapsed && <Icon name="log-in" size={16} color="var(--slate-400)" className="sb-user-caret" />}
           </button>
-        ) : <button className={"sb-user" + (uMenu ? " open" : "")} onClick={() => setUMenu((v) => !v)} title={njSessionUser() + " · account"} aria-haspopup="menu" aria-expanded={uMenu}>
-          <span className="sb-avatar">{njSessionUser().split(/[\s.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span>
+        ) : <button ref={uTrig} className={"sb-user" + (uMenu ? " open" : "")} onClick={() => setUMenu((v) => !v)} title={njSessionUser() + " · account"} aria-haspopup="menu" aria-expanded={uMenu}
+          onKeyDown={(e) => { if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !uMenu) { e.preventDefault(); setUMenu(true); } }}>
+          <span className="sb-avatar" aria-hidden="true">{njSessionUser().split(/[\s.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span>
           {!collapsed && (
             <div className="sb-user-id">
               <div className="sb-user-name">{njSessionUser()}</div>
-              <div className="sb-user-role">Shift Supervisor</div>
+              <div className="sb-user-role">{roleLine}</div>
             </div>
           )}
           {!collapsed && <Icon name="chevron-up" size={16} color="var(--slate-400)" className="sb-user-caret" />}
         </button>}
+        {uMenu && (
+          <div className="sb-user-menu" role="menu" aria-label="Account" ref={uList} onKeyDown={umKey}>
+            <div className="sb-um-head"><span className="sb-avatar sb-avatar-sm" aria-hidden="true">{njSessionUser().split(/[\s.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span><div><div className="sb-user-name">{njSessionUser()}</div><div className="sb-user-role">{roleLine}</div></div></div>
+            <button className="sb-um-item" role="menuitem" tabIndex={-1} onClick={umDo(() => window.openProfile && window.openProfile())}><Icon name="user" size={16} /> Profile & account</button>
+            <button className="sb-um-item" role="menuitem" tabIndex={-1} onClick={umDo(() => window.openPreferences && window.openPreferences())}><Icon name="sliders-horizontal" size={16} /> Preferences</button>
+            <button className="sb-um-item" role="menuitem" tabIndex={-1} onClick={umDo(() => window.openHelp && window.openHelp())}><Icon name="help-circle" size={16} /> Help & manuals</button>
+            <button className="sb-um-item sb-um-narrow" role="menuitem" tabIndex={-1} onClick={umDo(() => window.openNotes && window.openNotes())}><Icon name="notebook-pen" size={16} /> Notes</button>
+            <div className="sb-um-div" role="separator" />
+            <button className="sb-um-item sb-um-danger" role="menuitem" tabIndex={-1} onClick={umDo(signOut)}><Icon name="log-out" size={16} /> Sign out</button>
+          </div>
+        )}
       </div>
     </aside>
   );
@@ -888,7 +947,7 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
   const ac = alarmCounts();
   const sep = <span className="tb-sep"><Icon name="chevron-right" size={16} color="var(--slate-300)" /></span>;
   return (
-    <div className="topbar">
+    <header className="topbar">
       <div className={"topbar-l" + (scope !== "facility" ? " has-scope" : "")}>
         {/* phones only (CSS): the rail is hidden there, so this opens the overlay menu */}
         <button className="tb-menu" onClick={() => collapseStore.open()} aria-label="Open menu" aria-controls="nj-sidebar" title="Menu">
@@ -938,9 +997,11 @@ function TopBar({ title, crumbs = [], statusLevel = "ok", scope = "dept" }) {
           {ac.unack > 0 && <span className={"tb-bell-dot w-" + ac.unackWorst} />}
         </button>
         <span className="tb-div" />
-        <button className="tb-icnbtn" title="Notes" onClick={() => window.openNotes && window.openNotes()}><Icon name="notebook-pen" size={20} /></button>
+        {/* viewing: the account menu (and its Help entry) is replaced by Sign in, so Help sits here */}
+        {window.njViewing && njViewing() && <button className="tb-icnbtn" title="Help & manuals" aria-label="Help & manuals" onClick={() => window.openHelp && window.openHelp()}><Icon name="help-circle" size={20} /></button>}
+        <button className="tb-icnbtn" title="Notes" aria-label="Notes" onClick={() => window.openNotes && window.openNotes()}><Icon name="notebook-pen" size={20} /></button>
       </div>
-    </div>
+    </header>
   );
 }
 
@@ -968,8 +1029,16 @@ function njFlag(k) {
 // A consequence / response-time line was tried here and REMOVED: the product has no approved
 // wording for it, and the ribbon is not the place to invent process explanations. Don't re-add
 // it without real text from the alarm philosophy.
+// Floating windows (Trends, Report viewer, Paging groups) keep their top edge below the alarm
+// banner, so a window never hides the top alarm and its Acknowledge button. Viewport px.
+function njFloatTop() {
+  const a = document.querySelector(".annun");
+  if (!a) return 8;
+  return Math.max(8, Math.round(a.getBoundingClientRect().bottom) + 8);
+}
+window.njFloatTop = njFloatTop;
 const ANN_SEV_ORDER = { critical: 0, high: 1, medium: 2, low: 3, diagnostic: 4 };
-function annAge(h) { if (h == null) return "—"; if (h < 1) return Math.max(1, Math.round(h * 60)) + "m"; return Math.round(h) + "h"; }
+function annAge(h) { if (h == null) return "—"; if (h < 1) return Math.max(1, Math.round(h * 60)) + " min"; return Math.round(h) + " h"; }
 const ANN_NEW_H = 2 / 60; // "new" window: 2 minutes
 function AlarmAnnunciator() {
   const hub = useAlarmHub();
@@ -1043,14 +1112,15 @@ function AppShell({ active, title, crumbs, statusLevel, children, collapsed, sco
   const overlay = narrow && !isCollapsed;
   return (
     <div className={"app" + (overlay ? " sb-open" : "")}>
+      <a className="nj-skip" href="#nj-main" onClick={(e) => { e.preventDefault(); const m = document.getElementById("nj-main"); m && m.focus(); }}>Skip to content</a>
       <Sidebar active={active} collapsed={collapsed} />
       {overlay && <button className="sb-scrim" aria-label="Close menu" tabIndex={-1} onClick={() => collapseStore.close()} />}
       <div className="main">
         <TopBar title={title} crumbs={crumbs} statusLevel={sev} scope={scope} />
         <AlarmAnnunciator />
-        <div className="content">
+        <main className="content" id="nj-main" tabIndex={-1}>
           {children}
-        </div>
+        </main>
       </div>
     </div>
   );
