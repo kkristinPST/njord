@@ -88,8 +88,8 @@ function TrendGroupEditor({ group, seedPens }) {
         </div>
         <p className="tg-vis-hint">
           {visibility === "shared"
-            ? "Shared groups are available to everyone in the facility. Only you can edit or delete this one."
-            : "Private groups are visible only to you."}
+            ? "Everyone in the facility can see shared groups. Only you can edit or delete this one."
+            : "Only you can see private groups."}
         </p>
 
         <div className="tg-ed-params">
@@ -259,7 +259,7 @@ function TrendGroupsLibrary() {
         {filtered.length === 0 ? (
           gs.groups.length === 0 ? (
             <NjEmpty size="card" icon="folder-open" title="No trend groups yet"
-              body="Plot the parameters you analyse together, then save them as a group to reopen in one click."
+              body="Save parameters you plot together as a group to reopen them in one click."
               action={<button className="btn btn-primary btn-sm" onClick={() => tgGate("create trend groups") && openDialog(<TrendGroupEditor seedPens={pens} />)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "create trend groups")}>
                 <Icon name="plus" size={14} /> New group{pens.length ? ` from current ${pens.length} signals` : ""}</button>} />
           ) : (

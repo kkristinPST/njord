@@ -29,7 +29,7 @@ function HeatPumpsScreen() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">{HP_UNITS.length} units · {running} running · facility utility, outside the building hierarchy</p>
+            <p className="pagehead-sub">{HP_UNITS.length} units · {running} running · facility utility</p>
           </div>
           <div className="pagehead-right">
             <button className="btn btn-secondary" title="Back to the site plan" onClick={() => window.__njGoPlan && window.__njGoPlan()}><Icon name="map" size={16} /> Site plan</button>

@@ -262,7 +262,7 @@ function NotesDialog() {
               : (list.length === 0
                   ? <NjEmpty size="compact" reason={ql ? "search" : "empty"} icon="notebook-pen"
                       title={ql ? "No " + sub + " notes match your search" : "No " + sub + " notes"}
-                      body={ql ? "Search covers the note text, its tag and its author." : "Notes written here stay with the equipment or area they are filed against."} />
+                      body={ql ? "Search covers the note text, its tag and its author." : (sub === "archived" ? "Archived notes appear here." : "Write one under New note. It stays with the equipment or area it is filed against.")} />
                   : <div className="notes-list">
                       {list.map((n) => <NoteRow key={n.id} n={n} isNew={newSet.has(n.id)} onOpen={() => setOpenId(n.id)} />)}
                     </div>)}

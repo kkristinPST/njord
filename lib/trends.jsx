@@ -1981,7 +1981,7 @@ function TrendExportDialog() {
     <Dialog width={620}>
       <DlgHeader icon="download" name="Export trend data" onClose={closeDialog} />
       <div className="dlg-body tex-body">
-        <p className="tex-intro">Export raw sampled values for any parameters over a date range, no need to load them on the chart first. Long ranges (up to a year) are supported; raise the interval to keep the file manageable.</p>
+        <p className="tex-intro">Raw sampled values for any parameters and date range, without plotting them first. Up to a year; raise the interval to keep the file small.</p>
 
         <div className="tex-quick">
           <span className="an-rb-l">Quick range</span>

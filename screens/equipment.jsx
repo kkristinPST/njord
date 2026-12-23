@@ -74,10 +74,10 @@ function EquipmentDialog({ equip: equip0 }) {
     openDialog(<ConfirmDialog
       title={"Switch to " + m + " mode?"}
       message={m === "Manual"
-        ? "Manual mode hands control of " + equip.name + " to the operator. Automatic regulation will be suspended."
+        ? "Hands " + equip.name + " to the operator. Automatic regulation stops until it is switched back."
         : "Automatic mode returns " + equip.name + " to setpoint-driven regulation."}
       detail={equip.tag}
-      confirmLabel={"Set " + m}
+      confirmLabel={"Switch to " + m}
       tone={m === "Manual" ? "danger" : "primary"}
       onConfirm={() => setMode(m)} />);
   };
@@ -86,8 +86,8 @@ function EquipmentDialog({ equip: equip0 }) {
     openDialog(<ConfirmDialog
       title={(stopping ? "Stop " : "Start ") + equip.name + "?"}
       message={stopping
-        ? "This stops " + (kind.word || "the unit").toLowerCase() + " " + equip.tag + ". Downstream flow will be affected."
-        : "This starts " + equip.tag + " at the current setpoint."}
+        ? "Stops " + (kind.word || "the unit").toLowerCase() + " " + equip.tag + ". Downstream flow is affected."
+        : "Starts " + equip.tag + " at the current setpoint."}
       confirmLabel={stopping ? "Stop unit" : "Start unit"}
       tone={stopping ? "danger" : "primary"}
       onConfirm={() => setRunning((r) => !r)} />);

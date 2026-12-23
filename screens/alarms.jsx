@@ -286,7 +286,7 @@ function AlarmCell({ row }) {
 // per-row "investigate" button → opens the trend centered on the alarm event
 function InvBtn({ row }) {
   return (
-    <button className="icnact act-inv icnact-icon" aria-label="Trend" title="Trend: open the trend at the moment this alarm went off"
+    <button className="icnact act-inv icnact-icon" aria-label="Trend" title="Open the trend at the moment this alarm went off"
       onClick={(e) => { e.stopPropagation(); njInvestigateAlarm(row); }}><Icon name="line-chart" size={14} /></button>
   );
 }
@@ -324,7 +324,7 @@ function RowActions({ row }) {
         <button className="icnact" title={sh.ok ? "Block this alarm so it stops annunciating" : sh.why}
           {...njGateProps("NJORD", "Block Alarms", "block alarms", () => openBlockDialog(row), !sh.ok)}><Icon name={sh.ok ? "ban" : "lock"} size={14} /> Block</button>
       ); })()}
-      <button className="icnact act-disable" aria-label="OOS, out of service" title="Out of service: take the alarm out of service while maintenance work is under way" {...njGateProps("NJORD", "Deactivate Alarms", "take alarms out of service", () => openOosDialog(row))}><Icon name="wrench" size={14} /> OOS</button>
+      <button className="icnact act-disable" aria-label="OOS, out of service" title="Take out of service during maintenance" {...njGateProps("NJORD", "Deactivate Alarms", "take alarms out of service", () => openOosDialog(row))}><Icon name="wrench" size={14} /> OOS</button>
     </span>
   );
 }
@@ -395,7 +395,7 @@ function BlockDialog({ rows, ids, label, onDone, denied }) {
             ))}
           </div>
         </div>
-        <div className="shelve-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Blocked alarms are turned off and removed from the active list. They stay blocked until reactivated: set an auto-reactivate time above so a block is not left in place and forgotten.</span></div>
+        <div className="shelve-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Blocked alarms are turned off and removed from the active list until reactivated. Set an auto-reactivate time above so a block is not forgotten.</span></div>
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -427,7 +427,7 @@ function OosDialog({ ids, label, onDone }) {
           <span className="shelve-field-lbl">Reason / work order</span>
           <input maxLength={NJ_MAX.reason} className="oos-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Sensor swap: work order WO-4471" autoFocus />
         </div>
-        <div className="shelve-note"><Icon name="alert-triangle" size={14} color="var(--warning)" /> <span>Out-of-service alarms stay deactivated under administrative control until manually returned: there is no automatic timeout. Manage via management-of-change.</span></div>
+        <div className="shelve-note"><Icon name="alert-triangle" size={14} color="var(--warning)" /> <span>Stays deactivated until manually returned: there is no automatic timeout. Manage via management of change.</span></div>
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -631,8 +631,8 @@ function ActiveAlarmsScreen({ filter = null }) {
                 const ids = rows.filter((r) => r.state === "unack").map((r) => r.id);
                 openDialog(<ConfirmDialog title={"Acknowledge all " + ids.length + " alarms?"}
                   danger
-                  message={"This accepts every standing unacknowledged alarm at once."}
-                  detail="Alarms whose condition has not returned to normal stay active in the list. Undo is offered for a few seconds afterwards."
+                  message={"Alarms still in alarm condition stay in the active list."}
+                  detail="Undo is offered for a few seconds afterwards."
                   confirmLabel={"Acknowledge " + ids.length} onConfirm={() => njAckUndo(ids)} />);
               }, !rows.some((r) => r.state === "unack"))}>
               <Icon name="check-check" size={16} /> Acknowledge all

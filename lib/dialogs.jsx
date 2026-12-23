@@ -457,7 +457,7 @@ function CreateTicketDialog({ preset }) {
       <div className="dlg-body tkt-body">
         <div className="tkt-intro">
           <Icon name="info" size={16} color="var(--primary)" />
-          <p>NJORD is a product of <strong>Pure Salmon Technology</strong>. Our development team relies on your feedback: please fill in all relevant details. A request can be a <strong>bug fix</strong>, a <strong>new feature</strong>, or <strong>training</strong>.</p>
+          <p>Goes to the <strong>Pure Salmon Technology</strong> development team. A request can be a <strong>bug fix</strong>, a <strong>new feature</strong> or <strong>training</strong>.</p>
         </div>
 
         <div className="tkt-grid2">
@@ -759,7 +759,7 @@ function PreferencesDialog() {
     <Dialog nodirty width={600}>
       <DlgHeader icon="sliders-horizontal" name="Preferences" onClose={closeDialog} />
       <div className="dlg-body">
-        <div className="pref-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Applies to you on this device. Nobody else's console changes. Theme, density, text size and pipes take effect instantly; language and default screen at next sign-in.</span></div>
+        <div className="pref-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Applies to you on this device only. Language and default screen take effect at next sign-in, everything else at once.</span></div>
         <PrefSeg label="Theme" options={[["light", "Light"], ["dark", "Dark"], ["legacy", "Legacy"]]} value={theme} onChange={(v) => window.njSetTheme && window.njSetTheme(v)} />
         <PrefSeg label="Table density" options={[["comfortable", "Comfortable"], ["compact", "Compact"]]} value={compact ? "compact" : "comfortable"} onChange={(v) => window.densityStore && window.densityStore.set(v === "compact")} />
         <PrefSeg label="Text size" options={[["normal", "Normal"], ["large", "Large"], ["xlarge", "Extra large"]]} value={tsize} onChange={(v) => window.textSizeStore && window.textSizeStore.set(v)} />
@@ -782,7 +782,7 @@ function PreferencesDialog() {
         <PrefSeg label="Weight" options={[["kg", "kg"], ["lb", "lb"]]} value={wt} onChange={setWtU} />
       </div>
       <div className="dlg-foot">
-        <button className="btn btn-primary" onClick={closeDialog} title="Every preference applies as soon as you change it">Done</button>
+        <button className="btn btn-primary" onClick={closeDialog}>Done</button>
       </div>
     </Dialog>
   );

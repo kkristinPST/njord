@@ -638,7 +638,7 @@ function CmTagsDialog({ sel, onApply }) {
     <Dialog width={640}>
       <DlgHeader icon="columns-3" name="Plant tag columns" tag={pick.size + " selected"} onClose={closeDialog} />
       <div className="dlg-body cm-tagpick">
-        <p className="cm-tagpick-hint">These are read automatically and cannot be typed into. Pick the ones worth seeing beside the manual readings. The rest stay available in Trends.</p>
+        <p className="cm-tagpick-hint">Read automatically, not typed in. Pick the ones to show beside the manual readings; the rest stay in Trends.</p>
         <input className="de-input" placeholder="Search tags…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search plant tags" />
         <div className="cm-tagpick-list">
           {grps.map((g) => { const items = g.items.filter(match); if (!items.length) return null; return (
@@ -692,7 +692,7 @@ function CmCalcDialog({ cols, samples, onApply }) {
       <DlgHeader icon="function-square" name={form ? (form.id ? "Edit calculated column" : "New calculated column") : "Calculated columns"} tag={form ? undefined : list.length + " defined"} onClose={closeDialog} />
       {!form && (
         <div className="dlg-body cm-calcbody">
-          <p className="cm-tagpick-hint">A calculated column derives a figure from values already on the sheet: a hand reading against its installed sensor, a rise across a tank. It is written for every round that has the values it needs, and is never typed into.</p>
+          <p className="cm-tagpick-hint">Derives a figure from values on the sheet, such as a hand reading against its sensor or a rise across a tank. Filled in for every round that has the values; never typed into.</p>
           <div className="cm-calc-list">
             {list.map((c) => (
               <div className="cm-calc-row" key={c.id}>
@@ -784,7 +784,7 @@ function CmAddRowDialog({ depts, deptId: dept0, length, onAdded }) {
     <Dialog width={520}>
       <DlgHeader icon="calendar-plus" name="Add a row" tag={dl.label} onClose={closeDialog} />
       <div className="dlg-body">
-        <p className="cm-tagpick-hint">Adds an empty round to the sheet so a missed day can be back-filled, or tomorrow's round prepared. Values are typed into the grid afterwards.</p>
+        <p className="cm-tagpick-hint">Adds an empty round, to back-fill a missed day or prepare tomorrow's. Type the values into the grid afterwards.</p>
         <div className="cm-addrow-f">
           {depts.length > 1 && (
             <label className="de-field"><span className="de-field-l">Department</span>

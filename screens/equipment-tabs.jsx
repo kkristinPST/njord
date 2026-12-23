@@ -228,7 +228,7 @@ function EqAlarmsTab({ equip }) {
                   <td><span className="badge" style={{ background: sev.bg, color: sev.text }}>{sev.label}</span></td>
                   <td>{r.src && window.StateTag ? <StateTag state={st} /> : <span className="evt returned"><Dot level="ok" size={7} /> {r.s}</span>}</td>
                   <td style={{ textAlign: "right" }}>
-                    <button className="icnact act-inv" title="Investigate: open the trend / event timeline"
+                    <button className="icnact act-inv" title="Open the trend at the moment this alarm went off"
                       onClick={() => { njInvestigateAlarm(r.src || { id: "EQ-" + equip.tag + "-" + i, tag: equip.tag, area: equip.name || equip.tag, alarm: r.a, level: r.p, t: fmtFullTs(window.NJ_NOW), meas: null }); }}>
                       <Icon name="line-chart" size={14} /> Trend
                     </button>
@@ -288,7 +288,7 @@ function EqNotesTab({ equip }) {
 function EqAdminTab({ equip }) {
   const resetRuntime = () => njGate("NJORD", "Configure Sensors", "reset the total runtime") && openDialog(<ConfirmDialog
     title="Reset total runtime?"
-    message={"This clears the accumulated runtime counter for " + equip.name + ". The action is logged to the maneuver history."}
+    message={"Sets the runtime counter for " + equip.name + " to zero. Logged in the maneuver history."}
     detail={equip.tag} confirmLabel="Reset runtime" tone="danger"
     onConfirm={() => njToast("Total runtime reset for " + equip.tag + ".", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))} />);
   return (

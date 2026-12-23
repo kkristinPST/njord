@@ -43,7 +43,7 @@ function DashAlarmRow({ a }) {
         </div>
         <button type="button" className="dash-al-txt dash-al-open" onClick={(e) => { e.stopPropagation(); njGoAlarm(a); }}>{a.alarm} <span className="tag">· {a.tag}</span></button>
       </div>
-      <button className="dash-al-inv" title="Investigate: open the trend at this alarm"
+      <button className="dash-al-inv" title="Open the trend at this alarm"
         onClick={(e) => { e.stopPropagation(); njInvestigateAlarm(a); }}><Icon name="line-chart" size={14} /></button>
       <StateTag state={a.state} />
     </div>
@@ -208,10 +208,10 @@ function StartScreen() {
             </div>
             <div className="dash-al-list">
               {feed.length ? feed.map((a) => <DashAlarmRow key={a.id} a={a} />)
-                : <NjEmpty size="row" reason="resolved" title="No active alarms, all systems nominal." />}
+                : <NjEmpty size="row" reason="resolved" title="No active alarms" />}
             </div>
             <div className="tbl-foot" style={{ justifyContent: "space-between" }}>
-              <span className="caption">Tip: click an area to jump to its process screen</span>
+              <span className="caption">Click an area to open its process screen</span>
               <button className="linkbtn" onClick={() => window.__njGoAlarms && window.__njGoAlarms("Active", null)}>View all active <Icon name="chevron-right" size={14} /></button>
             </div>
           </div>

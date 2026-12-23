@@ -247,7 +247,7 @@ function FeedTablesView({ onBack }) {
   const onImportFile = (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = "";
     if (!f) return;
-    if (/\.xlsx?$/i.test(f.name)) { openDialog(<FtImportErrors file={f.name} errors={["Excel files cannot be read directly. In Excel use File › Save as › CSV, or start from the template (a CSV that Excel opens and saves as-is)."]} />); return; }
+    if (/\.xlsx?$/i.test(f.name)) { openDialog(<FtImportErrors file={f.name} errors={["Excel files cannot be read here. In Excel use File › Save as › CSV, or start from the template."]} />); return; }
     const rd = new FileReader();
     rd.onload = () => {
       const res = ftParseCsv(rd.result);
@@ -313,7 +313,7 @@ function FeedTablesView({ onBack }) {
       <div className="bio-actionbar">
         <div className="bio-actionbar-l">
           <span className="ttl">Feed table management</span>
-          <span className="sub">SGR (% body weight per day) per average weight and water temperature. Edit the cells directly; nothing is saved until you press Save.</span>
+          <span className="sub">SGR (% body weight per day) by average weight and water temperature. Edits are kept only when you press Save.</span>
         </div>
         <div className="bio-actions">
           <button className="btn btn-secondary" onClick={() => ftDownload("feed-table-template.csv", ftCsv(FT_TEMPLATE_WEIGHTS, FT_TEMPS_0_20, null))} title="An empty table in the import format: fill it in Excel, then import it">

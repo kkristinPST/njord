@@ -370,7 +370,7 @@ function RolesTab() {
             </div>
           </div>
           <div className="role-head-r">
-            {!isViewer && <span className="role-sess" title="Demo only. The app has no login yet: this makes you act as this role on every screen, so both permission levels can be shown.">
+            {!isViewer && <span className="role-sess" title="Demo only: act as this role on every screen">
               <button className={"oc-switch" + (sessOn ? " on" : "")} role="switch" aria-checked={sessOn} aria-label="Use this role for my session" onClick={() => { if (!sessOn && !njGate("NJORD", "Manage Users & Roles", "act as another role")) return; perms.setSession(sessOn ? null : role); njToast(sessOn ? "Session role reset. You act with your own roles." : "You now act as " + role + " on every screen."); }} {...(sessOn ? {} : njGateAttrs("NJORD", "Manage Users & Roles", "act as another role"))}><span className="oc-switch-knob" /></button>
               Use for my session
             </span>}
@@ -383,7 +383,7 @@ function RolesTab() {
         {isViewer ? (
           <div className="role-viewer-note">
             <Icon name="eye" size={16} />
-            <span>Used by anyone who opens NJORD without signing in. A viewer can never change, control or acknowledge anything: every such action asks them to sign in. Choose which pages they see. Settings is never shown.</span>
+            <span>For anyone who opens NJORD without signing in. Viewers cannot change, control or acknowledge anything; each such action asks them to sign in. Choose the pages they see. Settings is never shown.</span>
           </div>
         ) : (
           <div style={{ padding: "14px 20px 0" }}>
@@ -807,7 +807,7 @@ function OcGroupCard({ g, flash }) {
         <span className="oc-cover" title="Alarms this group is paged for"><span className="oc-cover-dot" style={{ background: ocPrioColor(g.minPriority) }} /> {prio.covers}</span>
         <span className="sched" title="When an alarm reaches this group: the group's paging window, not anyone's working hours"><Icon name="clock" size={12} color="var(--slate-400)" /> {ocSchedSummary(g)}</span>
         <div className="oc-head-actions">
-          <button className="icon-btn" title="Send a test alarm to this group and see who receives it" onClick={() => window.njOpenTestDispatch && window.njOpenTestDispatch(g.id)} {...njGateAttrs("NJORD", "Manage Test Alarms", "send a test alarm")}><Icon name="send" size={16} /></button>
+          <button className="icon-btn" title="Send a test alarm to this group" onClick={() => window.njOpenTestDispatch && window.njOpenTestDispatch(g.id)} {...njGateAttrs("NJORD", "Manage Test Alarms", "send a test alarm")}><Icon name="send" size={16} /></button>
           <button className="icon-btn" title="Edit group" onClick={() => openOnCallEditor(g)}><Icon name="pencil" size={16} /></button>
           <button className="icon-btn" title="Duplicate" onClick={() => oncallStore.duplicate(g.id)}><Icon name="copy" size={16} /></button>
           <button className="icon-btn" title="Delete" onClick={() => openDialog(<ConfirmDialog title="Delete paging group" message={"Delete “" + g.name + "”?"} detail={(() => { const gap = window.njOcGapDelta ? window.njOcGapDelta(oncallStore.groups.filter((x) => x.id !== g.id)) : []; return gap.length ? "All alarms will be uncovered " + window.njOcGapText(gap) + ". The Coverage panel will flag it until another group holds those hours." : "Assigned recipients will no longer be paged for this coverage."; })()} confirmLabel="Delete" tone="danger" onConfirm={() => { oncallStore.remove(g.id); njToast(g.name + " deleted."); }} />)}><Icon name="trash-2" size={16} /></button>
@@ -868,7 +868,7 @@ function OcGroupFields({ g, setG }) {
 
         <div className="oc-ed-sec">
           <span className="oc-field-l">Area coverage</span>
-          <p className="oc-mininfo">Where an alarm has to come from to reach this group. Whole facility, or pick one or more departments to give a building its own duty phone.</p>
+          <p className="oc-mininfo">Where an alarm must come from to reach this group: the whole facility, or one or more departments (e.g. to give a building its own duty phone).</p>
           <div className="oc-area-grid">
             <button type="button" className={"oc-area" + (!(g.areas || []).length ? " sel" : "")} aria-pressed={!(g.areas || []).length} onClick={() => set({ areas: [] })}><Icon name="globe" size={14} /> Whole facility</button>
             {OC_AREAS.map((a) => (
@@ -1276,9 +1276,9 @@ function GeneralTab() {
             <span className="set-row-val">{lang}<Icon name="chevron-right" size={16} color="var(--slate-400)" /></span>
           </button>
           <div className="set-row">
-            <div className="set-row-l"><span className="set-row-name">Empty site</span><span className="set-row-desc">Demo only · no buildings, departments or data anywhere, to review empty states. Demo data is kept</span></div>
+            <div className="set-row-l"><span className="set-row-name">Empty site</span><span className="set-row-desc">Demo only · hides all buildings, departments and data to review empty states. Demo data is kept</span></div>
             {/* a button, not a switch: it restarts NJORD after a confirmation, it does not flip in place */}
-            <button type="button" className="btn btn-secondary btn-sm" onClick={toggleEmpty}><Icon name={empty ? "rotate-ccw" : "eye-off"} size={14} /> {empty ? "Restore demo data" : "Show empty site"}</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={toggleEmpty}><Icon name={empty ? "rotate-ccw" : "eye-off"} size={14} /> {empty ? "Show demo data" : "Show empty site"}</button>
           </div>
         </div>
         {!canEdit && <p className="caption" style={{ margin: 0, padding: "0 20px 16px" }}>Changing project settings needs the Change Project Settings permission (Settings · Roles).</p>}
@@ -1288,7 +1288,7 @@ function GeneralTab() {
         <div className="card-head"><div className="card-head-l"><Icon name="sliders-horizontal" size={16} color="var(--slate-600)" /><span className="card-title">Your preferences</span></div></div>
         <div className="set-form">
           <div className="set-row">
-            <div className="set-row-l"><span className="set-row-name">Theme, density, text size, interface language, equipment labels, units, default screen</span><span className="set-row-desc">Saved for you on this device. They do not change what anyone else sees</span></div>
+            <div className="set-row-l"><span className="set-row-name">Theme, density, text size, interface language, equipment labels, units, default screen</span><span className="set-row-desc">Saved for you on this device only</span></div>
             <button className="btn btn-secondary btn-sm" onClick={() => window.openPreferences && window.openPreferences()}><Icon name="sliders-horizontal" size={14} /> Preferences</button>
           </div>
         </div>

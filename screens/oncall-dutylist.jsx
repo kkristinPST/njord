@@ -183,9 +183,9 @@ function OclPendingPop({ anchor, onClose }) {
             {ocCanEdit(c.tier) ? <button className="oc-chip-x" title="Cancel" onClick={() => oclCancel(c.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "cancel a planned change")}><Icon name="x" size={14} /></button> : <span className="oc-chip-lock" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={13} /></span>}
           </div>
         ))}
-        {!list.length && <div className="dl-pend-none">Nothing planned yet.</div>}
+        {!list.length && <div className="dl-pend-none">Nothing planned.</div>}
       </div>
-      <div className="dl-pend-how"><Icon name="calendar-plus" size={14} /><span>To plan changes, make them on the list, choose <b>Later</b> beside Save, and save. They apply together at that time.</span></div>
+      <div className="dl-pend-how"><Icon name="calendar-plus" size={14} /><span>To plan changes: edit the list, choose <b>Later</b> beside Save, then save. They apply together at that time.</span></div>
     </OclPop>
   );
 }
@@ -217,8 +217,8 @@ function OclToolbar({ className, noStatus, popout }) {
         {planOn && <button className={"btn btn-secondary btn-sm" + (nPend ? "" : " dl-pend-empty")} onClick={(e) => { const el = e.currentTarget; setPendEl((p) => (p ? null : el)); }}>
           <Icon name="calendar-clock" size={14} /> Planned <span className="dl-pend data">{nPend}</span>
         </button>}
-        <button className="btn btn-secondary btn-sm" title="On-call change log: who changed what, and when" onClick={() => window.openOcLog && window.openOcLog()}><Icon name="history" size={14} /> Change log</button>
-        {popout && <button className="an-cardic" onClick={() => window.openDutyList && window.openDutyList()} aria-label="Open paging groups in a floating window" title="Open paging groups in a floating window, so it stays visible while you work on other screens"><Icon name="square-arrow-out-up-right" size={16} /></button>}
+        <button className="btn btn-secondary btn-sm" title="Who changed what, and when" onClick={() => window.openOcLog && window.openOcLog()}><Icon name="history" size={14} /> Change log</button>
+        {popout && <button className="an-cardic" onClick={() => window.openDutyList && window.openDutyList()} aria-label="Open paging groups in a floating window" title="Open in a floating window that stays open on other screens"><Icon name="square-arrow-out-up-right" size={16} /></button>}
       </div>
       {planOn && pendEl && <OclPendingPop anchor={pendEl} onClose={() => setPendEl(null)} />}
     </div>

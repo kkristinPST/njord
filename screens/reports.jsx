@@ -823,7 +823,7 @@ function ReportsScreen() {
               : <button className="btn btn-secondary" onClick={() => setBuilding(rbdDraftFrom(def, report + " (copy)"))} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "build custom reports")}><Icon name="copy" size={16} /> Duplicate</button>)}
             {def.custom && canCreate && mine && <button className="icon-btn" title="Delete report" aria-label="Delete report" onClick={() => rbdConfirmDelete(report, null, (n) => setReportRaw(n))} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "delete custom reports")}><Icon name="trash-2" size={16} /></button>}
             <ExportMenu name={report + " " + repScopeLabel(eff)} />
-            <button className="an-cardic" onClick={() => openReportViewer(report, eff)} aria-label="Open in the floating report viewer" title="Open this report in the floating report viewer, so it stays visible while you work on other screens"><Icon name="square-arrow-out-up-right" size={16} /></button>
+            <button className="an-cardic" onClick={() => openReportViewer(report, eff)} aria-label="Open in the floating report viewer" title="Open in a floating window that stays open on other screens"><Icon name="square-arrow-out-up-right" size={16} /></button>
           </div>
         </div>
 

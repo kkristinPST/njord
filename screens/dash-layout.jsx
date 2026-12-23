@@ -299,7 +299,7 @@ function DashEditBar({ onDone }) {
         <Icon name="layout-dashboard" size={18} color="var(--primary)" />
         <div className="dash-edit-t">
           <span className="card-title">Customize dashboard</span>
-          <span className="caption">Drag a block by its bar to reorder it, or use the arrows. Cards inside a block move the same way, by their own grip or arrows. Pick the blocks you want below. Saved for {njSessionUser()}.</span>
+          <span className="caption">Drag a block by its bar, or a card by its grip, or use the arrows. Pick the blocks you want below. Saved for {njSessionUser()}.</span>
         </div>
         <div className="dash-edit-r">
           <button className="btn btn-secondary" disabled={L.isDefault()} onClick={() => { const prev = JSON.parse(JSON.stringify(L.v)); L.reset(); njToast("Dashboard reset to default", "Undo", () => L.set(prev)); }}><Icon name="rotate-ccw" size={16} /> Reset to default</button>
@@ -320,7 +320,7 @@ function DashEditBar({ onDone }) {
         })}
       </div>
       {/* the reason is visible text, not only a tooltip on a control that cannot be focused */}
-      <p className="dash-lock-note caption" id="dash-lock-note"><Icon name="lock" size={12} /> Active alarms and Recently deactivated are always shown: together they are the start-of-shift check. You can still move and resize them.</p>
+      <p className="dash-lock-note caption" id="dash-lock-note"><Icon name="lock" size={12} /> Active alarms and Recently deactivated are always shown: together they are the start-of-shift check. They can still be moved and resized.</p>
     </div>
   );
 }

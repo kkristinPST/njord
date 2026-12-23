@@ -128,7 +128,7 @@ const SCADA_MANUAL = {
       { t: "p", x: "The Site plan screen is a top-down view of the facility: buildings are footprints, departments are zones, and each system is a node showing only its name and status. Click a system node to open its process mimic." },
       { t: "p", x: "Every pipe on a mimic is tinted by the fluid it carries, process water, raw water, drain, sludge, glycol loop, brine loop, lye dosing, and gas lines (oxygen, air and CO₂ off-gas) are dashed. The legend strip under each mimic lists only the fluids that screen carries. Equipment status keeps its own colours (green running, gray stopped, red alarm), which always read louder than the pipework." },
       { t: "p", x: "A department with many systems shows the first few and folds the rest behind Show n more, which is remembered per department. A system in alarm is always visible, the fold can never hide one." },
-      { t: "p", x: "Within a process area, the department tab bar switches between the systems of that department. Flow arrows on a mimic show where process fluid comes from or goes to; bold arrows are shortcuts you can click to jump to the connected process page." },
+      { t: "p", x: "Within a process area, the department tab bar switches between the systems of that department. Flow arrows on a mimic show where process fluid comes from or goes to; click a bold arrow to jump to the connected process page." },
     ]},
     { id: "objects", title: "Process objects", blocks: [
       { t: "p", x: "Process mimics use live objects for equipment. Each object shows status through color and shape and opens a details popup when clicked." },

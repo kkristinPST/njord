@@ -51,7 +51,7 @@ const NJ_MODULES = [
     caps: ["Data entry", "Biofilter maturation (MBBR)", "Trial period"],
     lead: "The structured record for everything the instruments do not measure themselves: manual rounds, the trial period, and the nitrogen chemistry of biofilter start-up.",
     blocks: [
-      { t: "note", x: "Trends is part of the SCADA Basic package, so you already have it. Analytics adds the registration and start-up tooling described below." },
+      { t: "note", x: "Trends is already part of SCADA Basic. Analytics adds the registration and start-up tooling below." },
       { t: "sub", x: "Included functionality" },
       { t: "defs", x: [
         ["Data entry", "A register of manual measurement points organised by location: expected range per measurement, out-of-range marking, reading history, and full entry from the mobile app."],
@@ -113,7 +113,7 @@ function DiscoverFeedback() {
   return (
     <div className="dsc-fb">
       <div className="dsc-fb-t">Couldn't find what you need?</div>
-      <p className="dsc-fb-s">Tell us what functionality or capabilities would make NJORD more useful for you.</p>
+      <p className="dsc-fb-s">What would make NJORD more useful to you?</p>
       <div className="dsc-fb-row">
         <input maxLength={NJ_MAX.reason} className="de-input dsc-fb-in" value={v} placeholder="e.g. oxygen cone efficiency per department" onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} />
         <button className="btn btn-secondary" disabled={!v.trim()} onClick={send}><Icon name="send" size={14} /> Send feedback</button>

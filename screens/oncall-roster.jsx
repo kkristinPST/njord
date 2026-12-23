@@ -436,7 +436,7 @@ function shCoverage(list) {
 function ShiftBadge({ id }) {
   if (window.njOcShiftsOn && !window.njOcShiftsOn()) return null;
   const s = shiftStore.shiftOf(id);
-  if (!s) return <span className="ocr-badge off" title="Not on any shift this week. This recipient is paged by nothing.">Off duty</span>;
+  if (!s) return <span className="ocr-badge off" title="Not on any shift this week, so never paged">Off duty</span>;
   if (!s.today) return <span className="ocr-badge off" title={"Not on a shift today · this week: " + shSummary(s)}>Off today</span>;
   return <span className="ocr-badge" title={s.today.name + " " + shTimeL(s.today) + " today · this week: " + shSummary(s)}>{s.today.name}</span>;
 }
@@ -672,7 +672,7 @@ function ShiftRotationDialog() {
     <Dialog width={560}>
       <DlgHeader icon="repeat" name="Shift rotation" onClose={closeDialog} />
       <div className="dlg-body oc-editor">
-        <p className="oc-mininfo">For sites where the duty changes over on a fixed cycle. The cycle can be any number of days and start on any date. Single dates can still be changed on the board.</p>
+        <p className="oc-mininfo">For duty that changes over on a fixed cycle of any length, from any start date. Single dates can still be changed on the board.</p>
         <div className="oc-ed-sec">
           <span className="oc-field-l">Repeats</span>
           <div className="segmented">

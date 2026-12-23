@@ -791,7 +791,7 @@ function Sidebar({ active }) {
     document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
   }, [uMenu]);
-  const signOut = () => openDialog(<ConfirmDialog title="Sign out" message="Sign out of NJORD?" detail="Any unsaved changes in open dialogs will be lost. NJORD stays open for viewing, and active alarms keep annunciating." confirmLabel="Sign out" onConfirm={() => njSignOut()} />);
+  const signOut = () => openDialog(<ConfirmDialog title="Sign out" message="Sign out of NJORD?" detail="Unsaved changes in open dialogs are lost. NJORD stays open for viewing and active alarms keep annunciating." confirmLabel="Sign out" onConfirm={() => njSignOut()} />);
   return (
     <aside ref={sbRef} id="nj-sidebar" className={"sidebar" + (collapsed ? " collapsed" : "") + (overlay ? " overlay" : "")}
       {...(overlay ? { role: "dialog", "aria-modal": "true", "aria-label": "Main menu" } : {})}>

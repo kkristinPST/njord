@@ -367,7 +367,7 @@ function MbDoseSheet({ deptId, deptLabel, strat, circ, circVol }) {
         <div className="card-head-l">
           <Icon name="flask-conical" size={16} color="var(--slate-600)" />
           <span className="card-title">Daily chemical additions</span>
-          <span className="caption">Fill the day&rsquo;s readings · the model returns the dose for each chemical</span>
+          <span className="caption">Enter the day&rsquo;s readings · the model gives the dose for each chemical</span>
         </div>
         <div className="card-head-r mbd-head-r">
           <label className="mbd-datef"><span className="mbd-datel">Day</span>

@@ -506,7 +506,7 @@ function TrendsWorkspace({ tab, onTab }) {
         <div className="an-toolbar-r">
           <button className="btn btn-secondary" onClick={() => openTrendGroups()} title="Browse and load saved trend groups"><Icon name="folder" size={16} /> Groups</button>
           <button className={"btn btn-secondary" + (store.showMarkers ? " btn-active" : "")} onClick={() => store.toggleMarkers()} aria-pressed={!!store.showMarkers}
-            title="Marks the alarms these signals raised on the timeline and draws the focused pen's alarm limits as static lines. Limits follow the focus: with several pens on their own scales a limit line has no honest position.">
+            title="Show the alarms these signals raised on the timeline, and the focused pen's alarm limits as lines">
             <Icon name={store.showMarkers ? "bell-ring" : "bell-off"} size={16} /> Alarms
           </button>
           <button className="btn btn-secondary" title="Download the plotted data as CSV / Excel" {...njGateProps("Analytics", "Export Trend Data", "download trend data", () => openTrendExport())}><Icon name="download" size={16} /> Download</button>
@@ -557,7 +557,7 @@ function TrendsWorkspace({ tab, onTab }) {
               </div>
             )}
             <button className="an-cardic" onClick={() => openTrendWindow()} aria-label="Open in the floating Trend window"
-              title="Open these signals in the floating Trend window, so they stay visible while you work on a process screen"><Icon name="square-arrow-out-up-right" size={16} /></button>
+              title="Keeps these signals visible while you work on a process screen"><Icon name="square-arrow-out-up-right" size={16} /></button>
           </div>
           <div className="an-chart-body">
             {timelineAlarm
@@ -572,7 +572,7 @@ function TrendsWorkspace({ tab, onTab }) {
                     </React.Fragment>)
                 : (
                   <NjEmpty title="No signals plotted" icon="line-chart"
-                    body="Plot any process parameter and the alarms it raised appear on the same timeline. Investigating an alarm centers the chart on the event. Add a parameter below, or load a saved trend group to plot a set you analyse together."
+                    body="Browse for a parameter or load a trend group. Its alarms appear on the same timeline."
                     action={<button className="btn btn-primary" onClick={() => openTrendSignalPicker()}><Icon name="folder-tree" size={16} /> Browse signals</button>}
                     secondary={<button className="btn btn-secondary" onClick={() => openTrendGroups()}><Icon name="folder" size={16} /> Trend groups</button>} />
                 )}
@@ -651,7 +651,7 @@ function AnalyticsScreen() {
   if (tab === "Trial period" && window.CommissioningScreen) return <window.CommissioningScreen tab={tab} onTab={setTab} />;
   if (tab === "Biofilter maturation" && window.MbbrStartupScreen) return <window.MbbrStartupScreen tab={tab} onTab={setTab} />;
   // Nothing to trend without catalogued signals: one page state, no actions (they would open empty pickers).
-  if (!(window.TREND_CATALOG && TREND_CATALOG.length)) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Trends"]} head={<AnalyticsTabs active={tab} onChange={setTab} />} icon="line-chart" what="No signals to trend" body="Process signals appear here once the site's tags are connected. Trend groups are built from those signals." />;
+  if (!(window.TREND_CATALOG && TREND_CATALOG.length)) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Trends"]} head={<AnalyticsTabs active={tab} onChange={setTab} />} icon="line-chart" what="No signals to trend" body="Process signals appear here once the site's tags are connected." />;
   return <TrendsWorkspace tab={tab} onTab={setTab} />;
 }
 

@@ -484,7 +484,7 @@ function AlarmOverview({ data }) {
       {view === "Alarm register" && (
         <div className="as-note">
           <Icon name="info" size={14} color="var(--slate-400)" />
-          <span>Every configured alarm ranked by how often it activates: use it to find bad actors. Individual events are in <button className="linkbtn" onClick={() => window.__njAlarmTab("Historical")}>Historical</button>.</span>
+          <span>Every configured alarm, ranked by how often it activates. Individual events are in <button className="linkbtn" onClick={() => window.__njAlarmTab("Historical")}>Historical</button>.</span>
         </div>
       )}
       <div className="filterbar">
@@ -774,7 +774,7 @@ function AlarmStatisticsScreen() {
       ) : data.total === 0 ? (
         <div className="card">
           <NjEmpty icon="bell-off" title="No activations match these filters"
-            body="Nothing in the alarm register activated in this range under the priority, area and group you picked."
+            body="No alarm activated in this range under the chosen priority, area and group. Widen the range or clear a filter."
             action={asSelOn(sel) ? <button className="btn btn-secondary btn-sm" onClick={() => setSel(AS_SEL0)}>Clear filters</button> : null} />
         </div>
       ) : (

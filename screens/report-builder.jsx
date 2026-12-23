@@ -237,7 +237,7 @@ function RbdNewDialog({ current, onStart }) {
           {src && <span className="rbd-hint">Copies its {src.cols ? src.cols.length + " columns" : "columns"} and level ({REP_LEVELS[src.level].lbl.toLowerCase()}). The original is not changed.</span>}</label>
         {!src && <div className="de-field"><span className="de-field-l">Level</span>
           <div className="segmented rbd-seg">{["tank", "dept", "facility"].map((k) => <button key={k} className={"seg" + (level === k ? " active" : "")} onClick={() => setLevel(k)}>{REP_LEVELS[k].lbl}</button>)}</div>
-          <span className="rbd-hint">A tank report is read for one tank, a department report combines its tanks, a facility report is not scoped.</span></div>}
+          <span className="rbd-hint">Tank: one tank. Department: its tanks combined. Facility: the whole site.</span></div>}
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -304,7 +304,7 @@ function RbdAddDialog({ getCols, onAdd, onRemove }) {
           {cols.length > 0 ? (
             <div className="de-field"><span className="de-field-l">Columns you can use</span>
               <div className="rbd-refs">{cols.map((c, i) => <button key={c.id} type="button" className="rbd-ref" onClick={() => ins(RBD_LETTERS[i])} title={"Insert " + RBD_LETTERS[i]}><span className="rbd-letter data">{RBD_LETTERS[i]}</span>{rbdColMeta(c).name}</button>)}</div></div>
-          ) : <p className="rbd-hint">Add report figures, trend tags or manual readings first: a formula works from the columns above it.</p>}
+          ) : <p className="rbd-hint">Add report figures, trend tags or manual readings first. A formula uses the columns above it.</p>}
           <p className="rbd-hint">Use column letters, numbers, + − * / and brackets. A day where an input has no value shows —.</p>
           <button className="btn btn-secondary rbd-calc-add" disabled={!cl.label.trim() || !cl.expr.trim()} onClick={addCalc}><Icon name="plus" size={16} /> Add calculated column</button>
         </div>
@@ -429,7 +429,7 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
     <AppShell active="reports" title="Reports" crumbs={[editing ? "Edit report" : "New report"]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
-          <div><p className="pagehead-sub">Build a report from report figures, trend tags, manual readings and calculated columns. The preview updates as you edit.</p></div>
+          <div><p className="pagehead-sub">Combine report figures, trend tags, manual readings and calculated columns</p></div>
           <div className="pagehead-right rbd-actions">
             {why && <span className="rbd-why">{why}</span>}
             <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
@@ -500,7 +500,7 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
         <div className="card rbd-preview">
           <div className="card-head"><span className="card-title">Preview</span><span className="rbd-hint">{repScopeLabelExt(pv)} · 06 Feb – 25 Feb 2026</span></div>
           {d.cols.length === 0
-            ? <NjEmpty size="card" icon="columns-3" title="Add a column to see the report" body="Report figures, trend tags, manual readings and calculated columns can be combined." action={<button className="btn btn-secondary" onClick={() => openAdd()}><Icon name="plus" size={16} /> Add column</button>} />
+            ? <NjEmpty size="card" icon="columns-3" title="Add a column to see the report" body="Use Add column to pick a report figure, trend tag, manual reading or calculation." action={<button className="btn btn-secondary" onClick={() => openAdd()}><Icon name="plus" size={16} /> Add column</button>} />
             : <div className="rbd-pv-scroll" ref={pvRef} style={fit.pv ? { maxHeight: fit.pv } : undefined}><window.ReportTable def={compiled} showCalc={d.summary.length > 0} rows={rows} /></div>}
         </div>
       </div>

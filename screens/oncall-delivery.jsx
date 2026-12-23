@@ -142,7 +142,7 @@ function TestDispatchDialog({ groupId }) {
     <Dialog width={620}>
       <DlgHeader icon="send" name="Send test alarm" onClose={closeDialog} />
       <div className="dlg-body dv-test">
-        <p className="dv-test-intro">A test message runs the real dispatch chain (same modem, same UHF sender, same recipients), so the duty phone can confirm it actually rings. Nothing is written to the alarm register.</p>
+        <p className="dv-test-intro">A test message uses the real dispatch chain: same modem, UHF sender and recipients. Nothing is written to the alarm register.</p>
         <div className="dv-test-row">
           <span className="oc-field-l">Paging group</span>
           <select className="nj-select" value={gid} onChange={(e) => { setGid(e.target.value); setRows(null); }} disabled={sending}>
@@ -193,7 +193,7 @@ function HeartbeatDialog({ hb }) {
     <Dialog width={480}>
       <DlgHeader icon="heart-pulse" name={hb ? "Edit scheduled test" : "Schedule a test message"} onClose={closeDialog} />
       <div className="dlg-body dv-hbed">
-        <p className="dv-test-intro">A scheduled test (heartbeat) proves the chain end to end while nothing is wrong: if the duty phone stops receiving it, the path is down before an alarm needs it.</p>
+        <p className="dv-test-intro">A scheduled test (heartbeat) checks the chain end to end. If the duty phone stops receiving it, the path is down.</p>
         <label className="dv-test-row dv-hb-msgrow">
           <span className="oc-field-l">Message</span>
           <input className="oos-input" value={h.msg} maxLength={160} onChange={(e) => set({ msg: e.target.value })} placeholder={HB_MSG_DEFAULT} aria-label="Message text" />
@@ -314,7 +314,7 @@ function DeliveryVerificationCard() {
       <div className="card-head">
         <div className="dv-head-l">
           <span className="card-title">Delivery verification</span>
-          <span className="caption">Prove the alarm actually reaches a phone, before it has to</span>
+          <span className="caption">Check that alarms reach the duty phone</span>
         </div>
         <div className="dv-head-act">
           <button className="btn btn-secondary btn-sm" onClick={() => njOpenTestDispatch(null)} {...njGateAttrs("NJORD", "Manage Test Alarms", "send a test alarm")}><Icon name="send" size={14} /> Send test alarm</button>
@@ -342,7 +342,7 @@ function DeliveryVerificationCard() {
         <div className="dv-hb">
           <div className="dv-hb-head">
             <span className="eyebrow">Scheduled test message</span>
-            <span className="caption">A missing heartbeat is how a dead path announces itself</span>
+            <span className="caption">A missing heartbeat means a path is down</span>
           </div>
           <div className="dv-hb-list">
             {hb.list.map((h) => {

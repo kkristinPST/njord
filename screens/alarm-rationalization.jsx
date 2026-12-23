@@ -302,7 +302,7 @@ function RatnChangeNoteDialog({ label, field, from, to, count, onSave }) {
         </div>
         <textarea maxLength={NJ_MAX.reason} className="ratn-longta" rows={2} autoFocus value={reason} onChange={(e) => setReason(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save(); }} placeholder="Or write your own…" />
-        <div className="shelve-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Recorded against the alarm as <b>You · {RATN_TODAY}</b> and reversible from its change history. Changes affecting other disciplines still go through management of change.</span></div>
+        <div className="shelve-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Recorded as <b>You · {RATN_TODAY}</b>, reversible from the change history. Changes affecting other disciplines still go through management of change.</span></div>
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
@@ -365,7 +365,7 @@ function RatnReportDialog({ stats, review, changes }) {
     <Dialog width={560}>
       <DlgHeader icon="file-text" name="Master alarm report" onClose={closeDialog} />
       <div className="dlg-body ratn-rep">
-        <p className="ratn-bed-intro">The controlled snapshot of the master alarm database: every configured alarm with its seven rationalization parameters, its review date, and the attributed change record behind it. Issued for signature by PSTech and the customer.</p>
+        <p className="ratn-bed-intro">Controlled snapshot of the master alarm database: every configured alarm with its seven rationalization parameters, review date and change record. Issued for signature by PSTech and the customer.</p>
         <div className="ratn-rep-facts">
           <div className="ratn-rep-f"><span className="ratn-rep-l">Alarms</span><span className="ratn-rep-v data">{stats.total.toLocaleString("nb-NO")}</span></div>
           <div className="ratn-rep-f"><span className="ratn-rep-l">Rationalized</span><span className="ratn-rep-v data">{stats.rationalized.toLocaleString("nb-NO")} <span className="ratn-kpi-pct">{Math.round((stats.rationalized / stats.total) * 100)}%</span></span></div>

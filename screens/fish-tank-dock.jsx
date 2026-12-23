@@ -12,8 +12,8 @@ function DockToggleRow({ label, on, onLabel, offLabel, onConfirm, tank, gate }) 
   const click = () => (!gate || njGate(gate[0], gate[1], gate[2])) && openDialog(<ConfirmDialog
     title={target ? "Activate " + label.toLowerCase() + "?" : "Deactivate " + label.toLowerCase() + "?"}
     message={target
-      ? "Return Tank " + tank.n + " to normal automatic operation."
-      : "Deactivating suspends automatic regulation on Tank " + tank.n + ". Dosing and feeding will stop."}
+      ? "Returns Tank " + tank.n + " to automatic operation."
+      : "Suspends automatic regulation on Tank " + tank.n + ": dosing and feeding stop."}
     detail={tank.tag}
     confirmLabel={target ? "Activate" : "Deactivate"}
     tone={target ? "primary" : "danger"}

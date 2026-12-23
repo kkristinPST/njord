@@ -1003,9 +1003,9 @@ function DfEntry({ e, idx, many, api, locOptions, lockedLoc, lockedBatch, existi
     const bad = iss && iss.lines[l.key];
     if (bad) return { warn: true, t: bad.t };
     const j = e.lines.findIndex((o, k) => k < i && dfSameCause(o, l));
-    if (j >= 0) return { t: `Same cause as line ${j + 1} · the counts will be added together` };
+    if (j >= 0) return { t: `Same cause as line ${j + 1} · the counts are added together` };
     const ex = existing && existing.find((o) => dfSameCause(o, l));
-    if (ex) return { t: `Already registered with ${ex.n.toLocaleString("nb-NO")} · this count will be added to it` };
+    if (ex) return { t: `Already registered with ${ex.n.toLocaleString("nb-NO")} · this count is added to it` };
     return null;
   };
   return (

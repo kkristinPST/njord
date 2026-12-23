@@ -61,7 +61,7 @@ function ocMkDrawer() {
     // `guard` (returns true when dirty) and the close asks first instead of discarding them
     requestClose() {
       if (!(this.guard && this.guard())) { this.close(); return; }
-      openDialog(<ConfirmDialog title="Discard changes?" message="Your edits in this panel have not been saved." confirmLabel="Discard changes" tone="danger" onConfirm={() => this.close()} />);
+      openDialog(<ConfirmDialog title="Discard changes?" message="Unsaved edits in this panel will be lost." confirmLabel="Discard changes" tone="danger" onConfirm={() => this.close()} />);
     } };
 }
 const ocGDrawer = ocMkDrawer(), ocDDrawer = ocMkDrawer();

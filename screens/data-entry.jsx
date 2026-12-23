@@ -236,7 +236,7 @@ function DeWhen({ date, time, onDate, onTime, label = "Reading taken" }) {
         <input className="de-input de-when-t" type="time" value={time} onChange={(e) => onTime(e.target.value)} aria-label={label + " · time"} />
         <button type="button" className="linkbtn de-when-now" onClick={() => { const n = new Date(); onDate(deDateInput(n)); onTime(deTimeInput(n)); }}>Now</button>
       </div>
-      {future && <span className="de-when-warn"><Icon name="alert-triangle" size={12} /> That is in the future. The reading will be stamped as written.</span>}
+      {future && <span className="de-when-warn"><Icon name="alert-triangle" size={12} /> That time is in the future. The reading is stamped as entered.</span>}
     </div>
   );
 }
@@ -657,7 +657,7 @@ function DuplicateFolderDialog({ src, existingPaths }) {
     <Dialog width={480}>
       <DlgHeader icon="copy" name="Duplicate folder" onClose={closeDialog} />
       <div className="dlg-body de-form">
-        <div className="de-dup-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Copies every tag in <strong>{src}</strong> (and its subfolders) with the same settings and current values: ready to adjust for another department or building.</span></div>
+        <div className="de-dup-note"><Icon name="info" size={14} color="var(--slate-400)" /> <span>Copies every tag in <strong>{src}</strong> (and its subfolders) with the same settings and current values.</span></div>
         <DeField label="Inside"><DeParentSelect value={parent} onChange={setParent} paths={existingPaths.filter((p) => p !== src && !p.startsWith(src + " / "))} label="Parent folder" /></DeField>
         <DeField label="Name" hint={trimmed ? "Copy goes to " + trimmed : "Name of the copy"}>
           <input maxLength={NJ_MAX.name} className="de-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && valid) save(); }} />
@@ -803,7 +803,7 @@ function LocationRow({ node, name, depth, count, active, hasKids, isCol, paths, 
 }
 
 function DataEntryScreen({ tab, onTab }) {
-  if (njNoSite()) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Data entry"]} head={<window.AnalyticsTabs active={tab} onChange={onTab} />} icon="clipboard-list" what="No measurement locations" body="Manual measurement points are set up per building, department or tank. They appear once the site is commissioned." />;
+  if (njNoSite()) return <NjNoSitePage active="analytics" title="Analytics" crumbs={["Data entry"]} head={<window.AnalyticsTabs active={tab} onChange={onTab} />} icon="clipboard-list" what="No measurement locations" body="Measurement points per building, department or tank appear here once the site is commissioned." />;
   const tags = useManualTags();
   const folders = useManualFolders();
   const [q, setQ] = React.useState("");
@@ -914,7 +914,7 @@ function DataEntryScreen({ tab, onTab }) {
                     action={<button className="btn btn-secondary" onClick={() => setQ("")}>Clear search</button>} />
                 : <NjEmpty size="card" icon="clipboard-list"
                     title={subfolders.length ? "Nothing measured at this level" : "No measurements in this location yet"}
-                    body={subfolders.length ? "Open a subfolder above to reach its measurement points." : "Create the first tag for this location to start logging readings against it."}
+                    body={subfolders.length ? "Open a subfolder above to reach its measurement points." : "Create a tag to start logging readings here."}
                     action={!subfolders.length ? <button className="btn btn-primary" onClick={() => deOpen(<TagDialog existingPaths={paths} seedPath={active || ""} />)} {...deGateAttrs()}><Icon name="plus" size={16} /> New tag</button> : null} />
             )}
             {visible.length > 0 && (view === "table"

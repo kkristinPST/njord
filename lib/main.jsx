@@ -58,7 +58,7 @@ function App() {
   React.useEffect(() => {
     const n = NJ_VIEW_ONLY && window.njSession && njSession.notice;
     if (!n) return;
-    const id = setTimeout(() => njToast((n.kind === "idle" ? "Signed out after " + (n.after || "20 min") + " of inactivity." : "Signed out.") + " You can keep viewing. Sign in to make changes."), 400);
+    const id = setTimeout(() => njToast((n.kind === "idle" ? "Signed out after " + (n.after || "20 min") + " of inactivity." : "Signed out.") + " Viewing continues. Sign in to make changes."), 400);
     return () => clearTimeout(id);
   }, []);
   return (

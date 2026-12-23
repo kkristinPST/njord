@@ -347,7 +347,7 @@ function useOcSettingsForm(onDone) {
         </div>
         <div className="oc-ed-sec">
           <span className="oc-field-l">Duty phones</span>
-          <p className="oc-mininfo">Separate handsets that are handed over between shifts. Add as many as the site has. Tick every channel it is paged on. A phone with no usable channel is not listed for on-call.</p>
+          <p className="oc-mininfo">Handsets passed between shifts. Tick every channel each is paged on. A phone with no usable channel is not listed for on-call.</p>
           <div className="oc-site-phones">
             {s.phones.map((p, i) => (
               <div className="oc-site-ph" key={p.id}>

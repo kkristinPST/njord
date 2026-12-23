@@ -90,7 +90,7 @@ function FfManualDialog({ n, s, running }) {
     <Dialog width={440}>
       <DlgHeader icon="hand" name={"Switch FDR" + s + " to Manual?"} tag={"Tank " + n} onClose={closeDialog} />
       <div className="dlg-body ffm-body">
-        <p className="ffm-lead">The feed calculation stops controlling this screw. It runs or stands still until you change it, and feed it delivers is not planned for.</p>
+        <p className="ffm-lead">The feed calculation stops controlling this screw until you switch it back. Feed it delivers is not planned for.</p>
         <label className="ffm-field"><span className="ffm-l">Reason</span>
           <select className="nj-select" value={reason} onChange={(e) => setReason(e.target.value)}>{FF_MAN_REASONS.map((r) => <option key={r}>{r}</option>)}</select></label>
         {reason === "Other" && <label className="ffm-field"><span className="ffm-l">Describe</span>

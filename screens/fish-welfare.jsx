@@ -583,7 +583,7 @@ function WfReport({ onBack }) {
             <span className="card-title">{view === "By location" ? indicator + " · by location" : view === "Bubble chart" ? indicator + " · by location and month" : view === "Timeline" ? "Registration timeline" : "Score distribution by indicator"}</span>
           </div>
           {view === "Bubble chart"
-            ? <button className="linkbtn" onClick={() => njGate("Fish Biology", "Generate Welfare Reports", "download welfare charts") && njToast("Download started: " + indicator + " bubble chart (" + regs.length + " registrations) will download as PNG.")} {...njGateAttrs("Fish Biology", "Generate Welfare Reports", "download welfare charts")}><Icon name="download" size={12} /> Download chart</button>
+            ? <button className="linkbtn" onClick={() => njGate("Fish Biology", "Generate Welfare Reports", "download welfare charts") && njToast("Downloading " + indicator + " bubble chart (" + regs.length + " registrations) as PNG.")} {...njGateAttrs("Fish Biology", "Generate Welfare Reports", "download welfare charts")}><Icon name="download" size={12} /> Download chart</button>
             : <span className="caption">{regs.length ? "registered scores only" : "no data in scope"}</span>}
         </div>
         <div className="card-body">

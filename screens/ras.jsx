@@ -97,7 +97,7 @@ function SystemComingSoon({ label }) {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Process view not yet available for this system</p>
+            <p className="pagehead-sub">No process view for this system yet</p>
           </div>
           <div className="pagehead-right"><DeptTabs active={label} /></div>
         </div>
@@ -106,8 +106,8 @@ function SystemComingSoon({ label }) {
         <span style={{ width: 56, height: 56, borderRadius: "var(--r-lg)", background: "var(--slate-100)", color: "var(--slate-400)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
           <Icon name="git-merge" size={24} />
         </span>
-        <div className="body-strong">{label} is queued for redesign</div>
-        <p className="body" style={{ maxWidth: 360, margin: 0 }}>This system view will follow in the next Navigation batch.</p>
+        <div className="body-strong">{label} process view is not built yet</div>
+        <p className="body" style={{ maxWidth: 360, margin: 0 }}>This view is planned for a later release.</p>
       </div>
     </AppShell>
   );
