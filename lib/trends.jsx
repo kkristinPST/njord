@@ -107,15 +107,15 @@ const TREND_COLORS = [
 // focus-window presets (minutes each side of the alarm timestamp)
 const FOCUS_WINDOWS = [15, 30, 60, 180];
 function fmtClock(ts) { const d = new Date(ts); const p = (n) => String(n).padStart(2, "0"); return p(d.getHours()) + ":" + p(d.getMinutes()); }
-function fmtDayClock(ts) { const d = new Date(ts); const p = (n) => String(n).padStart(2, "0"); return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
-function fmtFullTs(ts) { const d = new Date(ts); const p = (n) => String(n).padStart(2, "0"); return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds()); }
+function fmtDayClock(ts) { return njFmtDayTime(ts); }
+function fmtFullTs(ts) { return njFmtDateTime(ts, true); }
 function njNow() { return window.NJ_NOW || Date.now(); }
 // absolute timestamp axis label, granularity chosen from the visible span
 function fmtAxis(ts, span) {
   const d = new Date(ts); const p = (n) => String(n).padStart(2, "0");
   if (span <= 26 * 3600000) return p(d.getHours()) + ":" + p(d.getMinutes());
-  if (span <= 8 * 24 * 3600000) return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
-  return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + String(d.getFullYear()).slice(2);
+  if (span <= 8 * 24 * 3600000) return njFmtDayTime(ts);
+  return p(d.getDate()) + "." + p(d.getMonth() + 1) + "." + String(d.getFullYear()).slice(2);
 }
 function njDownloadFile(name, mime, content) {
   const blob = new Blob([content], { type: mime });
@@ -580,6 +580,25 @@ const trendStore = {
   // show ONE pen and hide the rest (reversible via the undo stack) — the "clean view" an
   // operator wants when a trend was opened from an alarm into an already-busy pen set.
   solo(id) { this.snap("show only one signal"); this.pens = this.pens.map((p) => ({ ...p, hidden: p.id !== id })); this.emit(); },
+  // Open on ONE object's signals (a fish tank): add the ones missing, hide the rest of the working
+  // set (kept, one Undo away) and give each unit its own axis, so % and cm never share a scale.
+  showSet(pens, label) {
+    if (!pens || !pens.length) return;
+    this.snap(label || "show signal set");
+    const ids = pens.map((p) => p.id);
+    let next = this.pens.map((p) => ({ ...p, hidden: !ids.includes(p.id) }));
+    pens.forEach((p) => {
+      if (next.some((x) => x.id === p.id)) return;
+      const used = new Set(next.map((x) => x.color));
+      next = next.concat({ ...p, hidden: false, color: TREND_PALETTE.find((c) => !used.has(c)) || TREND_PALETTE[next.length % TREND_PALETTE.length] });
+    });
+    this.pens = next;
+    this.focus = ids[0];
+    this.axisSel = [];
+    try { localStorage.setItem("nj_trend_axissel_v1", "[]"); } catch (e) {}
+    if (new Set(pens.map((p) => p.unit || "")).size > 1) this.setAxisMode("separate");
+    this.clearFocus(); // emits
+  },
   // ── per-pen vertical scale (legacy pen table: Range Min / Range Max / Dyn. Scale) ──
   // Turning Dynamic off without a range yet seeds it from the pen's own operating band, so the
   // operator never lands on an empty plot.
@@ -686,7 +705,7 @@ function njSendToTrend(idOrTag, meta) {
   const pen = resolveTrendPen(idOrTag, meta);
   const fresh = !trendStore.pens.some((p) => p.id === pen.id);
   trendStore.add(pen);
-  njTrendToast(trendStore.pens.find((p) => p.id === pen.id) || pen, fresh);
+  njTrendToast(trendStore.pens.find((p) => p.id === pen.id) || pen, fresh, meta && meta.onOpen);
 }
 
 // build a pen from an alarm's measured-value linkage
@@ -830,7 +849,7 @@ function ExportMenu({ label = "Download", icon = "download", primary, disabled, 
       while (el && !t) { t = el.querySelector("table"); el = el.parentElement; }
       table = njTableFromDom(t);
     }
-    if (!table || !table.rows.length) { njToast("Nothing to download: the table is empty."); return; }
+    if (!table || !table.rows.length) { njToast("Nothing to download · the table is empty"); return; }
     const file = njExportTable(table, name || "njord-export", fmt);
     njToast("Downloaded " + table.rows.length.toLocaleString("nb-NO") + " row" + (table.rows.length === 1 ? "" : "s") + " · " + file);
   };
@@ -863,7 +882,8 @@ Object.assign(window, { ExportMenu, njExportTable, njTableFromDom, njXlsxBlob, n
 // ── subtle "sent to Trends" toast — coalesces when several signals are sent in quick
 // succession (shows a running count) instead of stacking a wall of toasts ──
 let _njTrendToast = null;
-function njTrendToast(pen, fresh) {
+// onOpen (optional): what "Open Trends" does instead of opening the working set as it is
+function njTrendToast(pen, fresh, onOpen) {
   let host = document.getElementById("nj-toast-host");
   // same host as njToast, with the same polite live region (a trend toast first must not silence later toasts)
   if (!host) { host = document.createElement("div"); host.id = "nj-toast-host"; host.className = "nj-toast-host"; host.setAttribute("role", "status"); host.setAttribute("aria-live", "polite"); document.body.appendChild(host); }
@@ -874,6 +894,7 @@ function njTrendToast(pen, fresh) {
     s.count += 1;
     s.dot.style.background = pen.color;
     s.strong.textContent = pen.name;
+    s.onOpen = onOpen || null;
     s.tail.textContent = ` + ${s.count - 1} more sent to Trends `;
     s.arm();
     return;
@@ -892,14 +913,14 @@ function njTrendToast(pen, fresh) {
   el.appendChild(dot); el.appendChild(txt); el.appendChild(x);
   host.appendChild(el);
 
-  const state = { el, dot, strong, tail: null, count: 1, timer: null };
+  const state = { el, dot, strong, tail: null, count: 1, timer: null, onOpen: onOpen || null };
   // tail here is a text node; expose a settable wrapper for coalescing
   state.tail = { set textContent(v) { tail.textContent = v; } };
   function close() { clearTimeout(state.timer); el.classList.add("out"); setTimeout(() => el.remove(), 260); if (_njTrendToast === state) _njTrendToast = null; }
   state.arm = () => { clearTimeout(state.timer); state.timer = setTimeout(close, 4200); };
   state.arm();
   x.addEventListener("click", close);
-  link.addEventListener("click", () => { close(); if (window.openTrendWindow) window.openTrendWindow(); else if (window.__njNavigate) window.__njNavigate("analytics"); });
+  link.addEventListener("click", () => { close(); if (state.onOpen) state.onOpen(); else if (window.openTrendWindow) window.openTrendWindow(); else if (window.__njNavigate) window.__njNavigate("analytics"); });
   el.addEventListener("mouseenter", () => clearTimeout(state.timer));
   el.addEventListener("mouseleave", () => { state.timer = setTimeout(close, 1800); });
   _njTrendToast = state;
@@ -908,7 +929,7 @@ function njTrendToast(pen, fresh) {
 // ── explicit "send to trends" affordance — a small icon button placed next to a readout ──
 // It reflects register state: once the parameter is in Trends the button reads "on" and a
 // second click takes it back out again (so repeat clicks can never stack duplicates).
-function TrendBtn({ id, name, unit, value, group, tag, title, className, manual }) {
+function TrendBtn({ id, name, unit, value, group, tag, title, className, manual, onOpen }) {
   useTrends();
   const penId = (TREND_BY_TAG[id] && TREND_BY_TAG[id].tag) || id;
   const on = trendStore.pens.some((p) => p.id === penId);
@@ -918,7 +939,7 @@ function TrendBtn({ id, name, unit, value, group, tag, title, className, manual 
       title={on ? (name || "Value") + " is in Trends · click to remove" : (title || ("Send " + (name || "value") + " to Trends"))}
       onClick={(e) => { e.stopPropagation(); e.preventDefault();
         if (on) { trendStore.remove(penId); njToast((name || "Parameter") + " removed from Trends"); }
-        else njSendToTrend(id, { name, unit, value, group, tag, manual }); }}>
+        else njSendToTrend(id, { name, unit, value, group, tag, manual, onOpen }); }}>
       <Icon name="line-chart" size={14} />
     </button>
   );
@@ -1325,7 +1346,7 @@ function MultiTrendChart({ series, view, focus, markers = [], showMarkers = true
 
       {sepAxes && vis.length > 1 && (
         <g onClick={(e) => { e.stopPropagation(); setMoreAx(!moreAx); }} role="button" aria-expanded={moreAx}
-          aria-label="Choose which signals get their own axis" {...njActivate(() => setMoreAx(!moreAx))}>
+          aria-label={"axes " + axisPens.length + "/" + vis.length + ": choose which signals get their own axis"} {...njActivate(() => setMoreAx(!moreAx))}>
           <rect x={4} y={H - padB + 2} width={padL - 10} height="16" rx="4" fill="transparent" style={{ cursor: "pointer" }} />
           <text className={"mt-yaxmore" + (moreAx ? " on" : "")} x={padL - 12} y={H - padB + 14} textAnchor="end">axes {axisPens.length}/{vis.length}</text>
         </g>
@@ -1815,7 +1836,7 @@ function njLoadTrendGroup(group) {
   if (window.trendWin && window.trendWin.open) window.trendWin.show();
   else if (window.__njNavigate) window.__njNavigate("analytics");
   const n = (group.pens || []).length;
-  njToast(`Loaded “${group.name}” · ${n} parameter${n !== 1 ? "s" : ""} on the chart.`);
+  njToast(`Loaded “${group.name}” · ${n} parameter${n !== 1 ? "s" : ""} on the chart`);
 }
 
 // label for the loaded Trend Group, or null. "modified" = signals added/removed since loading.
@@ -1851,7 +1872,7 @@ function NjDateTime({ value, onChange, disabled }) {
   }, [open]);
   React.useEffect(() => { if (open) { const nd = new Date(value); setYm({ y: nd.getFullYear(), m: nd.getMonth() }); } }, [open]);
   const p = (n) => String(n).padStart(2, "0");
-  const label = p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  const label = njFmtDateTime(d);
   const commit = (patch) => {
     const nd = new Date(value);
     if (patch.date != null) nd.setFullYear(patch.y, patch.m, patch.date);
@@ -1987,10 +2008,10 @@ function TrendExportDialog() {
       njDownloadFile("njord-trends-" + start.slice(0, 10) + "_" + end.slice(0, 10) + "." + ext, mime, content);
       jobRef.current = null; setJob(null);
       closeDialog();
-      njToast("Exported " + ts.length.toLocaleString("nb-NO") + " rows × " + selPens.length + " signal" + (selPens.length !== 1 ? "s" : "") + " to " + (csv ? "CSV." : "Excel."));
+      njToast("Exported " + ts.length.toLocaleString("nb-NO") + " rows × " + selPens.length + " signal" + (selPens.length !== 1 ? "s" : "") + " · " + (csv ? "CSV" : "Excel"));
     }).catch(() => {
       jobRef.current = null; setJob(null);
-      njToast("Export cancelled. No file was written.");
+      njToast("Export cancelled · no file written");
     });
   };
 
@@ -2110,3 +2131,68 @@ Object.assign(window, { NJ_PEN_SHAPES, njPenShape, NjPenMark, NjPenSwatch,
   alarmMeasPen, resolveAlarmMeas, njInvestigateAlarm, njGoAlarm, njGoAlarmRows, useAlarmHighlight, alarmHighlight,
   NJ_CURRENT_USER, trendGroupStore, useTrendGroups, groupToPens, njLoadTrendGroup, penDef, trendGroupIsOwner,
 });
+
+// ── chart hover readout, shared by every small chart (equipment popup, sensor, docks, reports) ──
+// Same content as the Trends crosshair: the time (or category) on top, then one row per series with
+// its colour, name and value + unit. Wraps the chart's SVG; the chart keeps its own drawing.
+// vbW / padL / padR: the SVG's viewBox width and plot gutters, so the pointer maps to a point.
+// n: number of points (line) or categories (bars: each owns an equal slot, centred).
+// at(i) → { t, rows: [{ name, color, v, u }] }. Keyboard: the chart is focusable; ←/→ step,
+// Home/End jump, and the readout text is announced.
+// xs (optional): each point's own x in viewBox units, for points that are not evenly spaced.
+function NjChartHover({ vbW, padL = 0, padR = 0, n, bars, xs, at, label, children, className, style }) {
+  const [i, setI] = React.useState(null);
+  const [kbd, setKbd] = React.useState(false);
+  const ref = React.useRef(null);
+  const plotW = vbW - padL - padR;
+  const clamp = (k) => Math.max(0, Math.min(n - 1, k));
+  const idx = (clientX) => {
+    const r = ref.current.getBoundingClientRect();
+    const vx = ((clientX - r.left) / r.width) * vbW, f = (vx - padL) / plotW;
+    if (xs) { let b = 0; xs.forEach((x, k) => { if (Math.abs(x - vx) < Math.abs(xs[b] - vx)) b = k; }); return b; }
+    return clamp(bars ? Math.floor(f * n) : Math.round(f * (n - 1)));
+  };
+  const xPct = (k) => ((xs ? xs[k] : bars ? padL + ((k + 0.5) / n) * plotW : padL + (n > 1 ? k / (n - 1) : 0.5) * plotW) / vbW) * 100;
+  const d = i != null && n > 0 ? at(i) : null;
+  const text = d ? d.t + ": " + d.rows.map((r) => r.name + " " + r.v + (r.u ? " " + r.u : "")).join(", ") : "";
+  const onKey = (e) => {
+    const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (k) { e.preventDefault(); setKbd(true); setI((p) => clamp((p == null ? n - 1 : p) + k)); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); setKbd(true); setI(e.key === "Home" ? 0 : n - 1); }
+    else if (e.key === "Escape") setI(null);
+  };
+  const left = i != null ? xPct(i) : 0;
+  return (
+    <div ref={ref} className={"nj-ch" + (className ? " " + className : "")} style={style} tabIndex={0} role="group"
+      aria-label={(label || "Chart") + ". Arrow keys read the values."}
+      onMouseMove={(e) => { setKbd(false); setI(idx(e.clientX)); }} onMouseLeave={() => { if (!kbd) setI(null); }}
+      onFocus={(e) => { if (e.target === e.currentTarget && i == null) { setKbd(true); setI(n - 1); } }}
+      onBlur={() => { setKbd(false); setI(null); }} onKeyDown={onKey}>
+      {children}
+      {d && (
+        <React.Fragment>
+          <span className="nj-ch-x" style={{ left: left + "%" }} aria-hidden="true" />
+          <div className={"nj-ch-ro" + (left > 55 ? " l" : "")} style={left > 55 ? { right: (100 - left) + "%" } : { left: left + "%" }} aria-hidden="true">
+            <div className="nj-ch-t data">{d.t}</div>
+            {d.rows.map((r, k) => (
+              <div key={k} className="nj-ch-r">
+                {r.color ? <span className="nj-ch-sw" style={{ background: r.color }} /> : null}
+                <span className="nj-ch-nm">{r.name}</span>
+                <span className="nj-ch-v data">{r.v}{r.u ? <span className="u"> {r.u}</span> : null}</span>
+              </div>
+            ))}
+          </div>
+        </React.Fragment>
+      )}
+      <span className="sr-only" aria-live="polite">{kbd ? text : ""}</span>
+    </div>
+  );
+}
+// relative time label for point k of n spread over `hours` ending now ("−3 h 20 min", "now")
+function njAgoLabel(k, n, hours) {
+  const min = Math.round(((n - 1 - k) / Math.max(1, n - 1)) * hours * 60);
+  if (!min) return "now";
+  const h = Math.floor(min / 60), m = min % 60;
+  return "−" + (h ? h + " h" + (m ? " " : "") : "") + (m ? m + " min" : "");
+}
+Object.assign(window, { NjChartHover, njAgoLabel });

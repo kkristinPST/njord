@@ -43,7 +43,7 @@ function mrSynthDay(ti, dayMs) {
 const MR_SYN_CAUSES = [["Unknown", 0.42], ["Mechanical damage", 0.19], ["Handling / grading", 0.14], ["Runt / poor growth", 0.1], ["Gill health", 0.07], ["Wound / ulcer", 0.04], ["Infectious", 0.03], ["Deformity", 0.01]];
 // "dd/mm hh:mm" (the register's time) → ms; the year is the clock's, or last year's for a date ahead of it
 function dfTsMs(t) {
-  const m = /^(\d{2})\/(\d{2}) (\d{2}):(\d{2})/.exec(t || "");
+  const m = /^(\d{2})[./](\d{2}) (\d{2}):(\d{2})/.exec(t || "");
   if (!m) return NaN;
   const now = window.njClockNow ? njClockNow() : Date.now(), y = new Date(now).getFullYear();
   const at = (yy) => new Date(yy, +m[2] - 1, +m[1], +m[3], +m[4]).getTime();
@@ -229,7 +229,7 @@ function dfRemove(id, reason) {
 }
 
 // Who may correct a registration:
-// · the Register Mortality permission is needed at all (Fish Biology module);
+// · the Register mortality permission is needed at all (Fish Biology module);
 // · "Correct Mortality Registrations" (Settings · Roles; Supervisor by default) corrects any
 //   registration, at any age;
 // · anyone else may correct their OWN registrations for 24 hours after entering them, the window
@@ -238,10 +238,10 @@ function dfRemove(id, reason) {
 const DF_EDIT_WINDOW_MS = 24 * 3600e3;
 function dfCanChange(rec) {
   if (window.njViewing && njViewing()) return { ok: false, why: "Sign in to change registrations." };
-  if (window.njCan && !njCan("Fish Biology", "Register Mortality")) return { ok: false, why: "Needs the Register Mortality permission (Settings · Roles)." };
+  if (window.njCan && !njCan("Fish Biology", "Register Mortality")) return { ok: false, why: "Needs the Register mortality permission (Settings · Roles)." };
   if (window.njCan ? njCan("Fish Biology", "Correct Mortality Registrations") : (window.njSessionRoles ? njSessionRoles() : []).includes("Supervisor")) return { ok: true };
-  if (rec.by && rec.by !== dfMe()) return { ok: false, why: "Registered by " + rec.by + ". Changing another person's registration needs the Correct Mortality Registrations permission." };
-  if (dfNowMs() - (rec.at || dfTsMs(rec.t)) > DF_EDIT_WINDOW_MS) return { ok: false, why: "Your own registrations can be changed for 24 hours. After that, ask someone with the Correct Mortality Registrations permission." };
+  if (rec.by && rec.by !== dfMe()) return { ok: false, why: "Registered by " + rec.by + ". Changing another person's registration needs the Correct mortality registrations permission." };
+  if (dfNowMs() - (rec.at || dfTsMs(rec.t)) > DF_EDIT_WINDOW_MS) return { ok: false, why: "Your own registrations can be changed for 24 hours. After that, ask someone with the Correct mortality registrations permission." };
   return { ok: true };
 }
 const dfNoop = () => null;
@@ -301,8 +301,8 @@ function DfEditDialog({ rec }) {
     const res = dfUpdate(rec.id, { t: next.t, loc: g.loc, batch: g.batch, lines: g.lines }, reason.trim());
     njDialogDirty(false); closeDialog();
     const a = dfSum(rec.lines), b = dfSum(res.rec.lines), k = changes.filter((c) => !c.total).length;
-    njToast(`Registration corrected · ${dfTankName(res.rec.loc)} · ${k} change${k === 1 ? "" : "s"}${a !== b ? " · " + a.toLocaleString("nb-NO") + " → " + b.toLocaleString("nb-NO") + " fish" : ""}.`,
-      "Undo", () => { dfPut(res.old); njToast("Correction undone · " + dfTankName(rec.loc) + " is back as it was."); });
+    njToast(`Registration corrected · ${dfTankName(res.rec.loc)} · ${k} change${k === 1 ? "" : "s"}${a !== b ? " · " + a.toLocaleString("nb-NO") + " → " + b.toLocaleString("nb-NO") + " fish" : ""}`,
+      "Undo", () => { dfPut(res.old); njToast("Correction undone · " + dfTankName(rec.loc)); });
   };
   return (
     <Dialog width={860}>
@@ -346,33 +346,22 @@ function DfDeleteDialog({ rec }) {
   const [reason, setReason] = React.useState("");
   const [tried, setTried] = React.useState(false);
   const n = dfSum(rec.lines);
-  const go = () => {
+  // the standard danger confirmation, plus the reason the history needs. Undo stays in the toast.
+  const check = () => {
     setTried(true);
-    if (!reason.trim()) { const t = document.getElementById("dfdel-why"); t && t.focus(); return; }
+    if (reason.trim()) return true;
+    const t = document.getElementById("dfdel-why"); t && t.focus(); return false;
+  };
+  const go = () => {
     const res = dfRemove(rec.id, reason.trim());
-    njDialogDirty(false); closeDialog();
-    njToast(`Registration deleted · ${dfTankName(rec.loc)} · ${n.toLocaleString("nb-NO")} fish taken off the totals.`, "Undo", () => { dfPut(res.old); njToast("Registration restored · " + dfTankName(rec.loc) + "."); });
+    njToast(`Registration deleted · ${dfTankName(rec.loc)} · ${n.toLocaleString("nb-NO")} fish taken off the totals`, "Undo", () => { dfPut(res.old); njToast("Registration restored · " + dfTankName(rec.loc)); });
   };
   return (
-    <Dialog width={520}>
-      <DlgHeader icon="trash-2" name="Delete mortality registration" tag={dfTankName(rec.loc)} onClose={closeDialog} />
-      <div className="dlg-body">
-        <div className="dfdel-rec">
-          <div className="dfdel-top"><span>{rec.loc}</span><span className="data">{rec.t}</span></div>
-          <div className="caption">Batch <span className="data">{rec.batch}</span>{rec.by ? " · registered by " + rec.by : ""}</div>
-          <ul className="dfdel-lines">
-            {rec.lines.map((l) => <li key={dfLineKey(l)}><span>{dfCauseLabel(l)}</span><span className="data">{l.n.toLocaleString("nb-NO")}</span></li>)}
-            <li className="tot"><span>Total</span><span className="data">{n.toLocaleString("nb-NO")}</span></li>
-          </ul>
-        </div>
-        <p className="dfdel-msg">The {n.toLocaleString("nb-NO")} fish come off every total: the tank's Dead fish counter, the mortality report and the cause of death. The registration and its history stay in the change log.</p>
-        <DfReason id="dfdel-why" label="Reason for deleting" value={reason} onChange={setReason} bad={tried && !reason.trim()} />
-      </div>
-      <div className="dlg-foot">
-        <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className="btn btn-danger" onClick={go}><Icon name="trash-2" size={16} /> Delete registration</button>
-      </div>
-    </Dialog>
+    <ConfirmDialog tone="danger" title="Delete this registration?" confirmLabel="Delete" confirmCheck={check} onConfirm={go}
+      message={n.toLocaleString("nb-NO") + " fish come off the tank's Dead fish counter, the mortality report and the cause of death. The change log keeps the registration."}
+      detail={rec.loc + " · " + rec.t + " · batch " + rec.batch}>
+      <DfReason id="dfdel-why" label="Reason for deleting" value={reason} onChange={setReason} bad={tried && !reason.trim()} />
+    </ConfirmDialog>
   );
 }
 
@@ -419,7 +408,7 @@ function dfOpenEdit(rec) { if (njAskSignIn("change a mortality registration")) r
 function dfOpenDelete(rec) { if (njAskSignIn("delete a mortality registration")) return; const c = dfCanChange(rec); if (!c.ok) return dfNotPermitted(c.why); openDialog(<DfDeleteDialog rec={rec} />); }
 function dfOpenHistory(id) { openDialog(<DfHistoryDialog id={id} />); }
 
-function dfShortTs(ms) { const d = new Date(ms), p = (n) => String(n).padStart(2, "0"); return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
+function dfShortTs(ms) { return njFmtDayTime(ms); }
 // One tank's registrations (newest first) and today's total, for the Fish Tank dock: its
 // "Dead fish · today" is DERIVED from the register, so a registration made anywhere (the dock's
 // dialog, the full form) shows up there at once, and a deleted one drops out of it.
@@ -428,7 +417,7 @@ function dfTankMortality(list, tank) {
   const tk = DF_TANKS.find((t) => t.id === tank.tag) || DF_TANKS.find((t) => t.n === tank.n);
   const recs = tk ? dfLive(list).filter((r) => r.deptId === tk.deptId && r.n === tk.n) : [];
   const day = dfShortTs(window.njClockNow ? njClockNow() : Date.now()).split(" ")[0];
-  const today = recs.filter((r) => r.t.split(" ")[0] === day).reduce((a, r) => a + dfSum(r.lines), 0);
+  const today = recs.filter((r) => r.t.split(" ")[0].replace("/", ".") === day).reduce((a, r) => a + dfSum(r.lines), 0);
   return { recs, today };
 }
 
@@ -576,11 +565,15 @@ function MortalityTimeline({ per, showPrev }) {
     <div className="lc mr-tl">
       <div className="lc-plot">
         {ticks.map((t, i) => <div className="lc-grid" key={i} style={{ bottom: (t / max) * 100 + "%" }}><span className="gl">{t.toLocaleString("nb-NO")}</span></div>)}
+        <NjChartHover vbW={W} n={per.n} style={{ position: "absolute", inset: 0 }} label={"Dead fish per " + (per.step === 7 ? "week" : "day") + ", " + per.range}
+          at={(k) => ({ t: per.labels[k], rows: per.series.flatMap((s) => [{ name: s.name, color: s.color, v: s.cur[k].toLocaleString("nb-NO"), u: "fish" }]
+            .concat(showPrev && s.prev[k] != null ? [{ name: s.name + " · previous", color: null, v: s.prev[k].toLocaleString("nb-NO"), u: "fish" }] : [])) })}>
         <svg className="lc-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={"Dead fish per " + (per.step === 7 ? "week" : "day") + ", " + per.words.long + ", " + per.range}>
           {showPrev && per.series.map((s) => <path key={"p" + s.name} d={path(s.prev)} fill="none" stroke={s.color} strokeWidth="1.5" strokeDasharray="4 4" opacity=".55" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />)}
           {per.series.map((s) => <path key={s.name} d={path(s.cur)} fill="none" stroke={s.color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />)}
           {per.n === 1 && per.series.map((s) => <circle key={"c" + s.name} cx={xs(0)} cy={ys(s.cur[0])} r="3" fill={s.color} />)}
         </svg>
+        </NjChartHover>
       </div>
       <div className="lc-x">{per.labels.map((d, i) => <span key={i}>{i % every === 0 || i === per.n - 1 ? d : ""}</span>)}</div>
       <div className="chart-legend mr-legend" style={{ marginTop: 10 }}>
@@ -1095,7 +1088,7 @@ function DeadfishForm({ onBack }) {
     if (!njGate("Fish Biology", "Register Mortality", "register mortality")) return;
     const gs = f.payload();
     gs.forEach((g) => dfSave({ ...g, t: dfShortTs(isNaN(atMs) ? nowMs : atMs) }));
-    njToast(`Registered ${f.total} mortalities across ${gs.length} tank${gs.length === 1 ? "" : "s"} · ${f.lineCount} cause line${f.lineCount === 1 ? "" : "s"} · ${atLabel}.`);
+    njToast(`Registered ${f.total} mortalities across ${gs.length} tank${gs.length === 1 ? "" : "s"} · ${f.lineCount} cause line${f.lineCount === 1 ? "" : "s"} · ${atLabel}`);
     onBack && onBack();
   };
 
@@ -1165,7 +1158,7 @@ function DeadfishRegisterDialog({ tank, record }) {
     if (!g) return;
     const rec = dfSave({ id: attach && attach.batch === g.batch ? attach.id : null, t: dfShortTs(nowMs), loc, batch: g.batch, lines: g.lines });
     const n = dfSum(g.lines);
-    njToast(`Registered ${n} mortalities · ${name} · batch ${g.batch} · ${g.lines.length} cause${g.lines.length === 1 ? "" : "s"}.`, "Mortality", () => window.__njNavigate && window.__njNavigate("biology"));
+    njToast(`Registered ${n} mortalities · ${name} · batch ${g.batch} · ${g.lines.length} cause${g.lines.length === 1 ? "" : "s"}`, "Mortality", () => window.__njNavigate && window.__njNavigate("biology"));
     njDialogDirty(false);
     setAttach(rec); setDone({ rec, added: g.lines });
   };
@@ -1281,7 +1274,6 @@ function OverviewTab({ onGoto }) {
   const regs = window.WF_REGS || [];
   const openReg = regs.filter((r) => r.state === "ongoing");
   const scored = regs.filter((r) => /Feb 2026|Mar 2026/.test(r.period)).reduce((s, r) => s + (r.state === "ongoing" ? r.done : r.fish), 0);
-  const latest = regs.find((r) => r.state === "complete");
   const list = useDfSaved();
   const today = mrToday();
   const dead30 = mrCauses(DF_TANKS, mrAddDays(today, -29), today, list).total;
@@ -1295,10 +1287,8 @@ function OverviewTab({ onGoto }) {
       <div style={{ marginBottom: 16 }}>
         <CauseCard action={<button className="linkbtn" onClick={() => onGoto("Mortality")}>Mortality <Icon name="chevron-right" size={14} /></button>} />
       </div>
-      <div style={{ marginBottom: 16 }}>
-        <window.WfRegistrationsCard limit={4} onOpen={() => onGoto("Welfare")} />
-      </div>
-      {latest && <window.WfDistributionCard reg={latest} />}
+      {/* the registrations table and score distribution live on Welfare; the overview links there */}
+      <button className="btn btn-secondary" onClick={() => onGoto("Welfare")}><Icon name="clipboard-list" size={16} /> Welfare registrations and scores <Icon name="chevron-right" size={16} /></button>
     </React.Fragment>
   );
 }
@@ -1307,14 +1297,10 @@ function FishBiologyScreen() {
   if (njNoSite()) return <NjNoSitePage active="biology" title="Fish biology" icon="fish" what="No fish registered" body="Welfare, mortality and batch data appear here once tanks are commissioned and stocked." />;
   // __njBioTab: a link from elsewhere (the Fish Tank dock's "Open Mortality") picks the tab
   const [tab, setTab] = React.useState(() => { const t = window.__njBioTab; window.__njBioTab = null; return window.__njDeadfishPending ? "Mortality" : (t || "Overview"); });
-  const subs = { Overview: "Welfare and mortality at a glance", Mortality: "Mortality registrations and their causes", Welfare: "Welfare registrations, fish scoring and indicator reports" };
   return (
     <AppShell active="biology" title="Fish biology" crumbs={[tab]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
-          <div>
-            <p className="pagehead-sub">{subs[tab]}</p>
-          </div>
           <div className="pagehead-right"><BioTabs active={tab} onChange={setTab} /></div>
         </div>
       </div>

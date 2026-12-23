@@ -26,7 +26,7 @@ const DASH_WIDGETS = [
   { id: "facility",   name: "Facility status",      icon: "map",         size: "half" },
   { id: "deact",      name: "Recently deactivated", icon: "bell-off",    size: "half", locked: true },
   { id: "oncall",     name: "On-call",              icon: "phone-call",  size: "half" },
-  { id: "notes",      name: "Notes",                icon: "sticky-note", size: "full" },
+  { id: "notes",      name: "Notes",                icon: "notebook-pen", size: "full" },
   { id: "tank-vitals",name: "Tank vitals",          icon: "waves",       size: "full" },
   { id: "consumption",name: "Consumption",          icon: "zap",         size: "full" },
   { id: "maneuver",   name: "Recent maneuvers",     icon: "history",     size: "full" },
@@ -152,9 +152,9 @@ function dashCutoff(v) {
 }
 function useDashSince() { const [, f] = React.useReducer((x) => x + 1, 0); React.useEffect(() => dashSince.sub(f), []); return dashCutoff(dashSince.v); }
 
-// "04/03/2026 12:48" (register format) → ms, or null for "—" / missing
+// "04.03.2026 12:48" (register format) → ms, or null for "—" / missing
 function njParseDmy(s) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?/.exec(s || "");
+  const m = /^(\d{2})[./](\d{2})[./](\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?/.exec(s || "");
   return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)).getTime() : null;
 }
 // When an alarm was deactivated. Logic-controlled blocks carry no time: they follow process

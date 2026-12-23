@@ -110,7 +110,7 @@ function OcPChip({ g, tier, mid, st, editable }) {
         ? <button className="oc-chip-x" title="Undo" aria-label={"Undo removing " + m.name} onClick={() => ocDraft.undo(g.id, tier, mid)}><Icon name="undo-2" size={14} /></button>
         : editable
           ? <button className={"oc-pc-lv" + (el ? " on" : "")} title="Move to another level, or remove" aria-label={"Change level for " + m.name} aria-haspopup="menu" onClick={(e) => { const t = e.currentTarget; setEl((x) => (x ? null : t)); }}><Icon name="chevron-down" size={14} /></button>
-          : <span className="oc-chip-lock" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={14} /></span>}
+          : <span className="oc-chip-lock" title="Needs the Edit paging groups permission"><Icon name="lock" size={14} /></span>}
       {window.ShiftBadge && <window.ShiftBadge id={mid} />}
       {el && <OcLevelMenu anchor={el} g={g} tier={tier} mid={mid} onClose={() => setEl(null)} />}
     </span>
@@ -126,7 +126,7 @@ function OcLevelMenu({ anchor, g, tier, mid, onClose }) {
         {OC_LEVELS.map((t) => {
           const on = t === tier, lock = !ocCanEdit(t), there = !on && ((g.tiers && g.tiers[t]) || []).includes(mid);
           return (
-            <button key={t} role="menuitemradio" aria-checked={on} className={"oc-lvm-i" + (on ? " on" : "")} disabled={lock || there} onClick={() => go(t)} title={lock ? "Needs the Edit Paging Groups permission" : there ? "Already on " + ocTierLabel(t) : undefined}>
+            <button key={t} role="menuitemradio" aria-checked={on} className={"oc-lvm-i" + (on ? " on" : "")} disabled={lock || there} onClick={() => go(t)} title={lock ? "Needs the Edit paging groups permission" : there ? "Already on " + ocTierLabel(t) : undefined}>
               <span className="oc-lvm-c">{on && <Icon name="check" size={14} />}</span>{ocTierLabel(t)}
               {lock && <Icon name="lock" size={12} />}{there && <span className="oc-lvm-s">Already</span>}
             </button>
@@ -229,9 +229,9 @@ function OcSaveBar({ className }) {
     const r = ocDraft.save(at);
     const head = (at ? "Planned " : "Saved ") + r.applied.length + (r.applied.length === 1 ? " change" : " changes") + (at ? " from " + njOcFmtAt(at) : "") + ".";
     if (r.skipped.length) openDialog(<OcSaveReport r={r} head={head} />);
-    else njToast(head + (r.changed && r.by ? " " + r.by + " had saved at " + ocHHMM(r.when) + "; yours were added on top." : ""));
+    else njToast(head.replace(/\.$/, "") + (r.changed && r.by ? " · " + r.by + " had saved at " + ocHHMM(r.when) + ", yours added on top" : ""));
   };
-  const discard = () => openDialog(<ConfirmDialog title="Discard changes" danger icon="undo-2" message={"Discard " + n + " unsaved " + (n === 1 ? "change" : "changes") + "?"} detail="Paging groups go back to what is saved." confirmLabel="Discard" onConfirm={() => ocDraft.discard()} />);
+  const discard = () => openDialog(<ConfirmDialog title="Discard changes?" danger icon="undo-2" message={"Discard " + n + " unsaved " + (n === 1 ? "change" : "changes") + "?"} detail="Paging groups go back to what is saved." confirmLabel="Discard" onConfirm={() => ocDraft.discard()} />);
   return (
     <div className={"oc-savebar " + (className || "")} role="region" aria-label="Unsaved on-call changes">
       <div className="oc-sb-l">
@@ -332,7 +332,7 @@ function useOcSettingsForm(onDone) {
     if (window.njOcLog && (np.resendMin !== p0.resendMin || np.upscaleAfter !== p0.upscaleAfter)) window.njOcLog.add("Escalation changed", "Resend every " + np.resendMin + " min · upscale after " + np.upscaleAfter + " tries");
     if (window.njOcLog && np.personalShifts !== !!p0.personalShifts) window.njOcLog.add(np.personalShifts ? "Personal duty shifts turned on" : "Personal duty shifts turned off", np.personalShifts ? "A name is reachable where the group's window and their shift overlap" : "A name is reachable for the whole of the group's window");
     oncallStore.setPolicy(np);
-    onDone(); njToast("On-call settings saved.");
+    onDone(); njToast("On-call settings saved");
   };
   const body = (
       <div className="oc-editor">

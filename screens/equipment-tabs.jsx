@@ -4,7 +4,7 @@
 
 function eqHash(s) { let h = 0; s = s || ""; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
 function eqPad(n) { return String(n).padStart(2, "0"); }
-function eqFmtDT(d) { return eqPad(d.getDate()) + "/" + eqPad(d.getMonth() + 1) + "/" + d.getFullYear() + " " + eqPad(d.getHours()) + ":" + eqPad(d.getMinutes()) + ":" + eqPad(d.getSeconds()); }
+function eqFmtDT(d) { return njFmtDateTime(d, true); }
 
 // deterministic motor / runtime / start-count stats for the Overview tab
 function eqStats(equip) {
@@ -67,13 +67,13 @@ function genMaintLog(equip) {
   for (let i = 0; i < 4; i++) {
     const k = (h >> (i * 3));
     rows.push({
-      date: eqPad(d.getDate()) + "/" + eqPad(d.getMonth() + 1) + "/" + d.getFullYear(),
+      date: njFmtDate(d),
       type: MAINT_TYPES[k % MAINT_TYPES.length], tech: MAINT_TECHS[(k >> 2) % MAINT_TECHS.length],
       wo: "WO-" + (4000 + (k % 900)), note: notes[k % notes.length],
     });
     d = new Date(d.getTime() - (26 + (k % 40)) * 864e5);
   }
-  return { rows, nextDue: eqPad(nextDue.getDate()) + "/" + eqPad(nextDue.getMonth() + 1) + "/" + nextDue.getFullYear() };
+  return { rows, nextDue: njFmtDate(nextDue) };
 }
 // Maintenance is a TAB of the equipment dialog (no dialog over the dialog); the stand-alone
 // dialog below only wraps the same body for callers outside it.
@@ -87,10 +87,10 @@ function EqMaintTab({ equip }) {
   const now = new Date();
   const save = () => {
     if (!njGate("NJORD", "Log Maintenance", "log maintenance")) return;
-    const date = eqPad(now.getDate()) + "/" + eqPad(now.getMonth() + 1) + "/" + now.getFullYear();
+    const date = njFmtDate(now);
     setRows((rs) => [{ date, type: f.type, tech: f.tech, wo: f.wo.trim() || "—", note: f.note.trim() }, ...rs]);
     setAdding(false); setF({ type: MAINT_TYPES[0], tech: MAINT_TECHS[0], wo: "", note: "" });
-    njToast("Maintenance logged for " + equip.tag + ".", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
+    njToast("Maintenance logged · " + equip.tag, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
   };
   return (
       <div className="eqx-tab">
@@ -198,7 +198,7 @@ function genEqAlarmHist(equip) {
   const rows = []; let t = (window.NJ_NOW || Date.now()) - (2 + (h % 20)) * 3600000;   // history is in the PAST of the demo clock
   for (let i = 0; i < 6; i++) {
     const d = new Date(t);
-    rows.push({ t: eqPad(d.getDate()) + "/" + eqPad(d.getMonth() + 1) + "/" + d.getFullYear() + " " + eqPad(d.getHours()) + ":" + eqPad(d.getMinutes()), a: names[(i + (h % 3)) % 3], s: "Returned" });
+    rows.push({ t: njFmtDateTime(d), a: names[(i + (h % 3)) % 3], s: "Returned" });
     t -= (6 + ((h >> i) % 40)) * 60000;
   }
   return rows;
@@ -263,7 +263,7 @@ function EqNotesTab({ equip }) {
   const mine = store.rows.filter((n) => n.tag === equip.tag);
   const active = mine.filter((n) => !n.archived);
   const archived = mine.filter((n) => n.archived);
-  const subs = [{ id: "active", label: "Active", icon: "sticky-note", n: active.length }, { id: "archived", label: "Archived", icon: "archive", n: archived.length }, { id: "new", label: "New note", icon: "plus" }];
+  const subs = [{ id: "active", label: "Active", icon: "notebook-pen", n: active.length }, { id: "archived", label: "Archived", icon: "archive", n: archived.length }, { id: "new", label: "New note", icon: "plus" }];
   const list = sub === "archived" ? archived : active;
   return (
     <div className="eqx-tab">
@@ -290,7 +290,7 @@ function EqAdminTab({ equip }) {
     title="Reset total runtime?"
     message={"Sets the runtime counter for " + equip.name + " to zero. Logged in the maneuver history."}
     detail={equip.tag} confirmLabel="Reset runtime" tone="danger"
-    onConfirm={() => njToast("Total runtime reset for " + equip.tag + ".", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))} />);
+    onConfirm={() => njToast("Total runtime reset · " + equip.tag, "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))} />);
   return (
     <div className="eqx-tab">
       <div className="eqx-h"><Icon name="shield" size={14} /> General settings</div>
@@ -299,7 +299,7 @@ function EqAdminTab({ equip }) {
         <div className="eqx-admin-row"><span className="eqx-admin-l">Address</span><span className="data eqx-admin-v eqx-muted">—</span></div>
         <div className="eqx-admin-row"><span className="eqx-admin-l">Error code</span><span className="eqx-admin-v eqx-muted">Not supported</span></div>
       </div>
-      <div className="eqx-h eqx-h2"><Icon name="settings-2" size={14} /> Other functions</div>
+      <div className="eqx-h eqx-h2"><Icon name="settings" size={14} /> Other functions</div>
       <button className="btn btn-secondary eqx-maint" onClick={resetRuntime} {...njGateAttrs("NJORD", "Configure Sensors", "reset the total runtime")}><Icon name="rotate-ccw" size={16} /> Reset total runtime</button>
     </div>
   );

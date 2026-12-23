@@ -234,21 +234,23 @@ function NjTabs({ items, value, onChange, label, variant, fill, className, after
     }, 0);
   };
   const key = (e, id) => {
-    const i = list.findIndex((t) => t.id === id);
+    // a disabled tab (t.disabled) is skipped by the arrow keys, Home and End
+    const live = list.filter((t) => !t.disabled);
+    const i = live.findIndex((t) => t.id === id);
     let j = null;
-    if (e.key === "ArrowRight") j = (i + 1) % list.length;
-    else if (e.key === "ArrowLeft") j = (i - 1 + list.length) % list.length;
+    if (e.key === "ArrowRight") j = (i + 1) % live.length;
+    else if (e.key === "ArrowLeft") j = (i - 1 + live.length) % live.length;
     else if (e.key === "Home") j = 0;
-    else if (e.key === "End") j = list.length - 1;
-    if (j == null) return;
-    e.preventDefault(); pick(list[j].id);
+    else if (e.key === "End") j = live.length - 1;
+    if (j == null || !live[j]) return;
+    e.preventDefault(); pick(live[j].id);
   };
   const tabBtn = (t, live) => {
     const on = t.id === value;
     return (
-      <button key={t.id} type="button" role={live ? "tab" : undefined} className="nj-tab" aria-selected={live ? on : undefined} data-on={on ? "1" : undefined}
+      <button key={t.id} type="button" role={live ? "tab" : undefined} className={"nj-tab" + (t.cls ? " " + t.cls : "")} aria-selected={live ? on : undefined} data-on={on ? "1" : undefined}
         id={live && panelId ? njTabId(panelId, list, t.id) : undefined} aria-controls={live && panelId && on ? panelId : undefined}
-        data-id={t.id} tabIndex={live ? (on ? 0 : -1) : -1} title={t.title}
+        data-id={t.id} tabIndex={live ? (on ? 0 : -1) : -1} title={t.title} disabled={live && t.disabled ? true : undefined}
         onClick={live ? () => onChange(t.id) : undefined} onKeyDown={live ? (e) => key(e, t.id) : undefined}>
         {t.icon && <Icon name={t.icon} size={16} />}<span className="nj-tab-l" data-label={t.label}><span className="nj-tab-t">{t.label}</span></span>
         {t.count != null && <span className="nj-tab-n">{t.count}</span>}
@@ -287,7 +289,7 @@ function NjTabs({ items, value, onChange, label, variant, fill, className, after
   );
 }
 
-function KpiCard({ label, value, unit, delta, deltaDir, icon, onClick }) {
+function KpiCard({ label, value, unit, delta, deltaDir, icon, onClick, accent }) {
   // Colour only for an abnormal situation (ISA-101): deltaDir "alarm" = red, "warn" = amber, anything
   // else neutral. Up/down used to paint every trend red or green (red at 0 alarms, green for mortality);
   // the text already carries the direction (▲ ▼ + −). 12px text: the AA-safe -text ramp.
@@ -299,7 +301,7 @@ function KpiCard({ label, value, unit, delta, deltaDir, icon, onClick }) {
         <Icon name={onClick ? "chevron-right" : icon} size={16} color="var(--slate-400)" />
       </div>
       <div className="kpi-val">
-        <span className="metric">{value}</span>
+        <span className="metric" style={accent ? { color: accent } : null}>{value}</span>
         {unit && <span className="kpi-unit">{unit}</span>}
       </div>
       {delta && <div className="kpi-delta" style={{ color: dc }}>{delta}</div>}
@@ -849,7 +851,7 @@ function Sidebar({ active }) {
   // an item closes the menu and hands focus back to the account button first, so the dialog it
   // opens returns focus there when it closes
   const umDo = (fn) => () => { setUMenu(false); uTrig.current && uTrig.current.focus(); collapseStore.close(); fn(); };
-  const signOut = () => openDialog(<ConfirmDialog title="Sign out" message="Sign out of NJORD?" detail="Unsaved changes in open dialogs are lost. NJORD stays open for viewing and active alarms keep annunciating." confirmLabel="Sign out" onConfirm={() => njSignOut()} />);
+  const signOut = () => openDialog(<ConfirmDialog title="Sign out?" message="Sign out of NJORD?" detail="Unsaved changes in open dialogs are lost. NJORD stays open for viewing and active alarms keep annunciating." confirmLabel="Sign out" onConfirm={() => njSignOut()} />);
   return (
     <aside ref={sbRef} id="nj-sidebar" className={"sidebar" + (collapsed ? " collapsed" : "") + (overlay ? " overlay" : "")}
       {...(overlay ? { role: "dialog", "aria-modal": "true", "aria-label": "Main menu" } : {})}>
@@ -1262,4 +1264,10 @@ function njActivate(fn) {
   };
 }
 
-Object.assign(window, { useDragToggle, NjTabs, njTabId, njTabPanelProps, njFlag, NJ_FLAG_DEFAULTS, njActivate, njCheckable, SEV, Dot, Badge, Check, KpiCard, Card, Sidebar, TopBar, AppShell, AlarmAnnunciator, NjClock, njFmtTs, njClockNow, NAV, FACILITY, FACILITY_OTHER, useCtx, setCtx, ctxStore, njPickContext, njDeptSystemFallback, njDeptHasSystem, njResolveArea, njDeptOffers, njGoArea, njGoSystem, AreaLink, njSev, njSystemStatus, themeStore, useTheme, njSetTheme, densityStore, useDensity, collapseStore, useCollapsed, useNarrow, useMobile, usePaged, useFitRows, NJ_FIT_ROWS, NjPager, RowsSelect, PageFoot });
+// A short explanation that used to be a visible caption: an info icon with the text as its
+// tooltip and accessible name. Focusable, so keyboard users reach the tooltip too.
+function NjInfoTip({ text, size = 14, className }) {
+  return <span className={"nj-infotip" + (className ? " " + className : "")} tabIndex={0} role="img" aria-label={text} title={text}><Icon name="info" size={size} /></span>;
+}
+
+Object.assign(window, { NjInfoTip, useDragToggle, NjTabs, njTabId, njTabPanelProps, njFlag, NJ_FLAG_DEFAULTS, njActivate, njCheckable, SEV, Dot, Badge, Check, KpiCard, Card, Sidebar, TopBar, AppShell, AlarmAnnunciator, NjClock, njFmtTs, njClockNow, NAV, FACILITY, FACILITY_OTHER, useCtx, setCtx, ctxStore, njPickContext, njDeptSystemFallback, njDeptHasSystem, njResolveArea, njDeptOffers, njGoArea, njGoSystem, AreaLink, njSev, njSystemStatus, themeStore, useTheme, njSetTheme, densityStore, useDensity, collapseStore, useCollapsed, useNarrow, useMobile, usePaged, useFitRows, NJ_FIT_ROWS, NjPager, RowsSelect, PageFoot });

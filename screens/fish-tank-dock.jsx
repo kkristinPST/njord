@@ -33,12 +33,15 @@ function DockToggleRow({ label, on, onLabel, offLabel, onConfirm, tank, gate }) 
    so O₂ sent from the tank card, from the O₂ equipment popup or from here is ONE pen, and the
    toggle reads "on" in all three places. (ParamRow keys its pens by tag + label, which would
    make a second, separate O₂ pen next to the card's.) */
+const TANK_TREND_KEYS = ["QT1", "LT1", "CV1"];   // same pen (id and name) as the tank card: njTankTrendPen, tank.jsx
 function FtdMeasRow({ label, value, unit, tag, tank, accent }) {
   return (
     <div className="param-row">
       <span className="pl">{label} <span className="tag ftd-meas-tag">{tag}</span></span>
       <span className="param-row-r">
-        <TrendBtn id={tag} tag={tag} name={label + " · Tank " + tank.n} unit={unit} value={String(value)} group={"Fish Tank " + tank.n} />
+        {(() => { const k = tag.slice(tank.tag.length + 1), pen = window.njTankTrendPen && TANK_TREND_KEYS.includes(k) ? njTankTrendPen(tank, k) : null;
+          return pen ? <TrendBtn id={pen.id} tag={pen.tag} name={pen.name} unit={pen.unit} value={pen.value} group={pen.group} onOpen={() => njOpenTankTrends(tank)} />
+            : <TrendBtn id={tag} tag={tag} name={label + " · Tank " + tank.n} unit={unit} value={String(value)} group={"Fish Tank " + tank.n} />; })()}
         <span className="pv" style={accent ? { color: accent } : null}>{value}{unit ? " " + unit : ""}</span>
       </span>
     </div>
@@ -61,12 +64,13 @@ function FtdControl({ tank }) {
     <React.Fragment>
       <div className="param-group-h"><Icon name="power" size={14} /> Tank status</div>
       <DockToggleRow label="Fish tank" on={active} onLabel="Active" offLabel="Deactivated" tank={tank} gate={["NJORD", "Control Equipment", (active ? "deactivate" : "activate") + " Tank " + tank.n]}
-        onConfirm={(v) => { setActive(v); njToast("Tank " + tank.n + (v ? " activated." : " deactivated."), "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />
+        onConfirm={(v) => { setActive(v); njToast("Tank " + tank.n + (v ? " activated" : " deactivated"), "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver")); }} />
       {/* the tank's live measurements, each trendable from here like in the equipment popup */}
       <div className="param-group-h"><Icon name="activity" size={14} /> Measured values</div>
-      <FtdMeasRow label="O₂ saturation" value={tank.o2.toFixed(1)} unit="%" tag={tank.tag + "-QT1"} tank={tank} accent={window.o2Color ? o2Color(tank.o2, tank) : undefined} />
-      <FtdMeasRow label="Water level" value={tank.level} unit="cm" tag={tank.tag + "-LT1"} tank={tank} />
-      <FtdMeasRow label="Control valve opening" value={tank.ctrl} unit="%" tag={tank.tag + "-CV1"} tank={tank} />
+      {/* deactivated: "—" for every live reading, as on the tank card and the vitals strip */}
+      <FtdMeasRow label="O₂ saturation" value={tank.active ? tank.o2.toFixed(1) : "—"} unit={tank.active ? "%" : ""} tag={tank.tag + "-QT1"} tank={tank} accent={tank.active && window.o2Color ? o2Color(tank.o2, tank) : undefined} />
+      <FtdMeasRow label="Water level" value={tank.active ? tank.level : "—"} unit={tank.active ? "cm" : ""} tag={tank.tag + "-LT1"} tank={tank} />
+      <FtdMeasRow label="Control valve opening" value={tank.active ? tank.ctrl : "—"} unit={tank.active ? "%" : ""} tag={tank.tag + "-CV1"} tank={tank} />
       <ParamList rows={oxRows} tag={tank.tag} key={"ox" + tank.n} />
     </React.Fragment>
   );
@@ -96,16 +100,16 @@ function FtdFish({ tank }) {
     title={"Reset Tank " + tank.n + "?"}
     message="Clears the fish register for this tank (population, biomass and movement counters set to zero). Use when re-stocking."
     detail={tank.tag} confirmLabel="Reset tank" tone="danger"
-    onConfirm={() => njToast("Tank " + tank.n + " register reset.", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))} />);
+    onConfirm={() => njToast("Tank " + tank.n + " register reset", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))} />);
   return (
     <React.Fragment>
       <ParamList rows={dataRows} tag={tank.tag} key={"fd" + tank.n} />
       <ParamList rows={moveRows} tag={tank.tag} key={"fm" + tank.n} />
       <FtdRecentMortality tank={tank} recs={mort.recs} />
-      <div className="ftd-note"><Icon name="info" size={14} /> Register counts as they occur; totals roll into the daily maneuver log.</div>
       <div className="ftd-actions">
         <button className="btn btn-secondary btn-sm" onClick={() => window.njOpenDeadfishRegistration && window.njOpenDeadfishRegistration(tank)} {...njGateAttrs("Fish Biology", "Register Mortality", "register mortality")}><Icon name="clipboard-list" size={14} /> Register mortality</button>
         <button className="btn btn-secondary btn-sm" onClick={resetTank} {...njGateAttrs("Fish Biology", "Manage Batches", "reset Tank " + tank.n)}><Icon name="rotate-ccw" size={14} /> Reset tank</button>
+        <NjInfoTip className="ftd-tip" text="Register counts as they occur; totals roll into the daily maneuver log." />
       </div>
     </React.Fragment>
   );
@@ -160,17 +164,17 @@ function FtdFeeding({ tank }) {
     message={"The feed screw runs " + (boost === 1 ? "one extra minute" : boost + " extra minutes") + " of feed now, on top of the plan."}
     detail={tank.tag + " · logged to Maneuver history."}
     confirmLabel="Start boost"
-    onConfirm={() => maneuver("Feed boost started on Tank " + tank.n + " · " + boost + " min.")} />);
+    onConfirm={() => maneuver("Feed boost started · Tank " + tank.n + " · " + boost + " min")} />);
   const handFeed = () => window.ffRegisterHand ? window.ffRegisterHand(tank.n, tank.tag) : njEditParam({
     tag: tank.tag, label: "Hand feed · Tank " + tank.n, value: 0, unit: "kg", min: 0, max: 50, step: 0.1,
     group: "Feeding",
-    onApply: (v) => maneuver("Hand feed registered on Tank " + tank.n + " · " + v + " kg."),
+    onApply: (v) => maneuver("Hand feed registered · Tank " + tank.n + " · " + v + " kg"),
   });
   return (
     <React.Fragment>
       <div className="param-group-h"><Icon name="utensils" size={14} /> Feeding</div>
       <DockToggleRow label="Feeding" on={!paused} onLabel="Feeding" offLabel="Paused" tank={tank} gate={["Fish Feeding", "Pause / Resume Feeding", (paused ? "resume" : "pause") + " feeding"]}
-        onConfirm={(v) => { setPaused(!v); njToast("Feeding " + (v ? "resumed" : "paused") + " on Tank " + tank.n + "."); }} />
+        onConfirm={(v) => { setPaused(!v); njToast("Feeding " + (v ? "resumed" : "paused") + " · Tank " + tank.n); }} />
       <ParamList rows={rows} tag={tank.tag} key={"fe" + tank.n} />
       <div className="param-row">
         <span className="pl">Feed screw 1</span>

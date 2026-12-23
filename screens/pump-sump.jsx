@@ -250,7 +250,7 @@ function PumpSumpScreen2() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Recirculation sump · live</p>
+            <p className="pagehead-sub">Recirculation sump</p>
           </div>
           <div className="pagehead-right"><DeptTabs active="Pump Sump" /></div>
         </div>
@@ -264,7 +264,6 @@ function PumpSumpScreen2() {
       <div className="card rasm-card">
         <div className="card-head">
           <div className="card-head-l"><Icon name="arrow-down-to-line" size={16} color="var(--slate-600)" /><span className="card-title">Pump Sump · DPT3-SMP0 · Building 2</span></div>
-          <span className="caption">Click equipment for controls · tap a value's trend icon to send it to Trends</span>
         </div>
         <div className="card-body rasm-body"><PumpSumpMimic2 /></div>
         <ScadaLegend fluids={["proc","o2"]} />

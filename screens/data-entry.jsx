@@ -10,27 +10,27 @@ const DE_BUILDINGS = ["DPT 1", "DPT 2", "DPT 3", "DPT 4", "Building 1", "Buildin
 
 const DE_SEED = [
   { id: "mt1", path: "Manual Measurements / DPT 1", name: "Water Temperature", value: "14.5", unit: "°C", decimals: 1, min: 10, max: 18, building: "DPT 1", department: "Operations",
-    history: [{ value: "14.5", comment: "Morning round", ts: "05.03.2026, 08:10" }, { value: "14.2", comment: "", ts: "04.03.2026, 08:05" }] },
+    history: [{ value: "14.5", comment: "Morning round", ts: "05.03.2026 08:10" }, { value: "14.2", comment: "", ts: "04.03.2026 08:05" }] },
   { id: "mt2", path: "Manual Measurements / DPT 1", name: "Oxygen Level", value: "8.2", unit: "mg/L", decimals: 1, min: 6, max: 12, alHi: 12, alLo: 6, alLoLo: 5, building: "DPT 1", department: "Operations",
-    history: [{ value: "8.2", comment: "", ts: "05.03.2026, 08:12" }] },
+    history: [{ value: "8.2", comment: "", ts: "05.03.2026 08:12" }] },
   { id: "mt3", path: "Manual Measurements / DPT 1", name: "pH Level", value: "7.2", unit: "", decimals: 1, min: 6.5, max: 8.5, alHiHi: 8.5, alHi: 8, alLo: 6.8, alLoLo: 6.5, building: "DPT 1", department: "Operations",
-    history: [{ value: "7.2", comment: "", ts: "05.03.2026, 08:13" }] },
+    history: [{ value: "7.2", comment: "", ts: "05.03.2026 08:13" }] },
   { id: "mt4", path: "Manual Measurements / DPT 1", name: "Biomass", value: "12500", unit: "kg", decimals: 0, min: null, max: null, building: "DPT 1", department: "Operations",
-    history: [{ value: "12500", comment: "Post-grading estimate", ts: "03.03.2026, 15:40" }] },
+    history: [{ value: "12500", comment: "Post-grading estimate", ts: "03.03.2026 15:40" }] },
   { id: "mt4b", path: "Manual Measurements / DPT 1 / Tank 1", name: "Tank 1 Temperature", value: "14.6", unit: "°C", decimals: 1, min: 10, max: 18, building: "DPT 1", department: "Operations",
-    history: [{ value: "14.6", comment: "", ts: "05.03.2026, 08:15" }] },
+    history: [{ value: "14.6", comment: "", ts: "05.03.2026 08:15" }] },
   { id: "mt4c", path: "Manual Measurements / DPT 1 / Tank 1", name: "Tank 1 Oxygen", value: "8.4", unit: "mg/L", decimals: 1, min: 6, max: 12, building: "DPT 1", department: "Operations",
-    history: [{ value: "8.4", comment: "", ts: "05.03.2026, 08:16" }] },
+    history: [{ value: "8.4", comment: "", ts: "05.03.2026 08:16" }] },
   { id: "mt5", path: "Manual Measurements / DPT 2", name: "Water Temperature", value: "15.1", unit: "°C", decimals: 1, min: 10, max: 18, building: "DPT 2", department: "Operations",
-    history: [{ value: "15.1", comment: "", ts: "05.03.2026, 08:20" }] },
+    history: [{ value: "15.1", comment: "", ts: "05.03.2026 08:20" }] },
   { id: "mt6", path: "Manual Measurements / DPT 2", name: "Feed Amount", value: "45.5", unit: "kg", decimals: 1, min: null, max: null, building: "DPT 4", department: "Feeding",
-    history: [{ value: "45.5", comment: "Afternoon feeding", ts: "01.06.2024, 14:00" }, { value: "45", comment: "Morning feeding", ts: "01.06.2024, 08:00" }] },
+    history: [{ value: "45.5", comment: "Afternoon feeding", ts: "01.06.2024 14:00" }, { value: "45", comment: "Morning feeding", ts: "01.06.2024 08:00" }] },
   { id: "mt7", path: "Water Quality Reports", name: "Salinity", value: "32.5", unit: "ppt", decimals: 1, min: 30, max: 35, building: "", department: "Quality Control",
-    history: [{ value: "32.5", comment: "", ts: "05.03.2026, 09:00" }] },
+    history: [{ value: "32.5", comment: "", ts: "05.03.2026 09:00" }] },
   { id: "mt8", path: "Water Quality Reports", name: "Turbidity", value: "Clear", unit: "", decimals: null, min: null, max: null, building: "", department: "Quality Control",
-    history: [{ value: "Clear", comment: "Visual check", ts: "05.03.2026, 09:02" }] },
+    history: [{ value: "Clear", comment: "Visual check", ts: "05.03.2026 09:02" }] },
   { id: "mt9", path: "Maintenance Logs", name: "Filter Status", value: "Clean", unit: "", decimals: null, min: null, max: null, building: "", department: "Maintenance",
-    history: [{ value: "Clean", comment: "Backwash completed", ts: "04.03.2026, 22:15" }] },
+    history: [{ value: "Clean", comment: "Backwash completed", ts: "04.03.2026 22:15" }] },
 ];
 njBlank(DE_SEED); // empty-site demo (lib/empty-site.js)
 
@@ -212,7 +212,7 @@ function deState(t) {
 
 /* ── timestamps. The app's display format is DD.MM.YYYY, HH:MM; the <input>s want ISO parts. ── */
 const dePad = (n) => String(n).padStart(2, "0");
-const deTsOf = (d) => `${dePad(d.getDate())}.${dePad(d.getMonth() + 1)}.${d.getFullYear()}, ${dePad(d.getHours())}:${dePad(d.getMinutes())}`;
+const deTsOf = (d) => `${dePad(d.getDate())}.${dePad(d.getMonth() + 1)}.${d.getFullYear()} ${dePad(d.getHours())}:${dePad(d.getMinutes())}`;
 const deTsNow = () => deTsOf(new Date());
 const deDateInput = (d) => `${d.getFullYear()}-${dePad(d.getMonth() + 1)}-${dePad(d.getDate())}`;
 const deTimeInput = (d) => `${dePad(d.getHours())}:${dePad(d.getMinutes())}`;
@@ -278,10 +278,10 @@ function TagDialog({ tag, existingPaths, seedPath }) {
   const parseN = (v) => (v.trim() === "" ? null : (isNaN(parseFloat(v)) ? null : parseFloat(v)));
   const save = () => {
     const base = { path: f.path.trim(), name: f.name.trim(), value: f.value.trim(), unit: f.unit.trim(), decimals: f.decimals.trim() === "" ? null : parseInt(f.decimals, 10), min: parseN(f.min), max: parseN(f.max), alHiHi: parseN(f.alHiHi), alHi: parseN(f.alHi), alLo: parseN(f.alLo), alLoLo: parseN(f.alLoLo), building: f.building.trim(), department: f.department.trim() };
-    if (editing) { deStore.update(tag.id, base); njToast(`Tag "${base.name}" updated.`); }
+    if (editing) { deStore.update(tag.id, base); njToast(`Tag “${base.name}” updated`); }
     else {
       deStore.add({ id: "mt" + Date.now(), ...base, history: [{ value: base.value, comment: f.comment.trim(), ts: deTsNow() }] });
-      njToast(`Tag "${base.name}" created in ${base.path}.`);
+      njToast(`Tag “${base.name}” created · ${base.path}`);
     }
     closeDialog();
   };
@@ -358,7 +358,7 @@ function RecordValueDialog({ tag }) {
   const save = () => {
     const dt = deTsParse(date, time);
     deStore.record(tag.id, value.trim(), comment.trim(), dt ? deTsOf(dt) : null);
-    njToast(`Added ${value.trim()}${tag.unit ? " " + tag.unit : ""} to ${tag.name}.`, numeric ? "Trends" : null, numeric ? () => njSendToTrend("MAN-" + tag.id, { manual: tag.id, name: tag.name, unit: tag.unit, value: num, group: "Manual" }) : null);
+    njToast(`Added ${value.trim()}${tag.unit ? " " + tag.unit : ""} to ${tag.name}`, numeric ? "Trends" : null, numeric ? () => njSendToTrend("MAN-" + tag.id, { manual: tag.id, name: tag.name, unit: tag.unit, value: num, group: "Manual" }) : null);
     closeDialog();
   };
   return (
@@ -599,7 +599,7 @@ function FolderDialog({ existingPaths, seedParent }) {
   const trimmed = name.trim() ? deJoin(parent, name) : "";
   const exists = existingPaths.includes(trimmed);
   const valid = trimmed && !exists;
-  const save = () => { deStore.addFolder(trimmed); njToast(`Folder "${trimmed}" created.`); closeDialog(); };
+  const save = () => { deStore.addFolder(trimmed); njToast(`Folder “${trimmed}” created`); closeDialog(); };
   return (
     <Dialog width={480}>
       <DlgHeader icon="folder-plus" name="New folder" onClose={closeDialog} />
@@ -618,8 +618,8 @@ function FolderDialog({ existingPaths, seedParent }) {
 }
 
 function DeleteTagConfirm({ tag }) {
-  return <ConfirmDialog title="Delete tag" message={`Delete "${tag.name}" and its ${(tag.history || []).length} recorded value(s)?`} confirmLabel="Delete" tone="danger"
-    onConfirm={() => { deStore.remove(tag.id); njToast(`Tag "${tag.name}" deleted.`); }} />;
+  return <ConfirmDialog title="Delete tag?" message={`Delete "${tag.name}" and its ${(tag.history || []).length} recorded value(s)?`} confirmLabel="Delete" tone="danger"
+    onConfirm={() => { deStore.remove(tag.id); njToast(`Tag “${tag.name}” deleted`); }} />;
 }
 
 function DeleteFolderConfirm({ path, tagCount, subCount }) {
@@ -627,8 +627,8 @@ function DeleteFolderConfirm({ path, tagCount, subCount }) {
   if (tagCount) parts.push(`${tagCount} tag${tagCount === 1 ? "" : "s"}`);
   if (subCount) parts.push(`${subCount} subfolder${subCount === 1 ? "" : "s"}`);
   const detail = parts.length ? ` and everything inside it (${parts.join(" · ")})` : "";
-  return <ConfirmDialog title="Delete folder" message={`Delete the folder "${path}"${detail}? This cannot be undone.`} confirmLabel="Delete" tone="danger"
-    onConfirm={() => { deStore.removeFolderDeep(path); njToast(`Folder "${path}" deleted.`); }} />;
+  return <ConfirmDialog title="Delete folder?" message={`Delete the folder "${path}"${detail}? This cannot be undone.`} confirmLabel="Delete" tone="danger"
+    onConfirm={() => { deStore.removeFolderDeep(path); njToast(`Folder “${path}” deleted`); }} />;
 }
 
 function RenameFolderDialog({ src, existingPaths }) {
@@ -640,7 +640,7 @@ function RenameFolderDialog({ src, existingPaths }) {
   const dest = parent + trimmed;
   const exists = existingPaths.includes(dest);
   const valid = trimmed && !trimmed.includes("/") && dest !== src && !exists;
-  const save = () => { deStore.renameFolder(src, dest); njToast(`Folder renamed to "${trimmed}".`); closeDialog(); };
+  const save = () => { deStore.renameFolder(src, dest); njToast(`Folder renamed to “${trimmed}”`); closeDialog(); };
   return (
     <Dialog width={480}>
       <DlgHeader icon="pencil" name="Rename folder" onClose={closeDialog} />
@@ -664,7 +664,7 @@ function DuplicateFolderDialog({ src, existingPaths }) {
   const trimmed = name.trim() ? deJoin(parent, name) : "";
   const exists = existingPaths.includes(trimmed);
   const valid = trimmed && trimmed !== src && !exists;
-  const save = () => { deStore.duplicateFolder(src, trimmed); njToast(`Folder duplicated to "${trimmed}".`); closeDialog(); };
+  const save = () => { deStore.duplicateFolder(src, trimmed); njToast(`Folder duplicated as “${trimmed}”`); closeDialog(); };
   return (
     <Dialog width={480}>
       <DlgHeader icon="copy" name="Duplicate folder" onClose={closeDialog} />
@@ -687,7 +687,7 @@ function DuplicateFolderDialog({ src, existingPaths }) {
 function MoveTagDialog({ tag, existingPaths }) {
   const [path, setPath] = React.useState(tag.path);
   const valid = path.trim() && path.trim() !== tag.path;
-  const save = () => { deStore.moveTag(tag.id, path.trim()); njToast(`"${tag.name}" moved to ${path.trim()}.`); closeDialog(); };
+  const save = () => { deStore.moveTag(tag.id, path.trim()); njToast(`“${tag.name}” moved to ${path.trim()}`); closeDialog(); };
   return (
     <Dialog width={480}>
       <DlgHeader icon="folder-input" name={"Move · " + tag.name} onClose={closeDialog} />
@@ -764,7 +764,7 @@ function MeasurementRow({ tag, paths, onEnter, showPath }) {
     { icon: "history", label: "View value history", onClick: () => openDialog(<TagDetailDialog tagId={tag.id} existingPaths={paths} />) },
     ...(numeric ? [{ icon: "line-chart", label: "Send to Trends", onClick: () => njSendToTrend("MAN-" + tag.id, { manual: tag.id, name: tag.name, unit: tag.unit, value: deNum(tag), group: "Manual" }) }] : []),
     { sep: true },
-    { icon: "copy", label: "Duplicate", gate: true, onClick: () => { if (!deGate()) return; deStore.duplicateTag(tag.id); njToast(`"${tag.name}" duplicated.`); } },
+    { icon: "copy", label: "Duplicate", gate: true, onClick: () => { if (!deGate()) return; deStore.duplicateTag(tag.id); njToast(`“${tag.name}” duplicated`); } },
     { icon: "folder-input", label: "Move to folder…", gate: true, onClick: () => deOpen(<MoveTagDialog tag={tag} existingPaths={paths} />) },
     { icon: "trash-2", label: "Delete tag", danger: true, gate: true, onClick: () => deOpen(<DeleteTagConfirm tag={tag} />) },
   ];
@@ -882,9 +882,6 @@ function DataEntryScreen({ tab, onTab }) {
     <AppShell active="analytics" title="Analytics" crumbs={["Data entry"]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
-          <div>
-            <p className="pagehead-sub">Manual readings by location, timestamped and kept in history</p>
-          </div>
           <div className="pagehead-right">{window.AnalyticsTabs && <window.AnalyticsTabs active={tab} onChange={onTab} />}</div>
         </div>
       </div>

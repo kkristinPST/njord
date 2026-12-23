@@ -69,7 +69,7 @@ njBlank(FACILITY); // empty-site demo (lib/empty-site.js)
 // Reached from the Site Plan "Other" group; each opens a top-level route (not a dept sub-route).
 const FACILITY_OTHER = [
   { label: "Consumption Overview", icon: "package", route: "consumption", status: "ok" },
-  { label: "Energy Consumption", icon: "bar-chart-3", route: "energy", status: "ok" },
+  { label: "Energy Consumption", icon: "bar-chart-2", route: "energy", status: "ok" },
   { label: "Heat Pumps", icon: "thermometer-snowflake", route: "heatpumps", status: "ok" },
 ];
 njBlank(FACILITY_OTHER); // empty-site demo (lib/empty-site.js)
@@ -92,12 +92,13 @@ function njTankDepts() {
   return out;
 }
 // ---- Tank register ----
-// Tank NUMBERS are facility-wide and non-contiguous: a department owns the tanks it owns, and
+// Tank NUMBERS are non-contiguous and may repeat across departments (DPT1 and DPT2 both have
+// Tanks 5–8; the tag carries the department): a department owns the tanks it owns, and
 // a tank keeps its number for life. Deriving them from a count (Array.from({length:n})) made
 // every tank above the count unpickable — DPT2's Tank 6, DPT3's Tank 9, DPT4's Tank 15 all
 // exist in the register and in the welfare fixtures. **Never infer a tank list from a count.**
 const FACILITY_TANKS = {
-  "b1-d1": [1, 2, 3, 4],
+  "b1-d1": [1, 2, 3, 4, 5, 6, 7, 8],   // DPT1 tags run DPT1-FTA1..8 (Fish feeding, Fish tank, alarm DPT1-FTA5-TB1)
   "b1-d2": [5, 6, 7, 8],
   "b2-d3": [9, 10, 11, 12, 13, 14],
   "b2-d4": [15, 16, 17, 18, 19, 20],
@@ -119,11 +120,18 @@ Object.assign(window, { FACILITY, FACILITY_OTHER, FACILITY_BATCHES, FACILITY_TAN
 
 // ---- date helpers shared by desktop and mobile (ranges in logs and reports) ----
 const NJ_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function njDmyToMs(s) {                       // "04/03/2026 12:59:58" | "04/03/2026"
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s || "");
+// TABLES AND LOGS show "04.03.2026 13:52" (DD.MM.YYYY, 24 h; seconds only where event order
+// needs them, e.g. alarm events). Headers and the top-bar clock keep njFmtTs ("04 Mar 2026 · 13:52").
+const njP2 = (n) => String(n).padStart(2, "0");
+function njFmtDate(ts) { const d = new Date(ts); return njP2(d.getDate()) + "." + njP2(d.getMonth() + 1) + "." + d.getFullYear(); }
+function njFmtDateTime(ts, sec) { const d = new Date(ts); return njFmtDate(d) + " " + njP2(d.getHours()) + ":" + njP2(d.getMinutes()) + (sec ? ":" + njP2(d.getSeconds()) : ""); }
+function njFmtDayTime(ts) { const d = new Date(ts); return njP2(d.getDate()) + "." + njP2(d.getMonth() + 1) + " " + njP2(d.getHours()) + ":" + njP2(d.getMinutes()); }
+function njDmyToMs(s) {                       // "04.03.2026 12:59:58" | "04.03.2026" (older "04.03.2026" still read)
+  const m = /^(\d{2})[./](\d{2})[./](\d{4}),?(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s || "");
   return m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime() : NaN;
 }
-function njTextTsToMs(s) {                    // "04 Mar 2026 · 13:52:41"
+function njTextTsToMs(s) {                    // "04 Mar 2026 · 13:52:41" (or a log stamp "04.03.2026 13:52:41")
+  if (/^\d{2}[./]\d{2}[./]\d{4}/.test(s || "")) return njDmyToMs(s);
   const m = /^(\d{1,2})\s+(\w{3})\s+(\d{4})(?:\s*·\s*(\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s || "");
   return m ? new Date(+m[3], NJ_MON.indexOf(m[2]), +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime() : NaN;
 }
@@ -136,4 +144,4 @@ function njRangeLabel(a, b, time) {
   const f = (ms) => { const d = new Date(ms); return String(d.getDate()).padStart(2, "0") + " " + NJ_MON[d.getMonth()] + (time ? " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") : ""); };
   return f(a) + " – " + f(b) + " " + new Date(b).getFullYear();
 }
-Object.assign(window, { NJ_MON, njDmyToMs, njTextTsToMs, njIsoLocal, njRangeLabel });
+Object.assign(window, { NJ_MON, njFmtDate, njFmtDateTime, njFmtDayTime, njDmyToMs, njTextTsToMs, njIsoLocal, njRangeLabel });

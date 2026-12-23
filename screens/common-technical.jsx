@@ -87,9 +87,8 @@ function CommonTechnicalScreen() {
   const { building } = useCtx();
   return (
     <SystemShell title="Technical" active="Technical" statusLevel="ok"
-      metaIcon="git-merge" metaLabel={building.name + " · shared infrastructure · live"}
+      metaIcon="git-merge" metaLabel={building.name + " · shared infrastructure"}
       mimicIcon="git-merge" mimicTitle="Common Technical · WIN0"
-      mimicCaption="Click equipment for controls · tap a value's trend icon to send it to Trends"
       mimic={<CommonTechMimic />}
       legend={<ScadaLegend fluids={["raw", "drain"]} />}
       param={<ParamTabs tabs={CT_TABS} params={CT_PARAMS} title="Common Technical · parameters" />} />

@@ -388,7 +388,7 @@ function RatnReportDialog({ stats, review, changes }) {
       </div>
       <div className="dlg-foot">
         <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-        <button className="btn btn-primary" onClick={() => { if (!ratnGate("generate the Master Alarm Report")) return; closeDialog(); njToast("Master Alarm Report generated · " + RATN_TODAY + " · pending signature.", "View", () => njToast("Document store is not connected in this build.")); }}><Icon name="download" size={16} /> Generate report</button>
+        <button className="btn btn-primary" onClick={() => { if (!ratnGate("generate the Master Alarm Report")) return; closeDialog(); njToast("Master Alarm Report generated · " + RATN_TODAY + " · pending signature", "View", () => njToast("Document store is not connected in this build")); }}><Icon name="download" size={16} /> Generate report</button>
       </div>
     </Dialog>
   );
@@ -683,7 +683,7 @@ function AlarmRationalizationScreen() {
       patch(id, { [e.field]: e.from, modifiedBy: "You", modifiedAt: RATN_TODAY });
       njRatnOverridesChanged();
       flash([id]);
-      njToast(`${RATN_FIELD_ALL_LABEL[e.field] || e.field} reverted to ${njFmtHistVal(e.from)}.`);
+      njToast(`${RATN_FIELD_ALL_LABEL[e.field] || e.field} reverted to ${njFmtHistVal(e.from)}`);
     };
     return () => { _ratnRevert = () => {}; };
   }, []);
@@ -740,7 +740,7 @@ function AlarmRationalizationScreen() {
         njRatnHistory.append(plan.changes.map((c) => ({ id: c.id, field: c.field, from: c.from, to: c.to })), reason || "Imported from " + f.name, "You");
         njRatnOverridesChanged();
         flash(Object.keys(byId));
-        njToast(plan.changes.length + " change" + (plan.changes.length === 1 ? "" : "s") + " imported to " + Object.keys(byId).length + " alarm" + (Object.keys(byId).length === 1 ? "" : "s") + " from " + f.name + ".");
+        njToast(plan.changes.length + " change" + (plan.changes.length === 1 ? "" : "s") + " imported to " + Object.keys(byId).length + " alarm" + (Object.keys(byId).length === 1 ? "" : "s") + " from " + f.name);
       }} />);
     };
     rd.readAsText(f);
@@ -760,7 +760,7 @@ function AlarmRationalizationScreen() {
     // flash the affected rows so it stays obvious which alarms just changed.
     flash(ids);
     const what = keys.length === 1 ? RATN_FIELD_LABEL[keys[0]] : `${keys.length} fields`;
-    njToast(`${what} updated for ${ids.length} alarm${ids.length > 1 ? "s" : ""}.`);
+    njToast(`${what} updated for ${ids.length} alarm${ids.length > 1 ? "s" : ""}`);
   };
 
   // stable array identity keeps the memoised rows from re-rendering on unrelated state changes
@@ -899,7 +899,7 @@ function AlarmRationalizationScreen() {
         )}
 
         <div className="ratn-scroll" ref={ratnWrap}>
-          <table className="tbl tbl-striped ratn-tbl" style={{ minWidth: tableW, width: "100%" }}>
+          <table className="tbl tbl-striped tbl-compact ratn-tbl" style={{ minWidth: tableW, width: "100%" }}>
             <thead>
               <tr>
                 <th className="ratn-sticky-0" style={{ width: 40 }}><Check label="Select all on this page" on={allPageOn} indeterminate={selOnPage.length > 0 && !allPageOn} onClick={() => sel.setAll(pageIds, !allPageOn)} /></th>

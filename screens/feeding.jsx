@@ -180,7 +180,7 @@ function FfScrewStrip({ t, n, s, screw, share, target, planPct = 0, hyflow }) {
         <span className="ff-solo-sep">·</span>
         <span className="ff-solo-cal data">{calib.toFixed(1)} <span className="u">g/rot</span></span>
       </span>
-      <Icon name="settings-2" size={14} color="var(--slate-400)" />
+      <Icon name="settings" size={14} color="var(--slate-400)" />
     </button>
   );
   return (
@@ -206,7 +206,7 @@ function FfScrewStrip({ t, n, s, screw, share, target, planPct = 0, hyflow }) {
         <span className="ff-fs-l">Calibration</span>
         <span className="ff-fs-v data">{calib.toFixed(1)} <span className="u">g/rot</span></span>
       </span>
-      <Icon name="settings-2" size={14} color="var(--slate-400)" />
+      <Icon name="settings" size={14} color="var(--slate-400)" />
     </button>
   );
 }
@@ -310,7 +310,7 @@ function FfRow({ f, t, n }) {
   if (f.key === "boost") return (
     <div className="ff-row ff-row-act"><span className="ff-row-l">Boost feed</span><button className="btn btn-secondary btn-sm" onClick={() => njGate("Fish Feeding", "Adjust Feed Rate", "boost feed") && openDialog(<ConfirmDialog title={"Start a feed boost on Tank " + n + "?"} icon="utensils"
       message="The feed screw runs one extra minute of feed now, on top of the plan." detail="Logged to Maneuver history." confirmLabel="Start boost"
-      onConfirm={() => njToast("Feed boost started on Tank " + n + " · 1 min.", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))} />)} {...njGateAttrs("Fish Feeding", "Adjust Feed Rate", "boost feed")}>Start</button></div>
+      onConfirm={() => njToast("Feed boost started · Tank " + n + " · 1 min", "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"))} />)} {...njGateAttrs("Fish Feeding", "Adjust Feed Rate", "boost feed")}>Start</button></div>
   );
   return (
     <div className="ff-row"><span className="ff-row-l">{f.label}</span><span className="data ff-row-v">{f.get(t)}</span><span className="ff-row-u">{f.unit || ""}</span></div>
@@ -331,7 +331,9 @@ function TankCard({ t, alarmLevel, alarmText, vis }) {
         </div>
         {alarmText
           ? <span className="evt ff-alm" title={alarmText}><Dot level={alarmLevel} size={8} /> {alarmText}</span>
-          : <span className={"ff-state-chip " + (paused ? "paused" : "run")}>
+          : t.active === false
+            ? <span className="ff-state-chip paused"><span className="st-mark" aria-hidden="true" /> Deactivated</span>
+            : <span className={"ff-state-chip " + (paused ? "paused" : "run")}>
               <span className={"st-mark" + (paused ? "" : " on")} aria-hidden="true" /> {paused ? "Paused" : "In operation"}
             </span>}
       </div>
@@ -349,7 +351,9 @@ const TANKS = [
     screws: [{ feedType: "Aller Infinity", calib: 152.0, share: 60 }, { feedType: "Aller Infinity", calib: 149.5, share: 40 }] },
   { n: 3, fed: 9.8, target: 19.4, ff: 0.90, af: 75, aw: 3.6, bf: 25.8, pop: 180429, bio: 653, feedType: "Aller Thalassa", calib: 148.0, paused: false, temp: 13.2, tsgr: 4.6, csgr: 3.8, dailyInc: 2.3, yest: 18.6, cycle: 841,
     screws: [{ feedType: "Aller Thalassa", calib: 148.0, share: 50 }, { feedType: "Aller Futura", calib: 146.0, share: 50, running: false }] },
-  { n: 4, fed: 0, target: 9.3, ff: 0.90, af: 80, aw: 2.1, bf: 14.3, pop: 156628, bio: 324, feedType: "Aller Infinity", calib: 145.5, paused: true, temp: 12.9, tsgr: 0, csgr: 0, dailyInc: 0, yest: 4.2, cycle: 318 },
+  // Tank 4 is deactivated (out of operation, empty): not "Paused", which means feeding is held on a
+  // tank that is in operation. Fish tank reads the same record (TANK_PANELS in tank.jsx).
+  { n: 4, active: false, fed: 0, target: 0, ff: 0.90, af: 0, aw: 0, bf: 0, pop: 0, bio: 0, feedType: "Aller Infinity", calib: 145.5, paused: true, temp: 12.9, tsgr: 0, csgr: 0, dailyInc: 0, yest: 0, cycle: 318 },
   { n: 5, fed: 7.1, target: 15.2, ff: 0.90, af: 68, aw: 2.9, bf: 21.0, pop: 171204, bio: 497, feedType: "Nutra Supreme", calib: 150.0, paused: false, temp: 13.4, tsgr: 4.5, csgr: 3.6, dailyInc: 2.1, yest: 14.8, cycle: 668,
     screws: [{ feedType: "Nutra Supreme", calib: 150.0, share: 40 }, { feedType: "Nutra Supreme", calib: 151.5, share: 30 }, { feedType: "Aller Infinity", calib: 147.0, share: 30 }] },
   { n: 6, fed: 8.4, target: 17.6, ff: 0.90, af: 72, aw: 3.2, bf: 23.4, pop: 168930, bio: 541, feedType: "Aller Infinity", calib: 148.0, paused: false, temp: 13.3, tsgr: 4.6, csgr: 3.9, dailyInc: 2.5, yest: 17.1, cycle: 762 },
@@ -375,7 +379,7 @@ function FeedingScreen() {
   React.useEffect(() => { if (!hasFeed) njDeptSystemFallback(dept, "feeding line"); }, [hasFeed, dept.id]);
   const feedLabel = (dept.systems.find((s) => /Feeding/.test(s.label)) || {}).label || "Feeding";
   const status = njSystemStatus(building.id, dept.id, feedLabel);
-  const active = TANKS.filter((t) => !window.feedGet(t.n, "paused", t.paused));
+  const active = TANKS.filter((t) => t.active !== false && !window.feedGet(t.n, "paused", t.paused));
   const totalFed = TANKS.reduce((s, t) => s + window.ffFedTotal(t), 0);
   const totalTarget = TANKS.reduce((s, t) => s + t.target, 0);
   if (!hasFeed) return (

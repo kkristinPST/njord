@@ -19,41 +19,41 @@ const ORDER = ["critical", "high", "medium", "low", "diagnostic"];
 // week = activations in the last 7 days · month = activations in the last 28 days
 // total = lifetime activations (what the legacy "Alarmstatistikk" tab listed)
 const AS_REG = [
-  { alarm: "Drum filter 3 General fault from drive",        tag: "DPT3-FIL3-DR1", level: "critical", loc: "DPT3", sub: "Drum filter",    week: 4,  month: 258, total: 258, ev: "Returned",           last: "12/02/2026 15:51:24" },
-  { alarm: "Drum filter 1 General fault from drive",        tag: "DPT3-FIL1-DR1", level: "critical", loc: "DPT3", sub: "Drum filter",    week: 3,  month: 205, total: 206, ev: "Returned",           last: "13/02/2026 14:02:36" },
-  { alarm: "Drum filter 2 General fault from drive",        tag: "DPT3-FIL2-DR1", level: "critical", loc: "DPT3", sub: "Drum filter",    week: 2,  month: 161, total: 161, ev: "Returned",           last: "13/02/2026 14:47:22" },
-  { alarm: "Backwash valve filter 3 position fault",        tag: "DPT3-FIL3-XV1", level: "critical", loc: "DPT3", sub: "Drum filter",    week: 1,  month: 107, total: 107, ev: "Returned",           last: "18/02/2026 17:06:29" },
-  { alarm: "Backwash valve filter 1 position fault",        tag: "DPT4-FIL1-XV1", level: "critical", loc: "DPT4", sub: "Drum filter",    week: 2,  month: 26,  total: 1281, ev: "Returned",          last: "14/01/2026 13:59:36" },
-  { alarm: "Level in pump sump Low alarm",                  tag: "DPT3-SMP0-LT1", level: "high",     loc: "DPT3", sub: "Pump Sump",      week: 5,  month: 23,  total: 118, ev: "Acknowledged",       last: "04/03/2026 08:14:02" },
-  { alarm: "pH 2 in pump sump High-high alarm",             tag: "DPT3-SMP0-QT4", level: "critical", loc: "DPT3", sub: "Pump Sump",      week: 3,  month: 14,  total: 61,  ev: "Returned",           last: "03/03/2026 22:41:10" },
-  { alarm: "Lift pump 1 High temperature",                  tag: "DPT3-SMP0-PU1", level: "high",     loc: "DPT3", sub: "Pump Sump",      week: 2,  month: 11,  total: 44,  ev: "Returned",           last: "02/03/2026 06:22:47" },
-  { alarm: "Oxygen saturation in fish tank Low alarm",      tag: "DPT2-DOX2-QT1", level: "critical", loc: "DPT2", sub: "Fish Tank",      week: 6,  month: 19,  total: 96,  ev: "Returned",           last: "04/03/2026 11:38:51" },
-  { alarm: "Level in fish tank 15 High alarm",              tag: "DPT2-FTA15-LT1", level: "high",    loc: "DPT2", sub: "Fish Tank",      week: 4,  month: 17,  total: 71,  ev: "Returned",           last: "04/03/2026 04:19:08" },
-  { alarm: "Waves in fish tank",                            tag: "DPT2-FTA15-LS2", level: "low",     loc: "DPT2", sub: "Fish Tank",      week: 3,  month: 12,  total: 51,  ev: "Returned",           last: "15/01/2026 17:26:28" },
-  { alarm: "Feed screw fault",                              tag: "DPT2-FTA2-TB1", level: "high",     loc: "DPT2", sub: "Feeding",        week: 3,  month: 15,  total: 88,  ev: "Returned",           last: "03/03/2026 19:02:33" },
-  { alarm: "Vacuum in CO₂ stripping High alarm",            tag: "DPT2-STR1-PT1", level: "high",     loc: "DPT2", sub: "CO₂ Degasser",   week: 5,  month: 21,  total: 134, ev: "Returned",           last: "04/03/2026 09:51:44" },
-  { alarm: "MBBR blower 1 Communication error with drive",  tag: "DPT2-AEB0-BL1", level: "high",     loc: "DPT2", sub: "MBBR",           week: 2,  month: 9,   total: 37,  ev: "Returned",           last: "01/03/2026 13:44:19" },
-  { alarm: "Level sensor vacuum degasser 2 High-high",      tag: "DPT1-STR2-LT1", level: "critical", loc: "DPT1", sub: "CO₂ Degasser",   week: 4,  month: 18,  total: 92,  ev: "Returned",           last: "04/03/2026 02:07:55" },
-  { alarm: "Pressure signal error",                         tag: "DPT1-DOX2-PT1", level: "critical", loc: "DPT1", sub: "Oxygenation",    week: 2,  month: 10,  total: 43,  ev: "Returned to service", last: "03/03/2026 16:28:12" },
-  { alarm: "Lye pump 2 Missing operation feedback",         tag: "DPT1-DNA0-PU2", level: "high",     loc: "DPT1", sub: "Lye Dosing",     week: 3,  month: 13,  total: 58,  ev: "Returned",           last: "02/03/2026 21:11:36" },
-  { alarm: "CO₂-fan 2 Communication error with drive",      tag: "DPT1-STR0-AV2", level: "high",     loc: "DPT1", sub: "CO₂ Degasser",   week: 2,  month: 8,   total: 34,  ev: "Returned",           last: "01/03/2026 07:53:41" },
-  { alarm: "Grinder pump soft starter fault",               tag: "DFS0-FHA0-GR1", level: "medium",   loc: "Building 2 Dead Fish", sub: "Dead Fish", week: 2, month: 5, total: 22, ev: "Returned",     last: "28/02/2026 18:36:07" },
-  { alarm: "Cyclone emptying sequence failed",              tag: "DFS0-CYC0-SQ1", level: "medium",   loc: "Building 2 Dead Fish", sub: "Dead Fish", week: 3, month: 26, total: 46, ev: "Acknowledged", last: "04/03/2026 12:04:59" },
-  { alarm: "Level sensor vacuum aerator 2 High alarm",      tag: "HAT0-VAC2-LT2", level: "high",     loc: "Building 3 Hatchery", sub: "Incubation", week: 6, month: 52, total: 52, ev: "Returned",     last: "04/03/2026 11:22:25" },
-  { alarm: "Incubator tray temperature High-high",          tag: "HAT0-INC1-TT1", level: "critical", loc: "Building 3 Hatchery", sub: "Incubation", week: 4, month: 16, total: 74, ev: "Returned",     last: "03/03/2026 05:47:20" },
-  { alarm: "Egg sorting conveyor overload",                 tag: "HAT0-SRT0-CV1", level: "medium",   loc: "Building 3 Hatchery", sub: "Egg Sorting", week: 3, month: 11, total: 39, ev: "Returned",    last: "02/03/2026 14:29:48" },
-  { alarm: "RAS circulation pump 2 low flow",               tag: "HAT0-RAS0-PU2", level: "high",     loc: "Building 3 Hatchery", sub: "RAS",        week: 5, month: 19, total: 83, ev: "Returned",     last: "04/03/2026 03:16:33" },
-  { alarm: "Start-feed screw blocked",                      tag: "STF0-FTA1-TB2", level: "high",     loc: "Building 3 Start Feeding", sub: "Feeding", week: 4, month: 14, total: 66, ev: "Returned",   last: "03/03/2026 08:58:04" },
-  { alarm: "Start-feed tank level Low alarm",               tag: "STF0-FTA1-LT1", level: "medium",   loc: "Building 3 Start Feeding", sub: "Feeding", week: 3, month: 9,  total: 31, ev: "Returned",   last: "01/03/2026 20:12:37" },
-  { alarm: "Intake UV, CommonIONotCalibrated",             tag: "SBH0-UVA0-DI9", level: "medium",   loc: "Building 1", sub: "Water Treatment", week: 2, month: 80, total: 80, ev: "Returned",         last: "08/01/2026 08:33:32" },
-  { alarm: "Intake UV, SDCardNotFound",                    tag: "SBH0-UVA0-DI8", level: "medium",   loc: "Building 1", sub: "Water Treatment", week: 1, month: 76, total: 76, ev: "Returned",         last: "08/01/2026 08:33:32" },
-  { alarm: "Intake UV, LampWatchdogError",                 tag: "SBH0-UVA0-DI1", level: "medium",   loc: "Building 1", sub: "Water Treatment", week: 1, month: 46, total: 46, ev: "Returned",         last: "08/01/2026 08:33:32" },
-  { alarm: "Heat pump General fault",                       tag: "SBH0-HPU0-GF1", level: "critical", loc: "Building 1", sub: "Technical",       week: 2, month: 25, total: 40, ev: "Returned",         last: "04/03/2026 08:47:26" },
-  { alarm: "Alarm transmitter Heartbeat alarm",             tag: "SYS0-ATX0-HB1", level: "critical", loc: "System", sub: "Alarm Transmitter",   week: 3, month: 22, total: 48, ev: "Returned",         last: "04/03/2026 21:00:05" },
-  { alarm: "PLC communication error",                       tag: "SYS0-PLC1-CM1", level: "critical", loc: "System", sub: "PLC",                week: 2, month: 12, total: 57, ev: "Returned",         last: "03/03/2026 01:33:18" },
-  { alarm: "Historian write buffer full",                   tag: "SYS0-HIS0-BF1", level: "diagnostic", loc: "System", sub: "Historian",        week: 4, month: 15, total: 63, ev: "Acknowledged",     last: "04/03/2026 10:26:41" },
-  { alarm: "Backwash valve filter 2 position fault",        tag: "DPT4-FIL2-XV1", level: "high",     loc: "DPT4", sub: "Drum filter",      week: 3, month: 12, total: 49, ev: "Returned",           last: "02/03/2026 11:07:52" },
-  { alarm: "Level in pump sump High-high alarm",            tag: "DPT4-SMP0-LT2", level: "critical", loc: "DPT4", sub: "Pump Sump",        week: 2, month: 8,  total: 36, ev: "Returned",           last: "01/03/2026 15:41:29" },
+  { alarm: "Drum filter 3 General fault from drive",        tag: "DPT3-FIL3-DR1", level: "critical", loc: "DPT3", sub: "Drum filter",    week: 4,  month: 258, total: 258, ev: "Returned",           last: "12.02.2026 15:51:24" },
+  { alarm: "Drum filter 1 General fault from drive",        tag: "DPT3-FIL1-DR1", level: "critical", loc: "DPT3", sub: "Drum filter",    week: 3,  month: 205, total: 206, ev: "Returned",           last: "13.02.2026 14:02:36" },
+  { alarm: "Drum filter 2 General fault from drive",        tag: "DPT3-FIL2-DR1", level: "critical", loc: "DPT3", sub: "Drum filter",    week: 2,  month: 161, total: 161, ev: "Returned",           last: "13.02.2026 14:47:22" },
+  { alarm: "Backwash valve filter 3 position fault",        tag: "DPT3-FIL3-XV1", level: "critical", loc: "DPT3", sub: "Drum filter",    week: 1,  month: 107, total: 107, ev: "Returned",           last: "18.02.2026 17:06:29" },
+  { alarm: "Backwash valve filter 1 position fault",        tag: "DPT4-FIL1-XV1", level: "critical", loc: "DPT4", sub: "Drum filter",    week: 2,  month: 26,  total: 1281, ev: "Returned",          last: "14.01.2026 13:59:36" },
+  { alarm: "Level in pump sump Low alarm",                  tag: "DPT3-SMP0-LT1", level: "high",     loc: "DPT3", sub: "Pump Sump",      week: 5,  month: 23,  total: 118, ev: "Acknowledged",       last: "04.03.2026 08:14:02" },
+  { alarm: "pH 2 in pump sump High-high alarm",             tag: "DPT3-SMP0-QT4", level: "critical", loc: "DPT3", sub: "Pump Sump",      week: 3,  month: 14,  total: 61,  ev: "Returned",           last: "03.03.2026 22:41:10" },
+  { alarm: "Lift pump 1 High temperature",                  tag: "DPT3-SMP0-PU1", level: "high",     loc: "DPT3", sub: "Pump Sump",      week: 2,  month: 11,  total: 44,  ev: "Returned",           last: "02.03.2026 06:22:47" },
+  { alarm: "Oxygen saturation in fish tank Low alarm",      tag: "DPT2-DOX2-QT1", level: "critical", loc: "DPT2", sub: "Fish Tank",      week: 6,  month: 19,  total: 96,  ev: "Returned",           last: "04.03.2026 11:38:51" },
+  { alarm: "Level in fish tank 15 High alarm",              tag: "DPT2-FTA15-LT1", level: "high",    loc: "DPT2", sub: "Fish Tank",      week: 4,  month: 17,  total: 71,  ev: "Returned",           last: "04.03.2026 04:19:08" },
+  { alarm: "Waves in fish tank",                            tag: "DPT2-FTA15-LS2", level: "low",     loc: "DPT2", sub: "Fish Tank",      week: 3,  month: 12,  total: 51,  ev: "Returned",           last: "15.01.2026 17:26:28" },
+  { alarm: "Feed screw fault",                              tag: "DPT2-FTA2-TB1", level: "high",     loc: "DPT2", sub: "Feeding",        week: 3,  month: 15,  total: 88,  ev: "Returned",           last: "03.03.2026 19:02:33" },
+  { alarm: "Vacuum in CO₂ stripping High alarm",            tag: "DPT2-STR1-PT1", level: "high",     loc: "DPT2", sub: "CO₂ Degasser",   week: 5,  month: 21,  total: 134, ev: "Returned",           last: "04.03.2026 09:51:44" },
+  { alarm: "MBBR blower 1 Communication error with drive",  tag: "DPT2-AEB0-BL1", level: "high",     loc: "DPT2", sub: "MBBR",           week: 2,  month: 9,   total: 37,  ev: "Returned",           last: "01.03.2026 13:44:19" },
+  { alarm: "Level sensor vacuum degasser 2 High-high",      tag: "DPT1-STR2-LT1", level: "critical", loc: "DPT1", sub: "CO₂ Degasser",   week: 4,  month: 18,  total: 92,  ev: "Returned",           last: "04.03.2026 02:07:55" },
+  { alarm: "Pressure signal error",                         tag: "DPT1-DOX2-PT1", level: "critical", loc: "DPT1", sub: "Oxygenation",    week: 2,  month: 10,  total: 43,  ev: "Returned to service", last: "03.03.2026 16:28:12" },
+  { alarm: "Lye pump 2 Missing operation feedback",         tag: "DPT1-DNA0-PU2", level: "high",     loc: "DPT1", sub: "Lye Dosing",     week: 3,  month: 13,  total: 58,  ev: "Returned",           last: "02.03.2026 21:11:36" },
+  { alarm: "CO₂-fan 2 Communication error with drive",      tag: "DPT1-STR0-AV2", level: "high",     loc: "DPT1", sub: "CO₂ Degasser",   week: 2,  month: 8,   total: 34,  ev: "Returned",           last: "01.03.2026 07:53:41" },
+  { alarm: "Grinder pump soft starter fault",               tag: "DFS0-FHA0-GR1", level: "medium",   loc: "Building 2 Dead Fish", sub: "Dead Fish", week: 2, month: 5, total: 22, ev: "Returned",     last: "28.02.2026 18:36:07" },
+  { alarm: "Cyclone emptying sequence failed",              tag: "DFS0-CYC0-SQ1", level: "medium",   loc: "Building 2 Dead Fish", sub: "Dead Fish", week: 3, month: 26, total: 46, ev: "Acknowledged", last: "04.03.2026 12:04:59" },
+  { alarm: "Level sensor vacuum aerator 2 High alarm",      tag: "HAT0-VAC2-LT2", level: "high",     loc: "Building 3 Hatchery", sub: "Incubation", week: 6, month: 52, total: 52, ev: "Returned",     last: "04.03.2026 11:22:25" },
+  { alarm: "Incubator tray temperature High-high",          tag: "HAT0-INC1-TT1", level: "critical", loc: "Building 3 Hatchery", sub: "Incubation", week: 4, month: 16, total: 74, ev: "Returned",     last: "03.03.2026 05:47:20" },
+  { alarm: "Egg sorting conveyor overload",                 tag: "HAT0-SRT0-CV1", level: "medium",   loc: "Building 3 Hatchery", sub: "Egg Sorting", week: 3, month: 11, total: 39, ev: "Returned",    last: "02.03.2026 14:29:48" },
+  { alarm: "RAS circulation pump 2 low flow",               tag: "HAT0-RAS0-PU2", level: "high",     loc: "Building 3 Hatchery", sub: "RAS",        week: 5, month: 19, total: 83, ev: "Returned",     last: "04.03.2026 03:16:33" },
+  { alarm: "Start-feed screw blocked",                      tag: "STF0-FTA1-TB2", level: "high",     loc: "Building 3 Start Feeding", sub: "Feeding", week: 4, month: 14, total: 66, ev: "Returned",   last: "03.03.2026 08:58:04" },
+  { alarm: "Start-feed tank level Low alarm",               tag: "STF0-FTA1-LT1", level: "medium",   loc: "Building 3 Start Feeding", sub: "Feeding", week: 3, month: 9,  total: 31, ev: "Returned",   last: "01.03.2026 20:12:37" },
+  { alarm: "Intake UV, CommonIONotCalibrated",             tag: "SBH0-UVA0-DI9", level: "medium",   loc: "Building 1", sub: "Water Treatment", week: 2, month: 80, total: 80, ev: "Returned",         last: "08.01.2026 08:33:32" },
+  { alarm: "Intake UV, SDCardNotFound",                    tag: "SBH0-UVA0-DI8", level: "medium",   loc: "Building 1", sub: "Water Treatment", week: 1, month: 76, total: 76, ev: "Returned",         last: "08.01.2026 08:33:32" },
+  { alarm: "Intake UV, LampWatchdogError",                 tag: "SBH0-UVA0-DI1", level: "medium",   loc: "Building 1", sub: "Water Treatment", week: 1, month: 46, total: 46, ev: "Returned",         last: "08.01.2026 08:33:32" },
+  { alarm: "Heat pump General fault",                       tag: "SBH0-HPU0-GF1", level: "critical", loc: "Building 1", sub: "Technical",       week: 2, month: 25, total: 40, ev: "Returned",         last: "04.03.2026 08:47:26" },
+  { alarm: "Alarm transmitter Heartbeat alarm",             tag: "SYS0-ATX0-HB1", level: "critical", loc: "System", sub: "Alarm Transmitter",   week: 3, month: 22, total: 48, ev: "Returned",         last: "04.03.2026 21:00:05" },
+  { alarm: "PLC communication error",                       tag: "SYS0-PLC1-CM1", level: "critical", loc: "System", sub: "PLC",                week: 2, month: 12, total: 57, ev: "Returned",         last: "03.03.2026 01:33:18" },
+  { alarm: "Historian write buffer full",                   tag: "SYS0-HIS0-BF1", level: "diagnostic", loc: "System", sub: "Historian",        week: 4, month: 15, total: 63, ev: "Acknowledged",     last: "04.03.2026 10:26:41" },
+  { alarm: "Backwash valve filter 2 position fault",        tag: "DPT4-FIL2-XV1", level: "high",     loc: "DPT4", sub: "Drum filter",      week: 3, month: 12, total: 49, ev: "Returned",           last: "02.03.2026 11:07:52" },
+  { alarm: "Level in pump sump High-high alarm",            tag: "DPT4-SMP0-LT2", level: "critical", loc: "DPT4", sub: "Pump Sump",        week: 2, month: 8,  total: 36, ev: "Returned",           last: "01.03.2026 15:41:29" },
 ];
 njBlank(AS_REG); // empty-site demo (lib/empty-site.js)
 
@@ -91,7 +91,7 @@ function asBucketLabels(days, bucketDays, n) {
   return out;
 }
 const AS_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const asDate = (d) => `${asPad(d.getDate())}/${asPad(d.getMonth() + 1)}/${d.getFullYear()}`;
+const asDate = (d) => njFmtDate(d);
 
 // ── refinement filters (priority / area / alarm group) ──
 // The TIME RANGE is the historian query and needs Search. These three are a refinement of the
@@ -221,13 +221,15 @@ function PerformanceCard({ data }) {
         <div className="as-flood">
           <div className="as-flood-h"><span className="eyebrow">Peak 10-minute load per {data.bucket.toLowerCase()}</span>
             <span className="as-flood-leg"><span className="as-flood-thr-sw" /> flood threshold {p.thr}</span></div>
+          <NjChartHover vbW={p.peaks.length} n={p.peaks.length} bars label={"Peak 10-minute load per " + data.bucket.toLowerCase()}
+            at={(k) => ({ t: p.peaks[k].day, rows: [{ name: "Peak load" + (p.peaks[k].peak > p.thr ? " · flood" : ""), color: "var(--slate-400)", v: String(p.peaks[k].peak), u: "alarms / 10 min" }] })}>
           <div className="as-flood-plot">
             <div className="as-flood-thr" style={{ bottom: (p.thr / max) * 100 + "%" }} />
             {p.peaks.map((x, i) => (
-              <div key={i} className={"as-flood-bar" + (x.peak > p.thr ? " over" : "")} style={{ height: Math.max(2, (x.peak / max) * 100) + "%" }}
-                title={x.day + " · peak " + x.peak + " alarms / 10 min" + (x.peak > p.thr ? " · flood" : "")} />
+              <div key={i} className={"as-flood-bar" + (x.peak > p.thr ? " over" : "")} style={{ height: Math.max(2, (x.peak / max) * 100) + "%" }} />
             ))}
           </div>
+          </NjChartHover>
         </div>
         <p className="as-perf-foot"><Icon name="info" size={14} color="var(--slate-400)" /> Metrics without a target are reported, not graded. <button className="linkbtn" onClick={goTargets}>Set targets</button></p>
       </div>
@@ -323,11 +325,14 @@ function PerDayCard({ data }) {
                 <span className="g-lbl">{t}</span>
               </div>
             ))}
+            <NjChartHover vbW={data.perDay.length} n={data.perDay.length} bars style={{ position: "absolute", inset: 0 }} label={"Alarms per " + data.bucket.toLowerCase()}
+              at={(k) => { const d = data.perDay[k]; const m = {}; d.segs.forEach(([l, v]) => { m[l] = (m[l] || 0) + v; });
+                return { t: (data.bucket === "Day" ? "" : "Week of ") + d.day, rows: STAT_LEGEND.map((l) => ({ name: l.label, color: statColor(l.level), v: String(m[l.level] || 0), u: "" })) }; }}>
             <div className="perday-cols">
               {data.perDay.map((d, i) => {
                 const tot = d.segs.reduce((s, [, v]) => s + v, 0);
                 return (
-                  <div className="bar-col" key={i} title={`${data.bucket === "Day" ? "" : "Week of "}${d.day} · ${tot} alarms`}>
+                  <div className="bar-col" key={i}>
                     {tot === 0
                       ? <div className="bar-stack empty" />
                       : (
@@ -344,6 +349,7 @@ function PerDayCard({ data }) {
                 );
               })}
             </div>
+            </NjChartHover>
           </div>
           <div className="perday-x">
             {data.perDay.map((d, i) => {
@@ -677,15 +683,13 @@ function AlarmStatisticsScreen() {
   // other (and cap at today — this is a historical register, there is nothing to count ahead of
   // now), and Search stays disabled with the reason shown, rather than applying a negative span.
   const rangeBad = f.to < f.from;
+  const custom = f.preset === "custom";
   // applying a range is a query against the alarm historian, so it gets a skeleton
   const loadingStats = useNjLoading([applied]);
   return (
     <AppShell active="alarms" title="Alarms" crumbs={["Statistics"]} statusLevel="critical" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
-          <div>
-            <p className="pagehead-sub">How often alarms occur, and where, over a chosen period</p>
-          </div>
           <div className="pagehead-right"><AlarmTabs active="Statistics" /></div>
         </div>
       </div>
@@ -701,33 +705,35 @@ function AlarmStatisticsScreen() {
               <button className={"seg" + (f.preset === "custom" ? " active" : "")} onClick={() => setF((s) => ({ ...s, preset: "custom" }))}>Custom</button>
             </div>
           </span>
-          <span className="fbar-div" />
-          <span className="fbar-group">
+          {/* the typed range, the typed times and Reset / Apply only while Custom is picked:
+              presets apply on click and need none of them */}
+          {custom && <span className="fbar-div" />}
+          {custom && <span className="fbar-group">
             <span className="lbl">Custom range</span>
             <span className="fbar-pair">
               <span className="dateinput"><input type="date" aria-label="Range start date" value={f.from} max={f.to} onChange={set("from")} /></span>
               <Icon name="arrow-right" size={14} color="var(--slate-400)" />
               <span className="dateinput"><input type="date" aria-label="Range end date" value={f.to} min={f.from > AS_ISO(AS_END) ? undefined : f.from} max={AS_ISO(AS_END)} onChange={set("to")} /></span>
             </span>
-          </span>
+          </span>}
           <span className="fbar-div" />
           <span className="fbar-group">
             <span className="lbl"><Icon name="clock" size={16} color="var(--slate-500)" /> Time of day</span>
             <div className="segmented">
               {AS_TOD.map((t) => <button key={t.k} className={"seg" + (tod === t.k && !dirty ? " active" : "")} onClick={() => pickTod(t)}>{t.label}</button>)}
             </div>
-            <span className="fbar-pair">
+            {custom && <span className="fbar-pair">
               <span className="dateinput"><input type="time" aria-label="Time of day from" value={f.t0} onChange={set("t0")} /></span>
               <Icon name="arrow-right" size={14} color="var(--slate-400)" />
               <span className="dateinput"><input type="time" aria-label="Time of day to" value={f.t1} onChange={set("t1")} /></span>
-            </span>
+            </span>}
           </span>
           <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
             <ExportMenu name="alarm statistics" />
-              <button className="btn btn-secondary" disabled={!dirty} onClick={() => setF(applied)}>Reset</button>
+            {custom && <button className="btn btn-secondary" disabled={!dirty} title={dirty ? undefined : "Nothing typed yet"} onClick={() => setF(applied)}>Reset</button>}
             {/* presets apply on click; only a typed custom range waits for this button, and says so beside it */}
             {dirty && !rangeBad && <span className="as-pend" role="status">Not applied yet</span>}
-            <button className="btn btn-primary" disabled={!dirty || rangeBad} title={rangeBad ? "End date is before the start date" : dirty ? undefined : "Presets apply at once; type a custom range to use this"} onClick={() => setApplied({ ...f })}><Icon name="search" size={16} /> Apply range</button>
+            {custom && <button className="btn btn-primary" disabled={!dirty || rangeBad} title={rangeBad ? "End date is before the start date" : dirty ? undefined : "Presets apply at once; type a custom range to use this"} onClick={() => setApplied({ ...f })}><Icon name="search" size={16} /> Apply range</button>}
           </div>
         </div>
         <div className="filterbar as-fbar2">
@@ -800,9 +806,6 @@ function AlarmTabPlaceholder({ tab }) {
     <AppShell active="alarms" title="Alarms" crumbs={[tab]} statusLevel="critical" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
-          <div>
-            <p className="pagehead-sub">This view is queued for redesign</p>
-          </div>
           <div className="pagehead-right"><AlarmTabs active={tab} /></div>
         </div>
       </div>

@@ -66,13 +66,13 @@ function EquipmentDialog({ equip: equip0 }) {
     (equip.setpoints || []).forEach((s) => { if (sp[s.key] !== spSaved[s.key]) rows.push({ label: s.l, from: spSaved[s.key], to: sp[s.key], unit: s.u, min: s.min, max: s.max }); });
     (equip.limits || []).forEach((l, i) => ["hi", "lo"].forEach((w) => { const k = w + i; if (lim[k] !== limSaved[k]) rows.push({ label: l.l.split(" · ")[0] + " · " + (w === "hi" ? "high" : "low") + " alarm", from: limSaved[k], to: lim[k], unit: l.u }); }));
     openDialog(<WriteConfirmDialog title={"Apply changes to " + equip.name + "?"} tag={equip.tag} rows={rows}
-      onConfirm={(cm) => { setSpSaved(sp); setLimSaved(lim); njToast(rows.length + (rows.length === 1 ? " change" : " changes") + " applied on " + equip.tag + (cm ? " · comment saved" : "") + ".", "Maneuver history", () => { closeAllDialogs(); window.__njNavigate && window.__njNavigate("maneuver"); }); }} />);
+      onConfirm={(cm) => { setSpSaved(sp); setLimSaved(lim); njToast(rows.length + (rows.length === 1 ? " change" : " changes") + " applied · " + equip.tag + (cm ? " · comment saved" : ""), "Maneuver history", () => { closeAllDialogs(); window.__njNavigate && window.__njNavigate("maneuver"); }); }} />);
   };
   const editable = (equip.setpoints || []).length + (equip.limits || []).length > 0;
   const kind = EQ_KIND[equip.kind] || EQ_KIND.sensor;
   const tabDefs = [{ id: "Overview", icon: "monitor" }];
   if (equip.trend) tabDefs.push({ id: "Trend", icon: "activity" });
-  tabDefs.push({ id: "Alarms", icon: "bell" }, { id: "Log", icon: "history" }, { id: "Notes", icon: "sticky-note" });
+  tabDefs.push({ id: "Alarms", icon: "bell" }, { id: "Log", icon: "history" }, { id: "Notes", icon: "notebook-pen" });
   if (["pump", "blower", "drumfilter"].includes(equip.kind)) tabDefs.push({ id: "Maintenance", icon: "wrench" });
   tabDefs.push({ id: "Admin", icon: "shield" });
 
@@ -169,7 +169,7 @@ function EquipmentDialog({ equip: equip0 }) {
             </div>
             <TrendChart
               data={genTrend(equip.trend.seed || 1, equip.trend.base, equip.trend.amp)}
-              unit={equip.trend.unit} color={equip.trend.color || "var(--primary)"}
+              unit={equip.trend.unit} color={equip.trend.color || "var(--primary)"} name={equip.trend.label || (equip.primary && equip.primary.l)}
               hi={equip.trend.hi} lo={equip.trend.lo} />
             <div className="eq-trend-legend">
               {equip.trend.hi != null && <span className="ci"><span className="dash warn" /> High alarm {equip.trend.hi} {equip.trend.unit}</span>}
@@ -217,11 +217,11 @@ function EquipmentDialog({ equip: equip0 }) {
           ? <React.Fragment><Icon name={err ? "alert-triangle" : "pencil"} size={14} /> {err || (nSp + nLim) + " unsaved " + (nSp + nLim === 1 ? "change" : "changes")}</React.Fragment>
           : <React.Fragment><Icon name="user" size={14} /> Last change · E. Sørensen · {eqLastChange()}</React.Fragment>}</span>
         {/* the footer is fixed per dialog, never per state: a unit with something to edit always
-            shows Cancel + Save (Save disabled until a change); one with nothing to edit shows Close */}
+            shows Cancel + Apply (Apply disabled until a change); one with nothing to edit shows Close */}
         {editable ? (
           <div className="sn-foot-r">
             <button className="btn btn-secondary" onClick={requestCloseDialog}>Cancel</button>
-            <button className="btn btn-primary" disabled={!dirty || !!err} title={!dirty ? "No changes to save" : err || undefined} onClick={saveAll}>Save…</button>
+            <button className="btn btn-primary" disabled={!dirty || !!err} title={!dirty ? "No changes to apply" : err || undefined} onClick={saveAll}>Apply…</button>
           </div>
         ) : <button className="btn btn-secondary" onClick={closeDialog}>Close</button>}
       </div>

@@ -153,7 +153,7 @@ function StartScreen() {
           cards: {
             o2: <KpiCard label="Min O₂ sat" value={o2MinTank ? o2MinTank.o2.toFixed(1) : "—"} unit="%"
                 delta={o2MinTank ? `Tank ${o2MinTank.n} · emergency O₂ limit ${o2MinTank.emgLimit} %` : "no active tanks"}
-                deltaDir={o2St === "critical" ? "alarm" : o2St === "high" ? "warn" : "flat"} icon="droplet" onClick={() => goFishTank(o2MinTank && o2MinTank.n)} />,
+                deltaDir={o2St === "critical" ? "alarm" : o2St === "high" ? "warn" : "flat"} accent={window.o2Color && o2MinTank ? window.o2Color(o2MinTank.o2, o2MinTank) : undefined} icon="droplet" onClick={() => goFishTank(o2MinTank && o2MinTank.n)} />,
             // Facility-scoped page: the TOTAL comes from the tank REGISTER (26 tanks across five
             // departments), never from TANK_PANELS — that is the DPT1 instrumented fixture, and
             // reading it here reported "3 of 4" on a page headed Facility overview. Deactivation is
@@ -229,7 +229,7 @@ function StartScreen() {
         "notes": (
           <div className="card dash-notes">
             <div className="card-head">
-              <div className="card-head-l"><Icon name="sticky-note" size={16} color="var(--slate-600)" /><span className="card-title">Notes</span>
+              <div className="card-head-l"><Icon name="notebook-pen" size={16} color="var(--slate-600)" /><span className="card-title">Notes</span>
                 {newNoteIds.length > 0 && <span className="dash-al-count">{newNoteIds.length} new</span>}</div>
               <button className="linkbtn" onClick={() => window.openNotes && window.openNotes()}>All notes <Icon name="chevron-right" size={14} /></button>
             </div>
@@ -258,7 +258,7 @@ function StartScreen() {
               <div className="card-head-l"><Icon name="history" size={16} color="var(--slate-600)" /><span className="card-title">Maneuver history</span></div>
               <button className="linkbtn" onClick={() => window.__njNavigate && window.__njNavigate("maneuver")}>View all <Icon name="chevron-right" size={14} /></button>
             </div>
-            <table className="tbl dash-mvr-tbl">
+            <table className="tbl tbl-compact dash-mvr-tbl">
               <thead>
                 <tr><th>Date / time</th><th>Area</th><th>Maneuver</th><th>Change</th><th>User</th></tr>
               </thead>

@@ -103,7 +103,7 @@ function SnChart({ data, unit, limits, hours, d }) {
   const line = data.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" ");
   const ticks = [max, (max + min) / 2, min];
   const xl = [ "−" + hours + " h", "−" + hours / 2 + " h", "now"];
-  return (
+  const svg = (
     <svg className="trend-chart sn-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={"Last " + hours + " h"}>
       {ticks.map((t, i) => <g key={i}><line x1={padL} y1={y(t)} x2={W - padR} y2={y(t)} stroke="var(--slate-100)" /><text className="tc-ylbl" x={padL - 8} y={y(t) + 3} textAnchor="end">{snFmt(t, d)}</text></g>)}
       {limits.map((l) => (
@@ -117,6 +117,8 @@ function SnChart({ data, unit, limits, hours, d }) {
       {xl.map((t, i) => <text key={i} className="tc-xlbl" x={padL + (i / 2) * (W - padL - padR)} y={H - 6} textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"}>{t}</text>)}
     </svg>
   );
+  return <NjChartHover vbW={W} padL={padL} padR={padR} n={data.length} label={"Last " + hours + " h"}
+    at={(k) => ({ t: njAgoLabel(k, data.length, hours), rows: [{ name: "Measured", color: "var(--chart-1)", v: snFmt(data[k], d), u: unit }] })}>{svg}</NjChartHover>;
 }
 
 function snPenId(tag) { const c = window.TREND_BY_TAG && TREND_BY_TAG[tag]; return (c && c.tag) || tag; }
@@ -156,7 +158,7 @@ function SensorOverview({ s, cfg, draft, setDraft, alarm, supp, canLim }) {
             const l = draft.limits[k], open = cfg.limits[k].access === "edit" && cfg.limits[k].v != null, ed = open && canLim, ask = open && njViewing();
             const tone = k === "hihi" || k === "lolo" ? "crit" : "warn";
             return (
-              <label key={k} className="de-field sn-limf" title={ed || ask ? undefined : open ? "Needs the Change Alarm Limits permission" : "View only"}>
+              <label key={k} className="de-field sn-limf" title={ed || ask ? undefined : open ? "Needs the Change alarm limits permission" : "View only"}>
                 <span className="de-field-l"><span className={"sn-lim-k " + tone}>{sh}</span> {name}</span>
                 {ed || ask
                   ? <NjNumIn value={l.v} unit={cfg.unit || s.unit} label={name + " limit"} disabled={!ed} viewAsk="change alarm limits" onChange={(v) => setDraft({ ...draft, limits: { ...draft.limits, [k]: { ...l, v } } })} />
@@ -229,7 +231,11 @@ function SensorAdminTab({ s, draft, setDraft, can }) {
       <p className="caption sn-cap">Every reading from this transmitter is scaled to this range. Match it to the instrument's own range.</p>
       <div className="eqx-h eqx-h2"><Icon name="sliders-horizontal" size={14} /> Alarm limits</div>
       <table className="eqx-tbl sn-adm">
-        <thead><tr><th>Limit</th><th>Value</th><th>Operators</th><th>On delay</th><th>Off delay</th></tr></thead>
+        <thead><tr><th>Limit</th>
+          <th>Value <NjInfoTip size={12} text="Leave empty to turn the limit off." /></th>
+          <th>Operators <NjInfoTip size={12} text="Edit: operators see and change it. View: operators see it. Hidden: shown here only, still alarms." /></th>
+          <th>On delay <NjInfoTip size={12} text="How long the value must stay past the limit before the alarm raises." /></th>
+          <th>Off delay <NjInfoTip size={12} text="How long the value must stay back inside the limit before the alarm returns." /></th></tr></thead>
         <tbody>{SN_KINDS.map(([k, name, sh]) => {
           const l = draft.limits[k];
           return (
@@ -242,8 +248,7 @@ function SensorAdminTab({ s, draft, setDraft, can }) {
             </tr>);
         })}</tbody>
       </table>
-      <p className="caption sn-cap">Empty value = limit off. Edit: operators see and change it. View: operators see it. Hidden: shown here only, still alarms. On delay = how long the value must stay past the limit before the alarm raises; off delay = how long back inside before it returns.</p>
-      {!can && <p className="caption sn-cap">{njViewing() ? "Sign in to change the sensor configuration." : "Changing sensor configuration needs the Configure Sensors permission (Settings · Roles)."}</p>}
+      {!can && <p className="caption sn-cap">{njViewing() ? "Sign in to change the sensor configuration." : "Changing sensor configuration needs the Configure sensors permission (Settings · Roles)."}</p>}
     </div>
   );
 }
@@ -271,11 +276,11 @@ function SensorDialog({ s }) {
     if (onT) { trendStore.remove(snPenId(s.tag)); njToast((s.name || s.tag) + " removed from Trends"); }
     else njSendToTrend(s.tag, { name: s.name, unit: cfg.unit || s.unit, value: String(s.value), group: s.group });
   };
-  const tabs = [["Overview", "monitor"], ["Alarms", "bell"], ["Notes", "sticky-note"], ["Log", "history"], ["Admin", "shield"]];
+  const tabs = [["Overview", "monitor"], ["Alarms", "bell"], ["Notes", "notebook-pen"], ["Log", "history"], ["Admin", "shield"]];
   const d = snDec(s.value);
   // re-sync after a save (cfg object changes identity); keeps unsaved edits otherwise
   React.useEffect(() => { if (!dirty) setDraft(cfg); }, [JSON.stringify(cfg)]);
-  const doSave = () => { const n = sensorStore.save(s.tag, draft, cfg); njToast(n + (n === 1 ? " change" : " changes") + " saved on " + s.tag + "."); };
+  const doSave = () => { const n = sensorStore.save(s.tag, draft, cfg); njToast(n + (n === 1 ? " change" : " changes") + " applied · " + s.tag); };
   // Save goes through the shared write confirmation; a range change is called out because it
   // rescales every reading of this sensor
   const save = () => {
@@ -318,7 +323,7 @@ function SensorDialog({ s }) {
         {editable ? (
           <div className="sn-foot-r">
             <button className="btn btn-secondary" onClick={requestCloseDialog}>Cancel</button>
-            <button className="btn btn-primary" disabled={!dirty || !!err} title={!dirty ? "No changes to save" : err || undefined} onClick={save}>Save…</button>
+            <button className="btn btn-primary" disabled={!dirty || !!err} title={!dirty ? "No changes to apply" : err || undefined} onClick={save}>Apply…</button>
           </div>
         ) : <button className="btn btn-secondary" onClick={closeDialog}>Close</button>}
       </div>

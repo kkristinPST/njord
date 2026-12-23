@@ -57,8 +57,8 @@ function ffScrewFed(t, s) {
   const sc = ffScrewList(t)[s - 1] || { share: 100 };
   return (t.fed || 0) * (sc.share != null ? sc.share : 100) / 100 * (ffRunning(t, s) ? 1 : FF_STOP_FRAC);
 }
-// Manual feeder control. Off in the template (customers left screws in Manual and reported
-// feeding as broken), so it is a permission no role has by default — sites that want it grant
+// Manual feeder control. Supervisor only by default (customers left screws in Manual and reported
+// feeding as broken, so operators do not get it) — sites that want more grant
 // "Fish Feeding · Manual Feeder Control". Manual ALWAYS carries a reason and a return-to-Auto
 // time; there is no open-ended Manual. Without the permission the dialog only shows state.
 const FF_MAN_REASONS = ["Empty feed silo", "Refill feeder", "Calibration", "Other"];
@@ -84,7 +84,7 @@ function FfManualDialog({ n, s, running }) {
     if (!why) return;
     feedSet(n, ffKey("mode", s), { run: running, reason: why, until, at: now });
     closeDialog();
-    ffLog("Tank " + n + " FDR" + s + " set to Manual · " + why + " · back to Auto at " + ffClock(until) + ".");
+    ffLog("Tank " + n + " FDR" + s + " set to Manual · " + why + " · back to Auto at " + ffClock(until));
   };
   return (
     <Dialog width={440}>
@@ -110,7 +110,7 @@ function FfManualDialog({ n, s, running }) {
 function FfControl({ n, s, ft }) {
   // every session sees the Auto / Manual control: a viewer's click asks to sign in, a role
   // without Manual Feeder Control sees the buttons disabled with the reason (it used to be hidden,
-  // so the control could not be found at all: the permission is off for every role by default)
+  // so the control could not be found at all; by default only Supervisor has the permission)
   const manGate = () => njGate("Fish Feeding", "Manual Feeder Control", "control the feeder by hand");
   const manAttrs = () => njGateAttrs("Fish Feeding", "Manual Feeder Control", "control the feeder by hand");
   const m = ffMode(n, s);
@@ -119,14 +119,14 @@ function FfControl({ n, s, ft }) {
     title={(m.run ? "Stop" : "Start") + " FDR" + s + "?"}
     message={m.run ? "The screw stops until you start it or it returns to Auto." : "The screw runs continuously until you stop it or it returns to Auto. Feed delivered is not planned for."}
     detail={"Tank " + n + " · Manual · " + m.reason} confirmLabel={m.run ? "Stop" : "Start"}
-    onConfirm={() => { feedSet(n, ffKey("mode", s), Object.assign({}, m, { run: !m.run })); ffLog("Tank " + n + " FDR" + s + (m.run ? " stopped" : " started") + " manually."); }} />);
+    onConfirm={() => { feedSet(n, ffKey("mode", s), Object.assign({}, m, { run: !m.run })); ffLog("Tank " + n + " FDR" + s + (m.run ? " stopped" : " started") + " manually"); }} />);
   const toAuto = () => manGate() && openDialog(<ConfirmDialog
     title={"Return FDR" + s + " to Auto?"} message="The feed calculation takes over again and catches up on today's plan."
     detail={"Tank " + n} confirmLabel="Return to Auto"
-    onConfirm={() => { feedSet(n, ffKey("mode", s), null); ffLog("Tank " + n + " FDR" + s + " returned to Auto."); }} />);
+    onConfirm={() => { feedSet(n, ffKey("mode", s), null); ffLog("Tank " + n + " FDR" + s + " returned to Auto"); }} />);
   if (!m) return (
     <div className="ffc ffc-auto">
-      <div className="ffc-txt"><span className="ffc-mode">Auto</span><span className="caption">The feed calculation starts and stops this screw.</span></div>
+      <div className="ffc-txt"><span className="ffc-mode">Auto <NjInfoTip text="The feed calculation starts and stops this screw." /></span></div>
       <button className="btn btn-secondary btn-sm" onClick={() => manGate() && openDialog(<FfManualDialog n={n} s={s} running={running} />)} {...manAttrs()}>Switch to Manual</button>
     </div>
   );
@@ -150,7 +150,7 @@ function ffFedTotal(t) { return ffAutoFed(t) + ffHand(t.n); }
 function ffRegisterHand(n, tag) {
   njEditParam({ tag: tag || ("DPT1-FTA" + n), label: "Hand feed · Tank " + n, value: 0, unit: "kg", min: 0, max: 50, step: 0.1, group: "Feeding",
     onApply: (v) => { const kg = Number(v) || 0; if (kg <= 0) return; ffHandAdd(n, kg);
-      njToast("Hand feed registered on Tank " + n + " · " + kg.toFixed(1) + " kg.", "Undo", () => ffHandAdd(n, -kg)); } });
+      njToast("Hand feed registered · Tank " + n + " · " + kg.toFixed(1) + " kg", "Undo", () => ffHandAdd(n, -kg)); } });
 }
 function FeederDialog({ n, s = 1, hyflow }) {
   useFeed();
@@ -188,7 +188,7 @@ function FeederDialog({ n, s = 1, hyflow }) {
   const fdSave = () => { if (fdErr) return; if (!njGate("Fish Feeding", "Edit Feed Settings", "change feeder settings")) return; // the shared write confirmation (old -> new, range, comment), as every other plant write
     const rows = chg.map((k) => ({ label: FD_F[k].l, from: saved[k], to: dr[k], unit: FD_F[k].u, min: FD_F[k].min, max: FD_F[k].max }));
     openDialog(<WriteConfirmDialog title={"Apply changes to Tank " + n + " feeder " + s + "?"} tag={"Tank " + n + " · Feeder " + s} rows={rows}
-      onConfirm={(cm) => { chg.forEach((k) => feedSet(n, ffKey(k, s), dr[k])); njToast(chg.length + (chg.length === 1 ? " change" : " changes") + " applied · Tank " + n + " feeder " + s + (cm ? " · comment saved" : "") + "."); }} />); };
+      onConfirm={(cm) => { chg.forEach((k) => feedSet(n, ffKey(k, s), dr[k])); njToast(chg.length + (chg.length === 1 ? " change" : " changes") + " applied · Tank " + n + " feeder " + s + (cm ? " · comment saved" : "")); }} />); };
   const fdNumF = (k) => <NjNumIn value={dr[k]} unit={FD_F[k].u} bad={fdBad(k)} label={FD_F[k].l} disabled={njViewing()} viewAsk="change feeder settings" onChange={(v) => setDr((p) => ({ ...p, [k]: v }))} />;
 
   const fdNum = (v, u, d = 1) => (v == null ? "—" : v.toFixed(d) + " " + u);
@@ -212,7 +212,7 @@ function FeederDialog({ n, s = 1, hyflow }) {
         {/* status + current target hero */}
         <div className="fd-hero">
           <span className={"fd-state " + (fdState === "run" ? "run" : "paused")}>
-            <Dot level={fdState === "run" ? "ok" : "diagnostic"} size={9} /> {fdState === "paused" ? "Tank paused" : (fdMan ? "Manual · " : "") + (fdState === "stopped" ? "Stopped" : "In operation")}
+            <Dot level={fdState === "run" ? "ok" : "diagnostic"} size={9} /> {fdState === "paused" ? (fdTank && fdTank.active === false ? "Deactivated" : "Tank paused") : (fdMan ? "Manual · " : "") + (fdState === "stopped" ? "Stopped" : "In operation")}
           </span>
           <div className="fd-hero-target">
             <span className="fd-hero-l">Current target</span>
@@ -227,7 +227,15 @@ function FeederDialog({ n, s = 1, hyflow }) {
           <div className="fd-progress-bar"><div className="fd-progress-fill" style={{ width: Math.min(100, pct) + "%" }} /></div>
           <span className="data fd-progress-pct">{pct.toFixed(1)} %</span>
         </div>
-        {!paused && fdTank && <FfControl n={n} s={s} ft={fdTank} />}
+        {/* the mode switch writes at once; everything below it waits for Apply. Kept as its own
+            labelled block so Cancel is not read as undoing a switch to Manual. */}
+        {!paused && fdTank && (
+          <section className="fd-now" aria-labelledby={"fd-now-h-" + n + "-" + s}>
+            <div className="fd-sec-eyebrow" id={"fd-now-h-" + n + "-" + s}>Takes effect now</div>
+            <FfControl n={n} s={s} ft={fdTank} />
+          </section>
+        )}
+        <div className="fd-sec-eyebrow fd-save-h">Settings · take effect on Apply</div>
 
         {/* ESSENTIAL: feed type + calibration surfaced (never hidden) */}
         <div className="fd-essential">
@@ -280,7 +288,7 @@ function FeederDialog({ n, s = 1, hyflow }) {
         <span className={"dlg-foot-meta" + (fdErr ? " sn-err" : "")}>{chg.length > 0 && <React.Fragment><Icon name={fdErr ? "alert-triangle" : "pencil"} size={14} /> {fdErr || chg.length + " unsaved " + (chg.length === 1 ? "change" : "changes")}</React.Fragment>}</span>
         <div className="sn-foot-r">
           <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>
-          <button className="btn btn-primary" disabled={!chg.length || !!fdErr} title={!chg.length ? "No changes to save" : undefined} onClick={fdSave} {...njGateAttrs("Fish Feeding", "Edit Feed Settings", "change feeder settings", !chg.length || !!fdErr)}>Save</button>
+          <button className="btn btn-primary" disabled={!chg.length || !!fdErr} title={!chg.length ? "No changes to apply" : undefined} onClick={fdSave} {...njGateAttrs("Fish Feeding", "Edit Feed Settings", "change feeder settings", !chg.length || !!fdErr)}>Apply</button>
         </div>
       </div>
     </Dialog>
@@ -440,7 +448,7 @@ function FeedDistributionDialog({ n, todayTarget }) {
   };
   const del = () => {
     if (!sel || !curveGate("delete a feed curve")) return;
-    openDialog(<ConfirmDialog title="Delete curve" tone="danger" message={"Delete \u201c" + sel.name + "\u201d? This cannot be undone."} confirmLabel="Delete"
+    openDialog(<ConfirmDialog title="Delete curve?" tone="danger" message={"Delete \u201c" + sel.name + "\u201d? This cannot be undone."} confirmLabel="Delete"
       onConfirm={() => { feedCurveRemove(sel.id); setSelId(null); if (window.njToast) window.njToast("Curve \u201c" + sel.name + "\u201d deleted"); }} />);
   };
   const openPicker = () => openDialog(<CurvePickerDialog selId={selId} onPick={(c) => { loadCurve(c); closeDialog(); }} />);
@@ -452,11 +460,11 @@ function FeedDistributionDialog({ n, todayTarget }) {
   // ONE commit: the Enabled / Disabled switch above already decides whether the custom curve is
   // active. "Commit" and "Commit & activate" used to run the same code.
   const commit = () => {
-    if (!curveGate("commit the feed distribution")) return;
+    if (!curveGate("apply the feed distribution")) return;
     feedSetDist(n, vals, custom);
     closeDialog();
     if (window.njToast) window.njToast(
-      "Feed distribution committed for Tank " + n + (custom ? " · custom curve active" : " · even 24 h"),
+      "Feed distribution applied · Tank " + n + (custom ? " · custom curve active" : " · even 24 h"),
       "Maneuver history", () => window.__njNavigate && window.__njNavigate("maneuver"));
   };
 
@@ -546,7 +554,7 @@ function FeedDistributionDialog({ n, todayTarget }) {
         <span className="dlg-foot-meta"><Icon name="info" size={14} /> {custom ? "Custom curve: normalised to 100 % across 24 h" : "Even distribution, 4.17 % per hour"}</span>
         <div className="sn-foot-r">
           <button className="btn btn-secondary" onClick={requestCloseDialog}>{dirty ? "Cancel" : "Close"}</button>
-          <button className="btn btn-primary" onClick={commit} disabled={!dirty} title={dirty ? undefined : "Nothing changed yet"} {...njGateAttrs("Fish Feeding", "Edit Feed Curves", "commit the feed distribution", !dirty)}><Icon name="check" size={16} /> Commit</button>
+          <button className="btn btn-primary" onClick={commit} disabled={!dirty} title={dirty ? undefined : "Nothing changed yet"} {...njGateAttrs("Fish Feeding", "Edit Feed Curves", "apply the feed distribution", !dirty)}><Icon name="check" size={16} /> Apply</button>
         </div>
       </div>
     </Dialog>

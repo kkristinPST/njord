@@ -1325,3 +1325,83 @@ aside.sidebar :focus-visible { outline-color: var(--focus-ring-chrome); }
 .rb-lvl, .rb-lvl.lvl-facility, .rb-lvl.lvl-dept { background: var(--slate-100); color: var(--slate-600); }
 /* Paging groups: a recipient's name wraps instead of being cut to "Duty pho…" */
 .dl-tbl .oc-pc-n { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+
+/* decisions 2026-12-23 forms */
+/* info tip: a caption moved into a tooltip (NjInfoTip) */
+.nj-infotip { display: inline-flex; align-items: center; vertical-align: middle; color: var(--slate-400); cursor: help; border-radius: 4px; margin-left: 2px; }
+.nj-infotip:hover { color: var(--fg); }
+.nj-infotip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; color: var(--fg); }
+th .nj-infotip { margin-left: 4px; text-transform: none; }
+.ftd-actions .ftd-tip { align-self: center; margin-left: 2px; }
+/* feeder dialog: the mode switch writes at once, so it sits in its own labelled block */
+.fd-now { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-lg, 10px); background: var(--slate-50); border: 1px solid var(--border); }
+.fd-now .ffc { background: var(--surface); }
+.fd-save-h { margin-bottom: -8px; }
+/* a confirmation that needs one more field (e.g. a reason): left-aligned under the message */
+.dlg-confirm-extra { align-self: stretch; text-align: left; margin-top: 4px; }
+.dlg-confirm-extra .form-row { margin: 0; }
+/* report builder: actions bottom right under both columns */
+.rbd-foot { margin-top: 16px; }
+.rbd-foot .rbd-why:empty { display: none; }
+/* on-call roster: day tabs (NjTabs); a dot marks a date with changes */
+.ocr-days-tabs { margin-bottom: 12px; }
+.nj-tab.ocr-day-has { position: relative; }
+.nj-tab.ocr-day-has::after { content: ""; position: absolute; top: 6px; right: 5px; width: 5px; height: 5px; border-radius: 999px; background: var(--primary); }
+.nj-tab:disabled { opacity: .45; cursor: default; }
+.nj-tab:disabled:hover { background: none; color: var(--slate-600); }
+/* MBBR: the dose formula behind a disclosure; the chart's x axis carries its own title */
+.mb-model-sum { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--primary-text); list-style: none; }
+.mb-model-sum::-webkit-details-marker { display: none; }
+.mb-model-sum:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.mb-model[open] .mb-model-sum { margin-bottom: 6px; }
+.cmc-ax-t { font-weight: 600; }
+/* report sheet footer: printouts only, not on screen */
+.rv-foot-note { display: none; }
+@media print { .rv-foot-note { display: block; } }
+
+/* decisions 2026-12-23 process */
+/* 19: alarm guidance note on one line; full text in the tooltip and the alarm drawer */
+.al-note { align-items: center; min-width: 0; max-width: 340px; }
+.al-note-t { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+/* 18: one hover readout for every chart (time + value per series), NjChartHover in trends.jsx */
+.nj-ch { position: relative; outline: none; }
+.nj-ch:focus-visible { box-shadow: 0 0 0 2px var(--focus-ring, var(--primary)); border-radius: 4px; }
+.nj-ch-x { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--slate-400); pointer-events: none; }
+.nj-ch-ro { position: absolute; top: 4px; margin: 0 8px; min-width: 140px; max-width: 280px; padding: 6px 10px; pointer-events: none; z-index: 3;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 18px rgba(15,24,43,.16); font-size: 12px; }
+.nj-ch-t { font-weight: 700; color: var(--fg); margin-bottom: 2px; white-space: nowrap; }
+.nj-ch-r { display: flex; align-items: center; gap: 6px; line-height: 1.6; }
+.nj-ch-sw { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.nj-ch-nm { color: var(--slate-600); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nj-ch-v { font-weight: 700; color: var(--fg); white-space: nowrap; }
+.nj-ch-v .u { font-weight: 400; color: var(--slate-500); }
+html[data-theme="dark"] .nj-ch-nm { color: var(--fg-muted); }
+.nj-ch:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; box-shadow: none; }
+
+/* decisions 2026-12-23 global */
+/* Table density (decision 17): two densities only. REGULAR is the plain .tbl (12px 14px cells,
+   37 px header). COMPACT (.tbl-compact) is for alarm lists, logs and event tables, where rows are
+   scanned in bulk. The old per-table paddings (dash maneuver 10px, mortality 12/10/16, duty list
+   10/12, rationalization and biofilter/trial logs 4/10) map onto one of these two. */
+:root { --tbl-pad-y: 12px; --tbl-pad-x: 14px; --tbl-pad-y-c: 6px; --tbl-pad-x-c: 12px; --tbl-th-pad-y-c: 8px; }
+.tbl.tbl-compact > thead > tr > th { padding: var(--tbl-th-pad-y-c) var(--tbl-pad-x-c); }
+.tbl.tbl-compact > tbody > tr > td { padding: var(--tbl-pad-y-c) var(--tbl-pad-x-c); }
+/* regular tables that carried their own padding */
+.tbl.dfr-tbl th, .tbl.dfr-tbl td, .tbl.dfr-tbl th:first-child, .tbl.dfr-tbl td:first-child,
+.tbl.dl-tbl > tbody > tr > td { padding: var(--tbl-pad-y) var(--tbl-pad-x); }
+/* the user's Compact preference (body.nj-compact, app.css) already tightens every table to 6px 12px */
+body.nj-compact { --tbl-pad-y: var(--tbl-pad-y-c); --tbl-pad-x: var(--tbl-pad-x-c); }
+/* 7: Trends opened from a tank hides the rest of the working set; a hidden signal row stays readable
+   (AA): grey swatch + eye-off icon carry "hidden", the text is muted, not faded */
+.an-pen.hidden { opacity: 1; }
+.an-pen.hidden :is(.an-pen-name, .an-pen-tag, .an-pen-unit) { color: var(--fg-muted); }
+.an-pen.hidden .an-pen-val .data { color: var(--fg-muted) !important; }
+/* 1: DPT1 densities now reach two digits (13.6 kg/m³): the calculated density cell lets its unit
+   drop to a second line instead of clipping it */
+.tank-readouts.three .ro-hero:not(.ro-click) .ro-val { white-space: normal; }
+/* 7: a tank's trend opens with its O₂ pen focused; in dark the focused row's tint took the slate-400
+   tag and stat labels under AA */
+html[data-theme="dark"] .an-pen.focus :is(.an-pen-tag, .an-pen-tag .tag, .an-pen-stat i) { color: var(--fg-muted); }
+
+/* timestamps in alarm and maneuver tables stay on one line */
+.tbl td > .data.td-strong { white-space: nowrap; }

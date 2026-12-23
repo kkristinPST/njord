@@ -26,22 +26,22 @@ function MvrChange({ from, to }) {
 
 // seeded an hour before the facility clock (NJ_NOW 13:02), so no entry is later than "now"
 const MVR_LOG = [
-  { t: "04 Mar 2026 · 12:52:41", area: "DPT1 Fish Tank 2",      tag: "DPT1-FTA2-QT1", sig: "O₂ saturation setpoint",        from: "92.0 %",     to: "94.0 %", op: "E. Sørensen", cm: "Raised after morning biometry, fish showing higher activity" },
-  { t: "04 Mar 2026 · 12:48:09", area: "DPT1 Fish Tank 2",      tag: "DPT1-FTA2-CV1", sig: "Control valve mode",            from: "Auto",       to: "Manual",     op: "E. Sørensen", cm: "Manual control for diffuser line inspection" },
-  { t: "04 Mar 2026 · 12:41:55", area: "DPT2 MBBR",             tag: "DPT2-MBR0-PU1", sig: "Biofilter recirculation pump",  from: "Stopped",    to: "Running",    op: "A. Birkeland", cm: "" },
-  { t: "04 Mar 2026 · 12:30:18", area: "DPT1 Drum filter",      tag: "DPT1-DRF0-MO1", sig: "Backwash interval",             from: "18 min",     to: "12 min", op: "M. Haugen", cm: "ΔP rising faster than normal, shortening cycle" },
-  { t: "04 Mar 2026 · 12:22:46", area: "DPT2 CO₂-stripper",     tag: "DPT2-STR1-FN2", sig: "Stripper fan 2 manual override",from: "Auto 60 %",  to: "Manual 85 %", op: "M. Haugen", cm: "Forced to 85 %, CO₂ above 12 mg/L on header" },
-  { t: "04 Mar 2026 · 12:05:30", area: "DPT1 Fish Tank 3",      tag: "DPT1-FTA3-LT1", sig: "Water level setpoint",          from: "204 cm",     to: "210 cm", op: "E. Sørensen", cm: "Compensating for grading transfer volume" },
-  { t: "04 Mar 2026 · 11:58:12", area: "Start Feeding · Tank 4",tag: "DPT1-FTA4-FD1", sig: "Feeding program",               from: "Paused",     to: "Resumed",    op: "E. Sørensen", cm: "Feeding resumed after tank inspection" },
-  { t: "04 Mar 2026 · 11:44:03", area: "DPT1 Lye Dosing",       tag: "DPT1-DNA0-PU1", sig: "Lye dosing pump",               from: "Manual",     to: "Auto",     op: "M. Haugen", cm: "" },
-  { t: "04 Mar 2026 · 11:31:27", area: "DPT2 Pump Sump",        tag: "DPT2-SMP0-PU2", sig: "Lift pump 2",                   from: "Running",    to: "Stopped",    op: "A. Birkeland", cm: "Stopped for impeller check, work order WO-2261" },
-  { t: "04 Mar 2026 · 11:15:50", area: "DPT1 Fish Tank 1",      tag: "DPT1-FTA1-QT1", sig: "O₂ saturation setpoint",        from: "90.0 %",     to: "88.0 %", op: "A. Birkeland", cm: "Lowered per vet advice, reduce supersaturation risk" },
-  { t: "04 Mar 2026 · 10:59:41", area: "DPT1 Emergency O₂",     tag: "DPT1-FTA0-EV1", sig: "Emergency O₂ valve override",   from: "Closed",     to: "Open", op: "A. Birkeland", cm: "Emergency O₂ opened during blower changeover" },
-  { t: "04 Mar 2026 · 10:42:18", area: "DPT2 Energy Plant",     tag: "DPT2-ENP0-HX1", sig: "Heat exchanger setpoint",       from: "12.0 °C",    to: "12.5 °C", op: "E. Sørensen", cm: "" },
-  { t: "04 Mar 2026 · 10:30:05", area: "DPT1 Fish Tank 4",      tag: "DPT1-FTA4-FD1", sig: "Feed rate setpoint",            from: "9.3 kg/d",   to: "10.1 kg/d", op: "E. Sørensen", cm: "Feed table step 4, per feeding plan" },
-  { t: "04 Mar 2026 · 10:12:33", area: "DPT3 Drum filter",      tag: "DPT3-DRF0-MO1", sig: "Drum drive mode",               from: "Auto",       to: "Manual",     op: "M. Haugen", cm: "Manual drum jog to clear debris" },
-  { t: "04 Mar 2026 · 09:58:47", area: "DPT2 Seawater Exchange",tag: "DPT2-SWE0-VV3", sig: "Exchange valve",                from: "Closed",     to: "Open",    op: "M. Haugen", cm: "" },
-  { t: "04 Mar 2026 · 09:41:09", area: "DPT1 Water Treatment",  tag: "DPT1-WTR0-UV1", sig: "UV reactor intensity setpoint", from: "70 %",       to: "85 %", op: "M. Haugen", cm: "Increased after lamp cleaning, turbidity 0.6 NTU" },
+  { t: "04.03.2026 12:52:41", area: "DPT1 Fish Tank 2",      tag: "DPT1-FTA2-QT1", sig: "O₂ saturation setpoint",        from: "92.0 %",     to: "94.0 %", op: "E. Sørensen", cm: "Raised after morning biometry, fish showing higher activity" },
+  { t: "04.03.2026 12:48:09", area: "DPT1 Fish Tank 2",      tag: "DPT1-FTA2-CV1", sig: "Control valve mode",            from: "Auto",       to: "Manual",     op: "E. Sørensen", cm: "Manual control for diffuser line inspection" },
+  { t: "04.03.2026 12:41:55", area: "DPT2 MBBR",             tag: "DPT2-MBR0-PU1", sig: "Biofilter recirculation pump",  from: "Stopped",    to: "Running",    op: "A. Birkeland", cm: "" },
+  { t: "04.03.2026 12:30:18", area: "DPT1 Drum filter",      tag: "DPT1-DRF0-MO1", sig: "Backwash interval",             from: "18 min",     to: "12 min", op: "M. Haugen", cm: "ΔP rising faster than normal, shortening cycle" },
+  { t: "04.03.2026 12:22:46", area: "DPT2 CO₂-stripper",     tag: "DPT2-STR1-FN2", sig: "Stripper fan 2 manual override",from: "Auto 60 %",  to: "Manual 85 %", op: "M. Haugen", cm: "Forced to 85 %, CO₂ above 12 mg/L on header" },
+  { t: "04.03.2026 12:05:30", area: "DPT1 Fish Tank 3",      tag: "DPT1-FTA3-LT1", sig: "Water level setpoint",          from: "204 cm",     to: "210 cm", op: "E. Sørensen", cm: "Compensating for grading transfer volume" },
+  { t: "04.03.2026 11:58:12", area: "Start Feeding · Tank 4",tag: "DPT1-FTA4-FD1", sig: "Feeding program",               from: "Paused",     to: "Resumed",    op: "E. Sørensen", cm: "Feeding resumed after tank inspection" },
+  { t: "04.03.2026 11:44:03", area: "DPT1 Lye Dosing",       tag: "DPT1-DNA0-PU1", sig: "Lye dosing pump",               from: "Manual",     to: "Auto",     op: "M. Haugen", cm: "" },
+  { t: "04.03.2026 11:31:27", area: "DPT2 Pump Sump",        tag: "DPT2-SMP0-PU2", sig: "Lift pump 2",                   from: "Running",    to: "Stopped",    op: "A. Birkeland", cm: "Stopped for impeller check, work order WO-2261" },
+  { t: "04.03.2026 11:15:50", area: "DPT1 Fish Tank 1",      tag: "DPT1-FTA1-QT1", sig: "O₂ saturation setpoint",        from: "90.0 %",     to: "88.0 %", op: "A. Birkeland", cm: "Lowered per vet advice, reduce supersaturation risk" },
+  { t: "04.03.2026 10:59:41", area: "DPT1 Emergency O₂",     tag: "DPT1-FTA0-EV1", sig: "Emergency O₂ valve override",   from: "Closed",     to: "Open", op: "A. Birkeland", cm: "Emergency O₂ opened during blower changeover" },
+  { t: "04.03.2026 10:42:18", area: "DPT2 Energy Plant",     tag: "DPT2-ENP0-HX1", sig: "Heat exchanger setpoint",       from: "12.0 °C",    to: "12.5 °C", op: "E. Sørensen", cm: "" },
+  { t: "04.03.2026 10:30:05", area: "DPT1 Fish Tank 4",      tag: "DPT1-FTA4-FD1", sig: "Feed rate setpoint",            from: "9.3 kg/d",   to: "10.1 kg/d", op: "E. Sørensen", cm: "Feed table step 4, per feeding plan" },
+  { t: "04.03.2026 10:12:33", area: "DPT3 Drum filter",      tag: "DPT3-DRF0-MO1", sig: "Drum drive mode",               from: "Auto",       to: "Manual",     op: "M. Haugen", cm: "Manual drum jog to clear debris" },
+  { t: "04.03.2026 09:58:47", area: "DPT2 Seawater Exchange",tag: "DPT2-SWE0-VV3", sig: "Exchange valve",                from: "Closed",     to: "Open",    op: "M. Haugen", cm: "" },
+  { t: "04.03.2026 09:41:09", area: "DPT1 Water Treatment",  tag: "DPT1-WTR0-UV1", sig: "UV reactor intensity setpoint", from: "70 %",       to: "85 %", op: "M. Haugen", cm: "Increased after lamp cleaning, turbidity 0.6 NTU" },
 ];
 njBlank(MVR_LOG); // empty-site demo (lib/empty-site.js)
 
@@ -58,13 +58,6 @@ function ManeuverHistoryScreen() {
   const pg = window.usePaged(rows, "fit", { key: "nj_mvr_rows_v1", fit: fitN });
   return (
     <AppShell active="maneuver" title="Maneuver history" crumbs={["Operator log"]} statusLevel="ok" scope="facility">
-      <div className="pagehead">
-        <div className="pagehead-row">
-          <div>
-            <p className="pagehead-sub">Operator action &amp; setpoint audit trail</p>
-          </div>
-        </div>
-      </div>
 
       <div className="kpi-row" style={{ marginBottom: 20 }}>
         <KpiCard label="Maneuvers · 24 h"   value="128" delta="last 24 hours" deltaDir="flat" icon="history" />
@@ -89,7 +82,7 @@ function ManeuverHistoryScreen() {
         </div>
 
         <div className="mvr-scroll" ref={mvrWrap}>
-        <table className="tbl tbl-striped mvr-tbl">
+        <table className="tbl tbl-striped tbl-compact mvr-tbl">
           <thead>
             <tr>
               <MvrTh>Date / time</MvrTh><MvrTh>Area</MvrTh><MvrTh>Tag</MvrTh>

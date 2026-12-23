@@ -7,17 +7,22 @@ function fsO2Status(o2, t) {
 }
 
 // deterministic per-tank biology (aligned with feeding.jsx / reports.jsx scale: small post-smolt)
-const FS_TANKS = [
-  { n: 1, tag: "DPT1-FTA1", pop: 149041, avgW: 2.1, cv: 11.2, vol: 450, feed: 8.8, fcr: 0.90, sgr: 6.4, o2: 89.6 },
-  { n: 2, tag: "DPT1-FTA2", pop: 206271, avgW: 3.6, cv: 9.4, vol: 450, feed: 20.4, fcr: 0.88, sgr: 5.1, o2: 80.7 },
-  { n: 3, tag: "DPT1-FTA3", pop: 180429, avgW: 3.6, cv: 9.8, vol: 450, feed: 19.4, fcr: 0.89, sgr: 5.0, o2: 82.9 },
-  { n: 4, tag: "DPT1-FTA4", pop: 156628, avgW: 2.1, cv: 12.0, vol: 450, feed: 9.3, fcr: 0.91, sgr: 6.3, o2: 88.3 },
-  { n: 5, tag: "DPT1-FTA5", pop: 171204, avgW: 2.9, cv: 13.6, vol: 450, feed: 15.2, fcr: 0.93, sgr: 5.6, o2: 83.1 },
-  { n: 6, tag: "DPT1-FTA6", pop: 168930, avgW: 3.2, cv: 10.1, vol: 450, feed: 17.6, fcr: 0.89, sgr: 5.3, o2: 90.2 },
-  { n: 7, tag: "DPT1-FTA7", pop: 159870, avgW: 2.4, cv: 11.7, vol: 450, feed: 12.1, fcr: 0.90, sgr: 6.0, o2: 87.4 },
-  { n: 8, tag: "DPT1-FTA8", pop: 198640, avgW: 3.8, cv: 8.9, vol: 450, feed: 22.0, fcr: 0.87, sgr: 4.9, o2: 86.6 },
+// Growth and feed figures per tank; population, average weight, biomass, volume, O₂ and the
+// deactivated state come from the Fish tank record (TANK_PANELS, tank.jsx, itself read from the
+// feeding register), so this page shows the same figures as Fish tank and Fish feeding.
+const FS_GROWTH = [
+  { n: 1, cv: 11.2, feed: 8.8, fcr: 0.90, sgr: 6.4 },
+  { n: 2, cv: 9.4, feed: 20.4, fcr: 0.88, sgr: 5.1 },
+  { n: 3, cv: 9.8, feed: 19.4, fcr: 0.89, sgr: 5.0 },
+  { n: 4, cv: 0, feed: 0, fcr: 0, sgr: 0 },
+  { n: 5, cv: 13.6, feed: 15.2, fcr: 0.93, sgr: 5.6 },
+  { n: 6, cv: 10.1, feed: 17.6, fcr: 0.89, sgr: 5.3 },
+  { n: 7, cv: 11.7, feed: 12.1, fcr: 0.90, sgr: 6.0 },
+  { n: 8, cv: 8.9, feed: 22.0, fcr: 0.87, sgr: 4.9 },
 ];
-function fsBiomass(t) { return t.pop * t.avgW / 1000; }          // kg
+const FS_TANKS = (window.TANK_PANELS || []).map((t) => ({ ...(FS_GROWTH.find((g) => g.n === t.n) || { cv: 0, feed: 0, fcr: 0, sgr: 0 }),
+  n: t.n, tag: t.tag, pop: t.population, avgW: t.avgWt, bio: t.biomass, vol: t.volume, o2: t.o2, active: t.active, o2sp: t.o2sp, emgLimit: t.emgLimit }));
+function fsBiomass(t) { return t.bio != null ? t.bio : t.pop * t.avgW / 1000; }   // kg
 function fsDensity(t) { return fsBiomass(t) / t.vol; }            // kg/m³
 
 // size-distribution histogram (department, deterministic bell over weight bins)
@@ -28,7 +33,7 @@ function FsKpiRow({ tanks }) {
   const totBio = tanks.reduce((s, t) => s + fsBiomass(t), 0);
   const totPop = tanks.reduce((s, t) => s + t.pop, 0);
   const avgW = totBio * 1000 / totPop;
-  const avgDens = tanks.reduce((s, t) => s + fsDensity(t), 0) / tanks.length;
+  const avgDens = tanks.reduce((s, t) => s + (t.active ? fsDensity(t) : 0), 0) / (tanks.filter((t) => t.active).length || 1);
   return (
     <div className="kpi-row" style={{ marginBottom: 16 }}>
       <KpiCard label="Total biomass" value={(totBio / 1000).toFixed(1)} unit="t" delta="+1.2 · 24 h" deltaDir="flat" icon="fish" />
@@ -43,9 +48,9 @@ function FsTable({ tanks }) {
   const totPop = tanks.reduce((s, t) => s + t.pop, 0);
   const totBio = tanks.reduce((s, t) => s + fsBiomass(t), 0);
   const totFeed = tanks.reduce((s, t) => s + t.feed, 0);
-  const avgFcr = tanks.reduce((s, t) => s + t.fcr, 0) / tanks.length;
-  const avgSgr = tanks.reduce((s, t) => s + t.sgr, 0) / tanks.length;
-  const avgDens = tanks.reduce((s, t) => s + fsDensity(t), 0) / tanks.length;
+  const avgFcr = tanks.reduce((s, t) => s + (t.active ? t.fcr : 0), 0) / (tanks.filter((t) => t.active).length || 1);
+  const avgSgr = tanks.reduce((s, t) => s + (t.active ? t.sgr : 0), 0) / (tanks.filter((t) => t.active).length || 1);
+  const avgDens = tanks.reduce((s, t) => s + (t.active ? fsDensity(t) : 0), 0) / (tanks.filter((t) => t.active).length || 1);
   return (
     <table className="tbl fs-tbl">
       <thead>
@@ -73,13 +78,13 @@ function FsTable({ tanks }) {
               </td>
               <td className="num">{t.pop.toLocaleString("nb-NO")}</td>
               <td className="num">{t.avgW.toFixed(2)}</td>
-              <td className="num">{t.cv.toFixed(1)} %</td>
+              <td className="num">{t.active ? t.cv.toFixed(1) + " %" : "—"}</td>
               <td className="num td-strong">{Math.round(fsBiomass(t)).toLocaleString("nb-NO")}</td>
               <td className="num">{fsDensity(t).toFixed(2)}</td>
               <td className="num">{t.feed.toFixed(1)}</td>
-              <td className="num">{t.fcr.toFixed(2)}</td>
-              <td className="num">{t.sgr.toFixed(1)}</td>
-              <td className="num" style={{ color: o2col, fontWeight: 700 }}>{t.o2.toFixed(1)} %</td>
+              <td className="num">{t.active ? t.fcr.toFixed(2) : "—"}</td>
+              <td className="num">{t.active ? t.sgr.toFixed(1) : "—"}</td>
+              <td className="num" style={t.active ? { color: o2col, fontWeight: 700 } : null}>{t.active ? t.o2.toFixed(1) + " %" : "—"}</td>
             </tr>
           );
         })}
@@ -105,7 +110,7 @@ function FsDistribution() {
   return (
     <div className="card fs-dist">
       <div className="card-head">
-        <div className="card-head-l"><Icon name="bar-chart-3" size={16} color="var(--slate-600)" /><span className="card-title">Size distribution</span></div>
+        <div className="card-head-l"><Icon name="bar-chart-2" size={16} color="var(--slate-600)" /><span className="card-title">Size distribution</span></div>
         <span className="caption">by weight · g</span>
       </div>
       <div className="fs-dist-body">

@@ -30,12 +30,12 @@ const WF_CAT = [
 // (FACILITY_TANKS) — the register must not display a registration its own setup cannot produce.
 // deptId is the identity: two departments are named DPT2.
 const WF_REGS = [
-  { id: "R-2603", batch: "21-2-21-0-26-26", loc: "DPT2 · Tank 6", deptId: "b1-d2", dept: "DPT2", tank: "Tank 6", period: "Mar 2026", created: "04/03/2026", modified: "04/03/2026", user: "E. Sørensen", done: 7,   fish: 200, state: "ongoing" },
-  { id: "R-2602", batch: "21-2-21-0-26-26", loc: "DPT2 · Tank 7", deptId: "b1-d2", dept: "DPT2", tank: "Tank 7", period: "Mar 2026", created: "02/03/2026", modified: "03/03/2026", user: "S. King",     done: 180, fish: 200, state: "ongoing" },
-  { id: "R-2601", batch: "21-2-11-0-26-26", loc: "DPT1 · Tank 1", deptId: "b1-d1", dept: "DPT1", tank: "Tank 1", period: "Feb 2026", created: "27/02/2026", modified: "27/02/2026", user: "M. Haugen",   done: 200, fish: 200, state: "complete" },
-  { id: "R-2600", batch: "21-2-11-0-26-26", loc: "DPT1 · Tank 3", deptId: "b1-d1", dept: "DPT1", tank: "Tank 3", period: "Feb 2026", created: "24/02/2026", modified: "24/02/2026", user: "E. Sørensen", done: 150, fish: 150, state: "complete" },
-  { id: "R-2599", batch: "21-2-31-0-26-25", loc: "DPT3 · Tank 11", deptId: "b2-d3", dept: "DPT3", tank: "Tank 11", period: "Jan 2026", created: "16/01/2026", modified: "16/01/2026", user: "A. Birkeland", done: 200, fish: 200, state: "complete" },
-  { id: "R-2598", batch: "21-2-41-0-26-25", loc: "DPT4 · Tank 16", deptId: "b2-d4", dept: "DPT4", tank: "Tank 16", period: "Dec 2025", created: "11/12/2025", modified: "11/12/2025", user: "M. Haugen",   done: 200, fish: 200, state: "complete" },
+  { id: "R-2603", batch: "21-2-21-0-26-26", loc: "DPT2 · Tank 6", deptId: "b1-d2", dept: "DPT2", tank: "Tank 6", period: "Mar 2026", created: "04.03.2026", modified: "04.03.2026", user: "E. Sørensen", done: 7,   fish: 200, state: "ongoing" },
+  { id: "R-2602", batch: "21-2-21-0-26-26", loc: "DPT2 · Tank 7", deptId: "b1-d2", dept: "DPT2", tank: "Tank 7", period: "Mar 2026", created: "02.03.2026", modified: "03.03.2026", user: "S. King",     done: 180, fish: 200, state: "ongoing" },
+  { id: "R-2601", batch: "21-2-11-0-26-26", loc: "DPT1 · Tank 1", deptId: "b1-d1", dept: "DPT1", tank: "Tank 1", period: "Feb 2026", created: "27.02.2026", modified: "27.02.2026", user: "M. Haugen",   done: 200, fish: 200, state: "complete" },
+  { id: "R-2600", batch: "21-2-11-0-26-26", loc: "DPT1 · Tank 3", deptId: "b1-d1", dept: "DPT1", tank: "Tank 3", period: "Feb 2026", created: "24.02.2026", modified: "24.02.2026", user: "E. Sørensen", done: 150, fish: 150, state: "complete" },
+  { id: "R-2599", batch: "21-2-31-0-26-25", loc: "DPT3 · Tank 11", deptId: "b2-d3", dept: "DPT3", tank: "Tank 11", period: "Jan 2026", created: "16.01.2026", modified: "16.01.2026", user: "A. Birkeland", done: 200, fish: 200, state: "complete" },
+  { id: "R-2598", batch: "21-2-41-0-26-25", loc: "DPT4 · Tank 16", deptId: "b2-d4", dept: "DPT4", tank: "Tank 16", period: "Dec 2025", created: "11.12.2025", modified: "11.12.2025", user: "M. Haugen",   done: 200, fish: 200, state: "complete" },
 ];
 njBlank(WF_REGS); // empty-site demo (lib/empty-site.js)
 // Report scope is keyed on the department ID and labelled with its building — a name-keyed scope
@@ -218,11 +218,9 @@ function WfSetup({ onStart, onCancel, onDirty }) {
         <span className="caption">Operator E. Sørensen · Mar 2026</span>
       </div>
 
+      {/* location first (Department → Tank), then Batch: the order every data entry form uses.
+          Batch is its own pick from the batch list, never filled in from the tank. */}
       <div className="wf-setup">
-        <div className="form-row">
-          <label htmlFor="wf-batch">Batch</label>
-          <window.DfBatchSelect id="wf-batch" value={f.batch} onChange={(v) => setF((s) => ({ ...s, batch: v }))} />
-        </div>
         <div className="form-row">
           <label htmlFor="wf-dept">Department</label>
           <select id="wf-dept" className={"form-input" + (f.dept ? "" : " dfx-ph")} value={f.dept} onChange={setDept}>
@@ -236,6 +234,10 @@ function WfSetup({ onStart, onCancel, onDirty }) {
             <option value="">{f.dept ? "Select tank…" : "Select a department first"}</option>
             {wfTanks(f.dept).map((t) => <option key={t}>{t}</option>)}
           </select>
+        </div>
+        <div className="form-row">
+          <label htmlFor="wf-batch">Batch</label>
+          <window.DfBatchSelect id="wf-batch" value={f.batch} onChange={(v) => setF((s) => ({ ...s, batch: v }))} />
         </div>
         <div className="form-row">
           <label htmlFor="wf-fish">Fish to inspect</label>
@@ -276,7 +278,7 @@ function WfSetup({ onStart, onCancel, onDirty }) {
           <Icon name="message-square" size={16} color="var(--slate-400)" />
           <input maxLength={NJ_MAX.reason} placeholder="Comment for this registration…" value={f.note} onChange={set("note")} />
         </div>
-        {!ok && <span className="caption" role="status">{!f.batch || !f.dept || !f.tank ? "Select batch, department and tank to start" : sel.size === 0 ? "Select at least one indicator" : "Enter how many fish to inspect"}</span>}
+        {!ok && <span className="caption" role="status">{!f.batch || !f.dept || !f.tank ? "Select department, tank and batch to start" : sel.size === 0 ? "Select at least one indicator" : "Enter how many fish to inspect"}</span>}
         <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
         <button className="btn btn-primary" disabled={!ok}
           onClick={() => njGate("Fish Biology", "Register Welfare Scoring", "start a welfare registration") && onStart({ id: "R-new", batch: f.batch, loc: deptName(f.dept) + " · " + f.tank, dept: deptName(f.dept), deptId: f.dept, tank: f.tank,
@@ -376,11 +378,13 @@ function WfCategoryChart({ regs }) {
   const agg = wfAggregate(regs);
   const rows = WF_INDICATORS.map((ind) => ({ ind, c: agg[ind] }));
   return (
+    <NjChartHover vbW={rows.length} n={rows.length} bars label="Welfare scores by indicator"
+      at={(k) => ({ t: rows[k].ind + " · " + wfSum(rows[k].c) + " fish", rows: WF_CAT.map((c, i) => ({ name: c.label, color: c.color, v: String(rows[k].c[i] || 0), u: "fish" })) })}>
     <div className="wf-catchart">
       {rows.map((r) => {
         const n = wfSum(r.c) || 1;
         return (
-          <div className="wf-catcol" key={r.ind} title={`${r.ind} · ${n} fish`}>
+          <div className="wf-catcol" key={r.ind}>
             <span className="wf-catbar">
               {r.c.map((v, i) => v > 0 ? <span key={i} style={{ height: (v / n) * 100 + "%", background: WF_CAT[i].color }} /> : null).reverse()}
             </span>
@@ -389,6 +393,7 @@ function WfCategoryChart({ regs }) {
         );
       })}
     </div>
+    </NjChartHover>
   );
 }
 
@@ -596,7 +601,7 @@ function WfReport({ onBack }) {
             <span className="card-title">{view === "By location" ? indicator + " · by location" : view === "Bubble chart" ? indicator + " · by location and month" : view === "Timeline" ? "Registration timeline" : "Score distribution by indicator"}</span>
           </div>
           {view === "Bubble chart"
-            ? <button className="linkbtn" onClick={() => njGate("Fish Biology", "Generate Welfare Reports", "download welfare charts") && njToast("Downloading " + indicator + " bubble chart (" + regs.length + " registrations) as PNG.")} {...njGateAttrs("Fish Biology", "Generate Welfare Reports", "download welfare charts")}><Icon name="download" size={12} /> Download chart</button>
+            ? <button className="linkbtn" onClick={() => njGate("Fish Biology", "Generate Welfare Reports", "download welfare charts") && njToast("Downloading " + indicator + " bubble chart · " + regs.length + " registrations · PNG")} {...njGateAttrs("Fish Biology", "Generate Welfare Reports", "download welfare charts")}><Icon name="download" size={12} /> Download chart</button>
             : <span className="caption">{regs.length ? "registered scores only" : "no data in scope"}</span>}
         </div>
         <div className="card-body">
@@ -629,7 +634,7 @@ function WelfareSection() {
   if (view === "score" && reg) return (
     <React.Fragment>
       <button className="bio-back" onClick={() => setView("summary")}><Icon name="arrow-left" size={16} /> Back to Welfare</button>
-      <WfScoring reg={reg} onDone={() => { setView("summary"); njToast("Registration saved · " + reg.loc + " · fish " + reg.done + "/" + reg.fish + "."); }} />
+      <WfScoring reg={reg} onDone={() => { setView("summary"); njToast("Registration saved · " + reg.loc + " · fish " + reg.done + "/" + reg.fish); }} />
     </React.Fragment>
   );
   return (

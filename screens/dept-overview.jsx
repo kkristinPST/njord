@@ -303,7 +303,7 @@ function DeptOverviewMimic({ building, dept }) {
         {n > 1 && <RD x={W / 2 - njRdWidth(loop.temp, "°C") / 2} y={retY - 13} value={loop.temp} unit="°C" tag={code + "-TT0"} name="Return temperature" group={dept.name} />}
         {lastAct && (
           <text className="do-foot" x={x0} y={H - 14}>
-            LAST ACTION · {(lastAct.t.split("·")[1] || lastAct.t).trim()} · {lastAct.sig} {lastAct.from} → {lastAct.to} · {lastAct.op}
+            LAST ACTION · {(lastAct.t.split("·")[1] || lastAct.t.split(" ")[1] || lastAct.t).trim()} · {lastAct.sig} {lastAct.from} → {lastAct.to} · {lastAct.op}
           </text>
         )}
       </svg>

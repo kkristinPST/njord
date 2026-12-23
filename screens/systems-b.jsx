@@ -60,9 +60,8 @@ const SO_PARAMS = {
 function SortingScreen() {
   return (
     <SystemShell title="Sorting" active="Sorting" statusLevel="ok"
-      metaIcon="filter" metaLabel="Grading + drain · live"
+      metaIcon="filter" metaLabel="Grading + drain"
       mimicIcon="filter" mimicTitle="Sorting · DPT-FHA0 · Building 1"
-      mimicCaption="Click equipment for controls · tap a value's trend icon to send it to Trends"
       mimic={<SortingMimic />}
       legend={<ScadaLegend fluids={["proc"]} />}
       param={<ParamTabs tabs={SO_TABS} params={SO_PARAMS} title="Sorting · parameters" />} />
@@ -247,8 +246,8 @@ const HX_PARAMS = {
 function HatcheryScreen() {
   return (
     <SystemShell title="Hatchery" active="Hatchery" statusLevel="ok"
-      metaIcon="egg" metaLabel="Vacuum degasser loops · live"
-      mimicIcon="egg" mimicTitle="Hatchery · DPT1" mimicCaption="Click equipment for controls · tap a value's trend icon to send it to Trends"
+      metaIcon="egg" metaLabel="Vacuum degasser loops"
+      mimicIcon="egg" mimicTitle="Hatchery · DPT1"
       mimic={<HatcheryMimic />}
       legend={<ScadaLegend fluids={["raw", "proc", "drain"]} />}
       param={<ParamTabs tabs={HX_TABS} params={HX_PARAMS} title="Hatchery · parameters" />} />

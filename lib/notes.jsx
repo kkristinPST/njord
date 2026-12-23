@@ -6,20 +6,20 @@
 const NOTES_LS = "nj_notes_v1";
 const NOTES_SEEN = "nj_notes_seen_v1";
 function notesFmt(d) {
-  return d.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", "");
+  return njFmtDateTime(d);
 }
 
 // a note may or may not be about a piece of equipment (tag set = equipment note)
 const NOTES_SEED = [
-  { id: "n0", type: "handover", tag: "", name: "", area: "DPT1 · Day shift", header: "Shift handover, 06:00", text: "Tank 2 running over planned capacity; O₂ setpoint raised and feed screw output reduced. Keep an eye on emergency O₂ opening. Drum filter ΔP nominal. No outstanding critical alarms handed over.", by: "E. Sørensen", ts: "04 Mar 2026 06:02", archived: false },
-  { id: "n01", type: "general", tag: "", name: "", area: "Facility", header: "Feed delivery Wednesday", text: "New feed pallet (Aller Infinity) arriving Wednesday AM, clear space in the feed room and update feed tables if pellet size changes.", by: "K. Berg", ts: "03 Mar 2026 16:40", archived: false },
-  { id: "n1", type: "equipment", tag: "DPT1-FIL0", name: "Drum filter", area: "Water Treatment · DPT1", header: "Backwash nozzle seal replaced", text: "Replaced backwash nozzle seal, monitor ΔP over the next few cycles.", by: "M. Haugen", ts: "27 May 2025 11:24", archived: false },
-  { id: "n2", type: "maintenance", tag: "DPT1-SMP0-PU1", name: "Lift pump 1", area: "Pump Sump · DPT1", header: "Bearing noise on start", text: "Slight bearing noise noted on cold start; scheduled for inspection next maintenance window.", by: "E. Sørensen", ts: "26 May 2025 09:10", archived: false },
-  { id: "n3", type: "maintenance", tag: "AEB0-BL1", name: "MBBR blower 1", area: "MBBR · DPT1", header: "Air filter changed", text: "Inlet air filter replaced. Differential pressure back to nominal.", by: "T. Nilsen", ts: "24 May 2025 15:47", archived: false },
-  { id: "n4", type: "equipment", tag: "DPT2-FTA2", name: "Fish Tank 2", area: "Feeding · DPT2", header: "Feed screw intermittent", text: "Feed screw tripping intermittently under load, electrician notified, spare ordered.", by: "K. Berg", ts: "22 May 2025 07:32", archived: false },
-  { id: "n5", type: "maintenance", tag: "STR0-FAN", name: "CO₂ stripper fan", area: "RAS · DPT1", header: "Vibration within limits", text: "Post-service vibration check completed, readings within limits.", by: "System", ts: "19 May 2025 08:02", archived: true },
-  { id: "n6", type: "equipment", tag: "DPT1-FIL0", name: "Drum filter", area: "Water Treatment · DPT1", header: "Drive firmware updated", text: "Drive firmware updated to v2.4.1.", by: "System", ts: "12 May 2025 08:00", archived: true },
-  { id: "n7", type: "equipment", tag: "DOX0", name: "Oxygenation cone", area: "RAS · DPT1", header: "Setpoint raised for grading", text: "O₂ setpoint temporarily raised ahead of grading; revert after operation.", by: "E. Sørensen", ts: "10 May 2025 13:19", archived: false },
+  { id: "n0", type: "handover", tag: "", name: "", area: "DPT1 · Day shift", header: "Shift handover, 06:00", text: "Tank 2 running over planned capacity; O₂ setpoint raised and feed screw output reduced. Keep an eye on emergency O₂ opening. Drum filter ΔP nominal. No outstanding critical alarms handed over.", by: "E. Sørensen", ts: "04.03.2026 06:02", archived: false },
+  { id: "n01", type: "general", tag: "", name: "", area: "Facility", header: "Feed delivery Wednesday", text: "New feed pallet (Aller Infinity) arriving Wednesday AM, clear space in the feed room and update feed tables if pellet size changes.", by: "K. Berg", ts: "03.03.2026 16:40", archived: false },
+  { id: "n1", type: "equipment", tag: "DPT1-FIL0", name: "Drum filter", area: "Water Treatment · DPT1", header: "Backwash nozzle seal replaced", text: "Replaced backwash nozzle seal, monitor ΔP over the next few cycles.", by: "M. Haugen", ts: "27.05.2025 11:24", archived: false },
+  { id: "n2", type: "maintenance", tag: "DPT1-SMP0-PU1", name: "Lift pump 1", area: "Pump Sump · DPT1", header: "Bearing noise on start", text: "Slight bearing noise noted on cold start; scheduled for inspection next maintenance window.", by: "E. Sørensen", ts: "26.05.2025 09:10", archived: false },
+  { id: "n3", type: "maintenance", tag: "AEB0-BL1", name: "MBBR blower 1", area: "MBBR · DPT1", header: "Air filter changed", text: "Inlet air filter replaced. Differential pressure back to nominal.", by: "T. Nilsen", ts: "24.05.2025 15:47", archived: false },
+  { id: "n4", type: "equipment", tag: "DPT2-FTA2", name: "Fish Tank 2", area: "Feeding · DPT2", header: "Feed screw intermittent", text: "Feed screw tripping intermittently under load, electrician notified, spare ordered.", by: "K. Berg", ts: "22.05.2025 07:32", archived: false },
+  { id: "n5", type: "maintenance", tag: "STR0-FAN", name: "CO₂ stripper fan", area: "RAS · DPT1", header: "Vibration within limits", text: "Post-service vibration check completed, readings within limits.", by: "System", ts: "19.05.2025 08:02", archived: true },
+  { id: "n6", type: "equipment", tag: "DPT1-FIL0", name: "Drum filter", area: "Water Treatment · DPT1", header: "Drive firmware updated", text: "Drive firmware updated to v2.4.1.", by: "System", ts: "12.05.2025 08:00", archived: true },
+  { id: "n7", type: "equipment", tag: "DOX0", name: "Oxygenation cone", area: "RAS · DPT1", header: "Setpoint raised for grading", text: "O₂ setpoint temporarily raised ahead of grading; revert after operation.", by: "E. Sørensen", ts: "10.05.2025 13:19", archived: false },
 ];
 njBlank(NOTES_SEED); // empty-site demo (lib/empty-site.js)
 
@@ -115,10 +115,10 @@ function NoteComposer({ fixedEquip, onSaved }) {
     if (fixedEquip || attach) {
       const eq = fixedEquip || equipList.find((e) => e.tag === tag) || { tag, name: tag, area: "" };
       note = { tag: eq.tag, name: eq.name, area: eq.area, header: header.trim(), text: text.trim() };
-      njToast("Note added to " + eq.name + ".");
+      njToast("Note added · " + eq.name);
     } else {
       note = { tag: "", name: "", area: "", header: header.trim(), text: text.trim() };
-      njToast("Note added.");
+      njToast("Note added");
     }
     store.add(note);
     setHeader(""); setText("");
@@ -234,7 +234,7 @@ function NotesDialog() {
   const archived = store.rows.filter((n) => n.archived && match(n));
   const newSet = React.useMemo(() => new Set(store.newIds()), []);
   const tabs = [
-    { id: "active", label: "Active", icon: "sticky-note", n: store.rows.filter((n) => !n.archived).length },
+    { id: "active", label: "Active", icon: "notebook-pen", n: store.rows.filter((n) => !n.archived).length },
     { id: "archived", label: "Archived", icon: "archive", n: store.rows.filter((n) => n.archived).length },
     { id: "new", label: "New note", icon: "plus" },
   ];

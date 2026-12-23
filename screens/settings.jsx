@@ -116,11 +116,11 @@ function UsersTab() {
     setUsers((s) => syncUsers(s.filter((x) => x.u !== u.u)));
     if (window.oncallStore) window.oncallStore.purgeMember(u.u);
     if (window.shiftStore) window.shiftStore.assign(u.u, null);
-    njToast(u.first + " " + u.last + " removed.");
+    njToast(u.first + " " + u.last + " removed");
   };
   const saveUser = (data, editing) => {
-    if (editing) { setUsers((s) => syncUsers(s.map((x) => (x.u === data.u ? data : x)))); njToast(data.first + " " + data.last + " updated."); }
-    else { setUsers((s) => syncUsers([...s, data])); njToast(data.first + " " + data.last + " added to this facility."); }
+    if (editing) { setUsers((s) => syncUsers(s.map((x) => (x.u === data.u ? data : x)))); njToast(data.first + " " + data.last + " updated"); }
+    else { setUsers((s) => syncUsers([...s, data])); njToast(data.first + " " + data.last + " added to this facility"); }
   };
   const setActive = (u, active) => {
     setUsers((s) => syncUsers(s.map((x) => (x.u === u.u ? Object.assign({}, x, { status: active ? "active" : "inactive" }) : x))));
@@ -129,7 +129,7 @@ function UsersTab() {
       if (window.shiftStore) window.shiftStore.assign(u.u, null);
     }
     if (window.njOcLog) window.njOcLog.add((active ? "Reactivated " : "Deactivated ") + u.first + " " + u.last, active ? "" : "Removed from every paging group and shift");
-    njToast(u.first + " " + u.last + (active ? " reactivated." : " deactivated."));
+    njToast(u.first + " " + u.last + (active ? " reactivated" : " deactivated"));
   };
   const canUsers = (what) => njGate("NJORD", "Manage Users & Roles", what);
   const openAdd = () => canUsers("add a user") && openDialog(<UserDialog existing={users} onSave={saveUser} />);
@@ -187,8 +187,8 @@ function UsersTab() {
                       already records it. Delete stays for accounts created in error. */}
                   {u.status === "inactive"
                     ? <button className="icon-btn" title={"Reactivate " + u.first} aria-label={"Reactivate " + u.first + " " + u.last} onClick={() => canUsers("reactivate " + u.first + " " + u.last) && setActive(u, true)} {...njGateAttrs("NJORD", "Manage Users & Roles", "reactivate " + u.first + " " + u.last)}><Icon name="user-check" size={16} /></button>
-                    : <button className="icon-btn" title={"Deactivate " + u.first} aria-label={"Deactivate " + u.first + " " + u.last} onClick={() => { if (!canUsers("deactivate " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Deactivate user" message={"Deactivate " + u.first + " " + u.last + "?"} detail={"They keep their history but lose access, and are removed from every paging group and the duty roster." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ", which would then page nobody." : "")} confirmLabel="Deactivate" tone="danger" icon="alert-triangle" onConfirm={() => setActive(u, false)} />); }} {...njGateAttrs("NJORD", "Manage Users & Roles", "deactivate " + u.first + " " + u.last)}><Icon name="user-x" size={16} /></button>}
-                  <button className="icon-btn" title={"Remove " + u.first} aria-label={"Remove " + u.first + " " + u.last} onClick={() => { if (!canUsers("remove " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Remove user" message={"Remove " + u.first + " " + u.last + "?"} detail={"Their account (" + u.u + ") loses access immediately. This cannot be undone." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ". Removing them leaves " + (sole.length === 1 ? "that group" : "those groups") + " paging nobody." : "")} confirmLabel="Remove" tone="danger" onConfirm={() => removeUser(u)} />); }} {...njGateAttrs("NJORD", "Manage Users & Roles", "remove " + u.first + " " + u.last)}><Icon name="trash-2" size={16} /></button>
+                    : <button className="icon-btn" title={"Deactivate " + u.first} aria-label={"Deactivate " + u.first + " " + u.last} onClick={() => { if (!canUsers("deactivate " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Deactivate user?" message={"Deactivate " + u.first + " " + u.last + "?"} detail={"They keep their history but lose access, and are removed from every paging group and the duty roster." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ", which would then page nobody." : "")} confirmLabel="Deactivate" tone="danger" icon="alert-triangle" onConfirm={() => setActive(u, false)} />); }} {...njGateAttrs("NJORD", "Manage Users & Roles", "deactivate " + u.first + " " + u.last)}><Icon name="user-x" size={16} /></button>}
+                  <button className="icon-btn" title={"Remove " + u.first} aria-label={"Remove " + u.first + " " + u.last} onClick={() => { if (!canUsers("remove " + u.first + " " + u.last)) return; const sole = window.njSoleFirstLine ? window.njSoleFirstLine(u.u) : []; openDialog(<ConfirmDialog title="Remove user?" message={"Remove " + u.first + " " + u.last + "?"} detail={"Their account (" + u.u + ") loses access immediately. This cannot be undone." + (sole.length ? " They are the ONLY Priority 1 recipient on " + sole.map((g) => "“" + g.name + "”").join(" and ") + ". Removing them leaves " + (sole.length === 1 ? "that group" : "those groups") + " paging nobody." : "")} confirmLabel="Remove" tone="danger" onConfirm={() => removeUser(u)} />); }} {...njGateAttrs("NJORD", "Manage Users & Roles", "remove " + u.first + " " + u.last)}><Icon name="trash-2" size={16} /></button>
                 </span>
               </td>
             </tr>
@@ -249,7 +249,7 @@ const njPerms = {
   get(role, m, p) {
     if (role === "Viewer" && m !== "Pages") return "deny";
     if (role === "Viewer" && !((role + "|" + m + "|" + p) in this.data)) return VIEWER_PAGE_DEFAULT[p] ? "allow" : "deny";
-    const k = role + "|" + m + "|" + p; if (k in this.data) return this.data[k]; if (p === "Manual Feeder Control") return "deny"; if (p === "Edit Paging Groups") return "allow"; if (p === "Manage Users & Roles") return role === "Supervisor" ? "allow" : "deny"; return (m === "On-call" || m === "Reports" || p === "Change Project Settings" || p === "Configure Sensors" || p === "Correct Mortality Registrations") && role !== "Supervisor" ? "deny" : "allow"; },
+    const k = role + "|" + m + "|" + p; if (k in this.data) return this.data[k]; if (p === "Manual Feeder Control") return role === "Supervisor" ? "allow" : "deny"; if (p === "Edit Paging Groups") return "allow"; if (p === "Manage Users & Roles") return role === "Supervisor" ? "allow" : "deny"; return (m === "On-call" || m === "Reports" || p === "Change Project Settings" || p === "Configure Sensors" || p === "Correct Mortality Registrations") && role !== "Supervisor" ? "deny" : "allow"; },
   set(role, m, p, v) { this.data = Object.assign({}, this.data, { [role + "|" + m + "|" + p]: v }); this.emit(); },
   copy(from, to) { const n = Object.assign({}, this.data); Object.keys(PERM_MODULES).forEach((m) => PERM_MODULES[m].forEach((p) => { n[to + "|" + m + "|" + p] = this.get(from, m, p); })); this.data = n; this.emit(); },
   setSession(role) { this.session = role || null; if (window.njOcLog) window.njOcLog.add(role ? "Session role set to " + role : "Session role reset", "Demo: permissions follow " + (role || "the account's own roles")); this.emit(); },
@@ -280,7 +280,7 @@ function NewRoleDialog({ roleNames, onCreate }) {
   const trimmed = name.trim();
   const dup = roleNames.some((r) => r.toLowerCase() === trimmed.toLowerCase());
   const valid = trimmed && !dup;
-  const save = () => { onCreate(trimmed, base, desc.trim()); njToast(`Role "${trimmed}" created.`); closeDialog(); };
+  const save = () => { onCreate(trimmed, base, desc.trim()); njToast(`Role “${trimmed}” created`); closeDialog(); };
   return (
     <Dialog width={480}>
       <DlgHeader icon="shield-plus" name="New role" onClose={closeDialog} />
@@ -321,8 +321,8 @@ function RolesTab() {
     const before = {}, r = role;
     Object.keys(draft).forEach((k) => { const [m, p] = k.split("|"); before[k] = perms.get(r, m, p); perms.set(r, m, p, draft[k]); });
     setDraft({});
-    njToast(nDraft + " permission change" + (nDraft === 1 ? "" : "s") + " saved for " + r + ".", "Undo",
-      () => { Object.keys(before).forEach((k) => { const [m, p] = k.split("|"); perms.set(r, m, p, before[k]); }); njToast("Permission changes for " + r + " undone."); });
+    njToast(nDraft + " permission change" + (nDraft === 1 ? "" : "s") + " saved · " + r, "Undo",
+      () => { Object.keys(before).forEach((k) => { const [m, p] = k.split("|"); perms.set(r, m, p, before[k]); }); njToast("Permission changes undone · " + r); });
   };
   const pickRole = (nm) => { if (nm === role) return; njLeaveGuard(nDraft > 0, () => { setDraft({}); setRole(nm); setMod(nm === "Viewer" ? "Pages" : "NJORD"); }, nDraft + " unsaved permission change" + (nDraft === 1 ? "" : "s") + " for " + role); };
   const isViewer = role === "Viewer";
@@ -371,7 +371,7 @@ function RolesTab() {
               // click asks to sign in; a role without the permission sees it disabled with the reason.
               const g = sessOn ? {} : njGateAttrs("NJORD", "Manage Users & Roles", "act as another role");
               return <NjSwitch className="role-sess" on={sessOn} label="Use for my session" disabled={!!g.disabled} title={g.title || "Demo only: act as this role on every screen"}
-                onChange={() => { if (!sessOn && !njGate("NJORD", "Manage Users & Roles", "act as another role")) return; perms.setSession(sessOn ? null : role); njToast(sessOn ? "Session role reset. You act with your own roles." : "You now act as " + role + " on every screen."); }} />;
+                onChange={() => { if (!sessOn && !njGate("NJORD", "Manage Users & Roles", "act as another role")) return; perms.setSession(sessOn ? null : role); njToast(sessOn ? "Session role reset · you act with your own roles" : "You now act as " + role + " on every screen"); }} />;
             })()}
             {nDraft > 0 && <span className="perm-unsaved" role="status">{nDraft} unsaved</span>}
             {nDraft > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setDraft({})}>Discard</button>}
@@ -386,14 +386,14 @@ function RolesTab() {
           </div>
         ) : (
           <div style={{ padding: "14px 20px 0" }}>
-            <NjTabs label="Module" items={mods} value={curMod} onChange={setMod} />
+            <NjTabs label="Module" items={mods.map((m) => ({ id: m, label: njPermLabel(m) }))} value={curMod} onChange={setMod} />
           </div>
         )}
         <div style={{ paddingTop: 8 }}>
           {modMap[curMod].map((p) => (
             <div className={"perm-row" + (key(curMod, p) in draft ? " perm-chg" : "")} key={p}>
-              <span className="perm-name">{p}{key(curMod, p) in draft && <span className="perm-was"> · was {perms.get(role, curMod, p) === "allow" ? (isViewer ? "Shown" : "Allow") : (isViewer ? "Hidden" : "Deny")}</span>}</span>
-              <PermToggle value={get(curMod, p)} label={p} onChange={(v) => set(curMod, p, v)} yes={isViewer ? "Show" : "Allow"} no={isViewer ? "Hide" : "Deny"} />
+              <span className="perm-name">{njPermLabel(p)}{key(curMod, p) in draft && <span className="perm-was"> · was {perms.get(role, curMod, p) === "allow" ? (isViewer ? "Shown" : "Allow") : (isViewer ? "Hidden" : "Deny")}</span>}</span>
+              <PermToggle value={get(curMod, p)} label={njPermLabel(p)} onChange={(v) => set(curMod, p, v)} yes={isViewer ? "Show" : "Allow"} no={isViewer ? "Hide" : "Deny"} />
             </div>
           ))}
         </div>
@@ -592,7 +592,7 @@ function ocRequired(g, tier) { return ocMinRec(g, tier) > 0; }
 // role; the app has no session yet, so the role is read from the same account oclWho uses.
 function njSessionRoles() { try { return window.NJ_SESSION_ROLES || (njPerms.session ? [njPerms.session] : (USERS[0] && USERS[0].roles)) || []; } catch (e) { return []; } }
 // Priority 3 is no longer Supervisor-only (user): every level is edited the same way
-// Every level is edited the same way; the Edit Paging Groups permission decides (default: every
+// Every level is edited the same way; the Edit paging groups permission decides (default: every
 // signed-in role). A viewer never edits.
 function ocCanEdit(tier) { return !(window.njViewing && njViewing()) && njCan("On-call", "Edit Paging Groups"); }
 // pausing a group takes its whole window offline, so it is a permission, not an everyday act
@@ -784,7 +784,7 @@ function OcTier({ group, tier, n }) {
       <div className="oc-tier-h">
         <span className="oc-tier-n">{n}</span>
         <span className="oncall-col-h">Priority {n}</span>
-        {!editable && <span className="oc-tier-sup" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={12} /></span>}
+        {!editable && <span className="oc-tier-sup" title="Needs the Edit paging groups permission"><Icon name="lock" size={12} /></span>}
         {req && <span className="oc-tier-req" title={"Save is refused with fewer than " + ocMinRec(group, tier) + " here"}>Min {ocMinRec(group, tier)}</span>}
       </div>
       {window.OcLevelList && <window.OcLevelList g={group} tier={tier} />}
@@ -798,7 +798,7 @@ function OcGroupCard({ g, flash }) {
   return (
     <div className={"oncall-group" + (g.enabled ? "" : " oc-off") + (flash ? " oc-flash" : "")} data-oc-id={g.id}>
       <div className="oncall-head">
-        <button className={"oc-switch" + (g.enabled ? " on" : "")} role="switch" aria-checked={g.enabled} disabled={!ocCanPause() && !njViewing()} title={njViewing() ? "Sign in to pause or resume a group" : !ocCanPause() ? "Pausing a group needs the Pause & Resume Groups permission" : g.enabled ? "On-call active" : "Paused"} onClick={() => { if (njAskSignIn("pause or resume a paging group")) return; const gap = g.enabled && window.njOcGapDelta ? window.njOcGapDelta(oncallStore.groups.map((x) => (x.id === g.id ? Object.assign({}, x, { enabled: false }) : x))) : []; oncallStore.toggle(g.id); if (gap.length) njToast(g.name + " paused. All alarms now uncovered: " + window.njOcGapText(gap) + "."); }}><span className="oc-switch-knob" /></button>
+        <button className={"oc-switch" + (g.enabled ? " on" : "")} role="switch" aria-checked={g.enabled} disabled={!ocCanPause() && !njViewing()} title={njViewing() ? "Sign in to pause or resume a group" : !ocCanPause() ? "Pausing a group needs the Pause & resume groups permission" : g.enabled ? "On-call active" : "Paused"} onClick={() => { if (njAskSignIn("pause or resume a paging group")) return; const gap = g.enabled && window.njOcGapDelta ? window.njOcGapDelta(oncallStore.groups.map((x) => (x.id === g.id ? Object.assign({}, x, { enabled: false }) : x))) : []; oncallStore.toggle(g.id); if (gap.length) njToast(g.name + " paused · all alarms uncovered " + window.njOcGapText(gap)); }}><span className="oc-switch-knob" /></button>
         <div className="oc-head-main">
           <span className="name">{g.name}</span>
           <span className="caption">{g.desc}</span>
@@ -809,7 +809,7 @@ function OcGroupCard({ g, flash }) {
           <button className="icon-btn" title="Send a test alarm to this group" onClick={() => window.njOpenTestDispatch && window.njOpenTestDispatch(g.id)} {...njGateAttrs("NJORD", "Manage Test Alarms", "send a test alarm")}><Icon name="send" size={16} /></button>
           <button className="icon-btn" title="Edit group" onClick={() => openOnCallEditor(g)}><Icon name="pencil" size={16} /></button>
           <button className="icon-btn" title="Duplicate" onClick={() => oncallStore.duplicate(g.id)}><Icon name="copy" size={16} /></button>
-          <button className="icon-btn" title="Delete" onClick={() => openDialog(<ConfirmDialog title="Delete paging group" message={"Delete “" + g.name + "”?"} detail={(() => { const gap = window.njOcGapDelta ? window.njOcGapDelta(oncallStore.groups.filter((x) => x.id !== g.id)) : []; return gap.length ? "All alarms will be uncovered " + window.njOcGapText(gap) + ". The Coverage panel will flag it until another group holds those hours." : "Assigned recipients will no longer be paged for this coverage."; })()} confirmLabel="Delete" tone="danger" onConfirm={() => { oncallStore.remove(g.id); njToast(g.name + " deleted."); }} />)}><Icon name="trash-2" size={16} /></button>
+          <button className="icon-btn" title="Delete" onClick={() => openDialog(<ConfirmDialog title="Delete paging group?" message={"Delete “" + g.name + "”?"} detail={(() => { const gap = window.njOcGapDelta ? window.njOcGapDelta(oncallStore.groups.filter((x) => x.id !== g.id)) : []; return gap.length ? "All alarms will be uncovered " + window.njOcGapText(gap) + ". The Coverage panel will flag it until another group holds those hours." : "Assigned recipients will no longer be paged for this coverage."; })()} confirmLabel="Delete" tone="danger" onConfirm={() => { oncallStore.remove(g.id); njToast(g.name + " deleted"); }} />)}><Icon name="trash-2" size={16} /></button>
         </div>
       </div>
       <div className="oncall-cols">
@@ -928,7 +928,7 @@ function OnCallEditorDialog({ group }) {
   const editing = !!group;
   const [g, setG] = React.useState(() => group ? ocClone(ocNormalize(group)) : ocNewGroup());
   const canSave = g.name.trim().length > 0 && !ocWinBad(g).length;
-  const save = () => { if (!canSave) return; oncallStore.upsert(g); closeDialog(); njToast((editing ? "Updated " : "Created ") + g.name + "."); };
+  const save = () => { if (!canSave) return; oncallStore.upsert(g); closeDialog(); njToast((editing ? "Updated " : "Created ") + g.name); };
   return (
     <Dialog width={640}>
       <DlgHeader icon={editing ? "pencil" : "plus"} name={editing ? "Edit paging group" : "New paging group"} onClose={closeDialog} />
@@ -1266,11 +1266,11 @@ function GeneralTab() {
       <div className="card">
         <div className="card-head"><span className="card-title">Project settings</span></div>
         <div className="set-form">
-          <button type="button" className="set-row set-row-btn" onClick={editIdle} disabled={!canEdit} title={canEdit ? undefined : "Needs the Change Project Settings permission"}>
+          <button type="button" className="set-row set-row-btn" onClick={editIdle} disabled={!canEdit} title={canEdit ? undefined : "Needs the Change project settings permission"}>
             <div className="set-row-l"><span className="set-row-name">Inactivity logout</span><span className="set-row-desc">Auto sign-out after idle · applies to every operator</span></div>
             <span className="set-row-val"><span className="data">{idle}</span> <span className="u">min</span><Icon name="chevron-right" size={16} color="var(--slate-400)" /></span>
           </button>
-          <button type="button" className="set-row set-row-btn" onClick={editLang} disabled={!canEdit} title={canEdit ? undefined : "Needs the Change Project Settings permission"}>
+          <button type="button" className="set-row set-row-btn" onClick={editLang} disabled={!canEdit} title={canEdit ? undefined : "Needs the Change project settings permission"}>
             <div className="set-row-l"><span className="set-row-name">Report language</span><span className="set-row-desc">Language of generated reports and exports</span></div>
             <span className="set-row-val">{lang}<Icon name="chevron-right" size={16} color="var(--slate-400)" /></span>
           </button>
@@ -1280,7 +1280,7 @@ function GeneralTab() {
             <button type="button" className="btn btn-secondary btn-sm" onClick={toggleEmpty}><Icon name={empty ? "rotate-ccw" : "eye-off"} size={14} /> {empty ? "Show demo data" : "Show empty site"}</button>
           </div>
         </div>
-        {!canEdit && <p className="caption" style={{ margin: 0, padding: "0 20px 16px" }}>Changing project settings needs the Change Project Settings permission (Settings · Roles).</p>}
+        {!canEdit && <p className="caption" style={{ margin: 0, padding: "0 20px 16px" }}>Changing project settings needs the Change project settings permission (Settings · Roles).</p>}
       </div>
       {restarting && ReactDOM.createPortal(<div className="set-restart" role="status"><NjSpinner /> <span>Restarting NJORD…</span></div>, document.body)}
       <div className="card">
@@ -1305,10 +1305,7 @@ function SettingsScreen() {
     <AppShell active="settings" title="Settings" crumbs={[crumb]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
-          <div>
-            <p className="pagehead-sub">{{ General: "Site-wide settings and your personal preferences", Users: "People who can sign in, and their roles", Roles: "What each role is allowed to see and do", "On-call": "Who is paged for alarms, and when" }[tab]}</p>
-          </div>
-          <div className="pagehead-right"><SetTabs active={tab} onChange={setTab} /></div>
+          <div className="pagehead-right"><SetTabs active={tab} onChange={(t) => { if (t !== tab && window.njLeavePage && njLeavePage(() => setTab(t))) return; setTab(t); }} /></div>
         </div>
       </div>
       {tab === "Users" && <UsersTab />}

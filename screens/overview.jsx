@@ -199,7 +199,7 @@ function OverviewScreen() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">{building.name} · {dept.name} · process loop · live</p>
+            <p className="pagehead-sub">{building.name} · {dept.name} · process loop</p>
           </div>
           <div className="pagehead-right"><DeptTabs active="Overview" /></div>
         </div>
@@ -212,7 +212,6 @@ function OverviewScreen() {
       <div className="card rasm-card">
         <div className="card-head">
           <div className="card-head-l"><Icon name="workflow" size={16} color="var(--slate-600)" /><span className="card-title">Process overview · {dept.name} · {building.name}</span></div>
-          <span className="caption">Click equipment for controls · tap a value's trend icon to send it to Trends</span>
         </div>
         <div className="card-body rasm-body"><OvMimic /></div>
         <div className="ras-legend">
@@ -222,7 +221,6 @@ function OverviewScreen() {
           <span className="ci"><span className="rasm-leg-chip man">M</span> Manual</span>
           <span className="ras-leg-div" aria-hidden="true" />
           <FluidLegend of={["raw","proc","drain","o2"]} />
-          <span className="ci" style={{ marginLeft: "auto", color: "var(--slate-500)" }}><Icon name="line-chart" size={14} /> Tap a value's trend icon → send to Trends</span>
         </div>
       </div>
 

@@ -228,7 +228,7 @@ function DeadFishScreen() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Vacuum collection · grinding · live</p>
+            <p className="pagehead-sub">Vacuum collection · grinding</p>
           </div>
           <div className="pagehead-right"><DeptTabs active="Dead Fish" /></div>
         </div>
@@ -237,7 +237,7 @@ function DeadFishScreen() {
         <div className="tb-cmds" role="group" aria-label="Process commands">
           <span className="tb-cmds-l">Commands</span>
           <button className="btn btn-secondary" onClick={emptyCyclone} {...njGateAttrs("NJORD", "Control Equipment", "empty the cyclone")}><Icon name="arrow-down-to-line" size={16} /> Empty cyclone</button>
-          <button className="btn btn-secondary" onClick={startGrinding} {...njGateAttrs("NJORD", "Control Equipment", "start the grinder")}><Icon name="cog" size={16} /> Start grinding</button>
+          <button className="btn btn-secondary" onClick={startGrinding} {...njGateAttrs("NJORD", "Control Equipment", "start the grinder")}><Icon name="play" size={16} /> Start grinding</button>
         </div>
         <button className={"btn btn-secondary" + (dock ? " btn-active" : "")} onClick={() => setDock((d) => !d)}><Icon name="sliders-horizontal" size={16} /> Parameters</button>
         <button className="btn btn-secondary" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={16} /> Trends</button>
@@ -247,7 +247,6 @@ function DeadFishScreen() {
       <div className="card rasm-card">
         <div className="card-head">
           <div className="card-head-l"><Icon name="fish-off" size={16} color="var(--slate-600)" /><span className="card-title">Dead Fish · DFS0-FHA0 · Building 2</span></div>
-          <span className="caption">Click equipment for controls · tap a value's trend icon to send it to Trends</span>
         </div>
         <div className="card-body rasm-body"><DeadFishMimic /></div>
         <ScadaLegend fluids={["sludge", "raw", "gas", "drain", "chem"]} />

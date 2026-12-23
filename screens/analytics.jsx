@@ -69,7 +69,7 @@ function TrendSignalPicker() {
     const tags = [...sel];
     tags.forEach((t) => store.add(resolveTrendPen(t)));
     closeDialog();
-    if (tags.length) njToast(tags.length === 1 ? "1 signal added to the trend view." : tags.length + " signals added to the trend view.");
+    if (tags.length) njToast(tags.length === 1 ? "1 signal added to the trend view" : tags.length + " signals added to the trend view");
   };
   return (
     <Dialog width={720}>
@@ -397,7 +397,7 @@ function TrendRangeBar() {
     if (isNaN(s) || isNaN(e)) return;
     store.setCustomRange(s, e, iv, dyn);
     appliedRef.current = JSON.stringify([start, end, iv, dyn]);
-    if (window.njToast) window.njToast("Trend range applied: " + INTERVALS.find((x) => x.k === iv).label + " interval" + (dyn ? ", dynamic" : "") + ".");
+    if (window.njToast) window.njToast("Trend range applied · " + INTERVALS.find((x) => x.k === iv).label + " interval" + (dyn ? " · dynamic" : ""));
   };
   return (
     <div className="an-rangebar">
@@ -487,9 +487,6 @@ function TrendsWorkspace({ tab, onTab }) {
     <AppShell active="analytics" title="Analytics" crumbs={["Trends"]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
-          {/* One line on what the page is for, like the other Analytics tabs (no how-to: that
-             lives in the empty state). Without it the content jumped when switching tabs. */}
-          <div><p className="pagehead-sub">Plant signals over time, side by side</p></div>
           <div className="pagehead-right"><AnalyticsTabs active={tab} onChange={onTab} /></div>
         </div>
       </div>

@@ -233,13 +233,14 @@ function MbProcedureDialog({ circ }) {
             </li>
           ))}
         </ol>
-        <div className="mb-model">
-          <span className="eyebrow">Dose model</span>
+        {/* the formula is reference, not something to read every time: behind a disclosure */}
+        <details className="mb-model">
+          <summary className="mb-model-sum"><Icon name="info" size={14} /> How it's calculated</summary>
           <p className="mb-model-note">Every estimate is stoichiometric: <span className="data">Δ mg/L × m³ × g/g ÷ purity</span>. It uses the round's own maturation volume (<span className="data">{MB_VOL} m³</span> when none is logged), a target of <span className="data">{MB_TARGET_NH4} mg/L</span> NH₄-N and an alkalinity floor of <span className="data">{MB_TARGET_ALK} mg/L</span> CaCO₃.</p>
           <ul className="mb-model-list">
             {MB_CHEM.map((c) => <li key={c.id}><span className="mb-model-c">{c.label}</span> {c.why}</li>)}
           </ul>
-        </div>
+        </details>
       </div>
       <div className="dlg-foot"><button className="btn btn-secondary" onClick={closeDialog}>Close</button></div>
     </Dialog>
@@ -472,7 +473,7 @@ function MbChart({ rows, series, unit, title, sub, pick }) {
   series.forEach((s) => { pts[s.id] = data.map((r) => ({ day: r.day, date: r.date, v: s.get(r) })).filter((o) => o.v != null); });
   const shown = series.filter((s) => !hidden.has(s.id) && pts[s.id].length);
   const total = shown.reduce((n, s) => n + pts[s.id].length, 0);
-  const W = Math.max(600, w || 960), H = 240, L = 58, R = 20, T = 18, B = 32;
+  const W = Math.max(600, w || 960), H = 252, L = 58, R = 20, T = 18, B = 44;
   const days = data.map((r) => r.day);
   const dMin = Math.min.apply(null, days.length ? days : [0]), dMax = Math.max.apply(null, days.length ? days : [1]);
   const vals = shown.flatMap((s) => pts[s.id].map((o) => o.v));
@@ -516,6 +517,8 @@ function MbChart({ rows, series, unit, title, sub, pick }) {
         {total < 2
           ? <p className="cm-chart-empty">Not enough logged rounds in this range to plot.</p>
           : (
+            <NjChartHover vbW={W} n={data.length} xs={data.map((r) => X(r.day))} label={`${sub} over the maturation period`}
+              at={(k) => ({ t: `Day ${data[k].day} · ${cmFmt(data[k].date)}`, rows: shown.map((s) => { const v = s.get(data[k]); return { name: s.label, color: color(s.id), v: v == null ? "no data" : v.toFixed(2), u: v == null ? "" : unit }; }) })}>
             <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={`${sub} over the maturation period`}>
               {ticks.map((t, i) => (
                 <g key={i}>
@@ -523,22 +526,22 @@ function MbChart({ rows, series, unit, title, sub, pick }) {
                   <text x={L - 8} y={Y(t) + 4} textAnchor="end" className="cmc-ax">{t.toFixed(Math.abs(hi - lo) < 4 ? 1 : 0)}</text>
                 </g>
               ))}
-              {xlabs.map((r) => <text key={r.date} x={X(r.day)} y={H - 10} textAnchor="middle" className="cmc-ax">{r.day}</text>)}
+              {xlabs.map((r) => <text key={r.date} x={X(r.day)} y={H - 24} textAnchor="middle" className="cmc-ax">{r.day}</text>)}
+              <text x={L + (W - L - R) / 2} y={H - 4} textAnchor="middle" className="cmc-ax cmc-ax-t">Maturation day</text>
               {shown.map((s) => (
                 <g key={s.id}>
                   <path d={pts[s.id].map((o, i) => `${i ? "L" : "M"}${X(o.day)} ${Y(o.v)}`).join(" ")} fill="none" stroke={color(s.id)} strokeWidth="1.8" strokeLinejoin="round" />
                   {pts[s.id].map((o) => (
                     <g key={o.date} className="cmc-pt">
                       <NjPenMark shape={NJ_PEN_SHAPES[series.indexOf(s) % NJ_PEN_SHAPES.length]} cx={X(o.day)} cy={Y(o.v)} r={2.6} color={color(s.id)} />
-                      <title>{`Day ${o.day} · ${cmFmt(o.date)} · ${s.label} · ${o.v.toFixed(2)}${unit ? " " + unit : ""}`}</title>
                     </g>
                   ))}
                 </g>
               ))}
             </svg>
+            </NjChartHover>
           )}
       </div>
-      <p className="cm-chart-foot">Horizontal axis is the maturation day. Click a legend entry to hide a series.</p>
     </div>
   );
 }
@@ -641,9 +644,6 @@ function MbbrStartupScreen({ tab, onTab }) {
     <AppShell active="analytics" title="Analytics" crumbs={["Biofilter maturation"]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
-          <div>
-            <p className="pagehead-sub">Daily readings and chemical dosing for biofilters being matured</p>
-          </div>
           <div className="pagehead-right">{window.AnalyticsTabs && <window.AnalyticsTabs active={tab} onChange={onTab} />}</div>
         </div>
       </div>
@@ -720,7 +720,7 @@ function MbbrStartupScreen({ tab, onTab }) {
 
         <div className="cm-gridhint">
           <Icon name="table-2" size={14} color="var(--slate-400)" />
-          <span>Click any cell to edit it. <strong>Tab</strong> moves across, <strong>Enter</strong> down. Each chemical column shows what was <strong>dosed</strong>, with the model's estimate underneath.</span>
+          <span>Click any cell to edit it. <strong>Tab</strong> moves across, <strong>Enter</strong> down.</span>
           <span className="mb-groups">
             {[{ k: "n", label: "Nitrogen" }, { k: "wq", label: "Sample" }, { k: "dose", label: "Dosing" }, { k: "auto", label: "Plant tags" }].map((g) => (
               <button key={g.k} className={"mb-gchip" + (groups[g.k] ? " on" : "")} aria-pressed={groups[g.k]}
@@ -732,7 +732,7 @@ function MbbrStartupScreen({ tab, onTab }) {
         </div>
 
         <div className="cm-tblwrap" ref={wrapRef}>
-          <table className="tbl cm-tbl cm-log mb-log">
+          <table className="tbl tbl-compact cm-tbl cm-log mb-log">
             <colgroup>
               <col style={{ width: 150 }} /><col style={{ width: 62 }} /><col style={{ width: 62 }} /><col style={{ width: 84 }} />
               {measCols.map((m) => <col key={m.id} style={{ width: vW }} />)}

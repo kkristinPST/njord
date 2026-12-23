@@ -16,8 +16,14 @@ function o2Limits(t) {
 // Colour comes ONLY from a standing alarm on the tank's O₂ tag (same rule as the mimics and the
 // level gauges). It used to be computed from the limits here, so Tank 2 showed a red O₂ with no
 // alarm in the list. The limits still drive the gauge band and the setpoint tick.
+// Below the emergency O₂ limit is abnormal even without an O₂ alarm: it then takes the High colour.
+// A standing alarm on the O₂ tag sets its own priority. A deactivated tank reads nothing.
 function o2Status(o2, t) {
-  return t && t.tag && window.njTagLevel ? njTagLevel(t.tag + "-QT1") : "ok";
+  if (t && t.active === false) return "ok";
+  const al = t && t.tag && window.njTagLevel ? njTagLevel(t.tag + "-QT1") : "ok";
+  if (al !== "ok") return al;
+  const emg = o2Limits(t).emg;
+  return o2 != null && emg && o2 < emg ? "high" : "ok";
 }
 function o2Color(o2, t) {
   const st = o2Status(o2, t);
@@ -51,19 +57,35 @@ function tankLevelEquip(t) {
   };
 }
 
+// ── a tank's own trend pens: the tank in the name ("Tank 2 O₂ SAT"), same id and name from the
+//    card, the Parameters drawer and the toolbar, so it is one pen everywhere ──
+const TANK_TREND = { QT1: { l: "O₂ SAT", u: "%" }, LT1: { l: "level", u: "cm" }, CV1: { l: "control valve", u: "%" } };
+function njTankTrendPen(t, k) {
+  const d = TANK_TREND[k], v = k === "QT1" ? t.o2 : k === "LT1" ? t.level : t.ctrl;
+  return { id: t.tag + "-" + k, tag: t.tag + "-" + k, name: "Tank " + t.n + " " + d.l, unit: d.u, value: String(v), group: "Fish Tank " + t.n };
+}
+// Trends opened from a tank: that tank's O₂ and level, each unit on its own axis, the rest of the
+// working set hidden (one Undo brings it back)
+function njOpenTankTrends(t) {
+  if (!t || !window.trendStore) { if (window.openTrendWindow) openTrendWindow(); return; }
+  trendStore.showSet(["QT1", "LT1"].map((k) => resolveTrendPen(njTankTrendPen(t, k).id, njTankTrendPen(t, k))), "Tank " + t.n + " signals");
+  if (window.openTrendWindow) openTrendWindow();
+}
+
 // ── a clickable hero readout that opens the equipment popup (+ send-to-trends icon) ──
-function ReadoutBtn({ label, value, unit, accent, tag, name, spec }) {
+function ReadoutBtn({ label, value, unit, accent, tag, name, spec, pen, onTrends }) {
   return (
     // two SIBLING controls, never one inside the other: the value opens the equipment popup, the
     // trend button sends to Trends. (Enter on the nested trend button used to open the popup.)
     <div className="ro ro-hero ro-click">
-      <button type="button" className="ro-openbtn" onClick={() => openEquipment(spec)} title={"Open " + name} aria-label={"Open " + name + ", " + label + " " + value + " " + unit}>
-        <span className="ro-lbl">{label}</span>
-        <span className="data ro-val" style={accent ? { color: accent } : null}>{value} <span className="u">{unit}</span></span>
+      <button type="button" className="ro-openbtn" onClick={() => openEquipment(spec)} title={"Open " + name} aria-label={label + " " + value + (value === "—" ? "" : " " + unit) + ", open " + name}>
+        <span className="ro-lbl">{label}</span>{" "}
+        <span className="data ro-val" style={accent ? { color: accent } : null}>{value}{value === "—" ? null : <React.Fragment> <span className="u">{unit}</span></React.Fragment>}</span>
         <Icon name="maximize-2" size={14} color="var(--slate-300)" className="ro-open" />
       </button>
       <span className="ro-trendwrap">
-        <TrendBtn id={tag} tag={tag} name={label} unit={unit} value={value} group={"Fish Tank " + name} />
+        {pen ? <TrendBtn id={pen.id} tag={pen.tag} name={pen.name} unit={pen.unit} value={pen.value} group={pen.group} onOpen={onTrends} />
+          : <TrendBtn id={tag} tag={tag} name={label} unit={unit} value={value} group={"Fish Tank " + name} />}
       </span>
     </div>
   );
@@ -149,6 +171,11 @@ function TankPanel({ t, onParams, rowHasAlarms = true }) {
   // a standing feed-screw FAULT pauses feeding for the tank (the alarm text says so), so the
   // card must not say "On" next to it
   const feedFault = eqAl.find((a) => /-TB\d+$/.test(a.tag) && /fault|trip/i.test(a.alarm));
+  // deactivated: no live readings anywhere on the card ("—"), same as the Tank vitals strip
+  const on = t.active !== false;
+  // feeding follows the feeding register, including a pause set on Fish feeding
+  if (window.useFeed) window.useFeed();
+  const feeding = on && !(window.feedGet ? window.feedGet(t.n, "paused", t.paused) : t.paused);
   return (
     <div className="card tank-panel" id={"tank-panel-" + t.n} tabIndex={-1} role="group" aria-label={"Tank " + t.n}>
       <div className="tank-head">
@@ -164,26 +191,28 @@ function TankPanel({ t, onParams, rowHasAlarms = true }) {
       {/* Density is primary: operators read it against the licence limit, and it used to mean
           dividing biomass by volume in their heads. Calculated, not a sensor, so it is not a button. */}
       <div className="tank-readouts three">
-        <ReadoutBtn label="O₂ SAT" value={t.o2.toFixed(1)} unit="%" accent={o2col} name={"O₂ in Tank " + t.n} tag={t.tag + "-QT1"} spec={tankO2Equip(t)} />
-        <ReadoutBtn label="LEVEL" value={t.level} unit="cm" name={"Level in Tank " + t.n} tag={t.tag + "-LT1"} spec={tankLevelEquip(t)} />
+        <ReadoutBtn label="O₂ SAT" value={on ? t.o2.toFixed(1) : "—"} unit="%" accent={on ? o2col : undefined} name={"O₂ in Tank " + t.n} tag={t.tag + "-QT1"} spec={tankO2Equip(t)} pen={njTankTrendPen(t, "QT1")} onTrends={() => njOpenTankTrends(t)} />
+        <ReadoutBtn label="LEVEL" value={on ? String(t.level) : "—"} unit="cm" name={"Level in Tank " + t.n} tag={t.tag + "-LT1"} spec={tankLevelEquip(t)} pen={njTankTrendPen(t, "LT1")} onTrends={() => njOpenTankTrends(t)} />
         <div className="ro ro-hero" title={"Biomass " + t.biomass + " kg in " + t.volume + " m³"}>
           <span className="ro-lbl">Density</span>
-          <span className="data ro-val">{t.density ? t.density.toFixed(1) : "—"} <span className="u">kg/m³</span></span>
+          <span className="data ro-val">{on && t.density ? <React.Fragment>{t.density.toFixed(1)} <span className="u">kg/m³</span></React.Fragment> : "—"}</span>
         </div>
       </div>
 
       <div className="tank-stats">
         <TankStat label="Control valve">
-          <span className="data tstat-num">{t.ctrl}<span className="u"> %</span></span>
-          <span className="tstat-bar"><span className="tstat-fill" style={{ width: t.ctrl + "%" }} /></span>
+          <span className="data tstat-num">{on ? t.ctrl : "—"}{on ? <span className="u"> %</span> : null}</span>
+          <span className="tstat-bar"><span className="tstat-fill" style={{ width: (on ? t.ctrl : 0) + "%" }} /></span>
         </TankStat>
         <TankStat label="Emergency O₂">
-          <span className={"tstat-chip " + (t.emgO2 ? "open" : "closed")}>{t.emgO2 ? "Open" : "Closed"}</span>
+          {/* neutral: the valve state is a fact, not an alarm (the O₂ value and its alarm carry the urgency) */}
+          {on ? <span className="tstat-chip idle"><span className={"st-mark" + (t.emgO2 ? " on" : "")} aria-hidden="true" /> {t.emgO2 ? "Open" : "Closed"}</span>
+            : <span className="data tstat-num">—</span>}
         </TankStat>
         <TankStat label="Feeding">
-          {feedFault
+          {!on ? <span className="data tstat-num">—</span> : feedFault
             ? <span className="tstat-chip idle" title={feedFault.alarm + " · " + feedFault.tag}><span className="st-mark" aria-hidden="true" /> Paused</span>
-            : <span className={"tstat-chip " + (t.feeding ? "on" : "idle")}><span className={"st-mark" + (t.feeding ? " on" : "")} aria-hidden="true" /> {t.feeding ? "On" : "Idle"}</span>}
+            : <span className={"tstat-chip " + (feeding ? "on" : "idle")}><span className={"st-mark" + (feeding ? " on" : "")} aria-hidden="true" /> {feeding ? "On" : "Paused"}</span>}
         </TankStat>
       </div>
 
@@ -234,20 +263,32 @@ function TankAlarmFoot({ alarms, placeholder = true }) {
   );
 }
 
-const TANK_PANELS = [
-  { n: 1, tag: "DPT1-FTA1", ctrl: 26, o2: 89.6, level: 199, feeding: true, active: true, emgO2: false,
-    biomass: 338, density: 6.24, population: 148778, volume: 54, avgWt: 2.3, maxBiomass: 560,
-    o2sp: 90, emgLimit: 82, hyst: 2.5, openToday: 0.0, openYest: 0.04, feedTarget: 9.6, activity: 75, paused: false, screw: "Running" },
-  { n: 2, tag: "DPT1-FTA2", ctrl: 47, o2: 80.7, level: 204, feeding: true, active: true, emgO2: true,
-    biomass: 361, density: 6.68, population: 151020, volume: 54, avgWt: 2.4, maxBiomass: 350,
-    o2sp: 90, emgLimit: 82, hyst: 2.5, openToday: 0.62, openYest: 0.18, feedTarget: 10.2, activity: 80, paused: false, screw: "Running" },
-  { n: 3, tag: "DPT1-FTA3", ctrl: 42, o2: 82.9, level: 207, feeding: true, active: true, emgO2: false,
-    biomass: 349, density: 6.46, population: 149640, volume: 54, avgWt: 2.3, maxBiomass: 560,
-    o2sp: 90, emgLimit: 82, hyst: 2.5, openToday: 0.11, openYest: 0.05, feedTarget: 9.8, activity: 78, paused: false, screw: "Running" },
-  { n: 4, tag: "DPT1-FTA4", ctrl: 24, o2: 88.3, level: 204, feeding: false, active: false, emgO2: false,
-    biomass: 0, density: 0, population: 0, volume: 54, avgWt: 0, maxBiomass: 560,
-    o2sp: 90, emgLimit: 82, hyst: 2.5, openToday: 0.0, openYest: 0.0, feedTarget: 0, activity: 0, paused: true, screw: "Stopped" },
+// ONE record per DPT1 tank. The fish figures (biomass, population, average weight) and the
+// feeding / deactivated state come from the feeding register (FF_TANKS, screens/feeding.jsx, which
+// loads first), so Fish tank, Fish feeding, Tank vitals and the Dashboard show the same 8 tanks with
+// the same figures. This table holds only what the tank's instruments read. Density = biomass / volume.
+const TANK_VOLUME = 54;   // m³, every DPT1 tank
+const TANK_LIVE = [
+  { n: 1, ctrl: 26, o2: 89.6, level: 199, emgO2: false, maxBiomass: 900, openToday: 0.0, openYest: 0.04 },
+  { n: 2, ctrl: 47, o2: 80.7, level: 204, emgO2: true, maxBiomass: 700, openToday: 0.62, openYest: 0.18 },
+  { n: 3, ctrl: 42, o2: 82.9, level: 207, emgO2: false, maxBiomass: 900, openToday: 0.11, openYest: 0.05 },
+  { n: 4, ctrl: 0, o2: 88.3, level: 204, emgO2: false, maxBiomass: 900, openToday: 0.0, openYest: 0.0 },
+  { n: 5, ctrl: 38, o2: 83.1, level: 201, emgO2: false, maxBiomass: 900, openToday: 0.08, openYest: 0.02 },
+  { n: 6, ctrl: 22, o2: 90.2, level: 198, emgO2: false, maxBiomass: 900, openToday: 0.0, openYest: 0.0 },
+  { n: 7, ctrl: 29, o2: 87.4, level: 203, emgO2: false, maxBiomass: 900, openToday: 0.0, openYest: 0.01 },
+  { n: 8, ctrl: 35, o2: 86.6, level: 200, emgO2: false, maxBiomass: 900, openToday: 0.03, openYest: 0.0 },
 ];
+const TANK_PANELS = TANK_LIVE.map((L) => {
+  const f = (window.FF_TANKS || []).find((x) => x.n === L.n) || {};
+  const active = f.active !== false, paused = !!f.paused || !active, biomass = f.bio || 0;
+  return {
+    n: L.n, tag: "DPT1-FTA" + L.n, ctrl: L.ctrl, o2: L.o2, level: L.level, emgO2: L.emgO2, active, paused,
+    feeding: !paused, biomass, population: f.pop || 0, avgWt: f.aw || 0, volume: TANK_VOLUME,
+    density: biomass / TANK_VOLUME, maxBiomass: L.maxBiomass, o2sp: 90, emgLimit: 82, hyst: 2.5,
+    openToday: L.openToday, openYest: L.openYest, feedTarget: f.target || 0, activity: active ? f.af || 0 : 0,
+    screw: paused ? "Stopped" : "Running",
+  };
+});
 njBlank(TANK_PANELS); // empty-site demo (lib/empty-site.js)
 
 function PumpStat({ tag, label, value, unit, glyph, alarm }) {
@@ -288,13 +329,14 @@ function TankScreen() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">RAS-A · 4 tanks</p>
+            <p className="pagehead-sub">RAS-A · {TANK_PANELS.length} tanks</p>
           </div>
           <div className="pagehead-right"><DeptTabs active="Fish Tank" /></div>
         </div>
       </div>
       <div className="tank-toolbar">
-        <button className="btn btn-secondary" onClick={() => window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={16} /> Trends</button>
+        {/* with a tank's Parameters drawer open, Trends opens on that tank's signals */}
+        <button className="btn btn-secondary" onClick={() => tank ? njOpenTankTrends(tank) : window.openTrendWindow && window.openTrendWindow()}><Icon name="line-chart" size={16} /> {tank ? "Tank " + tank.n + " trends" : "Trends"}</button>
       </div>
 
       <div className="tank-stack">
@@ -339,4 +381,4 @@ function TankScreen() {
 }
 
 window.TankScreen = TankScreen;
-Object.assign(window, { o2Status, o2Color, o2Limits, tankO2Equip, tankLevelEquip, TANK_PANELS, fmtMass, njTankFishPen });
+Object.assign(window, { njTankTrendPen, njOpenTankTrends, o2Status, o2Color, o2Limits, tankO2Equip, tankLevelEquip, TANK_PANELS, fmtMass, njTankFishPen });

@@ -317,7 +317,7 @@ function FeedTablesView({ onBack }) {
         </div>
         <div className="bio-actions">
           <button className="btn btn-secondary" onClick={() => ftDownload("feed-table-template.csv", ftCsv(FT_TEMPLATE_WEIGHTS, FT_TEMPS_0_20, null))} title="An empty table in the import format: fill it in Excel, then import it">
-            <Icon name="file-down" size={16} /> Download template</button>
+            <Icon name="download" size={16} /> Download template</button>
           <button className="btn btn-secondary" onClick={() => ftGate("import a feed table") && fileRef.current && fileRef.current.click()} {...ftAttrs("import a feed table")}><Icon name="upload" size={16} /> Import table</button>
           <input ref={fileRef} type="file" accept=".csv,.txt,text/csv,.xlsx,.xls" hidden onChange={onImportFile} />
         </div>

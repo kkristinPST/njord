@@ -6,7 +6,7 @@ function repDates(n) {
   const start = new Date(2026, 1, 6); // 06 Feb 2026
   for (let i = 0; i < n; i++) {
     const d = new Date(start.getTime() + i * 86400000);
-    out.push(`${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`);
+    out.push(njFmtDate(d));
   }
   return out;
 }
@@ -425,34 +425,6 @@ function ReportWindow() {
 }
 Object.assign(window, { ReportWindow, openReportViewer, reportWin });
 
-// ---- report tab strip overflow: starred reports that do not fit the strip's width ----
-function RepTabMore({ items, current, onPick }) {
-  const [open, setOpen] = React.useState(false);
-  const on = items.includes(current);
-  return (
-    <span className="exp-menu rep-more">
-      <button className="nj-tab rep-more-tab" aria-selected={on} onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}
-        title={items.length + " more starred report" + (items.length === 1 ? "" : "s")}>
-        <span className="nj-tab-t">{on ? current : "More"}</span> <span className="nj-tab-n">{items.length}</span> <Icon name="chevron-down" size={14} />
-      </button>
-      {open && (
-        <React.Fragment>
-          <div className="exp-scrim" onClick={() => setOpen(false)} />
-          <div className="exp-pop" role="group" aria-label="More starred reports">
-            <div className="exp-pop-h">More starred reports</div>
-            {items.map((n) => (
-              <button key={n} className={"exp-item" + (n === current ? " on" : "")} aria-current={n === current ? "page" : undefined} onClick={() => { setOpen(false); onPick(n); }}>
-                <Icon name="star" size={16} color="var(--warning)" />
-                <span className="exp-item-t">{n}{REPORTS[n] && REPORTS[n].sub ? <span className="exp-item-s">{REPORTS[n].sub}</span> : null}</span>
-              </button>
-            ))}
-          </div>
-        </React.Fragment>
-      )}
-    </span>
-  );
-}
-
 // ---- Browse reports: one search over the whole catalog, grouped by category ----
 // The legacy product reached a report through Reports › DPT › report › Tank — four nav levels,
 // no search, and the report's own name buried under its scope. Here the catalog is a flat,
@@ -528,7 +500,7 @@ function ReportBrowser({ current, onOpen, onBuild }) {
           </div>
         )}
         {shown.length === 0 && (mineOnly && !term
-          ? <NjEmpty size="compact" icon="file-plus" title="You have no custom reports yet" body={canCreate ? "Use New report on the Reports page to build one." : "Building reports needs the Create & Edit Custom Reports permission."} />
+          ? <NjEmpty size="compact" icon="file-plus" title="You have no custom reports yet" body={canCreate ? "Use New report on the Reports page to build one." : "Building reports needs the Create & edit custom reports permission."} />
           : <NjEmpty size="compact" icon="search-x" title="No report matches this search" body="Try the subject (oxygen, feed, mortality) or clear the scope filter." />)}
         {shown.map((g) => (
           <div className="rb-group" key={g.cat}>
@@ -665,38 +637,6 @@ function ReportsScreen() {
   const [showCalc, setShowCalc] = React.useState(true);
   const [ghost, setGhost] = React.useState(null);           // { name, i }: just unstarred while open
   React.useEffect(() => { if (ghost && ghost.name !== report) setGhost(null); }, [report]);
-  const stripRef = React.useRef(null);
-  const [fitTabs, setFitTabs] = React.useState(null);
-  React.useLayoutEffect(() => {
-    const el = stripRef.current; if (!el) return;
-    const calc = () => {
-      const m = el.querySelector(".rep-measure"); if (!m) return;
-      // The More button can read "More 9" OR the open report's name (when that report is in the
-      // overflow), so the wider of the two is reserved. Tab positions come from their real right
-      // edges, which include the gaps and the strip's own padding: summing widths alone let the
-      // last tabs spill under the left edge and More run into the star button.
-      const kids = [...m.children], [moreShort, moreNamed] = kids.splice(-2).map((x) => x.offsetWidth);
-      const cs = getComputedStyle(m), padR = parseFloat(cs.paddingRight) || 0, gap = parseFloat(cs.columnGap) || 0;
-      const avail = el.clientWidth - 2;
-      // a single tab must never be wider than the strip: cap labels to the room left after the
-      // count badge and chevron (a 1 000-character name ran under the star / Browse buttons)
-      el.style.setProperty("--rep-lab", Math.max(48, avail - 84) + "px");
-      const right = (i) => kids[i].offsetLeft + kids[i].offsetWidth;
-      const fit = (moreW) => { let k = 0; while (k < kids.length && right(k) + gap + moreW + padR <= avail) k++; return k; };
-      let n = kids.length;
-      if (n && right(n - 1) + padR > avail) {
-        n = fit(moreShort);
-        // the open report lands in the overflow: More shows its name, so make room for that label
-        const at = kids.findIndex((x) => x.dataset.current === "1");
-        if (at >= n) n = fit(Math.max(moreShort, moreNamed));
-      }
-      setFitTabs((v) => (v === n ? v : n));
-    };
-    calc();
-    const ro = window.ResizeObserver ? new ResizeObserver(calc) : null;
-    if (ro) ro.observe(el);
-    return () => ro && ro.disconnect();
-  });
   const ctx = useCtx();
   const opts = repDepts();
   const first = opts.find((o) => o.d.id === ctx.dept.id) || opts[0] || { b: NJ_NO_BUILDING, d: NJ_NO_DEPT };
@@ -757,9 +697,6 @@ function ReportsScreen() {
     if (!pins.has(report)) list.splice(ghost && ghost.name === report ? Math.min(ghost.i, list.length) : 0, 0, report);
     return list;
   })();
-  const fitN = fitTabs == null ? strip.length : fitTabs;
-  let shown = strip.slice(0, fitN), more = strip.slice(fitN);
-  // the open report is always visible: if it would land under More, More shows its name
   const temp = (t) => t === report && !pins.has(report);
   const onStar = () => {
     if (pins.has(report)) { setGhost({ name: report, i: pins.pins.indexOf(report) }); pins.toggle(report); }
@@ -768,7 +705,7 @@ function ReportsScreen() {
   };
   const usePicker = njFlag("reports_picker");
   const reportCard = (
-      <div className="card">
+      <div className="card" {...(usePicker ? null : njTabPanelProps("nj-rep-panel", strip, report))}>
         <div className={"rep-card-head" + (usePicker ? " rep-card-head-pk" : "")}>
           {usePicker ? (
             <div className="rep-pkrow">
@@ -781,7 +718,7 @@ function ReportsScreen() {
                 <button className="btn btn-secondary btn-sm" onClick={() => openReportBrowser(report, setReport, setBuilding)}>
                   <Icon name="folder-search" size={16} /> Browse <span className="rep-browse-n data">{REP_CATALOG.length}</span>
                 </button>
-                {window.RbdNewDialog && <button className="btn btn-primary btn-sm" disabled={!canCreate} title={canCreate ? "Build your own report" : "Needs the Create & Edit Custom Reports permission (Settings · Roles)"} onClick={newReport}><Icon name="plus" size={16} /> New report</button>}
+                {window.RbdNewDialog && <button className="btn btn-primary btn-sm" disabled={!canCreate} title={canCreate ? "Build your own report" : "Needs the Create & edit custom reports permission (Settings · Roles)"} onClick={newReport}><Icon name="plus" size={16} /> New report</button>}
               </span>
             </div>
           ) : <span className="card-title rep-card-t" title={report.length > 60 ? report : undefined}>{report}</span>}
@@ -848,18 +785,10 @@ function ReportsScreen() {
         <React.Fragment>
       <div className="pagehead">
         <div className="pagehead-row rep-headrow">
-          <div className="rep-strip" ref={stripRef}>
-            <div className="nj-tabs rep-seg" role="tablist" aria-label="Starred reports">
-              {shown.map((t) => <button key={t} role="tab" aria-selected={t === report} tabIndex={t === report ? 0 : -1} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}
-                title={temp(t) ? "Not starred · star it to keep it here" : undefined} onClick={() => setReport(t)}><span className="nj-tab-l" data-label={t}><span className="nj-tab-t" title={t.length > 32 ? t : undefined}>{t}</span></span></button>)}
-              {more.length > 0 && <RepTabMore items={more} current={report} onPick={setReport} />}
-            </div>
-            {/* invisible copy of every tab, measured to decide how many fit */}
-            <div className="nj-tabs rep-seg rep-measure" aria-hidden="true">
-              {strip.map((t) => <span key={t} data-current={t === report ? "1" : undefined} className={"nj-tab" + (temp(t) ? " rep-seg-temp" : "")}><span className="nj-tab-l" data-label={t}><span className="nj-tab-t">{t}</span></span></span>)}
-              <span className="nj-tab rep-measure-more">More <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
-              <span className="nj-tab rep-measure-more"><span className="nj-tab-t">{report}</span> <span className="nj-tab-n">99</span> <Icon name="chevron-down" size={14} /></span>
-            </div>
+          {/* NjTabs measures the strip and folds what does not fit into "N more" */}
+          <div className="rep-strip">
+            <NjTabs className="rep-seg" label="Starred reports" value={report} onChange={setReport} panelId="nj-rep-panel"
+              items={strip.map((t) => ({ id: t, label: t, cls: temp(t) ? "rep-seg-temp" : undefined, title: temp(t) ? "Not starred · star it to keep it here" : (t.length > 32 ? t : undefined) }))} />
           </div>
           <div className="pagehead-right rep-tabs">
             <button className={"btn btn-secondary btn-sm rep-pinbtn" + (pins.has(report) ? " on" : "")} onClick={onStar}
@@ -870,7 +799,7 @@ function ReportsScreen() {
               <Icon name="folder-search" size={16} /> Browse
               <span className="rep-browse-n data">{REP_CATALOG.length}</span>
             </button>
-            {window.RbdNewDialog && <button className="btn btn-primary" disabled={!canCreate} title={canCreate ? "Build your own report" : "Needs the Create & Edit Custom Reports permission (Settings · Roles)"} onClick={newReport}><Icon name="plus" size={16} /> New report</button>}
+            {window.RbdNewDialog && <button className="btn btn-primary" disabled={!canCreate} title={canCreate ? "Build your own report" : "Needs the Create & edit custom reports permission (Settings · Roles)"} onClick={newReport}><Icon name="plus" size={16} /> New report</button>}
           </div>
         </div>
       </div>

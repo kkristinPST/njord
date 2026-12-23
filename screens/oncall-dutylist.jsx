@@ -55,10 +55,10 @@ function oclCancel(id) {
   const deps = s.dependents(id);
   if (!deps.length) { s.cancelPlan(id); return; }
   const g = s.groups.find((x) => x.id === c.gid) || {};
-  openDialog(<ConfirmDialog title="Cancel planned change" danger icon="calendar-x"
+  openDialog(<ConfirmDialog title="Cancel planned change?" danger icon="calendar-x"
     message={"Cancel adding " + ocMember(c.mid).name + " from " + njOcFmtAt(c.at) + "?"}
     detail={deps.map((d) => "The removal of " + ocMember(d.mid).name + " from " + njOcFmtAt(d.at)).join("; ") + " depends on it: " + (g.name || "the group") + " · " + ocTierLabel(c.tier) + " is required and would be empty. Both are cancelled together."}
-    confirmLabel="Cancel both" onConfirm={() => { deps.forEach((d) => s.cancelPlan(d.id)); s.cancelPlan(id); njToast("Cancelled " + (deps.length + 1) + " planned changes."); }} />);
+    confirmLabel="Cancel both" onConfirm={() => { deps.forEach((d) => s.cancelPlan(d.id)); s.cancelPlan(id); njToast("Cancelled " + (deps.length + 1) + " planned changes"); }} />);
 }
 function OclAlso({ mid, g, tier }) {
   const also = window.njOcAlsoOn ? window.njOcAlsoOn(mid, g, tier) : [];
@@ -164,7 +164,7 @@ function OcDutyList({ find = "", flash, page }) {
             const cls = [g.enabled ? "" : "dl-row-off", st.kind === "idle" || st.kind === "none" ? "dl-row-idle" : "", fq && !hit(g) ? "dl-row-miss" : "", flash && flash.indexOf(g.id) >= 0 ? "dl-row-flash" : ""].filter(Boolean).join(" ");
             return (
             <tr key={g.id} data-oc-id={g.id} className={cls}>
-              <td><div className="dl-duty-row"><NjSwitch className="dl-sw" on={g.enabled} label={<span className="sr-only">Paging {g.name}</span>} disabled={!ocCanPause() && !njViewing()} title={njViewing() ? "Sign in to pause or resume a group" : !ocCanPause() ? "Pausing a group needs the Pause & Resume Groups permission" : g.enabled ? "Paging · click to pause" : "Paused · click to resume"} onChange={() => window.ocTogglePause ? window.ocTogglePause(g.id) : store.toggle(g.id)} /><button className="dl-duty dl-duty-btn" title={(g.desc ? g.desc + " · " : "") + "Open group settings"} onClick={() => open(g)}><span>{g.name}</span><Icon name="chevron-right" size={14} /></button></div>{window.OcWinBadge && <window.OcWinBadge st={st} />}</td>
+              <td><div className="dl-duty-row"><NjSwitch className="dl-sw" on={g.enabled} label={<span className="sr-only">Paging {g.name}</span>} disabled={!ocCanPause() && !njViewing()} title={njViewing() ? "Sign in to pause or resume a group" : !ocCanPause() ? "Pausing a group needs the Pause & resume groups permission" : g.enabled ? "Paging · click to pause" : "Paused · click to resume"} onChange={() => window.ocTogglePause ? window.ocTogglePause(g.id) : store.toggle(g.id)} /><button className="dl-duty dl-duty-btn" title={(g.desc ? g.desc + " · " : "") + "Open group settings"} onClick={() => open(g)}><span>{g.name}</span><Icon name="chevron-right" size={14} /></button></div>{window.OcWinBadge && <window.OcWinBadge st={st} />}</td>
               <td><div className="dl-ag"><span className="oc-cover-dot" style={{ background: ocPrioColor(g.minPriority) }} /> {ocPrio(g.minPriority).covers}</div>{(g.areas || []).length > 0 && <div className="dl-sub" title={(g.areas || []).map((id) => (window.OC_AREAS.find((a) => a.id === id) || {}).label).filter(Boolean).join("\n")}>{ocAreaSummary(g)}</div>}</td>
               <td>{ocSchedLines(g).map((l, i) => <div key={i} className="dl-win-l">{l}</div>)}</td>
               {OCL_TIERS.map((t) => <OclCell key={t} g={g} tier={t} />)}
@@ -177,7 +177,7 @@ function OcDutyList({ find = "", flash, page }) {
           {fq && groups.length > 0 && !nHit && <tr><td colSpan={7}><span className="ocr-empty">No one matching “{find.trim()}” is in a paging group.</span></td></tr>}
         </tbody>
       </table>
-      {p3Locked && <p className="dl-cap"><Icon name="lock" size={12} /> Changing paging groups needs the Edit Paging Groups permission.</p>}
+      {p3Locked && <p className="dl-cap"><Icon name="lock" size={12} /> Changing paging groups needs the Edit paging groups permission.</p>}
     </OcFindCtx.Provider>
   );
 }
@@ -195,7 +195,7 @@ function OclPendingPop({ anchor, onClose }) {
           <div className="dl-pend-row" key={c.id}>
             <span className="dl-pend-at data">{njOcFmtAt(c.at)}</span>
             <span className="dl-pend-w"><b>{c.op === "add" ? "Add" : "Remove"}</b> {ocMember(c.mid).name}<span className="dl-sub">{gname(c.gid)} · {ocTierLabel(c.tier)}</span></span>
-            {ocCanEdit(c.tier) ? <button className="oc-chip-x" title="Cancel" onClick={() => oclCancel(c.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "cancel a planned change")}><Icon name="x" size={14} /></button> : <span className="oc-chip-lock" title="Needs the Edit Paging Groups permission"><Icon name="lock" size={14} /></span>}
+            {ocCanEdit(c.tier) ? <button className="oc-chip-x" title="Cancel" onClick={() => oclCancel(c.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "cancel a planned change")}><Icon name="x" size={14} /></button> : <span className="oc-chip-lock" title="Needs the Edit paging groups permission"><Icon name="lock" size={14} /></span>}
           </div>
         ))}
         {!list.length && <div className="dl-pend-none">Nothing planned.</div>}

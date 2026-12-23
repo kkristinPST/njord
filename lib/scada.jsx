@@ -148,7 +148,7 @@ function ParamRow({ r, tag, group, override, onApply }) {
       <div className="param-row">
         <span className="pl">{r.l}</span>
         <span className="param-row-r">{r.v && <span className="pv">{r.v}</span>}
-          <button className="btn btn-secondary btn-sm" onClick={() => { if (njAskSignIn("control equipment")) return; run(); }} disabled={!njCanDo("Control Equipment") && !njViewing()} title={njViewing() ? "Sign in to control equipment" : njCanDo("Control Equipment") ? undefined : "Needs the Control Equipment permission"}>{r.cmd.label}</button></span>
+          <button className="btn btn-secondary btn-sm" onClick={() => { if (njAskSignIn("control equipment")) return; run(); }} disabled={!njCanDo("Control Equipment") && !njViewing()} title={njViewing() ? "Sign in to control equipment" : njCanDo("Control Equipment") ? undefined : "Needs the Control equipment permission"}>{r.cmd.label}</button></span>
       </div>
     );
   }
@@ -258,7 +258,8 @@ function FluidLegend({ of }) {
 
 // ── system-screen shell: AppShell + Dept tabs toolbar + mimic card (+ optional left extra) + param panel ──
 // ── standard mimic legend (running / stopped / mode chips / fluids / trend hint) ──
-function ScadaLegend({ note = "Tap a value's trend icon → send to Trends", fluids }) {
+// no trend hint by default: the trend icon and the pointer cursor already say it
+function ScadaLegend({ note, fluids }) {
   return (
     <div className="ras-legend">
       <span className="ci"><span className="statusdot" style={{ background: "var(--sc-run)" }} /> Running</span>
@@ -267,7 +268,7 @@ function ScadaLegend({ note = "Tap a value's trend icon → send to Trends", flu
       <span className="ci"><span className="rasm-leg-chip man">M</span> Manual</span>
       {fluids && <span className="ras-leg-div" aria-hidden="true" />}
       <FluidLegend of={fluids} />
-      <span className="ci" style={{ marginLeft: "auto", color: "var(--slate-500)" }}><Icon name="line-chart" size={14} /> {note}</span>
+      {note && <span className="ci" style={{ marginLeft: "auto", color: "var(--slate-500)" }}><Icon name="line-chart" size={14} /> {note}</span>}
     </div>
   );
 }

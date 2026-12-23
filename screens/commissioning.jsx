@@ -9,7 +9,7 @@
 //     sampling points and parameters (staged with the round, saved with it).
 // The period length is set internally (CM_LENGTH); it is not customer facing.
 const CM_KEY = "nj_commissioning_v1";
-const CM_TODAY = new Date(2026, 2, 4);            // app reference "now" (04/03/2026)
+const CM_TODAY = new Date(2026, 2, 4);            // app reference "now" (04.03.2026)
 const CM_ELAPSED = 91;                            // trial-period day number of CM_TODAY
 const CM_LENGTH = 425;                            // trial period length, days (~14 months; set by contract) — not customer facing
 const CM_USER = "E. Sørensen";
@@ -215,7 +215,7 @@ function cmHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = 
 function cmRng(seed) { let x = seed >>> 0 || 1; return () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; }; }
 function cmDateOf(day) { const d = new Date(CM_TODAY); d.setDate(d.getDate() - (CM_ELAPSED - day)); return d; }
 const cmKeyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const cmFmt = (key) => { const [y, m, d] = key.split("-"); return `${d}/${m}/${y}`; };
+const cmFmt = (key) => { const [y, m, d] = key.split("-"); return `${d}.${m}.${y}`; };
 const cmDayOf = (key) => { const [y, m, d] = key.split("-").map(Number); return CM_ELAPSED - Math.round((CM_TODAY - new Date(y, m - 1, d)) / 864e5); };
 const CM_TODAY_KEY = cmKeyOf(CM_TODAY);
 
@@ -893,6 +893,8 @@ function CmChart({ p, rows, depts, hidden, onToggle, onOpen, flat }) {
         {total < 2
           ? <p className="cm-chart-empty">{data.length ? "No " + p.label + " readings on the visible rounds. Pick a wider range or another parameter." : "No rounds in this range to plot."}</p>
           : (
+            <NjChartHover vbW={W} n={udays.length} xs={udays.map(X)} label={p.label + " over the visible trial period"}
+              at={(k) => ({ t: cmFmt(cmKeyOf(cmDateOf(udays[k]))), rows: shown.map((s) => { const o = s.pts.find((x) => x.day === udays[k]); return { name: s.full, color: s.color, v: o ? o.v.toFixed(p.dec) : "no reading", u: o ? p.unit : "" }; }) })}>
             <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={`${p.label} over the visible trial period${multi ? " by department at " + cmLoc(ptId).label : " at each sampling point"}`}>
               {(p.band.min != null || p.band.max != null) && <rect className="cmc-band" x={L} y={bandTop} width={W - L - R} height={Math.max(0, bandBot - bandTop)} />}
               {ticks.map((t, i) => (
@@ -912,7 +914,7 @@ function CmChart({ p, rows, depts, hidden, onToggle, onOpen, flat }) {
                     ? <polyline className="cmc-line" stroke={s.color} points={line(s.pts)} />
                     : <React.Fragment>
                         {s.pts.length > 1 && <polyline className="cmc-line cmc-man" stroke={s.color} points={line(s.pts)} />}
-                        {s.pts.map((o) => (cmOut(p, o.v) ? null : <circle key={o.date} className="cmc-pt" cx={X(o.day)} cy={Y(o.v)} r={3.2} fill={s.color}><title>{tip(s, o)}</title></circle>))}
+                        {s.pts.map((o) => (cmOut(p, o.v) ? null : <circle key={o.date} className="cmc-pt" cx={X(o.day)} cy={Y(o.v)} r={3.2} fill={s.color} />))}
                       </React.Fragment>}
                   {s.pts.map((o) => {
                     if (!cmOut(p, o.v)) return null;
@@ -928,6 +930,7 @@ function CmChart({ p, rows, depts, hidden, onToggle, onOpen, flat }) {
                 </g>
               ))}
             </svg>
+            </NjChartHover>
           )}
       </div>
       <div className="cm-chart-foot">
@@ -1150,9 +1153,6 @@ function CommissioningScreen({ tab, onTab }) {
     <AppShell active="analytics" title="Analytics" crumbs={["Trial period"]} statusLevel="ok" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
-          <div>
-            <p className="pagehead-sub">Daily water-quality rounds for departments in their trial period</p>
-          </div>
           <div className="pagehead-right">{window.AnalyticsTabs && <window.AnalyticsTabs active={tab} onChange={onTab} />}</div>
         </div>
       </div>
@@ -1228,7 +1228,7 @@ function CommissioningScreen({ tab, onTab }) {
         </div>
 
         <div className="cm-tblwrap" ref={wrapRef} style={view === "table" ? undefined : { display: "none" }}>
-          <table className="tbl cm-tbl cm-log">
+          <table className="tbl tbl-compact cm-tbl cm-log">
             <colgroup>
               <col style={{ width: 150 }} />{multi && <col style={{ width: 170 }} />}<col style={{ width: 72 }} /><col style={{ width: 88 }} />
               {valCols.map((c) => <col key={c.col} style={{ width: valW }} />)}

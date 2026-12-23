@@ -275,7 +275,6 @@ function ScLegend({ fluids }) {
       <span className="ci"><span className="rasm-leg-chip man">M</span> Manual</span>
       {fluids && <span className="ras-leg-div" aria-hidden="true" />}
       <FluidLegend of={fluids} />
-      <span className="ci" style={{ marginLeft: "auto", color: "var(--slate-500)" }}><Icon name="line-chart" size={14} /> Tap a value's trend icon → send to Trends</span>
     </div>
   );
 }
@@ -296,7 +295,7 @@ function ScSystemScreen({ label, icon, metaLabel, mimicTitle, Mimic, fluids }) {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">{building.name} · {metaLabel} · live</p>
+            <p className="pagehead-sub">{building.name} · {metaLabel}</p>
           </div>
           <div className="pagehead-right"><DeptTabs active={label} /></div>
         </div>
@@ -309,7 +308,6 @@ function ScSystemScreen({ label, icon, metaLabel, mimicTitle, Mimic, fluids }) {
       <div className="card rasm-card">
         <div className="card-head">
           <div className="card-head-l"><Icon name={icon} size={16} color="var(--slate-600)" /><span className="card-title">{mimicTitle} · {building.name}</span></div>
-          <span className="caption">Click equipment for controls · tap a value's trend icon to send it to Trends</span>
         </div>
         <div className="card-body rasm-body"><Mimic /></div>
         <ScLegend fluids={fluids} />

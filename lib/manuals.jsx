@@ -117,7 +117,7 @@ const SCADA_MANUAL = {
     { id: "sensor", title: "Sensor dialog", blocks: [
       { t: "p", x: "Click a value on any process screen to open its sensor: the measured value, its alarm limits, the last 1, 8 or 24 hours with Min, Max and Average, and Trend. Tabs: Alarms, Notes, Log (every configuration change, who and when) and Admin." },
       { t: "p", x: "Admin holds the measuring range (what 4 mA and 20 mA read as), the four limits HH, H, L and LL, each with on and off delays, and what operators may do with each limit: Edit, View or Hidden. A hidden limit still alarms. An empty value turns the limit off." },
-      { t: "note", x: "Admin needs the Configure Sensors permission (Supervisor by default). Editing a limit from the Overview needs Change Alarm Limits. Both are set in Settings · Roles." },
+      { t: "note", x: "Admin needs the Configure sensors permission (Supervisor by default). Editing a limit from the Overview needs the Change alarm limits permission. Both are set in Settings · Roles." },
     ]},
     { id: "dashboard", title: "Dashboard", blocks: [
       { t: "p", x: "The Dashboard is the facility overview: KPIs, the annunciator, and the Tank vitals card with every department's tanks in one rail." },
@@ -208,7 +208,7 @@ const SCADA_MANUAL = {
       { t: "p", x: "Settings holds user and role management. Roles carry a set of granted or denied permissions so uniform access can be set for each user level; a user with multiple roles combines their permissions." },
       { t: "ul", x: [
         "Users: create, edit and deactivate accounts, set contact details and the one on-call contact (SMS, voice or email) the account is paged on, and assign roles. Deactivating is the normal end of an account: the person stops being paged and loses access, but their name stays readable in every log that already records it. Deleting is for accounts created in error.",
-        "Roles: a permission matrix per module (NJORD, Fish Feeding, Fish Biology, Analytics) that can be freely created, modified and deleted.",
+        "Roles: a permission matrix per module (NJORD, Fish feeding, Fish biology, Analytics) that can be freely created, modified and deleted.",
         "On-call: paging groups and, where the site uses them, personal shifts. See the next section.",
         "Preferences: theme (Light, Dark or Legacy), table density, default screen and units. Stored per device from the user menu.",
       ]},
@@ -218,7 +218,7 @@ const SCADA_MANUAL = {
       { t: "p", x: "On-call decides who is paged when an alarm stands unacknowledged. The On-call page is the duty list: one row per paging group, with its levels and names. The toolbar carries Paging groups | Personal shifts (the second only when personal shifts are on), Find person, the Dispatch status, New group and Settings." },
       { t: "sub", x: "Paging groups" },
       { t: "p", x: "A group covers a priority across the whole facility. Alarms in group starts from that and can add or remove single alarms. The group's paging window says when it pages; it is not anyone's working hours. Priority 1 is paged first, then Priority 2 and Priority 3 if nobody acknowledges. Around the clock is a backstop paged at every hour, whatever the window." },
-      { t: "p", x: "Recipients are people and duty phones. Each person is paged on the one contact set on their user; a duty phone carries its own number. People without a contact are not offered. A row outside its window is shaded, never hidden. Click the group name to open its settings; the switch on the row pauses it (Pause & Resume Groups permission)." },
+      { t: "p", x: "Recipients are people and duty phones. Each person is paged on the one contact set on their user; a duty phone carries its own number. People without a contact are not offered. A row outside its window is shaded, never hidden. Click the group name to open its settings; the switch on the row pauses it (Pause & resume groups permission)." },
       { t: "sub", x: "Changing the list" },
       { t: "p", x: "Edits collect as a draft and take effect on Save. Each change is checked against the latest saved list, so another user's save in the meantime is kept. Each level has a minimum number of recipients set on the group, and Save refuses fewer; a change that opens a gap in cover is warned about, not blocked. Every save is written to the change log." },
       { t: "sub", x: "Personal shifts" },

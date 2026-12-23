@@ -21,10 +21,10 @@ const RBD_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const RBD_ME = "E. Sørensen";
 function rbdMe() { return window.njSessionUser ? njSessionUser() : (window.NJ_SESSION_USER || RBD_ME); }
 // Viewing: the build / edit / duplicate / delete controls stay visible and every click asks to
-// sign in (rbdGate). Signed in: the Create & Edit Custom Reports permission shows or hides them.
+// sign in (rbdGate). Signed in: the Create & edit custom reports permission shows or hides them.
 function rbdCanCreate() { if (window.njViewing && njViewing()) return true; return window.njCan ? window.njCan("Reports", "Create & Edit Custom Reports") : true; }
 function rbdGate(what) { return njGate("Reports", "Create & Edit Custom Reports", what || "build custom reports"); }
-function rbdNowLabel() { const d = new Date(window.njNow ? njNow() : Date.now()); const p = (n) => String(n).padStart(2, "0"); return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
+function rbdNowLabel() { return njFmtDateTime(window.njNow ? njNow() : Date.now()); }
 function rbdHash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003; return h; }
 const rbdCol = (k) => (window.REP_COL || {})[k];
 const rbdTag = (t) => (window.TREND_BY_TAG || {})[t];
@@ -36,11 +36,11 @@ const RBD_SEED = [
   { id: "cr1", name: "Oxygen & Feed Daily", sub: "Tank O₂ and feed with feed per tonne biomass", level: "tank", owner: null,
     summary: ["Average", "Minimum", "Maximum"],
     cols: [{ id: "a", src: "tag", key: "DPT1-FT0-OT1", agg: "min" }, { id: "b", src: "fig", key: "feeding" }, { id: "c", src: "fig", key: "biomass" }, { id: "d", src: "calc", label: "Feed per tonne (kg/t)", expr: "B / C * 1000" }],
-    history: [{ at: "02/03/2026 09:14", by: null, what: "Created" }] },
+    history: [{ at: "02.03.2026 09:14", by: null, what: "Created" }] },
   { id: "cr2", name: "Biofilter Weekly Check", sub: "Nitrogen, temperature and blower load", level: "dept", owner: "M. Ødegård",
     summary: ["Average", "Maximum"],
     cols: [{ id: "a", src: "fig", key: "nh4" }, { id: "b", src: "fig", key: "no2" }, { id: "c", src: "tag", key: "DPT1-FT0-TT1", agg: "avg" }, { id: "d", src: "tag", key: "DPT1-AEB0-BL1", agg: "max" }],
-    history: [{ at: "18/02/2026 13:40", by: "M. Ødegård", what: "Created" }] },
+    history: [{ at: "18.02.2026 13:40", by: "M. Ødegård", what: "Created" }] },
 ];
 
 const repCustom = {
@@ -406,12 +406,14 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
   const compiled = rbdCompile(d);
   const rows = rbdRowsFor(d, pv.b, pv.d, pv.tank);
   // both columns end at the window bottom: the table and the side panel scroll, the page never does
-  const sideRef = React.useRef(null), pvRef = React.useRef(null);
+  const sideRef = React.useRef(null), pvRef = React.useRef(null), footRef = React.useRef(null);
   const [fit, setFit] = React.useState({ side: null, pv: null });
   React.useLayoutEffect(() => {
     const calc = () => {
       const sc = sideRef.current && sideRef.current.closest(".content");
-      const GAP = (sc ? parseFloat(getComputedStyle(sc).paddingBottom) || 24 : 24) + 2;
+      // the action bar sits under both columns (bottom right, as on every full-page form)
+      const ft = footRef.current, FOOT = ft ? ft.offsetHeight + (parseFloat(getComputedStyle(ft).marginTop) || 0) : 0;
+      const GAP = (sc ? parseFloat(getComputedStyle(sc).paddingBottom) || 24 : 24) + 2 + FOOT;
       const h = (el, chrome) => el ? Math.max(320, Math.floor(window.innerHeight - el.getBoundingClientRect().top - GAP - chrome)) : null;
       const pvEl = pvRef.current, card = pvEl && pvEl.closest(".card");
       const chrome = card ? card.getBoundingClientRect().bottom - pvEl.getBoundingClientRect().bottom : 0;
@@ -427,16 +429,6 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
 
   return (
     <AppShell active="reports" title="Reports" crumbs={[editing ? "Edit report" : "New report"]} statusLevel="ok" scope="facility">
-      <div className="pagehead">
-        <div className="pagehead-row">
-          <div><p className="pagehead-sub">Combine report figures, trend tags, manual readings and calculated columns</p></div>
-          <div className="pagehead-right rbd-actions">
-            {why && <span className="rbd-why">{why}</span>}
-            <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
-            <button className="btn btn-primary" disabled={!!why} onClick={save} title={why || undefined} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "save custom reports", !!why)}><Icon name="check" size={16} /> {editing ? "Save report" : "Create report"}</button>
-          </div>
-        </div>
-      </div>
       <div className="rbd-grid">
         <div className="rbd-side" ref={sideRef} style={fit.side ? { maxHeight: fit.side } : undefined}>
           <div className="card rbd-card">
@@ -502,6 +494,13 @@ function ReportBuilderPage({ initial, onCancel, onSaved }) {
           {d.cols.length === 0
             ? <NjEmpty size="card" icon="columns-3" title="Add a column to see the report" body="Use Add column to pick a report figure, trend tag, manual reading or calculation." action={<button className="btn btn-secondary" onClick={() => openAdd()}><Icon name="plus" size={16} /> Add column</button>} />
             : <div className="rbd-pv-scroll" ref={pvRef} style={fit.pv ? { maxHeight: fit.pv } : undefined}><window.ReportTable def={compiled} showCalc={d.summary.length > 0} rows={rows} /></div>}
+        </div>
+      </div>
+      <div className="dfx-foot rbd-foot" ref={footRef}>
+        <span className="rbd-why" role="status">{why || ""}</span>
+        <div className="dfx-foot-r">
+          <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
+          <button className="btn btn-primary" disabled={!!why} onClick={save} title={why || undefined} {...njGateAttrs("Reports", "Create & Edit Custom Reports", "save custom reports", !!why)}><Icon name="check" size={16} /> {editing ? "Save report" : "Create report"}</button>
         </div>
       </div>
     </AppShell>

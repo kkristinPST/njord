@@ -108,7 +108,7 @@ function DiscoverFeedback() {
     if (!v.trim()) return;
     if (window.njGate && !njGate(null, null, "send feedback")) return;
     setV("");
-    if (window.njToast) window.njToast("Thanks. Sent to the NJORD product team.");
+    if (window.njToast) window.njToast("Feedback sent to the NJORD product team");
   };
   return (
     <div className="dsc-fb">

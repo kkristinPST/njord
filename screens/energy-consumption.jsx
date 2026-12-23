@@ -56,7 +56,7 @@ function EcChart({ data, active }) {
   const barW = Math.min(46, bw * 0.62);
   const y = (v) => padT + (1 - v / niceMax) * (H - padT - padB);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(niceMax * f));
-  return (
+  const svg = (
     <svg className="ec-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Energy consumption by department">
       {ticks.map((t, i) => (
         <g key={i}>
@@ -82,6 +82,8 @@ function EcChart({ data, active }) {
       })}
     </svg>
   );
+  return <NjChartHover vbW={W} padL={padL} padR={padR} n={cols} bars label="Energy consumption by department"
+    at={(k) => ({ t: data[k].label, rows: EC_SERIES.filter((ser) => active[ser.key]).map((ser) => ({ name: ser.label, color: ser.color, v: Math.round(data[k][ser.key]).toLocaleString("nb-NO"), u: "kW" })) })}>{svg}</NjChartHover>;
 }
 
 function EnergyConsumptionScreen() {
@@ -124,7 +126,7 @@ function EnergyConsumptionScreen() {
 
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <div className="card-head-l"><Icon name="bar-chart-3" size={16} color="var(--slate-600)" /><span className="card-title">Consumption</span></div>
+          <div className="card-head-l"><Icon name="bar-chart-2" size={16} color="var(--slate-600)" /><span className="card-title">Consumption</span></div>
           <div className="segmented ec-range">
             {[7, 14, 30].map((d) => <button key={d} className={"seg" + (d === days ? " active" : "")} onClick={() => setDays(d)}>Last {d} days</button>)}
           </div>

@@ -217,9 +217,9 @@ shiftStore.duplicate = function (id) {
   const s = this.byId(id); if (!s) return;
   let k = 1; while (this.shifts.some((x) => x.id === "sh_c" + k)) k++;
   const c = Object.assign({}, s, { id: "sh_c" + k, name: s.name + " (copy)" }); delete c.builtin;
-  this.upsert(c); njToast("Duplicated as " + c.name + ".");
+  this.upsert(c); njToast("Duplicated as " + c.name);
 };
-// every change a person makes to shifts goes through the Edit Paging Groups permission (a viewer
+// every change a person makes to shifts goes through the Edit paging groups permission (a viewer
 // is asked to sign in). System upkeep (prunePast, assign when a user is removed) is not gated.
 Object.entries({ setCell: "change a shift", setDate: "change a shift", resetOne: "change a shift", clearDay: "reset this day", setRotation: "change the rotation", upsert: "save this shift", remove: "delete this shift", duplicate: "duplicate this shift" }).forEach(([k, what]) => {
   const f = shiftStore[k]; if (typeof f !== "function") return;
@@ -496,14 +496,13 @@ function OcrCards({ store, dated, days, cols, di, setDi, today, fl, flCell, clea
   };
   return (
     <React.Fragment>
-      <div className="ocr-days-row" role="tablist" aria-label="Day">
-        {cols.map((x, i) => (
-          <button key={x} role="tab" aria-selected={i0 === i} disabled={dated && days[i] < today}
-            className={"ocr-daychip" + (i0 === i ? " on" : "") + (dated && days[i] === today ? " today" : "") + (dated && store.overrides(days[i]) ? " has" : "")}
-            onClick={() => setDi(i)}>{dated ? (days[i] === today ? "Today" : shDayLabel(days[i])) : store.colLabel(x)}</button>
-        ))}
-      </div>
-      <div className="ocr-board">
+      <NjTabs className="ocr-days-tabs" label="Day" value={String(i0)} onChange={(id) => setDi(Number(id))} panelId="nj-ocr-day-panel"
+        items={cols.map((x, i) => {
+          const has = dated && store.overrides(days[i]);
+          return { id: String(i), label: dated ? (days[i] === today ? "Today" : shDayLabel(days[i])) : store.colLabel(x),
+            disabled: dated && days[i] < today, cls: has ? "ocr-day-has" : undefined, title: has ? "Changed for this date" : undefined };
+        })} />
+      <div className="ocr-board" {...njTabPanelProps("nj-ocr-day-panel", cols.map((_, i) => String(i)), String(i0))}>
         <div className="ocr-col ocr-col-off">
           <div className="ocr-col-h"><span className="ocr-col-n">Off</span><span className="ocr-col-c data">{off.length}</span></div>
           <p className="ocr-col-d">Paged by nothing on this day.</p>
@@ -663,7 +662,7 @@ function ShiftRotationDialog() {
   const lostFrom = !on ? (n0 > 7 ? 7 : null) : n0 && n < n0 ? n : null;
   const save = () => {
     if (lenBad || startBad) return;
-    const go = () => { st.setRotation(on ? n : 0, start); closeDialog(); njToast(on ? "Rotation saved · " + n + "-day cycle from " + fmt(start) + "." : "Rotation off · one usual week."); };
+    const go = () => { st.setRotation(on ? n : 0, start); closeDialog(); njToast(on ? "Rotation saved · " + n + "-day cycle from " + fmt(start) : "Rotation off · one usual week"); };
     if (n0 && lostFrom != null) openDialog(<ConfirmDialog title={on ? "Shorten the rotation" : "Turn rotation off"} danger message={"Delete " + shRange(lostFrom, n0 - 1) + "?"}
       detail={on ? "Who is on those days will be deleted. Dates you changed by hand stay as they are." : "The usual week takes Day 1–7 by the weekday each fell on. Dates you changed by hand stay as they are."} confirmLabel="Delete and save" onConfirm={go} />);
     else go();
@@ -718,9 +717,9 @@ function ShiftRotationDialog() {
 function openShiftRotation() { openDialog(<ShiftRotationDialog />); }
 function ocrDeleteShift(s) {
   const n = shiftStore.uses(s.id);
-  openDialog(<ConfirmDialog title="Delete shift" message={"Delete “" + s.name + "”?"} danger
+  openDialog(<ConfirmDialog title="Delete shift?" message={"Delete “" + s.name + "”?"} danger
     detail={n ? n + " roster " + (n === 1 ? "day uses" : "days use") + " it. They become Off, and those people are not paged on them." : "No one is on it."}
-    confirmLabel="Delete" onConfirm={() => { shiftStore.remove(s.id); njToast("Shift deleted."); }} />);
+    confirmLabel="Delete" onConfirm={() => { shiftStore.remove(s.id); njToast("Shift deleted"); }} />);
 }
 
 // ── change log ──
@@ -760,7 +759,7 @@ function ShiftEditorDialog({ shift }) {
     : s.f === s.t ? "Same start and end: all day, 24 h."
     : shMin(s.t) < shMin(s.f) ? "Ends the next morning · " + Math.round(len / 60 * 10) / 10 + " h."
     : Math.round(len / 60 * 10) / 10 + " h.";
-  const save = () => { shiftStore.upsert(Object.assign({}, s, { name: s.name.trim(), desc: (s.desc || "").trim() })); closeDialog(); njToast((editing ? "Updated " : "Created ") + s.name.trim() + "."); };
+  const save = () => { shiftStore.upsert(Object.assign({}, s, { name: s.name.trim(), desc: (s.desc || "").trim() })); closeDialog(); njToast((editing ? "Updated " : "Created ") + s.name.trim()); };
   return (
     <Dialog width={520}>
       <DlgHeader icon={editing ? "pencil" : "calendar-plus"} name={editing ? "Edit shift" : "New shift"} onClose={closeDialog} />
@@ -806,9 +805,9 @@ function OcShiftList() {
                 <button className="icon-btn" title="Edit shift" onClick={() => openShiftEditor(s)}><Icon name="pencil" size={16} /></button>
                 <button className="icon-btn" title="Duplicate" onClick={() => shiftStore.duplicate(s.id)} {...njGateAttrs("On-call", "Edit Paging Groups", "duplicate this shift")}><Icon name="copy" size={16} /></button>
                 <button className="icon-btn" title="Delete" disabled={s.builtin} onClick={() => openDialog(
-                  <ConfirmDialog title="Delete shift" message={"Delete “" + s.name + "”?"} danger
+                  <ConfirmDialog title="Delete shift?" message={"Delete “" + s.name + "”?"} danger
                     detail={store.members(s.id).length ? store.members(s.id).length + " rostered on it move to Off duty and are paged by nothing." : "No one is rostered on it."}
-                    confirmLabel="Delete" onConfirm={() => { shiftStore.remove(s.id); njToast("Shift deleted."); }} />
+                    confirmLabel="Delete" onConfirm={() => { shiftStore.remove(s.id); njToast("Shift deleted"); }} />
                 )} {...njGateAttrs("On-call", "Edit Paging Groups", "delete this shift", s.builtin)}><Icon name="trash-2" size={16} /></button>
               </td>
             </tr>

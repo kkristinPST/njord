@@ -128,7 +128,7 @@ function LimitRow({ label, kind, value, unit, step, tag, name, onApply, min, max
   const dec = step && step < 1 ? 1 : 0;
   if (!njCanDo("Change Alarm Limits")) return (
     <div className="lim-edit-row"><span className="lim-edit-l">{label}</span>
-      <span className="pv" title="Needs the Change Alarm Limits permission">{value.toFixed(dec)}<span className="pst-u"> {unit}</span> <Icon name="lock" size={12} /></span></div>
+      <span className="pv" title="Needs the Change alarm limits permission">{value.toFixed(dec)}<span className="pst-u"> {unit}</span> <Icon name="lock" size={12} /></span></div>
   );
   return (
     <div className="lim-edit-row">
@@ -195,9 +195,12 @@ function DockTrendChart({ chart }) {
   const y = (v) => padT + (1 - (v - min) / (max - min)) * (H - padT - padB);
   const ticks = [max, min + (max - min) * 0.75, min + (max - min) * 0.5, min + (max - min) * 0.25, min];
   const vlines = [0.25, 0.5, 0.75];
+  const datas = chart.series.map((s) => genTrend(s.seed, s.base, s.amp, n));
   return (
     <div className="dtc">
       <div className="dtc-title">{chart.title}</div>
+      <NjChartHover vbW={W} padL={padL} padR={padR} n={n} label={chart.title + ", 24 h"}
+        at={(k) => ({ t: (() => { const m = Math.round((k * 1440) / (n - 1)); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); })(), rows: chart.series.map((s, si) => vis[si] ? { name: s.name, color: TR(si), v: datas[si][k].toFixed(Math.abs(s.base) < 20 ? 2 : 1), u: s.unit } : null).filter(Boolean) })}>
       <svg className="dtc-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={chart.title}>
         {ticks.map((t, i) => (
           <g key={i}>
@@ -208,7 +211,7 @@ function DockTrendChart({ chart }) {
         {vlines.map((p, i) => <line key={"v" + i} x1={padL + p * (W - padL - padR)} y1={padT} x2={padL + p * (W - padL - padR)} y2={H - padB} stroke="var(--slate-200)" strokeWidth="1" strokeDasharray="4 4" />)}
         {chart.series.map((s, si) => {
           if (!vis[si]) return null;
-          const data = genTrend(s.seed, s.base, s.amp, n);
+          const data = datas[si];
           const d = data.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
           const sh = NJ_PEN_SHAPES[si % NJ_PEN_SHAPES.length], step = Math.max(1, Math.ceil(data.length / 6));
           return (
@@ -219,6 +222,7 @@ function DockTrendChart({ chart }) {
           );
         })}
       </svg>
+      </NjChartHover>
       <div className="dtc-legend">
         {chart.series.map((s, si) => (
           <button key={si} className={"dtc-leg" + (vis[si] ? "" : " off")} aria-pressed={!!vis[si]} onClick={() => setVis((p) => p.map((x, i) => (i === si ? !x : x)))}>

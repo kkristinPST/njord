@@ -103,7 +103,7 @@ function ConsChart({ input, period }) {
   const barW = Math.min(48, bw * 0.6);
   const y = (v) => padT + (1 - v / niceMax) * (H - padT - padB);
   const ticks = [0, 0.5, 1].map((f) => niceMax * f);
-  return (
+  const svg = (
     <svg className="cons-chart" viewBox={`0 0 ${W} ${H}`} role="img"
       aria-label={input.label + " consumption per " + (period.step === "h" ? "hour" : "day") + ", " + period.label}>
       {ticks.map((t, i) => (
@@ -116,7 +116,6 @@ function ConsChart({ input, period }) {
         const cx = padL + i * bw + bw / 2;
         return (
           <g key={i}>
-            <title>{b.label} · {consFmt(b.v, input.unit)} {input.unit}</title>
             <rect x={cx - barW / 2} y={y(b.v)} width={barW} height={Math.max(1, y(0) - y(b.v))} fill={input.color} />
             <text className="cons-xlbl" x={cx} y={H - 9} textAnchor="middle">{b.label}</text>
           </g>
@@ -124,6 +123,8 @@ function ConsChart({ input, period }) {
       })}
     </svg>
   );
+  return <NjChartHover vbW={W} padL={padL} padR={padR} n={bars.length} bars label={input.label + " per " + (period.step === "h" ? "hour" : "day")}
+    at={(k) => ({ t: period.step === "h" ? bars[k].label + ":00" : "Day " + bars[k].label, rows: [{ name: input.label, color: input.color, v: (input.est ? "≈" : "") + consFmt(bars[k].v, input.unit), u: input.unit }] })}>{svg}</NjChartHover>;
 }
 
 function ConsumptionScreen() {

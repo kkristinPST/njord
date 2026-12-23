@@ -348,7 +348,7 @@ function TrendWindow() {
                   <div className="twin-side-head-r">
                     {window.openTrendGroupEditor && <button className="an-pen-btn" disabled={!pens.length} title="Save these signals as a trend group" onClick={() => window.openTrendGroupEditor(null, pens)} {...(window.njGateAttrs ? njGateAttrs("Analytics", "Create & Save Trend Views", "create trend groups", !pens.length) : {})}><Icon name="folder-plus" size={16} /></button>}
                     <button className="an-pen-btn" disabled={!store.hist.length} title={store.hist.length ? "Undo last change to the signal set" : "Nothing to undo"} aria-label="Undo"
-                      onClick={() => { const l = store.undo(); if (l && window.njToast) njToast("Undone: " + l + "."); }}><Icon name="undo-2" size={16} /></button>
+                      onClick={() => { const l = store.undo(); if (l && window.njToast) njToast("Undone · " + l); }}><Icon name="undo-2" size={16} /></button>
                     <button className="an-pen-btn" disabled={!pens.length} title="Clear all signals (undo restores them)" aria-label="Clear all signals" onClick={() => store.clear()}><Icon name="eraser" size={16} /></button>
                   </div>
                 </div>

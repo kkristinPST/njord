@@ -53,6 +53,24 @@ function njLeaveGuard(dirty, go, what) {
   if (!dirty) { go(); return; }
   openDialog(<ConfirmDialog title="Discard changes?" message={(what || "What you entered") + " has not been saved."} confirmLabel="Discard changes" tone="danger" onConfirm={() => setTimeout(go, 0)} />);
 }
+// leaving a PAGE (sidebar, a toast link, another Settings tab) while it holds unsaved work: a page
+// registers a check with njUsePageGuard; the check returns null when clean, or
+// { message, discard } — "Discard changes?" then asks before going, and Discard runs discard().
+const njPageGuards = new Set();
+let njLeaveBypass = false;
+function njUsePageGuard(check) {
+  const r = React.useRef(check); r.current = check;
+  React.useEffect(() => { const f = () => r.current(); njPageGuards.add(f); return () => { njPageGuards.delete(f); }; }, []);
+}
+// returns true when it stopped to ask (the caller then does nothing; go() runs after Discard)
+function njLeavePage(go) {
+  if (njLeaveBypass) return false;
+  let g = null; njPageGuards.forEach((f) => { if (!g) g = f(); });
+  if (!g) return false;
+  openDialog(<ConfirmDialog title="Discard changes?" message={g.message} confirmLabel="Discard changes" tone="danger"
+    onConfirm={() => { if (g.discard) g.discard(); setTimeout(() => { njLeaveBypass = true; try { go(); } finally { njLeaveBypass = false; } }, 0); }} />);
+  return true;
+}
 function requestCloseDialog() {
   const i = dlgStore.state.stack.length - 1;
   if (i < 0) return;
@@ -169,7 +187,7 @@ function genTrend(seed, base, amp, n) {
   }
   return out;
 }
-function TrendChart({ data, unit, color = "var(--chart-1)", hi, lo, height = 188 }) {
+function TrendChart({ data, unit, color = "var(--chart-1)", hi, lo, height = 188, name }) {
   const W = 580, H = height, padL = 46, padR = 16, padT = 16, padB = 28;
   const vals = data.slice();
   const lows = lo != null ? [lo] : [];
@@ -185,7 +203,8 @@ function TrendChart({ data, unit, color = "var(--chart-1)", hi, lo, height = 188
   const gid = "tg" + Math.round(min * 97 + max * 13);
   const yticks = [max, (max + min) / 2, min];
   const last = vals[vals.length - 1];
-  return (
+  const dec = Math.abs(max - min) < 10 ? 2 : 1;
+  const svg = (
     <svg className="trend-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Trend">
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
@@ -209,6 +228,9 @@ function TrendChart({ data, unit, color = "var(--chart-1)", hi, lo, height = 188
       ))}
     </svg>
   );
+  if (!window.NjChartHover) return svg;
+  return <NjChartHover vbW={W} padL={padL} padR={padR} n={vals.length} label={(name || "Trend") + ", last 6 h"}
+    at={(k) => ({ t: njAgoLabel(k, vals.length, 6), rows: [{ name: name || "Value", color, v: vals[k].toFixed(dec), u: unit }] })}>{svg}</NjChartHover>;
 }
 
 /* ── stepper used by setpoint + limit dialogs ── */
@@ -294,7 +316,7 @@ function njAskSignIn(what) {
 //   signed in, denied  → the "Not permitted" dialog naming the permission, false
 function njPermitted(module, perm) { return !perm || !window.njCan || njCan(module, perm); }
 function njNotPermitted(perm, what) {
-  openDialog(<ConfirmDialog title="Not permitted" icon="lock" message={"To " + (what || "do this") + " you need the " + perm + " permission."} detail="Ask a supervisor, or see Settings · Roles." confirmLabel="OK" />);
+  openDialog(<ConfirmDialog title="Not permitted" icon="lock" message={"To " + (what || "do this") + " you need the " + njPermLabel(perm) + " permission."} detail="Ask a supervisor, or see Settings · Roles." confirmLabel="OK" />);
 }
 function njGate(module, perm, what) {
   if (njViewing()) { njAskSignIn(what); return false; }
@@ -325,7 +347,10 @@ function njGateAttrs(module, perm, what, own) {
   if (g.onClick === undefined) delete g.onClick;
   return g;
 }
-function njDeniedTitle(perm) { return "Needs the " + perm + " permission"; }
+// Permission and module KEYS stay Title Case (stored role settings, every njGate call); people
+// see them in sentence case. All-caps words (NJORD) keep their case.
+function njPermLabel(k) { return String(k || "").split(" ").map((w, i) => (i === 0 || /^[A-Z0-9]{2,}$/.test(w) ? w : w.toLowerCase())).join(" "); }
+function njDeniedTitle(perm) { return "Needs the " + njPermLabel(perm) + " permission"; }
 // signed in and the role lacks the permission (viewing is not "denied": a click asks to sign in)
 function njDenied(module, perm) { return !njViewing() && !njPermitted(module, perm); }
 function WriteConfirmDialog({ title, tag, rows, onConfirm, note }) {
@@ -386,7 +411,9 @@ function SetpointDialog({ title, tag, label, value, unit, step = 1, min, max, cu
 /* ── confirmation dialog (start/stop, mode change) ── */
 // info: nothing to confirm (no onConfirm, or info set): ONE button. A Cancel next to an OK that does the
 // same thing made the user wonder what Cancel would undo.
-function ConfirmDialog({ title, message, detail, confirmLabel = "Confirm", tone = "primary", danger: dangerProp, icon, onConfirm, info: infoProp }) {
+// children: an extra field the confirmation needs (e.g. a required reason), shown under the message.
+// confirmCheck: runs before onConfirm; return false to keep the dialog open (it shows its own error).
+function ConfirmDialog({ title, message, detail, confirmLabel = "Confirm", tone = "primary", danger: dangerProp, icon, onConfirm, info: infoProp, children, confirmCheck }) {
   const danger = tone === "danger" || !!dangerProp;
   const info = !!infoProp || !onConfirm;
   const glyph = icon || (info ? "info" : danger ? (/^(delete|remove)/i.test(confirmLabel) || /^(delete|remove)/i.test(title || "") ? "trash-2" : "alert-triangle") : "help-circle");
@@ -400,10 +427,11 @@ function ConfirmDialog({ title, message, detail, confirmLabel = "Confirm", tone 
         <p className="dlg-confirm-msg">{message}</p>
         {/* a tag (no spaces) keeps the mono tag box; a sentence reads as body text */}
         {detail && <div className={typeof detail === "string" && /\s/.test(detail.trim()) ? "dlg-confirm-note" : "dlg-confirm-detail"}>{detail}</div>}
+        {children && <div className="dlg-confirm-extra">{children}</div>}
       </div>
       <div className="dlg-foot">
         {!info && <button className="btn btn-secondary" onClick={closeDialog}>Cancel</button>}
-        <button className={"btn " + (danger ? "btn-danger" : "btn-primary")} onClick={() => { onConfirm && onConfirm(); closeDialog(); }}>{info && confirmLabel === "Confirm" ? "OK" : confirmLabel}</button>
+        <button className={"btn " + (danger ? "btn-danger" : "btn-primary")} onClick={() => { if (confirmCheck && confirmCheck() === false) return; onConfirm && onConfirm(); closeDialog(); }}>{info && confirmLabel === "Confirm" ? "OK" : confirmLabel}</button>
       </div>
     </Dialog>
   );
@@ -472,7 +500,7 @@ function CreateTicketDialog({ preset }) {
     if (!canSubmit) return;
     closeDialog();
     const ref = "NJ-" + Math.floor(10000 + Math.random() * 89999);
-    if (window.njToast) window.njToast(`Ticket ${ref} submitted to Pure Salmon Technology: you'll get a confirmation at ${f.email}.`);
+    if (window.njToast) window.njToast(`Ticket ${ref} sent to Pure Salmon Technology · confirmation to ${f.email}`);
   };
   return (
     <Dialog width={630}>
@@ -590,9 +618,7 @@ function ParamChangeHistoryDialog({ tag, label, value, unit }) {
 // the operator's comment, newest first, stamped with the facility clock and the session user.
 function njLogManeuver(e) {
   if (typeof MVR_LOG === "undefined") return;
-  const d = new Date(window.njClockNow ? njClockNow() : Date.now()), p = (n) => String(n).padStart(2, "0");
-  const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
-  const t = p(d.getDate()) + " " + mon + " " + d.getFullYear() + " · " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  const t = njFmtDateTime(window.njClockNow ? njClockNow() : Date.now(), true);
   MVR_LOG.unshift({ t, area: e.area || "", tag: e.tag || "", sig: e.sig || "", from: e.from, to: e.to, op: window.njSessionUser ? njSessionUser() : "", cm: e.cm || "" });
 }
 // the permission a parameter write needs: alarm limits have their own, every other value is Change Parameters
@@ -715,7 +741,7 @@ function njEditParam(spec) {
   const perm = njParamPerm(spec.group);
   if (!njCanDo(perm)) {
     if (njAskSignIn("change " + (spec.label || "this value"))) return;
-    openDialog(<ConfirmDialog title="Not permitted" icon="lock" message={"Changing " + (spec.label || "this value") + " needs the " + perm + " permission."} detail="Ask a supervisor, or see Settings · Roles." confirmLabel="OK" />);
+    openDialog(<ConfirmDialog title="Not permitted" icon="lock" message={"Changing " + (spec.label || "this value") + " needs the " + njPermLabel(perm) + " permission."} detail="Ask a supervisor, or see Settings · Roles." confirmLabel="OK" />);
     return;
   }
   openDialog(<ParamEditDialog {...spec} />);
@@ -735,7 +761,7 @@ function ProfileDialog() {
   const save = () => {
     try { localStorage.setItem("nj_profile_v1", JSON.stringify({ email: f.email.trim(), phone: f.phone.trim() })); } catch (e) {}
     closeDialog();
-    if (window.njToast) window.njToast(wantsPw ? "Profile updated · password changed." : "Profile updated.");
+    if (window.njToast) window.njToast(wantsPw ? "Profile updated · password changed" : "Profile updated");
   };
   return (
     <Dialog width={540}>
@@ -832,7 +858,7 @@ function PreferencesDialog() {
 function openPreferences() { openDialog(<PreferencesDialog />); }
 
 Object.assign(window, { njViewing, njAskSignIn, njGate, njGateProps, njPermitted, njNotPermitted });
-Object.assign(window, { NjRange, requestCloseDialog, njDialogDirty, njLeaveGuard, njCanDo, WriteConfirmDialog,
+Object.assign(window, { njPermLabel, njDeniedTitle, NjRange, requestCloseDialog, njDialogDirty, njLeaveGuard, njUsePageGuard, njLeavePage, njCanDo, WriteConfirmDialog,
   dlgStore, openDialog, closeDialog, closeAllDialogs, DialogHost,
   Dialog, DlgHeader, TrendChart, genTrend, Stepper, SetpointDialog, ConfirmDialog, HelpDialog, openHelp,
   CreateTicketDialog, openCreateTicket,

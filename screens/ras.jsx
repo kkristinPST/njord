@@ -57,7 +57,7 @@ function RASScreen({ active = "RAS" }) {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">{active === "MBBR" ? "Bioreactor & recirculation loop · live" : "Recirculation loop · live"}</p>
+            <p className="pagehead-sub">{active === "MBBR" ? "Bioreactor & recirculation loop" : "Recirculation loop"}</p>
           </div>
           <div className="pagehead-right"><DeptTabs active={active} /></div>
         </div>
@@ -71,7 +71,6 @@ function RASScreen({ active = "RAS" }) {
       <div className="card rasm-card">
         <div className="card-head">
           <div className="card-head-l"><Icon name="git-merge" size={16} color="var(--slate-600)" /><span className="card-title">RAS process · {dptName}</span></div>
-          <span className="caption">Click equipment for controls · tap a value's trend icon to send it to Trends</span>
         </div>
         <div className="card-body rasm-body"><Mimic /></div>
         <ScadaLegend fluids={["proc","drain","o2","gas","chem"]} />

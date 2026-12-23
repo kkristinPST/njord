@@ -148,9 +148,6 @@ function AlarmHistoricalScreen() {
     <AppShell active="alarms" title="Alarms" crumbs={["Historical"]} statusLevel="critical" scope="facility">
       <div className="pagehead">
         <div className="pagehead-row">
-          <div>
-            <p className="pagehead-sub">Every alarm and operator event, newest first</p>
-          </div>
           <div className="pagehead-right"><AlarmTabs active="Historical" /></div>
         </div>
       </div>
@@ -171,7 +168,7 @@ function AlarmHistoricalScreen() {
           </div>
         </div>
         <div className="tbl-scroll">
-        <table className="tbl tbl-striped">
+        <table className="tbl tbl-striped tbl-compact">
           <thead>
             <tr>
               <Th>Date / time</Th><Th>Area</Th><Th>Tag</Th><Th>Alarm</Th>
@@ -276,7 +273,8 @@ function AlarmCell({ row }) {
       <button className="al-cell-txt al-cell-btn" title="View alarm detail" onClick={(e) => { e.stopPropagation(); openAlarmDrawer(row.id); }}>{row.alarm}</button>
       {row.comment ? (
         <span className="al-note" title={row.comment}>
-          <Icon name="message-square-text" size={12} /> {row.comment}
+          {/* one line: the full guidance is in the tooltip and the alarm drawer */}
+          <Icon name="message-square-text" size={12} /> <span className="al-note-t">{row.comment}</span>
         </span>
       ) : null}
     </div>
@@ -452,7 +450,7 @@ function openOosDialog(target, onDone) {
 function njAckUndo(ids) {
   const done = ackAlarms(ids);
   if (!done.length) return;
-  njToast(done.length === 1 ? "1 alarm acknowledged." : done.length + " alarms acknowledged.",
+  njToast(done.length === 1 ? "1 alarm acknowledged" : done.length + " alarms acknowledged",
     "Undo", () => unackAlarms(done));
 }
 
@@ -462,7 +460,7 @@ function njOosUndo(ids, reason) {
   outOfServiceAlarms(list, reason);
   const done = list.filter((id) => { const r = alarmHub.rows.find((x) => x.id === id); return r && r.supp === "oos"; });
   if (!done.length) return;
-  njToast((done.length === 1 ? "1 alarm" : done.length + " alarms") + " taken out of service. Listed under Deactivated.", "Undo", () => restoreAlarms(done));
+  njToast((done.length === 1 ? "1 alarm" : done.length + " alarms") + " taken out of service · listed under Deactivated", "Undo", () => restoreAlarms(done));
 }
 
 function AlarmBulkActions({ rows, sel, selVisible }) {
@@ -496,7 +494,7 @@ const ALM_PRIO_RANK = { critical: 0, high: 1, medium: 2, low: 3, diagnostic: 4 }
 // time from the displayed timestamp (dd/mm/yyyy hh:mm:ss) so the order never contradicts the
 // Date / time column; `since` is only a fallback (the fixture's `since` values drift from `t`)
 function almTs(r) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})/.exec(r.t || "");
+  const m = /^(\d{2})[./](\d{2})[./](\d{4}) (\d{2}):(\d{2}):(\d{2})/.exec(r.t || "");
   if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6]);
   return r.since == null ? -Infinity : -r.since * 3600e3;
 }
@@ -653,7 +651,7 @@ function ActiveAlarmsScreen({ filter = null }) {
         <AlarmBulkActions rows={rows} sel={sel} selVisible={selVisible} />
 
         <div className="tbl-scroll">
-        <table className="tbl tbl-striped">
+        <table className="tbl tbl-striped tbl-compact">
           <thead>
             <tr>
               <th style={{ width: 40 }}><Check label="Select all shown" on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>
@@ -756,7 +754,7 @@ function AllAlarmsScreen() {
         <AlarmBulkActions rows={rows} sel={sel} selVisible={selVisible} />
 
         <div className="tbl-scroll">
-        <table className="tbl tbl-striped">
+        <table className="tbl tbl-striped tbl-compact">
           <thead>
             <tr>
               <th style={{ width: 40 }}><Check label="Select all shown" on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>
@@ -864,7 +862,7 @@ function DeactivatedAlarmsScreen() {
           <button className="bb-btn" {...njGateProps("NJORD", "Deactivate Alarms", "return alarms to service", () => doBulk(restoreAlarms, selVisible))}><Icon name="bell" size={14} /> Return to active</button>
         </BulkBar>
         <div className="tbl-scroll">
-        <table className="tbl tbl-striped">
+        <table className="tbl tbl-striped tbl-compact">
           <thead>
             <tr>
               <th style={{ width: 40 }}><Check label="Select all shown" on={allOn} indeterminate={selVisible.length > 0 && !allOn} onClick={() => sel.setAll(visibleIds, !allOn)} /></th>

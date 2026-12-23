@@ -44,7 +44,13 @@ function njSumpVital(buildingId, deptId) {
 
 // colour ONLY from a standing alarm on the tag (njTagLevel), never from the value against the
 // limits: those still draw the band and setpoint tick on the gauge, but raise no colour alone
-function tvO2State(t, v) { return !t.active ? "off" : window.njTagLevel ? njTagLevel(t.tag + "-QT1") : "ok"; }
+// O₂ below the tank's emergency O₂ limit is abnormal even without an alarm: High colour (same rule
+// as the Fish tank card, o2Status in tank.jsx)
+function tvO2State(t, v) {
+  if (!t.active) return "off";
+  const al = window.njTagLevel ? njTagLevel(t.tag + "-QT1") : "ok";
+  return al !== "ok" ? al : t.emg && v < t.emg ? "high" : "ok";
+}
 function tvLvlState(t, v) { return !t.active ? "off" : window.njTagLevel ? njTagLevel(t.tag + "-LT1") : "ok"; }
 function tvPct(v, sc) { return Math.max(0, Math.min(100, ((v - sc.min) / (sc.max - sc.min)) * 100)); }
 
@@ -180,21 +186,24 @@ function TankVitalsRail({ buildingId, deptId, onOpen, withLevels }) {
           const worst = so2 === "critical" ? "critical" : (so2 === "high" || sl === "high") ? "high" : so2 === "off" ? "off" : "ok";
           return (
             <div key={t.n} className={"tv-tank tv-w-" + worst} role="button" onClick={() => open(t)} {...njActivate(() => open(t))}
-              aria-label={"Tank " + t.n + ": " + (t.active ? (worst === "critical" || worst === "high" ? worst + " alarm, " : "") + "O₂ " + o2 + " percent, level " + lvl + " centimetres" : "deactivated")}>
-              <div className="tv-gauges">
+              >
+              {/* named by its own text: the gauges are hidden from assistive tech and read out in words
+                  (sr-only, last), so the visible name and state lead the accessible name */}
+              <div className="tv-gauges" aria-hidden="true">
                 <div className="tv-g">
-                  <TvGauge value={t.active ? o2 : TV_O2.min} scale={TV_O2} state={so2} band={t.emg} sp={t.sp} title={"O₂ " + o2 + " % · setpoint " + t.sp + " % · emergency " + t.emg + " %"} />
+                  <TvGauge value={t.active ? o2 : TV_O2.min} scale={TV_O2} state={so2} band={t.emg} sp={t.sp} title={t.active ? "O₂ " + o2 + " % · setpoint " + t.sp + " % · emergency " + t.emg + " %" : "Deactivated"} />
                   <span className={"tv-val data tv-" + so2}>{t.active ? o2.toFixed(1) : "—"}</span>
                   <span className="tv-cap">O₂ %</span>
                 </div>
                 <div className="tv-g">
-                  <TvGauge value={t.active ? lvl : TV_LVL.min} scale={TV_LVL} state={sl} title={"Level " + lvl + " cm · band " + t.lvlLo + "–" + t.lvlHi + " cm"} />
+                  <TvGauge value={t.active ? lvl : TV_LVL.min} scale={TV_LVL} state={sl} title={t.active ? "Level " + lvl + " cm · band " + t.lvlLo + "–" + t.lvlHi + " cm" : "Deactivated"} />
                   <span className={"tv-val data tv-" + sl}>{t.active ? lvl : "—"}</span>
                   <span className="tv-cap">cm</span>
                 </div>
               </div>
               <span className="tv-tname">{(worst === "critical" || worst === "high") && <NjPrioMark level={worst} size={12} />}Tank {t.n}</span>
-              <span className="tv-tstate">{!t.active ? "Deactivated" : t.feeding ? "Feeding" : "Idle"}</span>
+              <span className="tv-tstate">{!t.active ? "Deactivated" : t.feeding ? "Feeding" : "Paused"}</span>
+              {t.active && <span className="sr-only">{": " + (worst === "critical" || worst === "high" ? worst + ", " : "") + "O₂ " + o2 + " percent, level " + lvl + " centimetres"}</span>}
             </div>
           );
         })}

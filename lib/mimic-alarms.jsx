@@ -129,7 +129,12 @@ function njAreaDept(area, tag) {
   const tk = /(?:fish\s*)?tank\s*(\d+)/i.exec(area || "");
   if (tk) {
     const n = +tk[1];
-    const hit = Object.keys(FACILITY_TANKS).find((k) => (FACILITY_TANKS[k] || []).includes(n));
+    // tank numbers repeat across departments (DPT1 and DPT2 both have a Tank 5..8): among the
+    // departments that own the number, prefer the one the area's DPTn token names
+    const owners = Object.keys(FACILITY_TANKS).filter((k) => (FACILITY_TANKS[k] || []).includes(n));
+    const tok = String(area || "").split(/\s+/)[0].toUpperCase();
+    const named = owners.filter((k) => (FACILITY || []).some((b) => b.depts.some((d) => d.id === k && d.name.toUpperCase() === tok)));
+    const hit = named.length === 1 ? named[0] : owners.length === 1 ? owners[0] : null;
     if (hit) return hit;
   }
   const first = String(area || "").split(/\s+/)[0].toUpperCase();

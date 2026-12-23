@@ -59,8 +59,8 @@ function TrendGroupEditor({ group, seedPens }) {
     if (!canSave) return;
     if (!njGate("Analytics", "Create & Save Trend Views", "save trend groups")) return;
     const pens = [...sel].map((t) => universe.get(t)).filter(Boolean);
-    if (group) { trendGroupStore.update(group.id, { name, visibility, pens }); njToast(`“${name.trim()}” updated · ${pens.length} parameter${pens.length !== 1 ? "s" : ""}.`); }
-    else { trendGroupStore.create({ name, visibility, pens }); njToast(`“${name.trim()}” saved as a ${visibility} trend group.`); }
+    if (group) { trendGroupStore.update(group.id, { name, visibility, pens }); njToast(`“${name.trim()}” updated · ${pens.length} parameter${pens.length !== 1 ? "s" : ""}`); }
+    else { trendGroupStore.create({ name, visibility, pens }); njToast(`“${name.trim()}” saved as a ${visibility} trend group`); }
     closeDialog();
   };
 
@@ -137,7 +137,6 @@ function TrendGroupEditor({ group, seedPens }) {
 // LIBRARY — browse / search / load / edit / duplicate / delete
 // ════════════════════════════════════════════════════════════════════
 function TrendGroupCard({ g, onLoad, onEdit, onDuplicate, onDelete }) {
-  const [confirmDel, setConfirmDel] = React.useState(false);
   const owner = trendGroupIsOwner(g);
   const preview = (g.pens || []).slice(0, 4);
   const extra = (g.pens || []).length - preview.length;
@@ -158,31 +157,20 @@ function TrendGroupCard({ g, onLoad, onEdit, onDuplicate, onDelete }) {
         {preview.map((p) => <span className="tg-chip" key={p.tag} title={p.tag}>{p.name}</span>)}
         {extra > 0 && <span className="tg-chip tg-chip-more">+{extra}</span>}
       </div>
-      {confirmDel ? (
-        <div className="tg-card-confirm">
-          <span>Delete “{g.name}”?</span>
-          <div className="tg-card-confirm-btns">
-            <button className="btn btn-secondary btn-sm" onClick={() => setConfirmDel(false)}>Cancel</button>
-            <button className="btn btn-danger btn-sm" onClick={() => { onDelete(g); }}><Icon name="trash-2" size={14} /> Delete</button>
-          </div>
-        </div>
-      ) : (
-        <div className="tg-card-actions">
+      <div className="tg-card-actions">
           <button className="btn btn-secondary btn-sm" onClick={() => onLoad(g)}><Icon name="line-chart" size={14} /> Load</button>
           <span className="tg-card-actions-r">
             {owner && <button className="tg-icnbtn" title="Edit group" onClick={() => onEdit(g)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "edit trend groups")}><Icon name="pencil" size={16} /></button>}
             <button className="tg-icnbtn" title="Duplicate as a starting point" onClick={() => onDuplicate(g)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "duplicate trend groups")}><Icon name="copy" size={16} /></button>
-            {owner && <button className="tg-icnbtn tg-icnbtn-del" title="Delete group" onClick={() => setConfirmDel(true)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "delete trend groups")}><Icon name="trash-2" size={16} /></button>}
+            {owner && <button className="tg-icnbtn tg-icnbtn-del" title="Delete group" aria-label={"Delete group " + g.name} onClick={() => onDelete(g)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "delete trend groups")}><Icon name="trash-2" size={16} /></button>}
           </span>
         </div>
-      )}
     </div>
   );
 }
 
 // ── one row in the LIST view (default: dense, scannable) ──
 function TrendGroupRow({ g, onLoad, onEdit, onDuplicate, onDelete }) {
-  const [confirmDel, setConfirmDel] = React.useState(false);
   const owner = trendGroupIsOwner(g);
   const n = (g.pens || []).length;
   return (
@@ -194,20 +182,12 @@ function TrendGroupRow({ g, onLoad, onEdit, onDuplicate, onDelete }) {
           <span className="tg-row-sub">{tgOwnerLine(g)} <span className="tg-card-dot">·</span> <span className="data">{n}</span> param{n !== 1 ? "s" : ""} <span className="tg-card-dot">·</span> {g.updated}</span>
         </span>
       </button>
-      {confirmDel ? (
-        <span className="tg-row-confirm">
-          <span className="tg-row-confirm-l">Delete?</span>
-          <button className="btn btn-secondary btn-sm" onClick={() => setConfirmDel(false)}>Cancel</button>
-          <button className="btn btn-danger btn-sm" onClick={() => onDelete(g)}><Icon name="trash-2" size={14} /></button>
-        </span>
-      ) : (
-        <span className="tg-row-actions">
+      <span className="tg-row-actions">
           <button className="btn btn-secondary btn-sm" onClick={() => onLoad(g)}><Icon name="line-chart" size={14} /> Load</button>
           {owner && <button className="tg-icnbtn" title="Edit group" onClick={() => onEdit(g)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "edit trend groups")}><Icon name="pencil" size={16} /></button>}
           <button className="tg-icnbtn" title="Duplicate as a starting point" onClick={() => onDuplicate(g)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "duplicate trend groups")}><Icon name="copy" size={16} /></button>
-          {owner && <button className="tg-icnbtn tg-icnbtn-del" title="Delete group" onClick={() => setConfirmDel(true)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "delete trend groups")}><Icon name="trash-2" size={16} /></button>}
+          {owner && <button className="tg-icnbtn tg-icnbtn-del" title="Delete group" aria-label={"Delete group " + g.name} onClick={() => onDelete(g)} {...njGateAttrs("Analytics", "Create & Save Trend Views", "delete trend groups")}><Icon name="trash-2" size={16} /></button>}
         </span>
-      )}
     </div>
   );
 }
@@ -233,7 +213,17 @@ function TrendGroupsLibrary() {
   const tgGate = (what) => njGate("Analytics", "Create & Save Trend Views", what);
   const onEdit = (g) => tgGate("edit trend groups") && openDialog(<TrendGroupEditor group={g} />);
   const onDuplicate = (g) => { if (!tgGate("duplicate trend groups")) return; const d = trendGroupStore.duplicate(g.id); if (d) openDialog(<TrendGroupEditor group={d} />); };
-  const onDelete = (g) => { if (!tgGate("delete trend groups")) return; trendGroupStore.remove(g.id); njToast(`“${g.name}” deleted.`); };
+  // cheap to undo, so no confirmation: delete at once, Undo in the toast puts it back where it was
+  const onDelete = (g) => {
+    if (!tgGate("delete trend groups")) return;
+    const at = trendGroupStore.groups.findIndex((x) => x.id === g.id);
+    trendGroupStore.remove(g.id);
+    njToast("Trend group deleted · " + g.name, "Undo", () => {
+      if (trendGroupStore.groups.some((x) => x.id === g.id)) return;
+      const l = trendGroupStore.groups.slice(); l.splice(Math.max(0, Math.min(at, l.length)), 0, g);
+      trendGroupStore.groups = l; trendGroupStore.emit(); njToast("Trend group restored · " + g.name);
+    });
+  };
   const scopes = [["all", "All"], ["mine", "My groups"], ["shared", "Shared"]];
 
   return (

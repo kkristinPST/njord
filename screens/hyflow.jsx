@@ -110,7 +110,6 @@ function HyFlowMimic() {
       <RD x={384} y={82} value={HF_STATION.bar} unit="bar" tag="FED10-PT1" name="Pressure from HyFlow pump" group="HyFlow" />
       <Tag2 x={544} y={60} tag="FED10-FT1" desc={["Transport flow"]} />
       <RD x={500} y={82} value={HF_STATION.flow} unit="m³/h" tag="FED10-FT1" name="HyFlow transport flow" group="HyFlow" />
-      <text className="hf-note" x={HF_X.header + 14} y={162}>Feed transport header · 2–12 mm pellets · fixed multi-depth outlets</text>
 
       {HF_LINES.map((L, i) => <HfLine key={L.n} L={L} y={HF_Y[i]} />)}
     </svg>
@@ -282,7 +281,7 @@ function HyFlowScreen() {
       <div className="pagehead">
         <div className="pagehead-row">
           <div>
-            <p className="pagehead-sub">Subsurface feeding · live</p>
+            <p className="pagehead-sub">Subsurface feeding</p>
           </div>
           <div className="pagehead-right"><DeptTabs active="HyFlow Feeding" /></div>
         </div>

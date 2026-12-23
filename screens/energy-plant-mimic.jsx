@@ -340,8 +340,8 @@ function EnergyPlantScreen() {
   const isB3D2 = !!(d && (d.id === "b3-d2" || (d.name === "DPT2" && b && /3/.test(b.name || b.id || ""))));
   return (
     <SystemShell title="Energy Plant" active="Energy Plant" statusLevel="ok"
-      metaIcon="zap" metaLabel="Glycol heat pump · live"
-      mimicIcon="zap" mimicTitle={isB3D2 ? "Energy Plant · DPT2-ENS0" : "Energy Plant · DPT1-ENS0"} mimicCaption="Click equipment for controls · tap a value's trend icon to send it to Trends"
+      metaIcon="zap" metaLabel="Glycol heat pump"
+      mimicIcon="zap" mimicTitle={isB3D2 ? "Energy Plant · DPT2-ENS0" : "Energy Plant · DPT1-ENS0"}
       mimic={isB3D2 ? <Dpt2EnergyPlantMimic /> : <EnergyPlantMimic />}
       legend={<div className="ras-legend">
         <span className="ci"><span className="statusdot" style={{ background: "var(--sc-run)" }} /> Running</span>
