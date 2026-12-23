@@ -148,7 +148,7 @@
   --sc-canvas:      #EEF1F4;   /* process-screen ground: flat light grey, no grid */
   /* HP-HMI equipment state (ISA-101): NORMAL is neutral gray, color is reserved for
      ABNORMAL. Running/open = solid dark-neutral fill; stopped/closed = light-neutral fill. */
-  --sc-run:         #3c4a5e;   /* running / open — energized (solid neutral) */
+  --sc-run:         #00734C;   /* running / open — green, same as the status chips and overview sheet (decision 14) */
   --sc-stop:        #c9d2dc;   /* stopped / closed — de-energized (light neutral) */
   --sc-abnormal:    #F53E39;   /* equipment in alarm — the only saturated symbol color */
   /* Manual mode. Amber FAMILY, deliberately NOT --warning #FBA100: a manual chip in the exact
@@ -227,7 +227,7 @@
   --sc-cabinet-edge:#47576F;
   --sc-halo:        #16243E;
   --sc-canvas:      #111D33;
-  --sc-run:         #C6D2E4;   /* running / open — light-neutral (reads as present on dark) */
+  --sc-run:         #3BD79F;   /* running / open — green (decision 14) */
   --sc-stop:        #3A4A63;   /* stopped / closed — recessed dark-neutral */
   --sc-abnormal:    #FF6F66;
   --sc-alarm-lo: #E8C94A; --sc-alarm-lo-edge: #E8C94A; --sc-alarm-lo-text: #EDD677;
@@ -331,7 +331,7 @@
   --sc-cabinet-edge:#B9B0A4;
   --sc-halo:        #FFFFFF;
   --sc-canvas:      #E4E7EA;
-  --sc-run:         #2C3A48;
+  --sc-run:         #1E7A39;   /* running / open — green (decision 14) */
   --sc-stop:        #C4CCD4;
   --sc-abnormal:    #C8443D;
   --sc-manual:      #A25E08;   /* the legacy skin's deeper amber */
