@@ -117,7 +117,7 @@ function DoUnits({ cx, y, units }) {
     <g aria-hidden="true">
       {units.map((u, i) => (
         <circle key={i} cx={x0 + i * gap} cy={y} r="5.5"
-          fill={u.run ? "var(--success-solid)" : u.duty ? "var(--sc-stop)" : "none"}
+          fill={u.run ? "var(--sc-run)" : u.duty ? "var(--sc-stop)" : "none"}
           stroke={u.run || u.duty ? "var(--sc-edge)" : "var(--sc-stop)"} strokeWidth={u.run || u.duty ? 1 : 1.5}>{u.label && <title>{u.label}</title>}</circle>
       ))}
     </g>

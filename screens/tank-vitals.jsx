@@ -430,7 +430,7 @@ function TvSheet({ o, onClose }) {
       </div>
       <div className="rasm-body tv-sheet-body"><DeptOverviewMimic building={building} dept={dept} /></div>
       <div className="ras-legend">
-        <span className="ci"><span className="statusdot" style={{ background: "var(--success-solid)" }} /> Running</span>
+        <span className="ci"><span className="statusdot" style={{ background: "var(--sc-run)" }} /> Running</span>
         <span className="ci"><span className="statusdot" style={{ background: "var(--sc-stop)", boxShadow: "inset 0 0 0 1px var(--sc-edge)" }} /> In service, stopped</span>
         <span className="ci"><span className="statusdot" style={{ background: "transparent", boxShadow: "inset 0 0 0 1.5px var(--sc-stop)" }} /> Out of service</span>
         <span className="ci"><span className="rasm-leg-chip man">M</span> Manual</span>
